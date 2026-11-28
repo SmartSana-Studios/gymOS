@@ -1,21 +1,23 @@
+import { colorTokens } from '@/constants/tokens';
+
 const HEX_COLOR_RE = /^#([0-9A-Fa-f]{6})$/;
 
-/** Picks readable black or white label text for an arbitrary background hex
- * color (YIQ perceived-brightness formula) -- needed because `accent` can be
- * a gym owner's freely-chosen `primary_color` (apps/dashboard's Settings
- * form only hex-validates it, no contrast check), unlike the platform's own
- * fixed, designed-for-black-text `Brand.accent`. */
-export function getContrastTextColor(backgroundColor: string): '#000000' | '#FFFFFF' {
-  const match = HEX_COLOR_RE.exec(backgroundColor);
-  if (!match) return '#000000';
+// Pure black and pure white, from the two theme-invariant scanner tokens (the
+// token file is the one place a hex may live, and DESIGN.md has no token named
+// for either).
+const BLACK = colorTokens['scanner-ground'];
+const WHITE = colorTokens['scanner-frame'];
 
-  const hex = match[1];
-  const r = parseInt(hex.slice(0, 2), 16);
-  const g = parseInt(hex.slice(2, 4), 16);
-  const b = parseInt(hex.slice(4, 6), 16);
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-
-  return yiq >= 128 ? '#000000' : '#FFFFFF';
+/** Picks pure white or pure black for a label or glyph on `backgroundColor`,
+ * whichever contrasts more (a tie takes white). Story 32.6 (UX-DR181) replaced
+ * the YIQ pick: it is the `on-accent` rule of `adjustAccent`, so a label on a
+ * gym colour reads at least 4.58:1 for any colour. `accent` can be a gym
+ * owner's freely-chosen `primary_color` (the dashboard's Settings form only
+ * hex-validates it). A value that is not a six-digit hex gets black, the
+ * colour the platform accent is designed for. */
+export function getContrastTextColor(backgroundColor: string): string {
+  if (!HEX_COLOR_RE.test(backgroundColor)) return BLACK;
+  return contrastRatio(WHITE, backgroundColor) >= contrastRatio(BLACK, backgroundColor) ? WHITE : BLACK;
 }
 
 function channels(hex: string): [number, number, number] {

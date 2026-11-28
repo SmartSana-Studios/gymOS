@@ -19,6 +19,7 @@ import { ANALYTICS_EVENT } from '@gymos/types';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ThemeCrossFade } from '@/components/ThemeCrossFade';
+import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { i18n } from '@/lib/i18n';
 import { syncPreferredLanguage } from '@/lib/languageSync';
@@ -150,58 +151,63 @@ function RootNavigator() {
     return null;
   }
 
+  // Story 32.6 (UX-DR183): the gym accent reaches every authenticated route (the five tabs and every stack route, including the ones that had no
+  // provider of their own: notifications, progress/entries, progress/photo/[id]). Not enabled for onboarding, the lockout, the two gates, auth and launch,
+  // which stay platform-coloured and fetch nothing.
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isFullyOnboarded}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="plan" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="renew" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="pay-session" options={{ presentation: 'modal', headerShown: false }} />
-        <Stack.Screen name="notifications" options={{ presentation: 'modal', headerShown: false }} />
-        {/* Story 30.1 (MA-23): the weekly goal bottom sheet, up to 60% of the screen. Swipe down or Android back dismisses without saving. */}
-        <Stack.Screen
-          name="goal"
-          options={{ presentation: 'formSheet', headerShown: false, sheetAllowedDetents: [0.6], sheetGrabberVisible: true }}
-        />
-        {/* Review finding: was never registered here despite being reachable
-            via router.push('/workout-plan') from Home -- an unregistered
-            top-level route still resolves via expo-router's file-based
-            routing, but renders outside every Stack.Protected group's own
-            JSX subtree, which is what let it reach useOfflineSync() without
-            OfflineSyncProvider actually being an ancestor. */}
-        <Stack.Screen name="workout-plan" />
-        {/* Story 30.5 (MA-18): the attendance calendar, a pushed full-screen route with no tab bar. Registered inside the group for the same reason as
-            workout-plan: it reads useOfflineSync(), so it must render under OfflineSyncProvider. */}
-        <Stack.Screen name="calendar" />
-        {/* Story 30.6 (MA-19): the gym leaderboard, a pushed full-screen route with no tab bar. Same reason as calendar: it reads useOfflineSync(). */}
-        <Stack.Screen name="leaderboard" />
-        {/* Story 31.3 (MA-21): the Badge Shelf, a pushed full-screen route with no tab bar. Same reason as calendar: it reads useOfflineSync(). */}
-        <Stack.Screen name="badges" />
-        {/* Story 31.4: Progress (body measurements and photos) left the tab bar for a Profile row, so its three screens are pushed stack routes (the
-            same URLs as before, no tab bar, a Back header). A hidden native tab cannot be navigated to, which is why they are not tab screens. They read
-            useOfflineSync(), so they sit inside the group like calendar. */}
-        <Stack.Screen name="progress/index" />
-        <Stack.Screen name="progress/entries" />
-        <Stack.Screen name="progress/photo/[id]" />
-        {/* Story 30.7 (MA-20): the milestone celebration, pushed once over Home. A fade, and no swipe-down: [Keep going] or Android back closes it. */}
-        <Stack.Screen name="celebration/[milestoneId]" options={{ animation: 'fade', gestureEnabled: false }} />
-      </Stack.Protected>
+    <GymAccentColorProvider enabled={isFullyOnboarded}>
+      <Stack screenOptions={{ headerShown: false }}>
+        <Stack.Protected guard={isFullyOnboarded}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="plan" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="renew" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="pay-session" options={{ presentation: 'modal', headerShown: false }} />
+          <Stack.Screen name="notifications" options={{ presentation: 'modal', headerShown: false }} />
+          {/* Story 30.1 (MA-23): the weekly goal bottom sheet, up to 60% of the screen. Swipe down or Android back dismisses without saving. */}
+          <Stack.Screen
+            name="goal"
+            options={{ presentation: 'formSheet', headerShown: false, sheetAllowedDetents: [0.6], sheetGrabberVisible: true }}
+          />
+          {/* Review finding: was never registered here despite being reachable
+              via router.push('/workout-plan') from Home -- an unregistered
+              top-level route still resolves via expo-router's file-based
+              routing, but renders outside every Stack.Protected group's own
+              JSX subtree, which is what let it reach useOfflineSync() without
+              OfflineSyncProvider actually being an ancestor. */}
+          <Stack.Screen name="workout-plan" />
+          {/* Story 30.5 (MA-18): the attendance calendar, a pushed full-screen route with no tab bar. Registered inside the group for the same reason as
+              workout-plan: it reads useOfflineSync(), so it must render under OfflineSyncProvider. */}
+          <Stack.Screen name="calendar" />
+          {/* Story 30.6 (MA-19): the gym leaderboard, a pushed full-screen route with no tab bar. Same reason as calendar: it reads useOfflineSync(). */}
+          <Stack.Screen name="leaderboard" />
+          {/* Story 31.3 (MA-21): the Badge Shelf, a pushed full-screen route with no tab bar. Same reason as calendar: it reads useOfflineSync(). */}
+          <Stack.Screen name="badges" />
+          {/* Story 31.4: Progress (body measurements and photos) left the tab bar for a Profile row, so its three screens are pushed stack routes (the
+              same URLs as before, no tab bar, a Back header). A hidden native tab cannot be navigated to, which is why they are not tab screens. They read
+              useOfflineSync(), so they sit inside the group like calendar. */}
+          <Stack.Screen name="progress/index" />
+          <Stack.Screen name="progress/entries" />
+          <Stack.Screen name="progress/photo/[id]" />
+          {/* Story 30.7 (MA-20): the milestone celebration, pushed once over Home. A fade, and no swipe-down: [Keep going] or Android back closes it. */}
+          <Stack.Screen name="celebration/[milestoneId]" options={{ animation: 'fade', gestureEnabled: false }} />
+        </Stack.Protected>
 
-      <Stack.Protected guard={showSuspended}>
-        <Stack.Screen name="suspended" />
-      </Stack.Protected>
+        <Stack.Protected guard={showSuspended}>
+          <Stack.Screen name="suspended" />
+        </Stack.Protected>
 
-      <Stack.Protected guard={showAwaiting}>
-        <Stack.Screen name="awaiting-registration" />
-      </Stack.Protected>
+        <Stack.Protected guard={showAwaiting}>
+          <Stack.Screen name="awaiting-registration" />
+        </Stack.Protected>
 
-      <Stack.Protected guard={!isFullyOnboarded && !showSuspended && !showAwaiting}>
-        <Stack.Screen name="onboarding" />
-      </Stack.Protected>
+        <Stack.Protected guard={!isFullyOnboarded && !showSuspended && !showAwaiting}>
+          <Stack.Screen name="onboarding" />
+        </Stack.Protected>
 
-      {/* Story 32.3: the dev-only design check page (gymos://dev/design-check). Registered only when __DEV__ and outside every Stack.Protected group, so it is in no production group; the screen file also returns null outside __DEV__. */}
-      {__DEV__ ? <Stack.Screen name="dev/design-check" /> : null}
-    </Stack>
+        {/* Story 32.3: the dev-only design check page (gymos://dev/design-check). Registered only when __DEV__ and outside every Stack.Protected group, so it is in no production group; the screen file also returns null outside __DEV__. */}
+        {__DEV__ ? <Stack.Screen name="dev/design-check" /> : null}
+      </Stack>
+    </GymAccentColorProvider>
   );
 }
 

@@ -25,7 +25,6 @@
     "src/components/BadgeDetailSheet.tsx",
     "src/components/LogEntrySheet.tsx",
     "src/components/RewardsCard.tsx",
-    "src/components/ShieldExplainerSheet.tsx",
-    "src/lib/color-contrast.ts"
+    "src/components/ShieldExplainerSheet.tsx"
   ]
 }

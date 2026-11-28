@@ -13,8 +13,10 @@ import { useBoldText } from '@/hooks/use-bold-text';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { boxShadowOf } from '@/lib/cardLook';
+import { lowestContrast, normaliseHex, resolveAccent } from '@/lib/accent';
+import { ACCENT_FIXTURES, fixtureHex } from '@/lib/accentFixtures';
 import { contrastRatio } from '@/lib/color-contrast';
-import { ThemeScope, useThemePreference } from '@/lib/theme-context';
+import { ThemeScope, useScheme, useThemePreference } from '@/lib/theme-context';
 import { resolveScheme } from '@/lib/themePreference';
 import { STATUS_ROLES, type ResolvedColors, type Scheme, type StatusRole } from '@/lib/themeResolve';
 
@@ -232,6 +234,85 @@ function AppearanceSection() {
   );
 }
 
+/** Story 32.6: one gym colour in the active (forced) scheme: the numbers, then a primary button, a selected chip, a switch, a progress bar and a tab bar
+ * sample, all drawn from `resolveAccent` (the same call `useAccent()` makes), so what shows here is what a gym with that colour gets. */
+function AccentRow({ name, hex }: { name: string; hex: string }) {
+  const colors = useTheme().colors;
+  const scheme = useScheme();
+  const accent = resolveAccent(hex, scheme);
+  const ratio = (a: string, b: string) => contrastRatio(a, b).toFixed(2);
+  return (
+    <View style={styles.accentRow}>
+      <Text variant="caption">{`${name} ${hex}`}</Text>
+      <Text variant="caption" themeColor="textSecondary">
+        {`fill ${accent.fill} ${lowestContrast(accent.fill, scheme).toFixed(2)}, text ${accent.text} ${lowestContrast(accent.text, scheme).toFixed(2)}, ${accent.onAccent === colors.scannerGround ? 'black' : 'white'} on fill ${ratio(accent.onAccent, accent.fill)}`}
+      </Text>
+      <View style={[styles.sampleButton, { backgroundColor: accent.fill }]}>
+        <Text variant="body-small" style={{ color: accent.onAccent }}>
+          Primary button
+        </Text>
+      </View>
+      <View style={[styles.sampleChip, { borderColor: accent.fill, backgroundColor: accent.muted }]}>
+        <Text variant="body-small">{'\u2713 Selected chip'}</Text>
+      </View>
+      <View style={styles.sampleLine}>
+        <View style={[styles.sampleTrack, { backgroundColor: accent.fill }]}>
+          <View style={[styles.sampleThumb, { backgroundColor: accent.onAccent }]} />
+        </View>
+        <View style={[styles.sampleBar, { backgroundColor: colors.border }]}>
+          <View style={[styles.sampleBarFill, { backgroundColor: accent.fill }]} />
+        </View>
+      </View>
+      <View style={[styles.sampleTabBar, { backgroundColor: colors.surface }]}>
+        <View style={[styles.sampleIndicator, { backgroundColor: accent.fill }]}>
+          <View style={[styles.sampleGlyph, { backgroundColor: accent.onAccent }]} />
+        </View>
+        <Text variant="caption" style={{ color: accent.text }}>
+          Home
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+/** Story 32.6 (AC 6): the ten fixture colours, and one of your own, each with a primary button, a selected chip, a switch, a progress bar and a tab bar
+ * sample, dark and light side by side. Everything must read; the ratios are printed. */
+function AccentSection() {
+  const theme = useTheme();
+  const [custom, setCustom] = useState('');
+  const customHex = normaliseHex(custom);
+  return (
+    <>
+      <Text variant="heading" style={styles.section}>
+        Accent
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        A gym colour after adjustment, in both themes. Fill is the lowest contrast against background, surface and surface-raised (floor 3); text floor 4.5; the label on the fill at least 4.58.
+      </Text>
+      <TextInput
+        value={custom}
+        onChangeText={setCustom}
+        autoCapitalize="characters"
+        autoCorrect={false}
+        maxLength={7}
+        placeholder="Your own colour, #RRGGBB"
+        placeholderTextColor={theme.colors.textTertiary}
+        style={[styles.probe, { color: theme.colors.textPrimary, borderColor: theme.colors.borderStrong }]}
+      />
+      <View style={styles.columns}>
+        {SCHEMES.map((scheme) => (
+          <SchemeColumn key={scheme} scheme={scheme}>
+            {customHex ? <AccentRow name="yours" hex={customHex} /> : null}
+            {ACCENT_FIXTURES.map((f) => (
+              <AccentRow key={f.name} name={f.name} hex={fixtureHex(f.rgb)} />
+            ))}
+          </SchemeColumn>
+        ))}
+      </View>
+    </>
+  );
+}
+
 function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   const theme = useTheme();
   const bold = useBoldText();
@@ -290,6 +371,8 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
         </Text>
         <ElevationSection />
 
+        <AccentSection />
+
         <Text variant="heading" style={styles.section}>
           Type
         </Text>
@@ -344,5 +427,16 @@ const styles = StyleSheet.create({
   chip: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
   fill: { alignSelf: 'flex-start', borderRadius: 6, paddingHorizontal: Spacing.two, paddingVertical: Spacing.one },
   elevated: { marginVertical: Spacing.one },
+  accentRow: { gap: Spacing.one, marginBottom: Spacing.three },
+  sampleButton: { borderRadius: 12, minHeight: 44, paddingHorizontal: Spacing.two, justifyContent: 'center' },
+  sampleChip: { alignSelf: 'flex-start', borderRadius: 12, borderWidth: 2, minHeight: 44, paddingHorizontal: Spacing.two, justifyContent: 'center' },
+  sampleLine: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  sampleTrack: { width: 44, height: 26, borderRadius: 13, padding: 3, alignItems: 'flex-end', justifyContent: 'center' },
+  sampleThumb: { width: 20, height: 20, borderRadius: 10 },
+  sampleBar: { flex: 1, height: 8, borderRadius: 4, overflow: 'hidden' },
+  sampleBarFill: { width: '60%', height: 8 },
+  sampleTabBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.one, borderRadius: 12 },
+  sampleIndicator: { width: 48, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  sampleGlyph: { width: 14, height: 14, borderRadius: 3 },
   sheet: { marginTop: Spacing.three, padding: Spacing.three, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
 });
