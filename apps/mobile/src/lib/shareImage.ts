@@ -1,5 +1,4 @@
-import type { MaterialIconsIconName } from '@react-native-vector-icons/material-icons';
-
+import type { IconName } from '@/constants/icons';
 import { colorTokens } from '@/constants/tokens';
 import { buildMiniMonth, type MiniCell } from '@/lib/celebrationView';
 import type { TFn } from '@/lib/weeklyGoalSheet';
@@ -29,7 +28,7 @@ export function captureSize(pixelRatio: number): { width: number; height: number
 
 export type ShareSubject =
   | { kind: 'milestone'; milestone: number }
-  | { kind: 'badge'; code: BadgeCode; name: string; glyph: MaterialIconsIconName; earnedOnText: string | null };
+  | { kind: 'badge'; code: BadgeCode; name: string; glyph: IconName; earnedOnText: string | null };
 
 export interface ShareImageInput {
   subject: ShareSubject;
@@ -68,7 +67,7 @@ export type ShareTextRole = 'gymName' | 'numeral' | 'unit' | 'headline' | 'badge
 
 export type ShareNode =
   | { kind: 'logo'; uri: string }
-  | { kind: 'glyph'; icon: MaterialIconsIconName }
+  | { kind: 'glyph'; icon: IconName }
   | { kind: 'text'; role: ShareTextRole; text: string }
   | { kind: 'calendar'; rows: MiniCell[][] };
 

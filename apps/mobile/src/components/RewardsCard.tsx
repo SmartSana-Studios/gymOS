@@ -160,7 +160,7 @@ export function RewardsCard({ data, planType }: RewardsCardProps) {
           >
             <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <IconChip
-                icon={free ? 'card-giftcard' : 'confirmation-number'}
+                icon={free ? 'gift' : 'ticket'}
                 tint={free ? (row.dormant ? 'neutral' : 'success') : 'accent'}
               />
             </View>

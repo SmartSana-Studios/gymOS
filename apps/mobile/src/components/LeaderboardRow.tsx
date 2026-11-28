@@ -1,6 +1,6 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { IconChip } from '@/components/ui/IconChip';
 import { Spacing } from '@/constants/theme';
@@ -62,10 +62,9 @@ export function LeaderboardRow({ row }: { row: RowView }) {
 }
 
 export function LeaderboardGap({ gap }: { gap: GapView }) {
-  const theme = useTheme();
   return (
     <View accessible accessibilityLabel={gap.accessibilityLabel} style={styles.gap}>
-      <MaterialIcons name="more-horiz" size={20} color={theme.textSecondary} />
+      <Icon name="dots-three" size="sm" color="text-secondary" />
     </View>
   );
 }

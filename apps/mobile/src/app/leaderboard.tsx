@@ -122,7 +122,7 @@ function LeaderboardScreenContent() {
                 <Card variant="flat" style={styles.visibility}>
                   <View style={styles.visibilityRow}>
                     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                      <IconChip icon="visibility-off" tint="primary" />
+                      <IconChip icon="eye-slash" tint="primary" />
                     </View>
                     <ThemedText type="smallBold" style={styles.visibilityLabel}>
                       {view.visibility.label}

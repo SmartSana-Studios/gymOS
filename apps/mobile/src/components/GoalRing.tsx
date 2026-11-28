@@ -1,8 +1,8 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { G, Path, Svg } from 'react-native-svg';
 
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
@@ -39,7 +39,7 @@ export function GoalRing({ ring }: { ring: RingView }) {
           })}
         </Svg>
         <View style={styles.centre}>
-          {ring.met && <MaterialIcons name="check" size={18} color={theme.colors.status.success.text} />}
+          {ring.met && <Icon name="check" size="sm" color="status-success-text" />}
           <ThemedText type="statNumeral">{ring.centre}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {ring.unit}

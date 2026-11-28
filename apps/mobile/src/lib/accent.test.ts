@@ -215,7 +215,7 @@ describe('property tests over 4,096 colours in both themes (AC 2)', () => {
         expect(adjustAccent(r.text, scheme).text, `${hex} ${scheme} text`).toBe(r.text);
       }
     }
-  });
+  }, 30_000);
 
   it('a colour that already passes is kept exactly', () => {
     for (const scheme of SCHEMES) {

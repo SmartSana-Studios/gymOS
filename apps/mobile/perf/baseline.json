@@ -96,7 +96,17 @@
       "item": "Material Icons font (MaterialIcons.ttf)",
       "bytes": -356840,
       "flag": "measured",
-      "measuredDelta": null
+      "measuredDelta": -356840,
+      "measuredNote": "2026-11-28, Story 32.7: MaterialIcons.ttf is absent from the fonts list of perf:bundle (assets 3,529,865 to 3,173,025 bytes, 55 to 54 files). The 32.1 baseline block above is kept as the baseline and still lists the font."
+    },
+    {
+      "story": "32.7",
+      "change": "net",
+      "item": "Material Icons removed, Phosphor subset added (JS bundle plus assets, Android export, same machine)",
+      "bytes": -388935,
+      "flag": "measured",
+      "measuredDelta": -388935,
+      "measuredNote": "Before (HEAD ef72dc3a): JS 9,441,898 + assets 3,529,865 = 12,971,763 bytes. After: JS 9,409,803 + assets 3,173,025 = 12,582,828 bytes. Bundle numbers only; the installed size on a device is still the owner's measurement."
     },
     {
       "story": "32.12",
@@ -110,9 +120,10 @@
       "story": "32.7",
       "change": "addition",
       "item": "Phosphor subset",
-      "bytes": null,
-      "flag": "estimate",
-      "measuredDelta": null
+      "bytes":  30405,
+      "flag": "measured",
+      "measuredDelta": -32095,
+      "measuredNote": "Generated SVG subset over the installed react-native-svg: 46 glyphs, Regular and Fill, iconPaths.ts is 30,405 bytes of source. measuredDelta is the net Android JS bundle change of the whole swap (9,441,898 to 9,409,803 bytes, measured on the same machine one commit apart), which includes the removed Material Icons JS and the registry and Icon code. The phosphor-react-native route imported glyph by glyph was 9,572,036 bytes, 162,233 more, and lost."
     },
     {
       "story": "34.1",

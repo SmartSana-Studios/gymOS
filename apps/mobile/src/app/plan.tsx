@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -267,7 +267,7 @@ function PlanScreenContent() {
                   { backgroundColor: statusColors.bg, borderColor: statusColors.border },
                 ]}>
                 {plan.status === 'grace_period' && (
-                  <MaterialIcons name="warning" size={16} color={statusColors.text} />
+                  <Icon name="warning" size="xs" tint={statusColors.text} />
                 )}
                 <ThemedText type="smallBold" style={{ color: statusColors.text }}>
                   {t(statusLabelKey[plan.status])}

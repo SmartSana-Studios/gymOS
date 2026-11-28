@@ -1,12 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MaterialIcons, type MaterialIconsIconName } from '@react-native-vector-icons/material-icons';
 import { ActivityIndicator, Alert, Image, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
 import { IconChip, type IconChipTint } from '@/components/ui/IconChip';
 import { ListItem } from '@/components/ui/ListItem';
 import { HomeStreakLine } from '@/components/HomeStreakLine';
@@ -16,6 +16,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { STATUS_COLORS, statusLabelKey, type BadgeStatus, type SubscriptionStatus } from '@/constants/subscription-status';
 import { INFO_STATUS } from '@/constants/info-status';
+import type { IconName } from '@/constants/icons';
 import { badgeColors } from '@/constants/status-roles';
 import { useFocusToast } from '@/hooks/use-focus-toast';
 import { useHomeCelebration } from '@/hooks/use-home-celebration';
@@ -96,11 +97,11 @@ function daysUntil(value: string): number {
 // story's own Dev Notes table for rationale). no_plan uses IconChip's
 // `neutral` tint (added during Story 15.2's code review, 2026-09-02),
 // matching STATUS_COLORS.no_plan's own muted/no-active-signal treatment.
-const STATUS_ICON_CHIP: Record<BadgeStatus, { icon: MaterialIconsIconName; tint: IconChipTint }> = {
+const STATUS_ICON_CHIP: Record<BadgeStatus, { icon: IconName; tint: IconChipTint }> = {
   active: { icon: 'check-circle', tint: 'success' },
-  expiring_soon: { icon: 'schedule', tint: 'warning' },
+  expiring_soon: { icon: 'clock', tint: 'warning' },
   grace_period: { icon: 'warning', tint: 'warning' },
-  expired: { icon: 'error', tint: 'danger' },
+  expired: { icon: 'warning-circle', tint: 'danger' },
   no_plan: { icon: 'info', tint: 'neutral' },
 };
 
@@ -562,7 +563,7 @@ export default function HomeScreen() {
                 onPress={() => router.push('/notifications')}
                 hitSlop={Spacing.two}
                 style={styles.bellButton}>
-                <MaterialIcons name="notifications" size={24} color={theme.text} />
+                <Icon name="bell" size="md" color="text-primary" />
                 {unreadNotificationCount > 0 && (
                   <View style={styles.bellBadge}>
                     <ThemedText type="small" style={styles.bellBadgeText}>
@@ -595,7 +596,7 @@ export default function HomeScreen() {
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
               style={[styles.denialNotice, { backgroundColor: info.tint, borderColor: info.tint }]}>
-              <MaterialIcons name="confirmation-number" size={20} color={info.text} />
+              <Icon name="ticket" size="sm" tint={info.text} />
               <View style={styles.denialNoticeText}>
                 <ThemedText type="small" style={{ color: info.text }}>
                   {t('home.sessionDenied', {
@@ -654,10 +655,10 @@ export default function HomeScreen() {
                     )}
                     {sessionsLine && badgeStatus !== 'expired' && badgeStatus !== 'no_plan' && (
                       <View style={styles.sessionsLine}>
-                        <MaterialIcons
-                          name="confirmation-number"
-                          size={16}
-                          color={sessionsLine.tone === 'success' ? theme.colors.status.success.text : sessionsLine.tone === 'neutral' ? theme.textSecondary : info.text}
+                        <Icon
+                          name="ticket"
+                          size="xs"
+                          tint={sessionsLine.tone === 'success' ? theme.colors.status.success.text : sessionsLine.tone === 'neutral' ? theme.textSecondary : info.text}
                         />
                         <ThemedText
                           type="small"
@@ -736,10 +737,10 @@ export default function HomeScreen() {
                     onPress={() => router.push('/workout-plan')}
                     style={styles.sectionHeader}>
                     <ThemedText type="smallBold">{t('home.myWorkoutPlan')}</ThemedText>
-                    <MaterialIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                    <Icon name="caret-right" size="sm" color="text-secondary" />
                   </Pressable>
                   <Card variant="flat">
-                    <ListItem icon="fitness-center" tint="primary" title={workoutPlanName} />
+                    <ListItem icon="barbell" tint="primary" title={workoutPlanName} />
                   </Card>
                 </View>
               )}
@@ -751,7 +752,7 @@ export default function HomeScreen() {
                     onPress={() => router.push({ pathname: '/classes', params: { tab: 'bookings' } })}
                     style={styles.sectionHeader}>
                     <ThemedText type="smallBold">{t('home.upcomingClasses')}</ThemedText>
-                    <MaterialIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                    <Icon name="caret-right" size="sm" color="text-secondary" />
                   </Pressable>
                   <Card variant="flat">
                     {upcomingClasses.map((booking, index) => (
@@ -759,7 +760,7 @@ export default function HomeScreen() {
                         key={booking.bookingId}
                         style={index > 0 ? [styles.rowDivider, { borderTopColor: theme.border }] : undefined}>
                         <ListItem
-                          icon="event"
+                          icon="calendar-blank"
                           tint="primary"
                           title={booking.className}
                           meta={formatCheckInTimestamp(booking.scheduledAt, i18n.language)}
@@ -792,7 +793,7 @@ export default function HomeScreen() {
                           />
                         ) : (
                           <ListItem
-                            icon="payments"
+                            icon="wallet"
                             tint="success"
                             title={
                               item.purpose === 'session'

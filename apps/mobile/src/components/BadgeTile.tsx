@@ -1,6 +1,6 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { IconChip } from '@/components/ui/IconChip';
 import { Spacing } from '@/constants/theme';
@@ -31,7 +31,7 @@ export function BadgeTile({ tile, onPress }: { tile: BadgeTileView; onPress: () 
           <IconChip icon={tile.glyph} tint={tile.earned ? 'accent' : 'neutral'} size="tile" />
           {tile.earned && (
             <View style={[styles.check, { backgroundColor: accent, borderColor: theme.background }]}>
-              <MaterialIcons name="check" size={12} color={theme.background} />
+              <Icon name="check" size="xs" color="background" />
             </View>
           )}
         </View>

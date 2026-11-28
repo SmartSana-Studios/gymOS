@@ -36,7 +36,7 @@ const milestone = (over: Partial<ShareImageInput> = {}, lng: 'en' | 'fr' = 'en')
   ...over,
 });
 const badge = (over: Partial<ShareImageInput> = {}, lng: 'en' | 'fr' = 'en'): ShareImageInput => ({
-  subject: { kind: 'badge', code: 'visits_30', name: lng === 'en' ? '30 visits' : '30 visites', glyph: 'local-fire-department', earnedOnText: lng === 'en' ? '14 Oct' : '14 octobre' },
+  subject: { kind: 'badge', code: 'visits_30', name: lng === 'en' ? '30 visits' : '30 visites', glyph: 'medal', earnedOnText: lng === 'en' ? '14 Oct' : '14 octobre' },
   gymName: 'Iron Gym',
   logoUrl: 'https://cdn.example/iron.png',
   calendar: { month: '2026-11-01', litDays: LIT },
@@ -119,7 +119,7 @@ describe('the badge composition', () => {
     expect(c.variant).toBe('badge');
     expect(c.nodes.map((node) => (node.kind === 'text' ? node.role : node.kind))).toEqual(['logo', 'gymName', 'glyph', 'badgeName', 'date', 'calendar', 'caption']);
     expect(texts(c)).toEqual([['gymName', 'Iron Gym'], ['badgeName', name], ['date', date], ['caption', caption]]);
-    expect(c.nodes.find((n) => n.kind === 'glyph')).toEqual({ kind: 'glyph', icon: 'local-fire-department' });
+    expect(c.nodes.find((n) => n.kind === 'glyph')).toEqual({ kind: 'glyph', icon: 'medal' });
   });
 
   it('a badge without a known date has no date line', () => {

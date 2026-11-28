@@ -2,10 +2,10 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -149,7 +149,7 @@ function GoalSheetContent() {
                       <ThemedText type="smallBold" style={{ color: textColor }}>
                         {pill.value}
                       </ThemedText>
-                      {pill.showCheck && <MaterialIcons name="check" size={14} color={textColor} />}
+                      {pill.showCheck && <Icon name="check" size="xs" tint={textColor} />}
                     </Pressable>
                   );
                 })}

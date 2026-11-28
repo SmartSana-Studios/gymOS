@@ -5,7 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppearanceControl } from '@/components/AppearanceControl';
 import { AmountText } from '@/components/ui/AmountText';
 import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { ICON_NAMES, ICON_SIZES, type IconSize } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { elevationTokens } from '@/constants/tokens';
 import { TYPOGRAPHY_NAMES, typographyTokens } from '@/constants/typography';
@@ -313,6 +315,52 @@ function AccentSection() {
   );
 }
 
+/** Story 32.7 (AC 2): every registered glyph at the five sizes, Regular above Fill, dark and light side by side, each with its name. Glyphs sit in a
+ * wrapping row, so the page needs no horizontal scroll at 200% font scale. */
+const ICON_SIZE_NAMES = Object.keys(ICON_SIZES) as IconSize[];
+
+function IconRows() {
+  return (
+    <>
+      {ICON_NAMES.map((name) => (
+        <View key={name} style={styles.iconRow}>
+          <Text variant="caption">{name}</Text>
+          <View style={styles.iconLine}>
+            {ICON_SIZE_NAMES.map((size) => (
+              <Icon key={size} name={name} size={size} />
+            ))}
+          </View>
+          <View style={styles.iconLine}>
+            {ICON_SIZE_NAMES.map((size) => (
+              <Icon key={size} name={name} size={size} weight="fill" />
+            ))}
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
+function IconsSection() {
+  return (
+    <>
+      <Text variant="heading" style={styles.section}>
+        Icons
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        {`${ICON_NAMES.length} Phosphor glyphs at 16, 20, 24, 32 and 48, Regular on the first line and Fill on the second. None may be missing, a box or a different shape from its name.`}
+      </Text>
+      <View style={styles.columns}>
+        {SCHEMES.map((scheme) => (
+          <SchemeColumn key={scheme} scheme={scheme}>
+            <IconRows />
+          </SchemeColumn>
+        ))}
+      </View>
+    </>
+  );
+}
+
 function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   const theme = useTheme();
   const bold = useBoldText();
@@ -372,6 +420,8 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
         <ElevationSection />
 
         <AccentSection />
+
+        <IconsSection />
 
         <Text variant="heading" style={styles.section}>
           Type
@@ -438,5 +488,7 @@ const styles = StyleSheet.create({
   sampleTabBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.one, borderRadius: 12 },
   sampleIndicator: { width: 48, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   sampleGlyph: { width: 14, height: 14, borderRadius: 3 },
+  iconRow: { gap: Spacing.one, marginBottom: Spacing.two },
+  iconLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: Spacing.two },
   sheet: { marginTop: Spacing.three, padding: Spacing.three, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
 });

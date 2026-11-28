@@ -441,7 +441,7 @@ export interface RowView {
   rankText: string;
   /** "Tied" on a tie, else null. */
   tied: string | null;
-  icon: 'person' | 'visibility-off';
+  icon: 'user' | 'eye-slash';
   label: string;
   isSelf: boolean;
   /** The visible "You" tag of the member's own row (shape and word, not colour alone). */
@@ -506,7 +506,7 @@ function buildItems(rows: readonly LeaderboardRow[], tab: Tab, t: TFn): (RowView
       key: `row-${row.position}`,
       rankText: String(row.rank),
       tied,
-      icon: row.isAnonymous ? 'visibility-off' : 'person',
+      icon: row.isAnonymous ? 'eye-slash' : 'user',
       label,
       isSelf: row.isSelf,
       selfTag: row.isSelf ? t('engage.leaderboard.row.you') : null,

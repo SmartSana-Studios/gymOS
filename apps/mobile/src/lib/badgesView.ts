@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { MaterialIconsIconName } from '@react-native-vector-icons/material-icons';
+import type { IconName } from '@/constants/icons';
 
 import { formatDayMonth, type TFn } from '@/lib/weeklyGoalSheet';
 import { BADGE_CODES, isBadgeCode, type BadgeCode, type BadgeRow } from '@/lib/badgeCodes';
@@ -10,11 +10,11 @@ import { BADGE_CODES, isBadgeCode, type BadgeCode, type BadgeRow } from '@/lib/b
  * visits to go and the weeks of progress are the server's (`get_my_badges`). A locked tile never says "locked" as its only text, never shows a lock
  * and never reads "0 of N" (MA-21). */
 
-const GLYPHS: Record<BadgeCode, MaterialIconsIconName> = {
+const GLYPHS: Record<BadgeCode, IconName> = {
   first_visit: 'flag',
-  visits_7: 'looks-one',
-  visits_30: 'local-fire-department',
-  visits_100: 'military-tech',
+  visits_7: 'star',
+  visits_30: 'medal',
+  visits_100: 'trophy',
   four_weeks: 'shield',
 };
 
@@ -26,7 +26,7 @@ const NAME_KEYS: Record<BadgeCode, string> = {
   four_weeks: 'engage.badges.weeks4',
 };
 
-export function badgeGlyph(code: BadgeCode): MaterialIconsIconName {
+export function badgeGlyph(code: BadgeCode): IconName {
   return GLYPHS[code];
 }
 
@@ -41,7 +41,7 @@ export function earnedCount(rows: readonly BadgeRow[]): number {
 export interface BadgeTileView {
   code: BadgeCode;
   name: string;
-  glyph: MaterialIconsIconName;
+  glyph: IconName;
   earned: boolean;
   /** The one line under the name: "Earned 14 Oct" for an earned badge, the progress line for a locked one. */
   line: string;
@@ -157,7 +157,7 @@ export function buildShelfView(input: { load: ShelfLoad; t: TFn; language: strin
 
 export interface BadgeSheetView {
   code: BadgeCode;
-  glyph: MaterialIconsIconName;
+  glyph: IconName;
   earned: boolean;
   name: string;
   /** The date line for an earned badge ("Earned 14 Oct"), the progress line for a locked one. */

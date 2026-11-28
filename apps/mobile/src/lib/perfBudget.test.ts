@@ -75,11 +75,11 @@ describe('extractFontNames', () => {
   it('reads font file names out of the export listing', () => {
     const text = [
       '../../node_modules/.pnpm/x/node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf (103KB)',
-      '../../node_modules/.pnpm/y/node_modules/@react-native-vector-icons/material-icons/fonts/MaterialIcons.ttf (357KB)',
+      '../../node_modules/.pnpm/y/node_modules/@expo-google-fonts/example/Example.ttf (357KB)',
       '../../node_modules/.pnpm/x/node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf (103KB)',
       'assets/images/logo-glow.png (332KB)',
     ].join('\n');
-    expect(extractFontNames(text)).toEqual(['Barlow_600SemiBold.ttf', 'MaterialIcons.ttf']);
+    expect(extractFontNames(text)).toEqual(['Barlow_600SemiBold.ttf', 'Example.ttf']);
   });
 });
 

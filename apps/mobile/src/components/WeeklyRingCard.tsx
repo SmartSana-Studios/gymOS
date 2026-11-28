@@ -1,10 +1,10 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AtRiskHint } from '@/components/AtRiskHint';
 import { ComebackCard } from '@/components/ComebackCard';
 import { GoalRing } from '@/components/GoalRing';
+import { Icon } from '@/components/ui/Icon';
 import { ShieldChip } from '@/components/ShieldChip';
 import { ShieldExplainerSheet } from '@/components/ShieldExplainerSheet';
 import { ShieldNoticeRow } from '@/components/ShieldNoticeRow';
@@ -31,7 +31,6 @@ export interface WeeklyRingSectionProps {
  * 30.5, `onPressCard`); the skeleton and the error face are not. Story 31.1 adds, BESIDE that button (siblings, so their taps never open the calendar), the Shield
  * chip with its next-Shield line, one notice row and the comeback card; the daily chip stays unrendered. */
 export function WeeklyRingSection({ view, onGoalPress, onGoalHintPress, onPressCard, onDismissNotice }: WeeklyRingSectionProps) {
-  const theme = useTheme();
   if (view.kind === 'hidden') return null;
 
   return (
@@ -42,7 +41,7 @@ export function WeeklyRingSection({ view, onGoalPress, onGoalHintPress, onPressC
         </ThemedText>
         {view.kind === 'card' && (
           <Pressable accessibilityRole="button" onPress={onGoalPress} hitSlop={Spacing.one} style={styles.goalButton}>
-            <MaterialIcons name="edit" size={16} color={theme.textSecondary} />
+            <Icon name="pencil-simple" size="xs" color="text-secondary" />
             <ThemedText type="smallBold" themeColor="textSecondary" style={styles.goalButtonText}>
               {view.goalButton.label}
             </ThemedText>
@@ -105,7 +104,6 @@ function ShieldArea({ view, onDismissNotice }: { view: CardView; onDismissNotice
 }
 
 function CardBody({ view }: { view: CardView }) {
-  const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const stacked = shouldStack(width, fontScale);
 
@@ -118,7 +116,7 @@ function CardBody({ view }: { view: CardView }) {
           <ThemedText type="small">{view.caption}</ThemedText>
           {view.pendingSyncNote && (
             <View style={styles.noteRow}>
-              <MaterialIcons name="sync" size={16} color={theme.colors.status.warning.text} />
+              <Icon name="arrows-clockwise" size="xs" color="status-warning-text" />
               <ThemedText type="small" themeColor="textSecondary" style={styles.noteText}>
                 {view.pendingSyncNote}
               </ThemedText>
@@ -142,7 +140,7 @@ function StreakArea({ streak }: { streak: StreakView }) {
     return (
       <View accessible accessibilityLabel={streak.label} style={styles.chipRow}>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <IconChip icon="local-fire-department" tint="accent" />
+          <IconChip icon="flame" tint="accent" />
         </View>
         <ThemedText type="smallBold" style={styles.chipText}>
           {streak.label}

@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +5,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-n
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CalendarPanel } from '@/components/CalendarPanel';
+import { Icon } from '@/components/ui/Icon';
 import { LeaderboardHomeCard } from '@/components/LeaderboardHomeCard';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -19,7 +19,6 @@ import { useFocusToast } from '@/hooks/use-focus-toast';
 import { useHomeEngagement } from '@/hooks/use-home-engagement';
 import { useHomeLeaderboard } from '@/hooks/use-home-leaderboard';
 import { useSession } from '@/hooks/use-session';
-import { useTheme } from '@/hooks/use-theme';
 import { profileBadgesValue } from '@/lib/badgesView';
 import { useEngagementGate } from '@/lib/engagementGate';
 import { useOfflineSync } from '@/lib/offline-sync-context';
@@ -33,7 +32,6 @@ import { useOfflineSync } from '@/lib/offline-sync-context';
 export default function StreakScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { session, gymId } = useSession();
   const userId = session?.user.id ?? null;
@@ -117,7 +115,7 @@ export default function StreakScreen() {
             <Card variant="flat">
               <Pressable accessibilityRole="button" accessibilityLabel={badgesLabel} onPress={() => router.push('/badges')} style={styles.badgesRow}>
                 <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <IconChip icon="military-tech" tint="primary" />
+                  <IconChip icon="medal" tint="primary" />
                 </View>
                 <View style={styles.badgesText}>
                   <ThemedText type="smallBold">{t('engage.profile.badges.row')}</ThemedText>
@@ -127,7 +125,7 @@ export default function StreakScreen() {
                     </ThemedText>
                   )}
                 </View>
-                <MaterialIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                <Icon name="caret-right" size="sm" color="text-secondary" />
               </Pressable>
             </Card>
           )}

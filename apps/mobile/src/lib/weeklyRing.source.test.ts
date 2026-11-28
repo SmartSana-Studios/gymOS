@@ -711,7 +711,7 @@ describe('the celebration screen (MA-20)', () => {
     const cell = stripped('components/CalendarDayCell.tsx');
     expect(cell).toMatch(/name="star"/);
     expect(cell).toMatch(/\{cell\.milestone !== null && \(\s*<View style={styles\.star}/);
-    expect(cell).toMatch(/STAR_SIZE = 14/);
+    expect(cell).toMatch(/<Icon name="star" size="xs"/);
     expect(cell).toMatch(/star: \{\s*position: 'absolute',\s*top: 1,\s*left: 1/);
     expect(stripped('components/CalendarPanel.tsx')).toMatch(/'star'/);
   });
@@ -844,7 +844,7 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
 describe('the calendar saved-week glyph (Story 31.1, MA-18)', () => {
   it('the glyph is hidden from a screen reader, sits in the bottom-right corner (not the star, check or hours slots), and the row has a hairline', () => {
     const cell = stripped('components/CalendarDayCell.tsx');
-    expect(cell).toMatch(/\{cell\.shield && \(\s*<View style=\{styles\.shield\} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">\s*<MaterialIcons name="shield"/);
+    expect(cell).toMatch(/\{cell\.shield && \(\s*<View style=\{styles\.shield\} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">\s*<Icon name="shield"/);
     expect(cell).toMatch(/shield: \{\s*position: 'absolute',\s*bottom: 1,\s*right: 1/);
     expect(stripped('components/CalendarGrid.tsx')).toMatch(/week\.saved && \{ borderBottomWidth: StyleSheet\.hairlineWidth/);
   });

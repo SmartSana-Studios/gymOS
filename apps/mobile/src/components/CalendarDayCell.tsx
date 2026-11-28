@@ -1,6 +1,6 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { useAtRiskPulse } from '@/hooks/use-at-risk-pulse';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
@@ -11,14 +11,10 @@ import type { DayCellView } from '@/lib/calendarView';
 export const CELL_SIZE = 44;
 const OUTLINE = 2;
 const RADIUS = 10;
-/** Story 30.7: the milestone star badge, 14pt, in the top-left corner (the check or schedule glyph holds the top-right one). */
-const STAR_SIZE = 14;
-/** Story 31.1: the Shield glyph of a Shield-saved week, 12pt, in the bottom-right corner (the top corners hold the star and the check, the bottom centre the hours). */
-const SHIELD_SIZE = 12;
 
 /** Story 30.5 / `components.calendarDayCell`: one day of the month grid. Layout only: `cell` (lib/calendarView.ts) holds every state and every word.
  * Shape or glyph always accompanies colour: a lit day is filled with a check, today carries a 2pt outline (accent, dashed while a visit waits to sync,
- * warning with a `schedule` glyph and the hours left when at risk), a future day is faded and cannot be tapped. A milestone day (Story 30.7) adds a star badge: a shape, with the words in the cell's label. */
+ * warning with a `clock` glyph and the hours left when at risk), a future day is faded and cannot be tapped. A milestone day (Story 30.7) adds a star badge: a shape, with the words in the cell's label. */
 export function CalendarDayCell({ cell, onPress }: { cell: DayCellView; onPress: (date: string) => void }) {
   const theme = useTheme();
   const accent = useGymAccentColor();
@@ -36,17 +32,17 @@ export function CalendarDayCell({ cell, onPress }: { cell: DayCellView; onPress:
       </ThemedText>
       {cell.glyph && (
         <View style={styles.glyph} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <MaterialIcons name={cell.glyph} size={12} color={cell.glyph === 'schedule' ? theme.colors.status.warning.text : onAccent} />
+          <Icon name={cell.glyph} size="xs" tint={cell.glyph === 'clock' ? theme.colors.status.warning.text : onAccent} />
         </View>
       )}
       {cell.milestone !== null && (
         <View style={styles.star} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <MaterialIcons name="star" size={STAR_SIZE} color={onAccent} />
+          <Icon name="star" size="xs" tint={onAccent} />
         </View>
       )}
       {cell.shield && (
         <View style={styles.shield} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <MaterialIcons name="shield" size={SHIELD_SIZE} color={cell.lit ? onAccent : accent} />
+          <Icon name="shield" size="xs" tint={cell.lit ? onAccent : accent} />
         </View>
       )}
       {cell.hoursText && (

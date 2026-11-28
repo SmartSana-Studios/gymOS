@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -86,7 +86,7 @@ export function CountryPickerModal({ visible, onClose, countries, selectedCode, 
               onPress={handleClose}
               hitSlop={Spacing.two}
               style={styles.closeButton}>
-              <MaterialIcons name="close" size={22} color={theme.textSecondary} />
+              <Icon name="x" size="md" color="text-secondary" />
             </Pressable>
           </View>
 
@@ -128,13 +128,7 @@ export function CountryPickerModal({ visible, onClose, countries, selectedCode, 
                     +{item.callingCode}
                   </ThemedText>
                   {isSelected && (
-                    <MaterialIcons
-                      name="check"
-                      size={18}
-                      color={theme.text}
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                    />
+                    <Icon name="check" size="sm" color="text-primary" />
                   )}
                 </Pressable>
               );

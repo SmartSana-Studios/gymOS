@@ -1,8 +1,8 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAtRiskPulse } from '@/hooks/use-at-risk-pulse';
@@ -40,7 +40,7 @@ export function AtRiskHint({ hint }: { hint: HintView }) {
         accessible
         accessibilityLabel={hint.label}
         style={[styles.hint, { opacity, borderColor: reduceMotion ? warning.fill : 'transparent' }]}>
-        <MaterialIcons name="schedule" size={20} color={warning.text} />
+        <Icon name="clock" size="sm" tint={warning.text} />
         <View style={styles.hintText}>
           <ThemedText type="small" style={{ color: warning.text }}>
             {hint.text} {hint.timeLeft}

@@ -136,7 +136,7 @@ describe('tile states in English and French', () => {
   });
 
   it('the glyphs are the UX table\'s', () => {
-    expect(SHELF.map((row) => badgeGlyph(row.code))).toEqual(['flag', 'looks-one', 'local-fire-department', 'military-tech', 'shield']);
+    expect(SHELF.map((row) => badgeGlyph(row.code))).toEqual(['flag', 'star', 'medal', 'trophy', 'shield']);
   });
 });
 

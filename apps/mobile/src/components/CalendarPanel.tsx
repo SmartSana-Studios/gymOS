@@ -1,9 +1,9 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
 import { AtRiskHint } from '@/components/AtRiskHint';
 import { CalendarGrid, CalendarSkeleton } from '@/components/CalendarGrid';
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -62,11 +62,11 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
   return (
     <View style={styles.panel}>
       <View style={styles.monthBar}>
-        <ChevronButton name="chevron-left" label={monthBar.prevLabel} enabled={monthBar.canPrev} onPress={() => shift(-1)} />
+        <ChevronButton name="caret-left" label={monthBar.prevLabel} enabled={monthBar.canPrev} onPress={() => shift(-1)} />
         <ThemedText type="smallBold" accessibilityRole="header" accessibilityLabel={heading.accessibilityLabel} style={styles.monthLabel}>
           {monthBar.label}
         </ThemedText>
-        <ChevronButton name="chevron-right" label={monthBar.nextLabel} enabled={monthBar.canNext} onPress={() => shift(1)} />
+        <ChevronButton name="caret-right" label={monthBar.nextLabel} enabled={monthBar.canNext} onPress={() => shift(1)} />
       </View>
 
       {summary && (
@@ -116,8 +116,7 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
   );
 }
 
-function ChevronButton({ name, label, enabled, onPress }: { name: 'chevron-left' | 'chevron-right'; label: string; enabled: boolean; onPress: () => void }) {
-  const theme = useTheme();
+function ChevronButton({ name, label, enabled, onPress }: { name: 'caret-left' | 'caret-right'; label: string; enabled: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -127,7 +126,7 @@ function ChevronButton({ name, label, enabled, onPress }: { name: 'chevron-left'
       onPress={onPress}
       hitSlop={Spacing.one}
       style={[styles.chevron, !enabled && styles.disabled]}>
-      <MaterialIcons name={name} size={28} color={theme.text} />
+      <Icon name={name} size="md" color="text-primary" />
     </Pressable>
   );
 }
@@ -145,8 +144,8 @@ function LegendEntry({ item }: { item: LegendItem }) {
           styles.legendSwatch,
           lit ? { backgroundColor: accent, borderColor: accent } : shield ? { borderColor: theme.border } : { borderColor: accent, borderWidth: 2 },
         ]}>
-        {lit && <MaterialIcons name={item.kind === 'milestone' ? 'star' : 'check'} size={12} color={getContrastTextColor(accent)} />}
-        {shield && <MaterialIcons name="shield" size={12} color={accent} />}
+        {lit && <Icon name={item.kind === 'milestone' ? 'star' : 'check'} size="xs" tint={getContrastTextColor(accent)} />}
+        {shield && <Icon name="shield" size="xs" tint={accent} />}
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         {item.label}

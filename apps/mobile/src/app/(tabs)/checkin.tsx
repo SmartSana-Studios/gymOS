@@ -1,4 +1,3 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import * as Haptics from 'expo-haptics';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useIsFocused, useRouter } from 'expo-router';
@@ -9,6 +8,7 @@ import { ActivityIndicator, Animated, AppState, Linking, Pressable, StyleSheet, 
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Brand } from '@/constants/brand';
@@ -521,7 +521,7 @@ export default function CheckInScreen() {
               accessibilityRole="alert"
               accessibilityLiveRegion="assertive"
               style={[styles.overlay, { backgroundColor: infoFill }]}>
-              <MaterialIcons name="confirmation-number" size={56} color="#ffffff" />
+              <Icon name="ticket" size="xl" color="scanner-frame" />
               <ThemedText type="subtitle" style={[styles.centeredText, styles.infoText]}>
                 {t('checkin.sessionRequiredTitle')}
               </ThemedText>
@@ -549,7 +549,7 @@ export default function CheckInScreen() {
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
               style={[styles.overlay, { backgroundColor: infoFill }]}>
-              <MaterialIcons name="hourglass-top" size={56} color="#ffffff" />
+              <Icon name="hourglass" size="xl" color="scanner-frame" />
               <ThemedText type="subtitle" style={[styles.centeredText, styles.infoText]}>
                 {t('checkin.offlineVerifyTitle')}
               </ThemedText>

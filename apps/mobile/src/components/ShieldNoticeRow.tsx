@@ -1,7 +1,7 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { IconChip } from '@/components/ui/IconChip';
 import { Spacing } from '@/constants/theme';
@@ -22,7 +22,7 @@ export function ShieldNoticeRow({ notice, onDismiss }: { notice: ShieldNoticeVie
         {notice.text}
       </ThemedText>
       <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => onDismiss(notice.id)} hitSlop={Spacing.one} style={styles.close}>
-        <MaterialIcons name="close" size={20} color={theme.textSecondary} />
+        <Icon name="x" size="sm" color="text-secondary" />
       </Pressable>
     </View>
   );

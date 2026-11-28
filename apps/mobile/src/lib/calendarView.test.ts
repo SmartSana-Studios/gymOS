@@ -207,7 +207,7 @@ describe('cell states', () => {
       numeral: '25',
       lit: false,
       outline: 'warning',
-      glyph: 'schedule',
+      glyph: 'clock',
       milestone: null,
       shield: false,
       hoursText: '6 h',

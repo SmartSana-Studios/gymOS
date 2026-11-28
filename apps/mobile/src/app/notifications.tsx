@@ -1,15 +1,15 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { MaterialIconsIconName } from '@react-native-vector-icons/material-icons';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '@/components/ui/Card';
+import { Icon } from '@/components/ui/Icon';
 import { IconChip, type IconChipTint } from '@/components/ui/IconChip';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import type { IconName } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
@@ -25,21 +25,21 @@ import { getCurrentMember } from '@/services/progress';
 // this mapping is a deliberate choice, reusing icons/tints already
 // established elsewhere in this app for the same underlying meaning rather
 // than inventing a new visual vocabulary -- N-04/N-07 reuse (tabs)/index.tsx's
-// own recentActivity ("payments"/success) and upcomingClasses ("event"/
+// own recentActivity ("wallet"/success) and upcomingClasses ("calendar-blank"/
 // primary) icon+tint pairs exactly; N-01/N-02/N-03 mirror Home's own
 // STATUS_ICON_CHIP expiring/expired warning->danger progression; N-06 uses
-// "fitness-center" (not "notifications" again) to avoid a bell-on-bell
+// "barbell" (not "bell" again) to avoid a bell-on-bell
 // redundancy with the screen's own entry-point icon. Story 31.2: N-08 (the streak reminder) is the bell the Profile row shows, in the active
 // form, primary tint (EXPERIENCE.md, MA-12 / notification history).
-const NOTIFICATION_ICON_CHIP: Record<NotificationType, { icon: MaterialIconsIconName; tint: IconChipTint }> = {
-  'N-01': { icon: 'schedule', tint: 'warning' },
-  'N-02': { icon: 'schedule', tint: 'warning' },
-  'N-03': { icon: 'error', tint: 'danger' },
-  'N-04': { icon: 'payments', tint: 'success' },
-  'N-05': { icon: 'payments', tint: 'danger' },
-  'N-06': { icon: 'fitness-center', tint: 'primary' },
-  'N-07': { icon: 'event', tint: 'primary' },
-  'N-08': { icon: 'notifications-active', tint: 'primary' },
+const NOTIFICATION_ICON_CHIP: Record<NotificationType, { icon: IconName; tint: IconChipTint }> = {
+  'N-01': { icon: 'clock', tint: 'warning' },
+  'N-02': { icon: 'clock', tint: 'warning' },
+  'N-03': { icon: 'warning-circle', tint: 'danger' },
+  'N-04': { icon: 'wallet', tint: 'success' },
+  'N-05': { icon: 'wallet', tint: 'danger' },
+  'N-06': { icon: 'barbell', tint: 'primary' },
+  'N-07': { icon: 'calendar-blank', tint: 'primary' },
+  'N-08': { icon: 'bell-ringing', tint: 'primary' },
 };
 
 function formatNotificationTimestamp(value: string, locale: string): string {
@@ -67,7 +67,7 @@ function NotificationRow({
   // agree on the same 7 codes), but a crashed render on any future drift
   // between them is a worse failure mode than one row showing a generic
   // icon.
-  const { icon, tint } = NOTIFICATION_ICON_CHIP[item.type] ?? { icon: 'notifications', tint: 'primary' };
+  const { icon, tint } = NOTIFICATION_ICON_CHIP[item.type] ?? { icon: 'bell', tint: 'primary' };
   const isUnread = item.readAt === null;
 
   return (
@@ -159,7 +159,7 @@ export default function NotificationsScreen() {
             onPress={() => router.back()}
             hitSlop={Spacing.two}
             style={styles.closeButton}>
-            <MaterialIcons name="close" size={22} color={theme.textSecondary} />
+            <Icon name="x" size="md" color="text-secondary" />
           </Pressable>
           <ThemedText type="subtitle">{t('notifications.title')}</ThemedText>
         </View>

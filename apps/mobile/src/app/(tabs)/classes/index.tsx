@@ -365,7 +365,7 @@ export default function ClassesScreen() {
                 renderItem={({ item }) => (
                   <Card variant="flat">
                     <View style={styles.row}>
-                      <IconChip icon="event" tint="primary" />
+                      <IconChip icon="calendar-blank" tint="primary" />
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => toggleExpanded(item.classSessionId)}
@@ -431,7 +431,7 @@ export default function ClassesScreen() {
                 renderItem={({ item }) => (
                   <Card variant="flat">
                     <View style={styles.row}>
-                      <IconChip icon="event" tint="primary" />
+                      <IconChip icon="calendar-blank" tint="primary" />
                       <View style={styles.rowInfo}>
                         <ThemedText type="smallBold">{item.className}</ThemedText>
                         <ThemedText type="small" themeColor="textSecondary">

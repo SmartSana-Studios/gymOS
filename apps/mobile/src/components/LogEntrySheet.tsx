@@ -2,11 +2,11 @@ import * as Crypto from 'expo-crypto';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image } from 'expo-image';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Modal, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -182,7 +182,7 @@ export function LogEntrySheet({ visible, onClose, onSaved }: LogEntrySheetProps)
                 onPress={handleClose}
                 hitSlop={Spacing.two}
                 style={styles.closeButton}>
-                <MaterialIcons name="close" size={22} color={theme.textSecondary} />
+                <Icon name="x" size="md" color="text-secondary" />
               </Pressable>
             </View>
 

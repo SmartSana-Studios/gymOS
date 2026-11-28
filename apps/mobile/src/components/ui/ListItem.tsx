@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { MaterialIcons, type MaterialIconsIconName } from '@react-native-vector-icons/material-icons';
 
 import { ThemedText } from '@/components/themed-text';
+import { Icon } from '@/components/ui/Icon';
 import { IconChip, type IconChipTint } from '@/components/ui/IconChip';
+import type { IconName } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 
 export interface ListItemProps {
-  icon: MaterialIconsIconName;
+  icon: IconName;
   tint: IconChipTint;
   title: string;
   meta?: string;
@@ -31,18 +31,17 @@ export interface ListItemProps {
 // timestamp-shaped label, a literal '→' (navigate), or a literal '×'
 // (cancel) -- the latter two rendered as plain glyph characters read as an
 // unpolished, font-dependent afterthought next to IconChip's actual
-// MaterialIcons glyphs elsewhere in the same row. Rendering those two exact
+// icon glyphs elsewhere in the same row. Rendering those two exact
 // values as real icons (same set, same subdued `textSecondary` tone, no
 // background/border -- deliberately quiet, not another chip) instead is a
 // drop-in visual upgrade with no call-site changes: `meta` stays a plain
 // string prop, this is purely how those two specific values render.
-const META_ICONS: Record<string, MaterialIconsIconName> = {
-  '→': 'chevron-right',
-  '×': 'close',
+const META_ICONS: Record<string, IconName> = {
+  '→': 'caret-right',
+  '×': 'x',
 };
 
 export function ListItem({ icon, tint, title, meta, trailing, onPress }: ListItemProps) {
-  const theme = useTheme();
   const Wrapper = onPress ? Pressable : View;
   const metaIcon = meta ? META_ICONS[meta] : undefined;
 
@@ -57,7 +56,7 @@ export function ListItem({ icon, tint, title, meta, trailing, onPress }: ListIte
       {trailing !== undefined ? (
         trailing
       ) : metaIcon ? (
-        <MaterialIcons name={metaIcon} size={20} color={theme.textSecondary} />
+        <Icon name={metaIcon} size="sm" color="text-secondary" />
       ) : (
         meta && (
           <ThemedText type="small" themeColor="textSecondary">

@@ -1,7 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { MaterialIcons, type MaterialIconsIconName } from '@react-native-vector-icons/material-icons';
 
 import { chipColors, type ChipTint } from '@/constants/status-roles';
+import { Icon } from '@/components/ui/Icon';
+import type { IconName, IconSize } from '@/constants/icons';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 import { getContrastTextColor } from '@/lib/color-contrast';
@@ -12,14 +13,15 @@ export type IconChipTint = 'accent' | ChipTint;
  * share image). */
 export type IconChipSize = 'default' | 'tile' | 'large';
 
-const SIZES: Record<IconChipSize, { box: number; radius: number; icon: number }> = {
-  default: { box: 36, radius: 8, icon: 20 },
-  tile: { box: 48, radius: 10, icon: 26 },
-  large: { box: 72, radius: 16, icon: 40 },
+// The glyph snaps to the icon size grid (UX-DR29): 20 -> sm, 26 -> md, 40 -> xl.
+const SIZES: Record<IconChipSize, { box: number; radius: number; icon: IconSize }> = {
+  default: { box: 36, radius: 8, icon: 'sm' },
+  tile: { box: 48, radius: 10, icon: 'md' },
+  large: { box: 72, radius: 16, icon: 'xl' },
 };
 
 export interface IconChipProps {
-  icon: MaterialIconsIconName;
+  icon: IconName;
   tint: IconChipTint;
   size?: IconChipSize;
 }
@@ -53,7 +55,7 @@ export function IconChip({ icon, tint, size = 'default' }: IconChipProps) {
 
   return (
     <View style={[styles.chip, { width: dimension.box, height: dimension.box, borderRadius: dimension.radius, backgroundColor, borderColor }]}>
-      <MaterialIcons name={icon} size={dimension.icon} color={iconColor} />
+      <Icon name={icon} size={dimension.icon} tint={iconColor} />
     </View>
   );
 }

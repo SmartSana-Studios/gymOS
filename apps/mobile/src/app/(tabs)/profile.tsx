@@ -3,10 +3,10 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from 'react-native';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppearanceControl } from '@/components/AppearanceControl';
+import { Icon } from '@/components/ui/Icon';
 import { LeaderboardNotice } from '@/components/LeaderboardNotice';
 import { LogEntrySheet } from '@/components/LogEntrySheet';
 import { Button } from '@/components/ui/Button';
@@ -506,7 +506,7 @@ export default function ProfileScreen() {
     return (
       <View style={[styles.goalRow, styles.rowDivider, { borderTopColor: theme.border }]}>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <IconChip icon="visibility-off" tint="primary" />
+          <IconChip icon="eye-slash" tint="primary" />
         </View>
         <View style={styles.goalRowText}>
           <ThemedText type="smallBold">{row.label}</ThemedText>
@@ -629,7 +629,7 @@ export default function ProfileScreen() {
 
             <Card variant="flat">
               <ListItem
-                icon="person"
+                icon="user"
                 tint="primary"
                 title={t(editing ? 'common.cancel' : 'profile.editProfile')}
                 meta={editing ? '×' : '→'}
@@ -680,7 +680,7 @@ export default function ProfileScreen() {
                   replacement entry point. */}
               <View style={[styles.rowDivider, { borderTopColor: theme.border }]}>
                 <ListItem
-                  icon="history"
+                  icon="clock-counter-clockwise"
                   tint="primary"
                   title={t('profile.history')}
                   meta="→"
@@ -690,7 +690,7 @@ export default function ProfileScreen() {
 
               <View style={[styles.rowDivider, { borderTopColor: theme.border }]}>
                 <ListItem
-                  icon="language"
+                  icon="globe"
                   tint="primary"
                   title={t('profile.language')}
                   trailing={
@@ -756,7 +756,7 @@ export default function ProfileScreen() {
                     </ThemedText>
                   )}
                 </View>
-                <MaterialIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                <Icon name="caret-right" size="sm" color="text-secondary" />
               </Pressable>
               {/* Story 30.5 (FR-224): the calendar of visit days, pushed full screen. */}
               {engagementEnabled && (
@@ -766,12 +766,12 @@ export default function ProfileScreen() {
                   onPress={() => router.push('/calendar')}
                   style={[styles.goalRow, styles.rowDivider, { borderTopColor: theme.border }]}>
                   <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <IconChip icon="event" tint="primary" />
+                    <IconChip icon="calendar-blank" tint="primary" />
                   </View>
                   <View style={styles.goalRowText}>
                     <ThemedText type="smallBold">{t('engage.calendar.title')}</ThemedText>
                   </View>
-                  <MaterialIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                  <Icon name="caret-right" size="sm" color="text-secondary" />
                 </Pressable>
               )}
               {/* Story 31.3 (MA-12, FR-230): the Badges row, "2 of 5", opens the shelf. */}
@@ -782,7 +782,7 @@ export default function ProfileScreen() {
                   onPress={() => router.push('/badges')}
                   style={[styles.goalRow, styles.rowDivider, { borderTopColor: theme.border }]}>
                   <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    <IconChip icon="military-tech" tint="primary" />
+                    <IconChip icon="medal" tint="primary" />
                   </View>
                   <View style={styles.goalRowText}>
                     <ThemedText type="smallBold">{t('engage.profile.badges.row')}</ThemedText>
@@ -792,7 +792,7 @@ export default function ProfileScreen() {
                       </ThemedText>
                     )}
                   </View>
-                  <MaterialIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                  <Icon name="caret-right" size="sm" color="text-secondary" />
                 </Pressable>
               )}
               {/* Story 30.6 (MA-12, FR-227): the Anonymous toggle (on = hidden), its helper line and the link to the board. */}
@@ -806,12 +806,12 @@ export default function ProfileScreen() {
                 onPress={() => router.push('/progress')}
                 style={[styles.goalRow, styles.rowDivider, { borderTopColor: theme.border }]}>
                 <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <IconChip icon="show-chart" tint="primary" />
+                  <IconChip icon="chart-line" tint="primary" />
                 </View>
                 <View style={styles.goalRowText}>
                   <ThemedText type="smallBold">{t('engage.profile.progress.row')}</ThemedText>
                 </View>
-                <MaterialIcons name="chevron-right" size={20} color={theme.textSecondary} />
+                <Icon name="caret-right" size="sm" color="text-secondary" />
               </Pressable>
             </Card>
 
@@ -825,7 +825,7 @@ export default function ProfileScreen() {
                 15.4 AC #1) -- not a new IA slot inside it. */}
             <Card variant="flat">
               <ListItem
-                icon="monitor-weight"
+                icon="scales"
                 tint="primary"
                 title={t('profile.bodyProfile')}
                 meta="→"
@@ -833,7 +833,7 @@ export default function ProfileScreen() {
               />
               <View style={[styles.rowDivider, { borderTopColor: theme.border }]}>
                 <ListItem
-                  icon="add-circle"
+                  icon="plus-circle"
                   tint="accent"
                   title={t('profile.logProgressEntry')}
                   onPress={() => setLogEntrySheetVisible(true)}
@@ -857,7 +857,7 @@ export default function ProfileScreen() {
                 ) : (
                   <Card variant="flat">
                     <ListItem
-                      icon="notifications"
+                      icon="bell"
                       tint="primary"
                       title={t('profile.notifications.quietGymAlerts')}
                       trailing={
@@ -877,7 +877,7 @@ export default function ProfileScreen() {
 
                     <View style={[styles.rowDivider, { borderTopColor: theme.border }]}>
                       <ListItem
-                        icon="notifications"
+                        icon="bell"
                         tint="primary"
                         title={t('profile.notifications.classReminder')}
                         trailing={
@@ -898,7 +898,7 @@ export default function ProfileScreen() {
 
                     <View style={[styles.rowDivider, { borderTopColor: theme.border }]}>
                       <ListItem
-                        icon="notifications"
+                        icon="bell"
                         tint="primary"
                         title={streakReminderRow.label}
                         trailing={
@@ -923,7 +923,7 @@ export default function ProfileScreen() {
               </View>
             )}
 
-            <ListItem icon="logout" tint="danger" title={t('profile.logOut')} onPress={handleLogOut} />
+            <ListItem icon="sign-out" tint="danger" title={t('profile.logOut')} onPress={handleLogOut} />
           </>
           )}
         </ScrollView>

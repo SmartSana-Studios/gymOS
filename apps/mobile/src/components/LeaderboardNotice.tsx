@@ -14,7 +14,7 @@ export function LeaderboardNotice({ view, onChoose }: { view: NoticeView; onChoo
   return (
     <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.chip}>
-        <IconChip icon="groups" tint="primary" />
+        <IconChip icon="users-three" tint="primary" />
       </View>
       <ThemedText type="subtitle" accessibilityRole="header">
         {view.title}
