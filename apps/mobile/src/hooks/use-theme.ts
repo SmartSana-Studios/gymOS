@@ -3,7 +3,7 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
-import { useScheme } from '@/lib/theme-context';
+import { useHighContrast, useScheme } from '@/lib/theme-context';
 import { resolveTheme, type Theme } from '@/lib/themeResolve';
 
 // Story 32.4: the scheme comes from the provider in lib/theme-context.tsx
@@ -15,7 +15,9 @@ import { resolveTheme, type Theme } from '@/lib/themeResolve';
 // `colors` holds the resolved roles; the eight legacy keys (text,
 // textSecondary, background, surface, surfaceElevated, border,
 // backgroundElement, backgroundSelected) are aliases so existing screens
-// need no edit.
+// need no edit. Story 32.8: with Increase Contrast on (iOS) or high-contrast
+// text (Android) the hairline `border` is `border-strong` and `text-tertiary`
+// is `text-secondary`, also precomputed once per scheme and frozen.
 export function useTheme(): Theme {
-  return resolveTheme(useScheme());
+  return resolveTheme(useScheme(), useHighContrast());
 }

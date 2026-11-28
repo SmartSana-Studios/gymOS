@@ -50,7 +50,7 @@ describe('where the gym accent applies (AC 4)', () => {
 
   it('the root navigator wraps its Stack in the provider, enabled only when fully onboarded', () => {
     const open = layout.indexOf('<GymAccentColorProvider enabled={isFullyOnboarded}>');
-    const stack = layout.indexOf('<Stack screenOptions={{ headerShown: false }}>');
+    const stack = layout.indexOf('<Stack screenOptions={{ headerShown: false');
     const close = layout.indexOf('</GymAccentColorProvider>');
     expect(open).toBeGreaterThan(0);
     expect(stack).toBeGreaterThan(open);

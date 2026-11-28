@@ -84,7 +84,7 @@ describe('provider wiring', () => {
   });
 
   it('useTheme reads the scheme in force, so a ThemeScope reaches it', () => {
-    expect(read('hooks/use-theme.ts')).toContain('resolveTheme(useScheme())');
+    expect(read('hooks/use-theme.ts')).toContain('resolveTheme(useScheme(), useHighContrast())');
   });
 
   it('Check In keeps a light status bar while it is focused, in both themes (UX-DR16)', () => {

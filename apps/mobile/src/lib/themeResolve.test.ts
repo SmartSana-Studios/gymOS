@@ -125,7 +125,7 @@ describe('same reference every time (the weakest supported phone, owner decision
       'utf8',
     );
     const body = /export function useTheme\(\)[^{]*\{([\s\S]*?)\n\}/.exec(source)?.[1] ?? '';
-    expect(body.trim()).toBe('return resolveTheme(useScheme());');
+    expect(body.trim()).toBe('return resolveTheme(useScheme(), useHighContrast());');
   });
 });
 
@@ -144,7 +144,7 @@ describe('legacy keys: the eight keys 47 screens read', () => {
 
   it('exposes exactly the eight legacy keys beside colors', () => {
     expect(Object.keys(resolveTheme('dark')).sort()).toEqual(
-      [...Object.keys(BEFORE), 'colors'].sort(),
+      [...Object.keys(BEFORE), 'colors', 'highContrast'].sort(),
     );
   });
 

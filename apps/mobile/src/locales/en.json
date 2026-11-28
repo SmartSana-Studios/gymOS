@@ -830,5 +830,19 @@
       "body": "Come in today to keep it going."
     },
     "mascot": ""
+  },
+  "spoken": {
+    "weeksInARow_one": "{{count}} week in a row",
+    "weeksInARow_other": "{{count}} weeks in a row",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} second",
+    "seconds_other": "{{count}} seconds",
+    "countdown": "{{minutes}} {{seconds}}",
+    "kilograms_one": "{{value}} kilogram",
+    "kilograms_other": "{{value}} kilograms",
+    "rank": "Rank {{rank}} of {{total}}",
+    "amountFcfa_one": "{{amount}} franc CFA",
+    "amountFcfa_other": "{{amount}} francs CFA"
   }
 }

@@ -1,4 +1,5 @@
 import { colorTokens } from '@/constants/tokens';
+import { applyContrastMode } from '@/lib/contrastMode';
 
 /**
  * Resolves the token file into the colours a screen reads (Story 32.2,
@@ -140,6 +141,9 @@ export interface LegacyColors {
  * eight legacy keys as aliases so no screen file needs an edit. */
 export interface Theme extends LegacyColors {
   readonly colors: ResolvedColors;
+  /** Story 32.8 (UX-DR162): Increase Contrast is on, so `colors.border` is `border-strong` and `colors.textTertiary` is `textSecondary` (and the legacy `border`
+   * alias follows). Tertiary buttons underline when it is true. */
+  readonly highContrast: boolean;
 }
 
 /** Alias map (Story 32.2 group 3): `text` is `textPrimary`;
@@ -158,8 +162,8 @@ export function legacyColors(colors: ResolvedColors): LegacyColors {
   };
 }
 
-function buildTheme(colors: ResolvedColors): Theme {
-  return Object.freeze({ ...legacyColors(colors), colors });
+function buildTheme(colors: ResolvedColors, highContrast: boolean): Theme {
+  return Object.freeze({ ...legacyColors(colors), colors, highContrast });
 }
 
 const COLORS: Readonly<Record<Scheme, ResolvedColors>> = Object.freeze({
@@ -167,9 +171,20 @@ const COLORS: Readonly<Record<Scheme, ResolvedColors>> = Object.freeze({
   light: buildColors('light'),
 });
 
+const CONTRAST_COLORS: Readonly<Record<Scheme, ResolvedColors>> = Object.freeze({
+  dark: applyContrastMode(COLORS.dark, true),
+  light: applyContrastMode(COLORS.light, true),
+});
+
 const THEMES: Readonly<Record<Scheme, Theme>> = Object.freeze({
-  dark: buildTheme(COLORS.dark),
-  light: buildTheme(COLORS.light),
+  dark: buildTheme(COLORS.dark, false),
+  light: buildTheme(COLORS.light, false),
+});
+
+// Story 32.8: the same two themes with Increase Contrast on, built once at load like the others.
+const CONTRAST_THEMES: Readonly<Record<Scheme, Theme>> = Object.freeze({
+  dark: buildTheme(CONTRAST_COLORS.dark, true),
+  light: buildTheme(CONTRAST_COLORS.light, true),
 });
 
 function assertScheme(scheme: string): asserts scheme is Scheme {
@@ -178,17 +193,17 @@ function assertScheme(scheme: string): asserts scheme is Scheme {
   }
 }
 
-/** The resolved colours for a scheme. Same frozen object on every call. */
-export function resolveColors(scheme: Scheme): ResolvedColors {
+/** The resolved colours for a scheme (Story 32.8: with Increase Contrast on when `highContrast`). Same frozen object on every call. */
+export function resolveColors(scheme: Scheme, highContrast = false): ResolvedColors {
   assertScheme(scheme);
-  return COLORS[scheme];
+  return highContrast ? CONTRAST_COLORS[scheme] : COLORS[scheme];
 }
 
 /** The full theme (resolved colours plus legacy aliases) for a scheme. Same
  * frozen object on every call. */
-export function resolveTheme(scheme: Scheme): Theme {
+export function resolveTheme(scheme: Scheme, highContrast = false): Theme {
   assertScheme(scheme);
-  return THEMES[scheme];
+  return highContrast ? CONTRAST_THEMES[scheme] : THEMES[scheme];
 }
 
 /** Story 32.4: the scheme the device reports (`useColorScheme()`), as one of

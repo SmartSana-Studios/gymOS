@@ -19,6 +19,7 @@ import { ANALYTICS_EVENT } from '@gymos/types';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { ThemeCrossFade } from '@/components/ThemeCrossFade';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { i18n } from '@/lib/i18n';
@@ -70,6 +71,10 @@ function RootNavigator() {
   const showAwaiting = !!session && isAwaitingRegistration && !isSuspended;
   const isFullyOnboarded = !!session && isOnboarded && !isSuspended && !showAwaiting;
   const sessionUserId = session?.user.id;
+
+  // Story 32.8 (UX-DR103): with Reduce Motion on, every push, modal and tab switch is a cross-fade instead of a slide. The value is right on the first render
+  // (Reanimated's synchronous system read) and follows the setting while the app is open. A screen that sets its own `animation` (the celebration fade) wins.
+  const reduceMotion = useReduceMotion();
 
   // Story 9.5 (Task 6): app_opened, the concrete hook for the non-visit-
   // day-app-opens success metric. Fired once per cold launch (guarded by
@@ -156,7 +161,7 @@ function RootNavigator() {
   // which stay platform-coloured and fetch nothing.
   return (
     <GymAccentColorProvider enabled={isFullyOnboarded}>
-      <Stack screenOptions={{ headerShown: false }}>
+      <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}>
         <Stack.Protected guard={isFullyOnboarded}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="plan" options={{ presentation: 'modal', headerShown: false }} />

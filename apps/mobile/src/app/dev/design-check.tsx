@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppearanceControl } from '@/components/AppearanceControl';
@@ -8,16 +8,23 @@ import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { ICON_NAMES, ICON_SIZES, type IconSize } from '@/constants/icons';
+import { PULSES } from '@/constants/motion';
 import { Spacing } from '@/constants/theme';
 import { elevationTokens } from '@/constants/tokens';
 import { TYPOGRAPHY_NAMES, typographyTokens } from '@/constants/typography';
+import { useAccessibilitySettings } from '@/hooks/use-accessibility-settings';
 import { useBoldText } from '@/hooks/use-bold-text';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { AnimatedCountInput, COUNT_INPUT_RESET, useCountUp } from '@/hooks/use-count-up';
+import { useFinitePulse } from '@/hooks/use-finite-pulse';
 import { useTheme } from '@/hooks/use-theme';
 import { boxShadowOf } from '@/lib/cardLook';
 import { lowestContrast, normaliseHex, resolveAccent } from '@/lib/accent';
 import { ACCENT_FIXTURES, fixtureHex } from '@/lib/accentFixtures';
 import { contrastRatio } from '@/lib/color-contrast';
+import { fontScaleBand, hitSlopFor } from '@/lib/a11y';
+import { spokenAmountFcfa, spokenCountdown, spokenKilograms, spokenRank, spokenWeeksInARow } from '@/lib/spoken';
+import { i18n } from '@/lib/i18n';
 import { ThemeScope, useScheme, useThemePreference } from '@/lib/theme-context';
 import { resolveScheme } from '@/lib/themePreference';
 import { STATUS_ROLES, type ResolvedColors, type Scheme, type StatusRole } from '@/lib/themeResolve';
@@ -361,6 +368,108 @@ function IconsSection() {
   );
 }
 
+
+/** Story 32.8 (AC 5): one count-up numeral (700 ms, ease-enter, one text node) with its static spoken label. */
+function CountUpSample({ runKey }: { runKey: number }) {
+  const theme = useTheme();
+  const { inputProps } = useCountUp({ to: 12, runKey, label: spokenWeeksInARow(i18n.t, 12) });
+  return (
+    <AnimatedCountInput
+      {...inputProps}
+      style={[COUNT_INPUT_RESET, { color: theme.colors.textPrimary, fontSize: 48, lineHeight: 52, fontWeight: '800' }]}
+    />
+  );
+}
+
+/** Story 32.8 (AC 5): a pulse that stops after three cycles, on the at-risk outline swing (1 to 0.45), re-armed by a new key. */
+function PulseSample({ runKey }: { runKey: number }) {
+  const theme = useTheme();
+  const { opacity, reduceMotion } = useFinitePulse({ low: PULSES.atRiskOutline.low, runKey });
+  return (
+    <Animated.View
+      style={[styles.pulseBox, { borderColor: theme.colors.status.warning.fill, opacity }]}
+      accessibilityLabel={reduceMotion ? 'Pulse, static because Reduce Motion is on' : 'Pulse, three cycles then static'}>
+      <Text variant="body-small">{reduceMotion ? 'static (Reduce Motion)' : '3 cycles, then static'}</Text>
+    </Animated.View>
+  );
+}
+
+/** Story 32.8 (AC 5): the current Reduce Motion value, a count-up, a finite pulse and a fade, each replayed by a button; plus the hit-slop, font-scale and
+ * spoken-label samples, so the owner can check them with a screen reader. */
+function MotionSection() {
+  const theme = useTheme();
+  const settings = useAccessibilitySettings();
+  const { fontScale } = useWindowDimensions();
+  const [run, setRun] = useState(0);
+  const [fade] = useState(() => new Animated.Value(1));
+  const band = fontScaleBand(fontScale);
+  const language = i18n.language === 'fr' ? 'fr' : 'en';
+  const t = i18n.t.bind(i18n);
+  const samples = [
+    spokenWeeksInARow(t, 12),
+    spokenCountdown(t, 299),
+    spokenKilograms(t, 72.4, language),
+    spokenRank(t, 4, 12),
+    spokenAmountFcfa(t, 25000, language),
+  ];
+
+  const playFade = () => {
+    fade.setValue(0);
+    Animated.timing(fade, { toValue: 1, duration: settings.reduceMotion ? 180 : 280, useNativeDriver: true }).start();
+  };
+
+  return (
+    <>
+      <Text variant="heading" style={styles.section}>
+        Motion
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        Reduce Motion is the system setting (Settings, Accessibility). Turn it on: the count-up lands at once, the pulse is static and a pushed screen fades.
+      </Text>
+      <Text variant="body-small" style={styles.row}>
+        {`Reduce Motion ${settings.reduceMotion ? 'on' : 'off'}, Increase Contrast ${settings.highContrast ? 'on' : 'off'}, Reduce Transparency ${settings.reduceTransparency ? 'on' : 'off'}, Bold Text ${settings.boldText ? 'on' : 'off'}`}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => {
+          setRun((n) => n + 1);
+          playFade();
+        }}
+        hitSlop={hitSlopFor(120, 28, 'ios')}
+        style={[styles.toggleButton, styles.row, { borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceRaised }]}>
+        <Text variant="body-small">Replay</Text>
+      </Pressable>
+      <Animated.View style={[styles.row, { opacity: fade }]}>
+        <Text variant="caption" themeColor="textSecondary">
+          Count-up, 700 ms (a screen reader says the final value only)
+        </Text>
+        <CountUpSample runKey={run} />
+        <Text variant="caption" themeColor="textSecondary" style={styles.row}>
+          Finite pulse
+        </Text>
+        <PulseSample runKey={run} />
+      </Animated.View>
+      <Text variant="caption" themeColor="textSecondary" style={styles.row}>
+        Fade (the Replay button also replays the fade of this block, 280 ms, 180 ms under Reduce Motion)
+      </Text>
+      <Text variant="body-small" style={styles.row}>
+        {`Font scale ${fontScale.toFixed(2)}: ${band.list ? 'above 1.95 (calendar becomes a list)' : band.stack ? 'above 1.3 (controls stack)' : 'normal'}`}
+      </Text>
+      <Text variant="subheading" style={styles.row}>
+        Spoken forms
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        With a screen reader on, each line is read as one phrase.
+      </Text>
+      {samples.map((sample) => (
+        <Text key={sample} variant="body" accessibilityLabel={sample} style={styles.row}>
+          {sample}
+        </Text>
+      ))}
+    </>
+  );
+}
+
 function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   const theme = useTheme();
   const bold = useBoldText();
@@ -422,6 +531,8 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
         <AccentSection />
 
         <IconsSection />
+
+        <MotionSection />
 
         <Text variant="heading" style={styles.section}>
           Type
@@ -488,6 +599,7 @@ const styles = StyleSheet.create({
   sampleTabBar: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, padding: Spacing.one, borderRadius: 12 },
   sampleIndicator: { width: 48, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   sampleGlyph: { width: 14, height: 14, borderRadius: 3 },
+  pulseBox: { alignSelf: 'flex-start', borderWidth: 2, borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, marginTop: Spacing.one },
   iconRow: { gap: Spacing.one, marginBottom: Spacing.two },
   iconLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: Spacing.two },
   sheet: { marginTop: Spacing.three, padding: Spacing.three, borderTopLeftRadius: 16, borderTopRightRadius: 16 },

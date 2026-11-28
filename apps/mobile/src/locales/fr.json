@@ -830,5 +830,19 @@
       "body": "Venez aujourd'hui pour la prolonger."
     },
     "mascot": ""
+  },
+  "spoken": {
+    "weeksInARow_one": "{{count}} semaine d'affilée",
+    "weeksInARow_other": "{{count}} semaines d'affilée",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} seconde",
+    "seconds_other": "{{count}} secondes",
+    "countdown": "{{minutes}} {{seconds}}",
+    "kilograms_one": "{{value}} kilogramme",
+    "kilograms_other": "{{value}} kilogrammes",
+    "rank": "Rang {{rank}} sur {{total}}",
+    "amountFcfa_one": "{{amount}} franc CFA",
+    "amountFcfa_other": "{{amount}} francs CFA"
   }
 }

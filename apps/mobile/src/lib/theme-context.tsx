@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 
+import { useHighContrast as useSystemHighContrast } from '@/hooks/use-accessibility-settings';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { resolveScheme, type ThemePreference } from '@/lib/themePreference';
 import { themePreferenceStore } from '@/lib/themePreferenceDefaults';
@@ -8,16 +9,25 @@ import type { Scheme } from '@/lib/themeResolve';
 /** What the scheme provider hands down. */
 export interface SchemeValue {
   readonly scheme: Scheme;
+  /** Story 32.8: Increase Contrast (iOS) or high-contrast text (Android) is on. */
+  readonly highContrast: boolean;
 }
 
 // One frozen value per scheme, built once at load. The provider hands the same
 // object back for the same scheme, so a consumer re-renders only when the
 // scheme really changes (the performance reference phone is the weakest
 // supported one; no useMemo, no per-render allocation).
-const VALUES: Readonly<Record<Scheme, SchemeValue>> = Object.freeze({
-  dark: Object.freeze({ scheme: 'dark' as const }),
-  light: Object.freeze({ scheme: 'light' as const }),
+const VALUES = Object.freeze({
+  dark: Object.freeze({ scheme: 'dark' as const, highContrast: false }),
+  light: Object.freeze({ scheme: 'light' as const, highContrast: false }),
+  darkHighContrast: Object.freeze({ scheme: 'dark' as const, highContrast: true }),
+  lightHighContrast: Object.freeze({ scheme: 'light' as const, highContrast: true }),
 });
+
+function valueFor(scheme: Scheme, highContrast: boolean): SchemeValue {
+  if (highContrast) return scheme === 'light' ? VALUES.lightHighContrast : VALUES.darkHighContrast;
+  return scheme === 'light' ? VALUES.light : VALUES.dark;
+}
 
 /** Outside any provider (a test, an unmounted preview) the app's shipped look
  * applies: dark. */
@@ -33,7 +43,8 @@ const { subscribe, getPreference, isReady } = themePreferenceStore;
 export function SchemeProvider({ children }: { children: ReactNode }) {
   const preference = useSyncExternalStore(subscribe, getPreference);
   const scheme = resolveScheme(preference, useColorScheme());
-  return <SchemeContext.Provider value={VALUES[scheme]}>{children}</SchemeContext.Provider>;
+  const highContrast = useSystemHighContrast();
+  return <SchemeContext.Provider value={valueFor(scheme, highContrast)}>{children}</SchemeContext.Provider>;
 }
 
 /** A nested provider that forces a scheme for its subtree, whatever the
@@ -41,12 +52,20 @@ export function SchemeProvider({ children }: { children: ReactNode }) {
  * UX-DR17), and the design check page uses it to show both themes side by
  * side without touching any stored preference. */
 export function ThemeScope({ scheme, children }: { scheme: Scheme; children: ReactNode }) {
-  return <SchemeContext.Provider value={VALUES[scheme]}>{children}</SchemeContext.Provider>;
+  // The scheme is forced; the system contrast setting is not (a member who needs Increase Contrast needs it inside the scope too).
+  const outer = useContext(SchemeContext);
+  return <SchemeContext.Provider value={valueFor(scheme, outer.highContrast)}>{children}</SchemeContext.Provider>;
 }
 
 /** The scheme in force for this part of the tree. */
 export function useScheme(): Scheme {
   return useContext(SchemeContext).scheme;
+}
+
+/** Story 32.8 (UX-DR162): Increase Contrast is on. `useTheme()` already resolves the stronger colours; this is for a component that also changes shape (a
+ * tertiary button underlines). */
+export function useHighContrast(): boolean {
+  return useContext(SchemeContext).highContrast;
 }
 
 /** The member's stored choice (System, Light or Dark). */
