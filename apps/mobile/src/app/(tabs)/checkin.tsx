@@ -15,6 +15,7 @@ import { INFO_STATUS } from '@/constants/info-status';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { markScreenReady } from '@/lib/perfMarks';
 import { shouldShowOfflineVerify, type ChargingContext } from '@/lib/sessionState';
 import { recordCheckIn, validateGymToken } from '@/services/checkin';
 import { getGymTaraMoneyConnectionStatus } from '@/services/payments';
@@ -83,7 +84,10 @@ export default function CheckInScreen() {
     let timer: ReturnType<typeof setTimeout> | null = null;
     // RN 0.88 removed InteractionManager (reading it throws in development); requestIdleCallback is the replacement it names.
     const task = requestIdleCallback(() => {
-      timer = setTimeout(() => setCameraReady(true), 400);
+      timer = setTimeout(() => {
+        setCameraReady(true);
+        markScreenReady('checkIn');
+      }, 400);
     });
     return () => {
       cancelIdleCallback(task);

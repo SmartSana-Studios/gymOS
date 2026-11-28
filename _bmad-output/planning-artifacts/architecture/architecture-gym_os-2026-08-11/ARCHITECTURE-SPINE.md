@@ -424,7 +424,7 @@ Supabase-native: Postgres RLS is the *only* tenancy/authorization boundary — t
 | Name | Version |
 | --- | --- |
 | Next.js (dashboard, super-admin) | 16.3.8 resolved in the lockfile (specifier is `latest`; registry latest 16.4.0 as of 2026-10-11 — pin a version before the next release train) |
-| Expo SDK (mobile) | 57.0.20 (`~57.0.20`; React Native 0.86.3, React 19.2.3) |
+| Expo SDK (mobile) | 58 (`~58.0.26`; React Native 0.88.1, React 19.3.0) |
 | Turborepo + pnpm workspaces | Turborepo 2.10.3 (`^2.10.3`), pnpm 10.27.0 |
 | Supabase (Postgres, Auth, Realtime, Storage, Edge Functions) | Cloud, EU West (`eu-west-1`) |
 | Supabase Vault | per-gym credential storage (AD-15) — extension `supabase_vault` 0.3.1, in production use since migrations 0052/0054/0083. Supabase publishes no GA status (features page: Public Alpha; extension README: Beta), so it is a known maturity risk, not a confirmed-GA dependency. Independent of the pgsodium deprecation. |

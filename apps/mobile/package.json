@@ -70,7 +70,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "perf:bundle": "node scripts/perf/measure-bundle.mjs"
   },
   "private": true
 }

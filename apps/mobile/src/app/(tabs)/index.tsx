@@ -24,6 +24,7 @@ import { homeReadyForCelebration } from '@/lib/celebrationView';
 import { useEngagementGate } from '@/lib/engagementGate';
 import { buildHomeStreakLine } from '@/lib/homeStreakLine';
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { markScreenReady } from '@/lib/perfMarks';
 import {
   collapseDenials,
   homeSessionsOrFilter,
@@ -148,6 +149,7 @@ export default function HomeScreen() {
   function markLoadedOnce() {
     hasLoadedOnceRef.current = true;
     setHasLoadedOnce(true);
+    markScreenReady('home');
   }
 
   const [displayName, setDisplayName] = useState<string | null>(null);

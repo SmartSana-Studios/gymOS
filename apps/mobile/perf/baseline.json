@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-28",
+  "commit": "ffe1785594584d287267979af2cba6db921a3aff",
+  "commitNote": "Branch tip when measured, plus the uncommitted Story 32.1 changes (perfMarks and two call lines, a few hundred bytes of JS). The bundle numbers are measured on the dev machine; the device numbers are not measured yet.",
+  "appVersion": "1.8.0",
+  "referenceDevice": {
+    "model": null,
+    "androidVersion": null,
+    "ramGb": null,
+    "assumption": "about 4 GB RAM, Android 12 to 14",
+    "status": "awaiting owner"
+  },
+  "network": {
+    "type": null,
+    "howConfirmedAs4G": null,
+    "status": "awaiting owner"
+  },
+  "coldRuns": {
+    "perScreen": 10,
+    "status": "awaiting owner"
+  },
+  "bundle": {
+    "jsBytes": 9380421,
+    "assetBytes": {
+      "total": 3529865,
+      "byExtension": {
+        "png": 365226,
+        "ttf": 3164020,
+        "xml": 619
+      }
+    },
+    "assetCount": 55,
+    "fonts": [
+      "Barlow_100Thin_Italic.ttf",
+      "Barlow_100Thin.ttf",
+      "Barlow_200ExtraLight_Italic.ttf",
+      "Barlow_200ExtraLight.ttf",
+      "Barlow_300Light_Italic.ttf",
+      "Barlow_300Light.ttf",
+      "Barlow_400Regular_Italic.ttf",
+      "Barlow_400Regular.ttf",
+      "Barlow_500Medium_Italic.ttf",
+      "Barlow_500Medium.ttf",
+      "Barlow_600SemiBold_Italic.ttf",
+      "Barlow_600SemiBold.ttf",
+      "Barlow_700Bold_Italic.ttf",
+      "Barlow_700Bold.ttf",
+      "Barlow_800ExtraBold_Italic.ttf",
+      "Barlow_800ExtraBold.ttf",
+      "Barlow_900Black_Italic.ttf",
+      "Barlow_900Black.ttf",
+      "MaterialIcons.ttf",
+      "MaterialSymbols_400Regular.ttf"
+    ]
+  },
+  "installed": {
+    "android": {
+      "package": "com.smartsana.gymos",
+      "apkFiles": [],
+      "totalBytes": null,
+      "status": "awaiting owner"
+    },
+    "ios": {
+      "appSizeBytes": null,
+      "buildNumber": null,
+      "reason": "Not read yet: App Store Connect shows the size only for an uploaded build, and none was uploaded for this baseline.",
+      "status": "awaiting owner"
+    }
+  },
+  "screens": {
+    "home": {
+      "medianMs": null,
+      "p90Ms": null,
+      "runs": null,
+      "status": "awaiting owner"
+    },
+    "checkIn": {
+      "medianMs": null,
+      "p90Ms": null,
+      "runs": null,
+      "status": "awaiting owner"
+    }
+  },
+  "budget": {
+    "installedBytesOverBaselineMax": 1500000,
+    "screenTimeRatioMax": 1.1,
+    "status": "awaiting owner confirmation",
+    "note": "Proposal carried from the spine: 1.5 MB read as decimal bytes above the installed baseline after removals; Home and Check In time to ready at most 1.10 times baseline. The owner confirms or changes both numbers."
+  },
+  "plannedDeltas": [
+    {
+      "story": "32.7",
+      "change": "removal",
+      "item": "Material Icons font (MaterialIcons.ttf)",
+      "bytes": -356840,
+      "flag": "measured",
+      "measuredDelta": null
+    },
+    {
+      "story": "32.12",
+      "change": "removal",
+      "item": "starter images logo-glow.png, expo-badge.png, expo-badge-white.png, expo-logo.png",
+      "bytes": -343207,
+      "flag": "measured",
+      "measuredDelta": null
+    },
+    {
+      "story": "32.7",
+      "change": "addition",
+      "item": "Phosphor subset",
+      "bytes": null,
+      "flag": "estimate",
+      "measuredDelta": null
+    },
+    {
+      "story": "34.1",
+      "change": "addition",
+      "item": "tab-icon PNG pairs",
+      "bytes": null,
+      "flag": "estimate",
+      "measuredDelta": null
+    },
+    {
+      "story": "32.4 and later",
+      "change": "addition",
+      "item": "any light-theme assets",
+      "bytes": null,
+      "flag": "estimate",
+      "measuredDelta": null
+    }
+  ]
+}
