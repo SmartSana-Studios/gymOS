@@ -122,7 +122,7 @@ Each screen is redesigned with a dominant element and a documented hierarchy, wi
 **Consequences (testable):**
 - The 5 tabs, 8 onboarding steps plus lockout, all stack screens and both gate states are covered. A coverage list in the UX document maps each route to its redesigned specification.
 - Each screen's loading, empty, error, offline and suspended states are designed, not left as defaults.
-- Payment screens also design the mobile-money states: waiting for approval, timeout with unknown status, retry blocked, and the fallback to another method. A timeout is shown as "unknown", never as failed.
+- Payment screens are restyled for the phases that exist today (waiting for approval, success, failure). The new mobile-money states (timeout with unknown status, retry blocked, fallback to another method) are designed in the UX spines but are NOT delivered by this revamp: they need a payment logic change, which NFR-030 freezes, and move to a separate follow-up (owner decision 2026-11-28). A timeout is to be shown as "unknown", never as failed, when that follow-up ships.
 - Where a screen shows the streak, the streak number is its dominant element.
 - No screen can show a blank screen while loading or on error.
 - Existing end-to-end flows pass unchanged in behaviour.

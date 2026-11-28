@@ -66,7 +66,7 @@ sources:
   | action-required `{colors.status-action-fill}` | The member's own next step: the session-required overlay ("Pay for your session") and the active "Approve on your phone" step of a payment | Danger |
   | neutral `{colors.status-neutral-fill}` | No plan, locked, the gate screens, a suspended gym, secondary people chips, anything passive | |
 
-  The unread count on the bell is not a status: it takes `{colors.text-primary}` fill with its contrasting glyph (DESIGN `bell-badge`), never red and never the gym accent. `[NOTE FOR UX]` The old spine painted session-required in blue (one blue token served "act now" and "pending verification"); splitting it to violet is a hue change decided for this pass, and reverting is one token swap in MA-10 and Flow 12.
+  The unread count on the bell is not a status: it takes `{colors.inverse-surface}` fill with `{colors.inverse-text}` (DESIGN `bell-badge`), never red and never the gym accent. `[NOTE FOR UX]` The old spine painted session-required in blue (one blue token served "act now" and "pending verification"); splitting it to violet is a hue change decided for this pass, and reverting is one token swap in MA-10 and Flow 12.
 - **Check-in model.** The member scans the gym's static QR with the camera. The app shows no member QR anywhere (see Inspiration & Anti-patterns, rejected membership pass).
 
 ## Information Architecture
@@ -661,7 +661,7 @@ Variants by status: expiring or grace puts Renew (when Mobile Money is connected
 
 One block per route, in IA order, in the same labelled lines: Archetype, Dominant, Sections (in order), Actions, States, RTL, Must not break, and Logic and notes where a screen has any.
 - "Dominant" is the single element visibly larger or heavier than everything else (FR-254).
-- Archetype names are the ones in `DESIGN.md.Layout & Spacing`: Hero and stack, Scanner, Day strip and divided list, Numeral hero, Identity, stat strip, grouped list, Single-question step, Amount and status timeline, Divided list with section headers, Weight line, Badge shelf, Celebration full-bleed, Gate. MA-29 is a Photo viewer, which DESIGN's table does not yet list.
+- Archetype names are the ones in `DESIGN.md.Layout & Spacing`: Hero and stack, Scanner, Day strip and divided list, Numeral hero, Identity, stat strip, grouped list, Single-question step, Amount and status timeline, Language rows, Glyph grid, Ladder, Summary, Divided list with summary line, Weight line, Badge shelf, Celebration full-bleed, Gate, Photo viewer.
 - In a Sections line a semicolon separates blocks (`{spacing.section-gap}` apart) and a comma separates items inside one block.
 - Every choice is `[ASSUMPTION]` unless it restates code or PRD fact.
 - "Must not break" lists logic-frozen behaviour (Screen Migration Notes).
@@ -712,7 +712,7 @@ One block per route, in IA order, in the same labelled lines: Archetype, Dominan
 - **Must not break.** One hidden input, `handleCodeChange` reading the typed value, `editable=false` while verifying, replace on success, resend re-entrancy guard.
 
 **MA-04 Lockout** `/onboarding/lockout`
-- **Archetype.** Gate (a blocking notice with one action).
+- **Archetype.** Numeral hero (the countdown).
 - **Dominant.** The countdown "MM:SS" at `{typography.hero-numeral}`; one of the two centred screens: the block is centred horizontally with its vertical centre at 40% of the free height.
 - **Sections.** `lock-simple` glyph 48; title (`{typography.heading}`); one sentence; countdown; "Try again" (`{components.button-primary}`), disabled until expired.
 - **Actions.** "Try again" once expired. Back is swallowed.
@@ -748,7 +748,7 @@ One block per route, in IA order, in the same labelled lines: Archetype, Dominan
 - **Must not break.** Values `beginner`, `intermediate`, `advanced` (`ExperienceLevelInput`); the plan screen's guard requires a non-null level; nothing is written until MA-08.
 
 **MA-08 Plan** `/onboarding/plan`
-- **Archetype.** Single-question step with a summary.
+- **Archetype.** Summary.
 - **Dominant.** The price at `{typography.hero-numeral}` (the number in FCFA, one ICU message, the period "per month" under it at `{typography.body}`), under the plan name at `{typography.title}`.
 - **Sections.** Back; `{components.step-progress}`; title; plan name; price; summary as plain detail rows (Duration, Active from, Expires or "No expiry"), not a card; the note "This plan was set by your gym. Contact them to make changes." (`{typography.body-small}`); "Confirm and start".
 - **Actions.** Confirm and start (writes the chosen language to the account along with the profile); back; Try again in the error cards; Log out link in the no-plan card.
@@ -871,7 +871,7 @@ One block per route, in IA order, in the same labelled lines: Archetype, Dominan
 ### Pushed and modal screens
 
 **MA-11 History** `/history`
-- **Archetype.** Divided list with section headers.
+- **Archetype.** Divided list with summary line.
 - **Dominant.** The title at `{typography.headline}` with one summary line under it (`{typography.body}`: "12 check-ins this month" on Check-ins, "Last payment 25,000 FCFA on 12 Oct" on Payments), above plain divided rows.
 - **Sections.** Back; title and summary line; segmented control (Check-ins default, Payments); month headers (Month and year pattern); rows.
 - **Row.** Line one: the title at the start in `{typography.body-strong}` (payments: the amount; check-ins: "Checked in"), a `{components.status-chip}` at the end (payments always; check-ins only when pending sync). Line two in `{typography.body-small}`: date and time, then "plan · method". A payment not approved or flagged shows a danger chip ("Failed" for a session payment, "Flagged" for a subscription payment).
@@ -890,7 +890,7 @@ One block per route, in IA order, in the same labelled lines: Archetype, Dominan
 - **Must not break.** Member-scoped, voided hidden, the actor shows the gym name for support records (FR-195), a flagged session payment reads "Failed" while a flagged subscription payment reads "Flagged" (both danger chips), no billing language. A free session has no receipt.
 
 **MA-13 Plan** `/plan` (modal)
-- **Archetype.** Divided list with section headers.
+- **Archetype.** Summary.
 - **Dominant.** The plan name at `{typography.headline}`, the status chip on the line under it (never beside it, so a long name wraps cleanly), and one summary line (the price per period) above plain divided rows.
 - **Sections.** Close (end edge); plan name; status chip (colour, icon for grace, label); summary line; detail rows (Price per period, Duration, Active from, Expires, Access). A guest on a pay-per-session plan sees the price per day, "Covers the whole day" and the lapse caption in place of Expires and Duration. No row is labelled "billing" (Voice: no billing words to a member). A scroll wrapper (restyle only). Read-only; no actions.
 - **Actions.** Close.
@@ -919,7 +919,7 @@ One block per route, in IA order, in the same labelled lines: Archetype, Dominan
 - **Logic and notes.** The proposed states, and "Use by" on the success view, are `needs a logic change (follow-up)`.
 
 **MA-25 Notifications** `/notifications` (modal)
-- **Archetype.** Divided list with section headers.
+- **Archetype.** Divided list with summary line.
 - **Dominant.** The title at `{typography.headline}` with one summary line under it ("3 unread" or "You're all caught up"), above plain divided rows.
 - **Sections.** Close (end edge); title and summary; day headers (Relative day pattern); rows.
 - **Row.** From the start edge: an 8 pt unread dot gutter (empty for read rows), the 36 pt type icon, then the text column: title (`{typography.body-strong}` and `{colors.text-primary}` when unread; `{typography.body}` and `{colors.text-secondary}` when read), a two-line body (`{typography.body-small}`), and the time at the end edge (`{typography.body-small}`). Type icons follow `{components.notification-icon}` for N-01 to N-08 (status tint, never the accent): N-01 and N-02 expiry reminders warning, N-03 membership expired danger, N-04 payment confirmed success, N-05 payment failed danger, N-06 to N-08 neutral so a quiet-gym or streak reminder never pressures. Scrolls (today it does not; `needs a logic change (revamp)`: a scroll container).
@@ -938,7 +938,7 @@ One block per route, in IA order, in the same labelled lines: Archetype, Dominan
 - **Must not break.** Dismiss without saving, Save disabled when offline or unchanged or saving, `markGoalHintSeen` on mount, `setPendingToast` plus `router.back()`, live region on the effect line, a check accompanies colour, 44 pt targets, every string from the `engage.goal.*` keys (`lib/weeklyGoalSheet.ts`).
 
 **MA-26 Workout plan** `/workout-plan`
-- **Archetype.** Divided list with section headers.
+- **Archetype.** Divided list with summary line.
 - **Dominant.** The plan name at `{typography.headline}` with one summary line under it ("6 exercises"), above plain numbered rows; "Mark all complete" (`{components.button-tertiary}`) sits on its own line under the summary, so a long plan name never wraps against it.
 - **Sections.** Back; cached banner; plan name, summary, Mark all complete; exercises as divided rows.
 - **Row.** The ordinal numeral at the start (`{typography.heading}`, via the formatter); exercise name `{typography.body-strong}`; sets and reps `{typography.body-small}`; the coach note `{typography.body-small}` in `{colors.text-secondary}`; "completed N times, last {date}" `{typography.body-small}` in `{colors.status-success-text}`; "Mark complete" as `{components.button-compact}` (outline) at the end. Scrolls (today it does not; `needs a logic change (revamp)`).
@@ -994,7 +994,7 @@ One block per route, in IA order, in the same labelled lines: Archetype, Dominan
 - **Must not break.** Signed URLs 1 h, never a raw public URL, cache keyed by member and cleared at sign-out, soft-deleted entries filtered, a failed secondary read degrades to empty, refetch on focus, request-id guard, point reset on new payload.
 
 **MA-28 Progress entries** `/progress/entries`
-- **Archetype.** Divided list with section headers.
+- **Archetype.** Divided list with summary line.
 - **Dominant.** The title at `{typography.headline}` with one summary line ("14 entries, newest first"), above plain divided rows.
 - **Sections.** Back (44 pt, today smaller); title and summary; connectivity banner; rows (the date at the start, the field names only, and "Delete" at the end as DESIGN's destructive text action with the `trash` glyph, confirmed by an alert).
 - **Actions.** Delete confirms with a destructive alert and then removes locally; back.
