@@ -831,6 +831,9 @@
     },
     "mascot": ""
   },
+  "controls": {
+    "positionOf": "{{index}} sur {{count}}"
+  },
   "spoken": {
     "weeksInARow_one": "{{count}} semaine d'affilée",
     "weeksInARow_other": "{{count}} semaines d'affilée",

@@ -1,9 +1,27 @@
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Animated, Easing, I18nManager, Platform, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { motionEasings } from '@/constants/motion';
+import { radiusTokens, spacingTokens } from '@/constants/tokens';
+import { useAccent } from '@/hooks/use-gym-accent-color';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
-import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
-import { getContrastTextColor } from '@/lib/color-contrast';
+import {
+  SEGMENT_INSET,
+  segmentedContainerRole,
+  segmentedLayout,
+  segmentedSpec,
+  segmentPosition,
+  segmentRole,
+  STACKED_ROW_MIN_HEIGHT,
+  thumbOffset,
+  type SegmentedLayout,
+  type SegmentedSpec,
+} from '@/lib/ui/segmentedSpec';
 
 export interface SegmentedControlOption<T extends string> {
   value: T;
@@ -16,53 +34,236 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-/** Restyle of History's Payments/Check-ins toggle -- pill-style active
- * indicator instead of the existing flat background swap, same
- * two-Pressables-in-a-row structure/behavior. */
+/**
+ * Story 32.9 (UX-DR46, UX-DR155; DESIGN.md "Segmented control"). Same props as
+ * before. A pill track on `surface` with a `border`; the selected segment is a
+ * `surface-raised` thumb with a 2-pt `accent-fill` outline (an outline, not a
+ * fill, so a screen with this control and a primary button shows one filled
+ * accent element) and a `body-strong` label. The thumb slides over
+ * `duration-quick` (it jumps under Reduce Motion). Labels wrap; above a font
+ * scale of 1.3 the options stack into radio rows. A screen reader hears the
+ * role (`tab`, or `radio` when stacked), the selected state and "1 of 3".
+ *
+ * Every look is `lib/ui/segmentedSpec.ts`; the spec is memoised per theme and
+ * accent so a render builds nothing.
+ */
 export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
   const theme = useTheme();
-  const accent = useGymAccentColor();
-  const selectedTextColor = getContrastTextColor(accent);
-
-  return (
-    <View style={[styles.track, { backgroundColor: theme.surface, borderColor: theme.border }]} accessibilityRole="tablist">
-      {options.map((option) => {
-        const selected = option.value === value;
-        return (
-          <Pressable
-            key={option.value}
-            accessibilityRole="tab"
-            accessibilityState={{ selected }}
-            onPress={() => onChange(option.value)}
-            style={[styles.option, selected && { backgroundColor: accent }]}>
-            <ThemedText
-              type="smallBold"
-              themeColor={selected ? undefined : 'textSecondary'}
-              style={selected ? { color: selectedTextColor } : undefined}>
-              {option.label}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
-    </View>
+  const accent = useAccent();
+  const { fontScale } = useWindowDimensions();
+  const layout = segmentedLayout(fontScale);
+  const spec = useMemo(() => segmentedSpec(theme.colors, accent), [theme.colors, accent]);
+  const selectedIndex = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  return layout === 'stack' ? (
+    <StackedRows options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} />
+  ) : (
+    <SegmentRow options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} />
   );
 }
 
+interface PartProps<T extends string> {
+  options: SegmentedControlOption<T>[];
+  selectedIndex: number;
+  onChange: (value: T) => void;
+  spec: SegmentedSpec;
+}
+
 const styles = StyleSheet.create({
-  track: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderRadius: 999,
-    padding: 4,
-    gap: 4,
-  },
+  track: { flexDirection: 'row', borderWidth: 1, padding: SEGMENT_INSET, gap: SEGMENT_INSET },
+  thumb: { position: 'absolute', top: SEGMENT_INSET, bottom: SEGMENT_INSET, start: SEGMENT_INSET },
   option: {
     flex: 1,
-    borderRadius: 999,
     paddingVertical: 8,
+    paddingHorizontal: 8,
     // Story 32.5: hit area at least 44 on iOS and 48 on Android (DoD-S5). Labels wrap instead of clipping at large text sizes and in French.
     minHeight: Platform.OS === 'android' ? 48 : 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  label: { textAlign: 'center' },
+  stack: { gap: spacingTokens['touch-gap'] },
+  row: { minHeight: STACKED_ROW_MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: spacingTokens['4'], borderRadius: radiusTokens.control },
+  rowLabel: { flex: 1 },
 });
+
+const SLIDE_EASING = Easing.bezier(...motionEasings.standard);
+const RTL = I18nManager.isRTL;
+
+function useMark(position: { index: number; count: number }) {
+  const { t } = useTranslation();
+  return t('controls.positionOf', position);
+}
+
+function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec }: PartProps<T>) {
+  const reduceMotion = useReduceMotion();
+  const [optionWidth, setOptionWidth] = useState(0);
+  const [x] = useState(() => new Animated.Value(0));
+  const laidOut = useRef(false);
+
+  const handleLayout = (event: LayoutChangeEvent) => {
+    // The track's frame less its 1-pt border and its padding, shared by the options and the gaps between them.
+    const inner = event.nativeEvent.layout.width - 2 - 2 * SEGMENT_INSET - SEGMENT_INSET * (options.length - 1);
+    setOptionWidth(Math.max(0, inner / options.length));
+  };
+
+  useEffect(() => {
+    if (optionWidth === 0) return;
+    const target = thumbOffset(selectedIndex, optionWidth + SEGMENT_INSET, RTL);
+    if (!laidOut.current || reduceMotion) {
+      laidOut.current = true;
+      x.setValue(target);
+      return;
+    }
+    const slide = Animated.timing(x, { toValue: target, duration: spec.slideMs, easing: SLIDE_EASING, useNativeDriver: true });
+    slide.start();
+    return () => slide.stop();
+  }, [selectedIndex, optionWidth, reduceMotion, spec.slideMs, x]);
+
+  const trackStyle = useMemo(
+    () => [styles.track, { backgroundColor: spec.trackBackground, borderColor: spec.trackBorder, borderRadius: spec.trackRadius }],
+    [spec],
+  );
+  const thumbStyle = useMemo(
+    () => [
+      styles.thumb,
+      {
+        backgroundColor: spec.thumbBackground,
+        borderColor: spec.thumbBorder,
+        borderWidth: spec.thumbBorderWidth,
+        borderRadius: spec.trackRadius,
+        width: optionWidth,
+        transform: [{ translateX: x }],
+      },
+    ],
+    [spec, optionWidth, x],
+  );
+
+  return (
+    <View style={trackStyle} accessibilityRole={segmentedContainerRole('row')} onLayout={handleLayout}>
+      {optionWidth > 0 ? <Animated.View pointerEvents="none" style={thumbStyle} /> : null}
+      {options.map((option, index) => (
+        <Segment
+          key={option.value}
+          label={option.label}
+          selected={index === selectedIndex}
+          position={segmentPosition(index, options.length)}
+          layout="row"
+          spec={spec}
+          // Before the first layout the thumb is not drawn yet, so the selected segment draws its own thumb colours.
+          bare={optionWidth === 0}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Segment({
+  label,
+  selected,
+  position,
+  layout,
+  spec,
+  bare,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  position: { index: number; count: number };
+  layout: SegmentedLayout;
+  spec: SegmentedSpec;
+  bare: boolean;
+  onPress: () => void;
+}) {
+  const focus = useFocusRing();
+  const hint = useMark(position);
+  const bareStyle = useMemo(
+    () => (bare && selected ? { backgroundColor: spec.thumbBackground, borderColor: spec.thumbBorder, borderWidth: spec.thumbBorderWidth, borderRadius: spec.trackRadius } : null),
+    [bare, selected, spec],
+  );
+  const labelStyle = useMemo(() => [styles.label, { color: selected ? spec.selectedLabel : spec.unselectedLabel }], [selected, spec]);
+  return (
+    <Pressable
+      accessibilityRole={segmentRole(layout)}
+      accessibilityState={{ selected }}
+      accessibilityHint={hint}
+      onPress={onPress}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      style={bareStyle ? [styles.option, bareStyle] : styles.option}>
+      <Text variant={selected ? spec.selectedType : spec.unselectedType} style={labelStyle}>
+        {label}
+      </Text>
+      <FocusRing visible={focus.focused} radius={spec.trackRadius} />
+    </Pressable>
+  );
+}
+
+function StackedRows<T extends string>({ options, selectedIndex, onChange, spec }: PartProps<T>) {
+  return (
+    <View style={styles.stack} accessibilityRole={segmentedContainerRole('stack')}>
+      {options.map((option, index) => (
+        <StackedRow
+          key={option.value}
+          label={option.label}
+          selected={index === selectedIndex}
+          position={segmentPosition(index, options.length)}
+          spec={spec}
+          onPress={() => onChange(option.value)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function StackedRow({
+  label,
+  selected,
+  position,
+  spec,
+  onPress,
+}: {
+  label: string;
+  selected: boolean;
+  position: { index: number; count: number };
+  spec: SegmentedSpec;
+  onPress: () => void;
+}) {
+  const focus = useFocusRing();
+  const hint = useMark(position);
+  const borderWidth = selected ? spec.thumbBorderWidth : 1;
+  const rowStyle = useMemo(
+    () => [
+      styles.row,
+      {
+        backgroundColor: selected ? spec.thumbBackground : spec.trackBackground,
+        borderColor: selected ? spec.thumbBorder : spec.trackBorder,
+        borderWidth,
+        // The border grows from 1 to 2 when selected; the padding gives that point back so the label does not move.
+        paddingHorizontal: spacingTokens['4'] - borderWidth,
+        paddingVertical: spacingTokens['2'],
+      },
+    ],
+    [selected, spec, borderWidth],
+  );
+  const labelStyle = useMemo(() => [styles.rowLabel, { color: selected ? spec.selectedLabel : spec.unselectedLabel }], [selected, spec]);
+  return (
+    <Pressable
+      accessibilityRole={segmentRole('stack')}
+      accessibilityState={{ selected, checked: selected }}
+      accessibilityHint={hint}
+      onPress={onPress}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      style={rowStyle}>
+      <Text variant={selected ? spec.selectedType : spec.unselectedType} style={labelStyle}>
+        {label}
+      </Text>
+      {selected ? <Icon name="check" size="md" /> : null}
+      <FocusRing visible={focus.focused} radius={radiusTokens.control} />
+    </Pressable>
+  );
+}

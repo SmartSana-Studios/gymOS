@@ -1,11 +1,16 @@
-import { useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Animated, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppearanceControl } from '@/components/AppearanceControl';
 import { AmountText } from '@/components/ui/AmountText';
+import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { FormFrame } from '@/components/ui/FormFrame';
 import { Icon } from '@/components/ui/Icon';
+import { Input } from '@/components/ui/Input';
+import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Text } from '@/components/ui/Text';
 import { ICON_NAMES, ICON_SIZES, type IconSize } from '@/constants/icons';
 import { PULSES } from '@/constants/motion';
@@ -22,7 +27,8 @@ import { boxShadowOf } from '@/lib/cardLook';
 import { lowestContrast, normaliseHex, resolveAccent } from '@/lib/accent';
 import { ACCENT_FIXTURES, fixtureHex } from '@/lib/accentFixtures';
 import { contrastRatio } from '@/lib/color-contrast';
-import { fontScaleBand, hitSlopFor } from '@/lib/a11y';
+import { announce, fontScaleBand, hitSlopFor } from '@/lib/a11y';
+import { blurField, changeField, initialForm, submitForm, submitState, type FormRules } from '@/lib/fieldValidation';
 import { spokenAmountFcfa, spokenCountdown, spokenKilograms, spokenRank, spokenWeeksInARow } from '@/lib/spoken';
 import { i18n } from '@/lib/i18n';
 import { ThemeScope, useScheme, useThemePreference } from '@/lib/theme-context';
@@ -470,10 +476,175 @@ function MotionSection() {
   );
 }
 
+/** Story 32.9: one row of buttons for a scheme and a gym colour: every variant at rest, disabled and loading, plus the compact sizes. Pressed and focused are
+ * live: press a button, or tab to it with a hardware keyboard. */
+function ButtonRows({ accentColor }: { accentColor?: string }) {
+  const none = () => undefined;
+  return (
+    <View style={styles.accentRow}>
+      <Button label="Primary" accentColor={accentColor} onPress={none} />
+      <Button label="Primary, disabled" accentColor={accentColor} disabled onPress={none} />
+      <Button label="Primary, loading" accentColor={accentColor} loading onPress={none} />
+      <Button label="Secondary" variant="secondary" onPress={none} />
+      <Button label="Secondary, disabled" variant="secondary" disabled onPress={none} />
+      <Button label="Tertiary" variant="tertiary" accentColor={accentColor} onPress={none} />
+      <Button label="Tertiary, disabled" variant="tertiary" disabled onPress={none} />
+      <Button label="Destructive" variant="destructive" onPress={none} />
+      <Button label="A long label that wraps onto a second line and the button grows with it" variant="secondary" onPress={none} />
+      <View style={styles.compactRow}>
+        <Button label="Book" size="compact" accentColor={accentColor} onPress={none} />
+        <Button label="Cancel" size="compact" variant="secondary" onPress={none} />
+        <Button label="Remove" size="compact" variant="destructive" onPress={none} />
+        <Button label="Details" size="compact" variant="tertiary" accentColor={accentColor} onPress={none} />
+      </View>
+    </View>
+  );
+}
+
+const FORM_RULES: FormRules = {
+  phone: { required: true, validate: (v) => (/^\d{9}$/.test(v) ? null : 'Enter the nine digits of your number.') },
+  name: { required: true, validate: (v) => (v.trim().length > 12 ? 'Use 12 characters or fewer.' : null) },
+};
+const FORM_ORDER = ['phone', 'name'] as const;
+
+/** Story 32.9 (UX-DR51): a form held in the validation machine: type without leaving the field (no error), leave it after an edit (error), keep typing (the
+ * same error stays), fix it (the error clears), and tap Save with two bad fields (focus goes to the first, its message is announced). */
+function ValidationDemo() {
+  const [form, setForm] = useState(() => initialForm({ phone: '', name: '' }));
+  const [note, setNote] = useState('');
+  const phoneRef = useRef<TextInputInstance>(null);
+  const nameRef = useRef<TextInputInstance>(null);
+  const button = submitState(form, FORM_RULES);
+  const save = () => {
+    const result = submitForm(form, FORM_RULES, FORM_ORDER);
+    setForm(result.form);
+    if (result.focus === 'phone') phoneRef.current?.focus();
+    if (result.focus === 'name') nameRef.current?.focus();
+    if (result.announce) announce(result.announce);
+    else setNote('Saved (nothing was sent).');
+  };
+  const field = (name: 'phone' | 'name') => ({
+    value: form[name].value,
+    error: form[name].error,
+    onChangeText: (text: string) => setForm((f) => ({ ...f, [name]: changeField(f[name], text, FORM_RULES[name]) })),
+    onBlur: () => setForm((f) => ({ ...f, [name]: blurField(f[name], FORM_RULES[name]) })),
+  });
+  return (
+    <View style={styles.accentRow}>
+      <Input ref={phoneRef} label="Phone number" keyboardType="number-pad" placeholder="6XXXXXXXX" helper="Nine digits" {...field('phone')} />
+      <Input ref={nameRef} label="Name" {...field('name')} />
+      <Button label="Save" disabled={button.disabled} onPress={save} />
+      {note ? (
+        <Text variant="body-small" themeColor="textSecondary">
+          {note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Story 32.9 (AC 5): the form frame, in a full-screen overlay so its keyboard behaviour can be judged: the last field scrolls into view above the keyboard and
+ * the pinned button stays above it. */
+function FormSample({ onClose }: { onClose: () => void }) {
+  const theme = useTheme();
+  const [saved, setSaved] = useState(false);
+  return (
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: theme.colors.background }]}>
+      <SafeAreaView style={styles.screen}>
+        <FormFrame
+          action={
+            <>
+              <Button label={saved ? 'Saved, tap to save again' : 'Save entry'} onPress={() => setSaved(true)} />
+              <Button label="Close" variant="tertiary" onPress={onClose} />
+            </>
+          }>
+          <Text variant="heading">Form frame</Text>
+          <Text variant="body-small" themeColor="textSecondary">
+            One column, capped at 480 and centred on a wide screen. Tap the last field: it scrolls above the keyboard and the pinned buttons stay reachable.
+          </Text>
+          {['Weight (kg)', 'Waist (cm)', 'Chest (cm)', 'Hips (cm)', 'Arms (cm)', 'Thighs (cm)'].map((label) => (
+            <Input key={label} label={label} keyboardType="decimal-pad" />
+          ))}
+          <Input label="Note" multiline placeholder="How are you feeling?" />
+        </FormFrame>
+      </SafeAreaView>
+    </View>
+  );
+}
+
+const SEGMENT_SAMPLE = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+];
+
+/** Story 32.9 (AC 6): every button variant and state, the input states and the validation timing, switch rows, the segmented control and the form frame,
+ * dark and light side by side, with the ten gym colours on the primary and tertiary buttons. */
+function ActionsSection({ onOpenForm }: { onOpenForm: () => void }) {
+  const { fontScale } = useWindowDimensions();
+  const [on, setOn] = useState(true);
+  const [off, setOff] = useState(false);
+  const [segment, setSegment] = useState('system');
+  const band = fontScaleBand(fontScale);
+  return (
+    <>
+      <Text variant="heading" style={styles.section}>
+        Actions and fields
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        Buttons are radius 12, never pills. Disabled is a raised fill with a strong outline and a tertiary label. Press one to see the 0.96 scale (an instant fade under Reduce Motion); tab to one with a hardware keyboard to see the 2-pt ring.
+      </Text>
+      <View style={styles.columns}>
+        {SCHEMES.map((scheme) => (
+          <SchemeColumn key={scheme} scheme={scheme}>
+            <ButtonRows />
+            <Input label="Name" placeholder="Placeholder" />
+            <Input label="Name, filled" defaultValue="Alexandra" />
+            <Input label="Name, error" defaultValue="Alexandra" error="Use 12 characters or fewer." />
+            <Input label="Name, disabled" defaultValue="Alexandra" disabled />
+            <SwitchRow label="Streak reminders" value={on} onValueChange={setOn} />
+            <SwitchRow label="Class reminders" value={off} onValueChange={setOff} />
+            <SwitchRow label="Push notifications" value={false} onValueChange={setOff} disabled disabledReason="Turn them on in your phone settings." />
+            <SegmentedControl options={SEGMENT_SAMPLE} value={segment} onChange={setSegment} />
+          </SchemeColumn>
+        ))}
+      </View>
+      <Text variant="body-small" style={styles.row}>
+        {`Font scale ${fontScale.toFixed(2)}: the segmented control is ${band.stack ? 'stacked into radio rows' : 'a row'} (it stacks above 1.3).`}
+      </Text>
+      <Text variant="subheading" style={styles.row}>
+        Validation timing
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        Type a short phone number without leaving the field: no error. Leave it: the error shows. Keep typing: the same error stays. Make it nine digits: it clears. Save is disabled while a field is empty; with two bad fields, Save focuses the first and announces its error.
+      </Text>
+      <ValidationDemo />
+      <Text variant="subheading" style={styles.row}>
+        Gym colours on buttons
+      </Text>
+      <View style={styles.columns}>
+        {SCHEMES.map((scheme) => (
+          <SchemeColumn key={scheme} scheme={scheme}>
+            {ACCENT_FIXTURES.map((f) => (
+              <View key={f.name} style={styles.accentRow}>
+                <Text variant="caption">{`${f.name} ${fixtureHex(f.rgb)}`}</Text>
+                <Button label="Primary" accentColor={fixtureHex(f.rgb)} onPress={() => undefined} />
+                <Button label="Tertiary" variant="tertiary" accentColor={fixtureHex(f.rgb)} onPress={() => undefined} />
+              </View>
+            ))}
+          </SchemeColumn>
+        ))}
+      </View>
+      <Button label="Open the form frame sample" variant="secondary" onPress={onOpenForm} />
+    </>
+  );
+}
+
 function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   const theme = useTheme();
   const bold = useBoldText();
   const { fontScale } = useWindowDimensions();
+  const [formOpen, setFormOpen] = useState(false);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.colors.background }]}>
@@ -534,6 +705,8 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
 
         <MotionSection />
 
+        <ActionsSection onOpenForm={() => setFormOpen(true)} />
+
         <Text variant="heading" style={styles.section}>
           Type
         </Text>
@@ -566,6 +739,7 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
           );
         })}
       </ScrollView>
+      {formOpen ? <FormSample onClose={() => setFormOpen(false)} /> : null}
     </SafeAreaView>
   );
 }
@@ -600,6 +774,7 @@ const styles = StyleSheet.create({
   sampleIndicator: { width: 48, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   sampleGlyph: { width: 14, height: 14, borderRadius: 3 },
   pulseBox: { alignSelf: 'flex-start', borderWidth: 2, borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, marginTop: Spacing.one },
+  compactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   iconRow: { gap: Spacing.one, marginBottom: Spacing.two },
   iconLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: Spacing.two },
   sheet: { marginTop: Spacing.three, padding: Spacing.three, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
