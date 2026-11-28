@@ -26,7 +26,6 @@
     "src/components/LogEntrySheet.tsx",
     "src/components/RewardsCard.tsx",
     "src/components/ShieldExplainerSheet.tsx",
-    "src/components/themed-text.tsx",
     "src/components/ui/Card.tsx",
     "src/components/ui/IconChip.tsx",
     "src/constants/info-status.ts",

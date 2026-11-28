@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+// Story 32.3 AC 4 and 5: source-reading pins (the mobile suite has no component
+// renderer). The design check page is dev-only; Text and ThemedText keep the
+// shape the story fixes.
+
+const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
+
+describe('design check page is dev-only (UX-DR, AC 5)', () => {
+  const layout = read('app/_layout.tsx');
+  const screen = read('app/dev/design-check.tsx');
+
+  it('the screen file returns null outside __DEV__', () => {
+    expect(screen).toMatch(/if \(!__DEV__\) return null;/);
+  });
+
+  it('the route is registered once, behind __DEV__', () => {
+    const registrations = layout.match(/<Stack\.Screen name="dev\/design-check"/g) ?? [];
+    expect(registrations).toHaveLength(1);
+    expect(layout).toMatch(/\{__DEV__ \? <Stack\.Screen name="dev\/design-check" \/> : null\}/);
+  });
+
+  it('the route sits inside no Stack.Protected group, so it is in no production group', () => {
+    const at = layout.indexOf('name="dev/design-check"');
+    expect(at).toBeGreaterThan(0);
+    const before = layout.slice(0, at);
+    const opens = (before.match(/<Stack\.Protected\b/g) ?? []).length;
+    const closes = (before.match(/<\/Stack\.Protected>/g) ?? []).length;
+    expect(opens - closes).toBe(0);
+  });
+
+  it('shows the Type section with both spine amounts', () => {
+    expect(screen).toContain('Type');
+    expect(screen).toContain('value="120,000"');
+    expect(screen).toContain('value="25,000"');
+    expect(screen).toContain('useBoldText()');
+    expect(screen).toContain('fontScale');
+  });
+});
+
+describe('Text and the old component (AC 4)', () => {
+  it('ThemedText no longer has the linkPrimary type or its literal', () => {
+    const themed = read('components/themed-text.tsx');
+    expect(themed).not.toContain('linkPrimary');
+    expect(themed).not.toContain('#3c87f7');
+    // Look and API kept: the other types are still there.
+    for (const type of ['default', 'title', 'small', 'smallBold', 'subtitle', 'link', 'code', 'statNumeral']) {
+      expect(themed).toContain(`'${type}'`);
+    }
+  });
+
+  it('Text reads Bold Text, themes by token name and defaults to no truncation', () => {
+    const text = read('components/ui/Text.tsx');
+    expect(text).toContain('useBoldText()');
+    expect(text).toContain("truncate = 'none'");
+    expect(text).toContain("themeColor = 'textPrimary'");
+    expect(text).toContain("variant = 'body'");
+  });
+});

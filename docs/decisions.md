@@ -5,6 +5,19 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-11-28 — Bold Text is read on iOS only; Android has no setting to read (mobile revamp, Story 32.3)
+
+**Check done (Story 32.3, AC 4).** React Native 0.88.1 (`Libraries/Components/AccessibilityInfo/AccessibilityInfo.js` in `apps/mobile/node_modules/react-native`): `isBoldTextEnabled()` is documented `@platform ios` and on Android returns `Promise.resolve(false)` without asking the system; `boldTextChanged` is documented "iOS-only event", and the Android event map has no entry for it. So JavaScript cannot read the Android Bold Text setting (Android 12 and later, Settings, Display, "Bold text"). The Expo SDK 58 packages installed here (`node_modules/expo*`) hold no read of it either (searched for `isBoldTextEnabled` and `fontWeightAdjustment`).
+
+**Found while checking.** React Native's own Android text layer already applies the system setting: `ReactTypefaceUtils.getFontWeightAdjustment` reads `Configuration.fontWeightAdjustment` (API 31 and later) and `applyFontWeightAdjustment` adds it to the typeface weight for every text span. Whether that thickens the five static Barlow files (a single file per weight, so there may be no heavier face to pick) is not verified on a device.
+
+**Decision.** No custom native code (owner rule for the revamp: no new native module in Epic 32). `hooks/use-bold-text.ts` reads the flag on iOS and listens to `boldTextChanged`; on Android the flag stays `false`, so our weight mapping (400 to 600, 500 to 700) is never applied there and cannot stack with React Native's own adjustment. Large-text support on Android (font scale up to 200%) is unaffected. **Owner device check:** turn Bold Text on in Android Settings and look at the design check page's Type section; if text does not thicken, a small native module exposing `fontWeightAdjustment` is a candidate for the one native build in Epic 38.
+
+**One subscription.** `lib/boldTextStore.ts` holds a single app-wide subscription (started by the first `Text`, stopped by the last), not one per `Text` instance, because the performance reference phone is the weakest supported one.
+
+
+---
+
 ## 2026-11-25 — Push notifications follow the language the member sees (mobile, no migration)
 
 **What was wrong.** Every server-side sender (subscription expiry, class reminder, quiet-gym alert, payment receipt, streak reminder) writes its text in `users.preferred_language` (`fr`, else `en`). The mobile app took its display language from the phone (`detectDeviceLocale`) and never wrote it back: only the Profile switcher and the onboarding plan screen did, and after a restart the app showed the phone's language again whatever the member had picked. A member created by staff, or one who never touched the switcher, kept the column default `en`: a French phone showed a French app and received English pushes.

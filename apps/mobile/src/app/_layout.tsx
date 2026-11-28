@@ -188,6 +188,9 @@ function RootNavigator() {
       <Stack.Protected guard={!isFullyOnboarded && !showSuspended && !showAwaiting}>
         <Stack.Screen name="onboarding" />
       </Stack.Protected>
+
+      {/* Story 32.3: the dev-only design check page (gymos://dev/design-check). Registered only when __DEV__ and outside every Stack.Protected group, so it is in no production group; the screen file also returns null outside __DEV__. */}
+      {__DEV__ ? <Stack.Screen name="dev/design-check" /> : null}
     </Stack>
   );
 }

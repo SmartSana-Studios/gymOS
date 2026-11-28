@@ -4,7 +4,7 @@ import { Fonts, ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code' | 'statNumeral';
+  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'code' | 'statNumeral';
   themeColor?: ThemeColor;
 };
 
@@ -21,7 +21,6 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         type === 'smallBold' && styles.smallBold,
         type === 'subtitle' && styles.subtitle,
         type === 'link' && styles.link,
-        type === 'linkPrimary' && styles.linkPrimary,
         type === 'code' && styles.code,
         type === 'statNumeral' && styles.statNumeral,
         style,
@@ -78,12 +77,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Barlow_500Medium',
     lineHeight: 30,
     fontSize: 14,
-  },
-  linkPrimary: {
-    fontFamily: 'Barlow_600SemiBold',
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
   },
   code: {
     fontFamily: Fonts.mono,
