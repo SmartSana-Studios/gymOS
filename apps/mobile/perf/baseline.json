@@ -114,7 +114,8 @@
       "item": "starter images logo-glow.png, expo-badge.png, expo-badge-white.png, expo-logo.png",
       "bytes": -343207,
       "flag": "measured",
-      "measuredDelta": null
+      "measuredDelta": -336829,
+      "measuredNote": "2026-11-28, Story 32.12, Android export, same machine, HEAD d860a75a before and the working tree after: JS 9,540,447 + assets 3,226,108 = 12,766,555 bytes before; JS 9,538,559 + assets 2,891,167 = 12,429,726 bytes after. Assets fell 334,941 bytes (png 418,309 to 83,368, 55 to 53 files): logo-glow.png (331,624) and expo-logo.png (3,317) were bundled through the native AnimatedIcon; expo-badge.png and expo-badge-white.png (8,266 together) were only required by the web-only WebBadge, which no native entry imports, so Metro never bundled them and they add nothing to this delta (they do leave the repository and a web export). JS fell 1,888 bytes. Bundle numbers only; the installed size on a device is still the owner's measurement."
     },
     {
       "story": "32.7",

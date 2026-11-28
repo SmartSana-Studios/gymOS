@@ -5,6 +5,18 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-11-28 — Starter-template leftovers removed (mobile revamp, Story 32.12)
+
+**Decision.** The Expo starter code the app never used is deleted, each file only after an import search (static imports, `require`, `app.json`, `app.config.js`, `metro.config.js`, tests) found no live importer: `StatTile`, `ui/collapsible`, `hint-row`, `external-link`, `web-badge`, `animated-icon.web.tsx`, `animated-icon.module.css`, `global.css`, `css.d.ts`, `scripts/reset-project.js` with its package script and the README section about it, and the four starter images. `AnimatedIcon` and its glow and logo keyframes and styles are gone from `animated-icon.tsx`; `AnimatedSplashOverlay` and `splash-icon.png` stay for the launch until Story 34.2. `theme.ts` lost the `Fonts` map and the `@/global.css` import (`Colors`, `Spacing`, `BottomTabInset` and `MaxContentWidth` stay: `app-tabs.web.tsx` and many screens use them) and `ThemedText` lost its `code` type. `ThemedView` stays (20 screens). `src/lib/starterLeftovers.test.ts` fails if a removed file or name returns, and pins what must stay until Epic 34.
+
+**Measured size.** `perf:bundle` on the same machine, Android export: before (HEAD d860a75a) JS 9,540,447 + assets 3,226,108 = 12,766,555 bytes; after JS 9,538,559 + assets 2,891,167 = 12,429,726 bytes, 336,829 fewer (334,941 of assets, 1,888 of JS). The story's 343,207 bytes is the size of the four files on disk; only `logo-glow.png` and `expo-logo.png` were bundled on native (through `AnimatedIcon`), the two badge images were reached only from the web-only `WebBadge`, so they were never in the bundle. Recorded in `perf/baseline.json` `plannedDeltas`.
+
+**Kept and recorded.** `assets/images/tabIcons/explore*.png` (Story 34.1), `splash-icon.png` and `AnimatedSplashOverlay` (Story 34.2), `app-tabs.web.tsx` (Story 34.1; it still imports `MaxContentWidth` and `Spacing`). The `expo-symbols` dependency now has no importer (only `collapsible` used it) and `expo-web-browser` has no importer in `src` (only `external-link`; it is also an `app.json` plugin). Neither is removed here: a dependency change touches the lockfile and the native build, so Story 38.3's final search decides. The hex allowlist had no entry for a deleted file, so it is unchanged.
+
+**Not verified here.** No device: that cold start on iOS and Android shows the same splash and first screen and opens Home, Profile and Check In without a missing-module screen is the owner's device check (typecheck, the mobile suite of 84 test files and the Android export all resolve every import).
+
+---
+
 ## 2026-11-28 — Structure components: list row, section header, stat numeral, avatar, gym logo, back control, bottom sheet (mobile revamp, Story 32.11)
 
 **Decision.** The looks are pure data in `lib/ui/structureSpec.ts` (list row, section header, stat numeral content, avatar, gym logo, back control; each cached per colour set, so every row of a list shares one frozen spec and one set of style objects), `lib/ui/avatarContent.ts` (photo, else first letter of the first name, else silhouette) and `lib/ui/sheetSpec.ts` (the sheet's look in both themes, its motion, the swipe rule and the one-level registry), all tested over both themes. Eight components in `components/ui/` (`ListRow`, `SectionHeader`, `StatNumeral`, `Avatar`, `GymLogo`, `BackControl`, `BottomSheet`, `SheetHeader`) only draw them. No screen adopts any of them; `ListItem` stays until Story 38.3, and the goal sheet (an expo-router form sheet) is not rewritten (Story 35.8 reuses `SheetHeader` inside it).

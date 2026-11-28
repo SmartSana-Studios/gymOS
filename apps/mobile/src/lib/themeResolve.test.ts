@@ -179,13 +179,11 @@ describe('legacy keys: the eight keys 47 screens read', () => {
 
 describe('constants/theme.ts and constants/brand.ts derive from the tokens', () => {
   it('Colors holds the legacy keys per scheme, light is the real light set', async () => {
-    vi.doMock('@/global.css', () => ({}));
     vi.doMock('react-native', () => ({ Platform: { select: (o: Record<string, unknown>) => o.default } }));
     const { Colors } = await import('@/constants/theme');
     expect(Colors.dark).toEqual(legacyColors(resolveColors('dark')));
     expect(Colors.light).toEqual(legacyColors(resolveColors('light')));
     expect(Colors.light.background).toBe('#FAFAF7');
-    vi.doUnmock('@/global.css');
     vi.doUnmock('react-native');
   });
 

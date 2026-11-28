@@ -46,8 +46,8 @@ describe('Text and the old component (AC 4)', () => {
     const themed = read('components/themed-text.tsx');
     expect(themed).not.toContain('linkPrimary');
     expect(themed).not.toContain('#3c87f7');
-    // Look and API kept: the other types are still there.
-    for (const type of ['default', 'title', 'small', 'smallBold', 'subtitle', 'link', 'code', 'statNumeral']) {
+    // Look and API kept: the other types are still there (the starter `code` type went in Story 32.12).
+    for (const type of ['default', 'title', 'small', 'smallBold', 'subtitle', 'link', 'statNumeral']) {
       expect(themed).toContain(`'${type}'`);
     }
   });
