@@ -531,6 +531,91 @@ development_status:
   31-4-streak-tab-and-progress-move: done
   epic-31-retrospective: optional
 
+  epic-32: backlog
+  32-1-baseline-performance-and-install-size-budget: backlog
+  32-2-token-set-a-theme-aware-usetheme-with-dark-parity-a-hex-lite: backlog
+  32-3-type-scale-with-real-range: backlog
+  32-4-light-theme-goes-live-scheme-provider-status-palettes-elevat: backlog
+  32-5-theme-preference-store-and-the-appearance-control: backlog
+  32-6-gym-accent-stays-legible-in-both-themes: backlog
+  32-7-one-icon-set-phosphor-in-place-of-material-icons: backlog
+  32-8-motion-and-accessibility-foundation: backlog
+  32-9-actions-and-fields-buttons-input-validation-timing-switch-se: backlog
+  32-10-feedback-and-state-components-banner-toast-chips-error-face: backlog
+  32-11-structure-components-list-row-section-header-stat-numeral-av: backlog
+  32-12-starter-template-leftovers-removed: backlog
+  epic-32-retrospective: optional
+
+  epic-33: backlog
+  33-1-number-date-and-money-formatting-for-english-and-french: backlog
+  33-2-decimal-separator-by-locale: backlog
+  epic-33-retrospective: optional
+
+  epic-34: backlog
+  34-1-native-tab-bar-with-its-own-icons: backlog
+  34-2-branded-launch-splash-app-icon-and-the-resolve-cross-fade: backlog
+  34-3-home-separate-presentation-from-logic: backlog
+  34-4-home-redesign-the-hero-module-and-its-states-ma-09: backlog
+  34-5-home-redesign-header-gym-identity-notices-and-the-front-desk: backlog
+  34-6-home-redesign-the-stack-below-the-hero-and-every-state-ma-09: backlog
+  34-7-check-in-separate-presentation-from-logic: backlog
+  34-8-check-in-redesign-scanner-result-overlays-and-the-offline-pa: backlog
+  34-9-check-in-screen-reader-announcements-labels-live-regions-and: backlog
+  epic-34-retrospective: optional
+
+  epic-35: backlog
+  35-1-classes-separate-presentation-from-logic: backlog
+  35-2-classes-day-strip-divided-rows-bookings-and-states: backlog
+  35-3-calendar-month-grid-month-bar-and-the-visits-screen: backlog
+  35-4-streak-tab-the-streak-numeral-the-weekly-ring-and-the-goal-r: backlog
+  35-5-streak-tab-shield-row-and-sheet-notice-banner-and-comeback-c: backlog
+  35-6-streak-tab-leaderboard-standing-calendar-block-badges-row-an: backlog
+  35-7-leaderboard-own-rank-block-rows-and-the-first-open-notice: backlog
+  35-8-weekly-goal-the-goal-sheet: backlog
+  35-9-badges-hero-tile-shelf-and-detail-sheet: backlog
+  35-10-milestone-celebration-screen: backlog
+  35-11-share-image-fixed-dark-composition: backlog
+  epic-35-retrospective: optional
+
+  epic-36: backlog
+  36-1-profile-separate-presentation-from-logic: backlog
+  36-2-profile-redesign-identity-stat-strip-grouped-lists-preferenc: backlog
+  36-3-log-entry-sheet: backlog
+  36-4-progress-extract-the-pure-view-logic: backlog
+  36-5-progress-redesign-weight-line-measurements-photos: backlog
+  36-6-progress-entries-and-photo-viewer: backlog
+  36-7-workout-plan-with-a-scroll-container: backlog
+  36-8-membership-plan-and-payment-receipt: backlog
+  36-9-history: backlog
+  36-10-payments-separate-presentation-from-the-phase-machine: backlog
+  36-11-renew-and-pay-for-session-amount-block-and-timeline: backlog
+  36-12-notifications-with-a-scroll-container-and-type-icons: backlog
+  epic-36-retrospective: optional
+
+  epic-37: backlog
+  37-1-language-and-phone: backlog
+  37-2-country-picker: backlog
+  37-3-verification-code: backlog
+  37-4-lockout: backlog
+  37-5-profile-step-and-step-progress: backlog
+  37-6-goal-and-experience-steps: backlog
+  37-7-plan-step: backlog
+  37-8-body-profile-and-the-end-of-onboarding: backlog
+  37-9-gate-identity-the-gym-s-name-and-logo-on-the-gates: backlog
+  37-10-gates-awaiting-registration-and-gym-suspended: backlog
+  epic-37-retrospective: optional
+
+  epic-38: backlog
+  38-1-the-owner-review-checklist: backlog
+  38-2-the-review-set-up-kit: backlog
+  38-3-hex-literal-and-dead-code-sweep-to-zero: backlog
+  38-4-english-and-french-completeness-sweep: backlog
+  38-5-release-candidate-merge-master-re-run-the-gate-cut-the-revie: backlog
+  38-6-performance-and-install-size-gate-against-the-epic-32-baseli: backlog
+  38-7-owner-review-rounds-and-acceptance-the-owner-s-story: backlog
+  38-8-production-build-store-submission-and-staged-rollout: backlog
+  epic-38-retrospective: optional
+
 action_items:
   - epic: 7
     action: "Commit immediately when a story's Status is set to done, before starting
@@ -2325,3 +2410,5 @@ last_updated: 11-15-2026 12:00
 # last_updated: 2026-11-28 (bmad-create-epics-and-stories, ad-hoc, no story entries: epics-mobile-revamp.md set to status final at the owner's approval of the epic structure (7 epics, 64 stories, Epics 32 to 38, English and French, dark and light; Arabic deferred). On branch feat/mobile-revamp, NOT pushed. Next: sprint planning for epics 32 to 38 once 1.8 is public; sprint-status has no entries for them yet.)
 
 # last_updated: 2026-11-28 (ad-hoc, no story: lighter working cadence for the mobile revamp branch added to epics-mobile-revamp.md at the owner's yes: per story ci-local --only static and --only unit with no per-story code review, one full ci-local and one epic-diff code review at each epic boundary, full ci-local at the release candidate (38.5), and the full gate restored for any story that touches supabase/. Applies to feat/mobile-revamp only; no push, PR or merge to master before the owner accepts on a device. It overrides, for this branch only, the standing rule of a full ci-local before every merge.)
+
+# last_updated: 2026-11-28 (bmad-sprint-planning, ad-hoc: sprint planning for the mobile revamp epics. Readiness read as PASS from the recorded planning (PRD final, UX spines final, epics-mobile-revamp.md final, no new architecture document needed because the stories carry the technical decisions, 28 owner decisions listed at the end of the epics file). Added Epics 32 to 38 to development_status as backlog (7 epics, 64 stories, 7 retrospectives optional), 84 lines inserted after epic-31-retrospective, nothing else touched, validate says valid. The generator was NOT run over the whole file: a full run over epics.md plus epics-mobile-revamp.md would have flagged 63 existing done entries (epics 1 to 31, hand-kept keys that differ from the epic headings) as dropped orphans and added 38 duplicate backlog entries, so only the revamp block was generated into a temporary file and spliced in. No story files created. Branch feat/mobile-revamp, NOT pushed. Epics 32 to 38 are backlog until the owner schedules the revamp after 1.8 is public.)
