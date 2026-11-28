@@ -3,14 +3,19 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
-import { Colors } from '@/constants/theme';
+import { resolveTheme, type Theme } from '@/lib/themeResolve';
 
-// Story 8.3: the redesign's dark canvas is the app's only shipped theme for
-// now (device color scheme intentionally ignored) -- the reference design
-// this app is modeled on depends on a dark background to read correctly
-// (bold headers + gold accent both assume it). `Colors.light` is kept filled
-// in and ready (constants/theme.ts) for whenever a real light-mode toggle is
-// built, rather than being deleted.
-export function useTheme() {
-  return Colors.dark;
+// Story 32.2: resolves from the token file (constants/tokens.ts) through
+// lib/themeResolve.ts. Dark is still the only scheme served (the scheme
+// provider arrives in Story 32.4). The theme is resolved once when
+// themeResolve loads and the same frozen object comes back on every call, so
+// a render does no work here and a consumer comparing by reference sees no
+// change. `colors` holds the resolved roles; the eight legacy keys (text,
+// textSecondary, background, surface, surfaceElevated, border,
+// backgroundElement, backgroundSelected) are aliases so existing screens
+// need no edit.
+const darkTheme: Theme = resolveTheme('dark');
+
+export function useTheme(): Theme {
+  return darkTheme;
 }

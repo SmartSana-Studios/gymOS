@@ -7,7 +7,7 @@
 #   scripts/ci-local.sh --only e2e   # one stage: static | deno | pgtap | unit | layout | e2e
 #
 # Stages and what they mirror in ci.yml:
-#   static  typecheck job: typecheck, lint (dashboard + super-admin), i18n parity, migration guardrails, require-db-backup test
+#   static  typecheck job: typecheck, lint (dashboard, super-admin, landing, page-templates, mobile), i18n parity, migration guardrails, require-db-backup test
 #   deno    typecheck job: deno test for supabase/functions/payment-webhook and supabase/functions/page-media-purge
 #   pgtap   rls-tests job: supabase/tests/*.sql
 #   unit    typecheck job: vitest for @gymos/dashboard, mobile, super-admin, types, page-templates (conformance, DOM) and landing
@@ -67,7 +67,7 @@ stage_static() {
   # so only the LAST command's status counted and a failing lint was reported as PASS
   # (found 2026-10-12: GitHub typecheck failed on lint errors this gate had passed).
   pnpm run typecheck || return 1
-  npx turbo run lint --filter=@gymos/dashboard --filter=@gymos/super-admin --filter=@gymos/landing --filter=@gymos/page-templates || return 1
+  npx turbo run lint --filter=@gymos/dashboard --filter=@gymos/super-admin --filter=@gymos/landing --filter=@gymos/page-templates --filter=@gymos/mobile || return 1
   pnpm run check:i18n || return 1
   pnpm run check:migrations || return 1
   # Story 23.9: payment initiators and credential lookups verify under payments.credentials_id

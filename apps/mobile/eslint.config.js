@@ -1,6 +1,8 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require("eslint-config-expo/flat");
+const hexRule = require("./eslint/hex-rule");
+const hexAllowlist = require("./eslint/hex-allowlist.json");
 
 module.exports = defineConfig([
   expoConfig,
@@ -46,6 +48,41 @@ module.exports = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/refs": "error",
       "react-hooks/immutability": "error",
+    },
+  },
+  {
+    // Story 32.2 (mobile lint joins the gate): `Notifications.AndroidImportance`
+    // is reported as "not found in imported namespace" because expo-notifications'
+    // compiled enum file (build/NotificationChannelManager.types.js) writes
+    // `export var` after a closing `*/` on the same line, which
+    // eslint-plugin-import's "is this an ES module" test does not see. The enum
+    // exists (it is typed in the .d.ts and tsc passes); this is a false
+    // positive in one file, so the rule is off for that file only. The first
+    // lint measured on this branch passed and later runs on the same tree
+    // failed, so the file is named here rather than left to flake the gate.
+    files: ["src/services/pushTokens.ts"],
+    rules: {
+      "import/namespace": "off",
+    },
+  },
+  {
+    // Story 32.2 (FR-252, UX-DR11): no hard-coded colour in a screen. The one
+    // place for hex and rgba() values is src/constants/tokens.ts. Test files
+    // are exempt (they assert on literal values).
+    files: ["src/**/*.{ts,tsx,js,jsx}"],
+    ignores: ["src/**/*.test.{ts,tsx}", "src/constants/tokens.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...hexRule.selectors],
+    },
+  },
+  {
+    // Files that still carry literals today. The list can only shrink
+    // (src/lib/hexLiterals.test.ts); Story 38.3 empties it.
+    // Expo Router file names carry brackets ([id].tsx), which a glob reads as
+    // a character class, so they are escaped.
+    files: hexAllowlist.files.map((file) => file.replace(/[[\]]/g, "\\$&")),
+    rules: {
+      "no-restricted-syntax": "off",
     },
   },
 ]);
