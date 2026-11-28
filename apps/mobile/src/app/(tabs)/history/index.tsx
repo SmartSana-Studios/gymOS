@@ -16,6 +16,7 @@ import {
   PAYMENT_STATUS_COLORS,
   paymentStatusLabelKey,
 } from '@/constants/payment-status';
+import { badgeColors } from '@/constants/status-roles';
 import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 import { loadPaymentsPage, type PaymentListRow } from '@/services/payments';
@@ -393,7 +394,7 @@ export default function HistoryScreen() {
                   // rather than defaulting to 'pending' styling, which would
                   // misrepresent a financial record's true state.
                   const statusColors = isPaymentStatus(itemStatus)
-                    ? PAYMENT_STATUS_COLORS[itemStatus]
+                    ? badgeColors(PAYMENT_STATUS_COLORS[itemStatus], theme.colors)
                     : { bg: theme.surfaceElevated, border: theme.border, text: theme.textSecondary };
                   // Story 19.11: a flagged session payment never created a
                   // session -- to the member it simply failed.

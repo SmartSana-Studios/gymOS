@@ -60,3 +60,23 @@ describe('Text and the old component (AC 4)', () => {
     expect(text).toContain("variant = 'body'");
   });
 });
+
+describe('design check page, Story 32.4 sections', () => {
+  const screen = read('app/dev/design-check.tsx');
+
+  it('has the theme toggle through ThemeScope and never touches a stored preference', () => {
+    expect(screen).toContain("const MODES: readonly Mode[] = ['device', 'dark', 'light']");
+    expect(screen).toContain('<ThemeScope scheme={mode}>');
+    expect(screen).not.toMatch(/AsyncStorage|setColorScheme|themePreference/);
+  });
+
+  it('shows Colour, Status and Elevation in both themes side by side', () => {
+    for (const heading of ['Colour', 'Status', 'Elevation']) {
+      expect(screen).toMatch(new RegExp(`\\n\\s+${heading}\\n`));
+    }
+    expect(screen).toContain("const SCHEMES: readonly Scheme[] = ['dark', 'light']");
+    expect(screen).toContain('contrastRatio(');
+    expect(screen).toContain('STATUS_ROLES.map');
+    expect(screen).toContain('<Card variant="raised"');
+  });
+});

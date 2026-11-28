@@ -3,19 +3,19 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
+import { useScheme } from '@/lib/theme-context';
 import { resolveTheme, type Theme } from '@/lib/themeResolve';
 
-// Story 32.2: resolves from the token file (constants/tokens.ts) through
-// lib/themeResolve.ts. Dark is still the only scheme served (the scheme
-// provider arrives in Story 32.4). The theme is resolved once when
-// themeResolve loads and the same frozen object comes back on every call, so
-// a render does no work here and a consumer comparing by reference sees no
-// change. `colors` holds the resolved roles; the eight legacy keys (text,
+// Story 32.4: the scheme comes from the provider in lib/theme-context.tsx
+// (the device's scheme until Story 32.5; a ThemeScope can force one for a
+// subtree). The theme itself is resolved from the token file once, when
+// themeResolve loads, and frozen, so this hook does a context read and a
+// lookup: the same object comes back for the same scheme, a consumer
+// comparing by reference sees no change, and a render does no work here.
+// `colors` holds the resolved roles; the eight legacy keys (text,
 // textSecondary, background, surface, surfaceElevated, border,
 // backgroundElement, backgroundSelected) are aliases so existing screens
 // need no edit.
-const darkTheme: Theme = resolveTheme('dark');
-
 export function useTheme(): Theme {
-  return darkTheme;
+  return resolveTheme(useScheme());
 }

@@ -190,3 +190,11 @@ export function resolveTheme(scheme: Scheme): Theme {
   assertScheme(scheme);
   return THEMES[scheme];
 }
+
+/** Story 32.4: the scheme the device reports (`useColorScheme()`), as one of
+ * ours. Until Story 32.5 adds the stored preference the scheme IS the
+ * device's; an unknown or missing value ("unspecified", null, undefined)
+ * resolves to dark, which is the look the app ships today. */
+export function resolveDeviceScheme(raw: string | null | undefined): Scheme {
+  return raw === 'light' ? 'light' : 'dark';
+}

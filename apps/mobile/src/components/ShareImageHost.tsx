@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import { StyleSheet, View, type ViewInstance } from 'react-native';
 
 import { ShareImageComposition } from '@/components/ShareImageComposition';
+import { ThemeScope } from '@/lib/theme-context';
 import type { ShareComposition } from '@/lib/shareImage';
 
 export interface ShareImageHostProps {
@@ -16,7 +17,9 @@ export function ShareImageHost({ composition, captureRef, onLogoSettled }: Share
   if (!composition) return null;
   return (
     <View pointerEvents="none" style={styles.offscreen} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <ShareImageComposition ref={captureRef} composition={composition} onLogoSettled={onLogoSettled} />
+      <ThemeScope scheme="dark">
+        <ShareImageComposition ref={captureRef} composition={composition} onLogoSettled={onLogoSettled} />
+      </ThemeScope>
     </View>
   );
 }

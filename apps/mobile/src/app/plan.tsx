@@ -9,8 +9,10 @@ import { Card } from '@/components/ui/Card';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { badgeColors } from '@/constants/status-roles';
 import { isSubscriptionStatus, STATUS_COLORS, statusLabelKey, type SubscriptionStatus } from '@/constants/subscription-status';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
+import { useTheme } from '@/hooks/use-theme';
 import { supabase } from '@/lib/supabase';
 
 type PlanType = 'pay_per_session' | 'monthly' | 'coach_inclusive' | 'class_only';
@@ -120,6 +122,7 @@ export default function PlanScreen() {
 function PlanScreenContent() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const theme = useTheme();
 
   const [plan, setPlan] = useState<PlanDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -204,7 +207,7 @@ function PlanScreenContent() {
     void loadPlan();
   }, [loadPlan]);
 
-  const statusColors = plan ? STATUS_COLORS[plan.status] : null;
+  const statusColors = plan ? badgeColors(STATUS_COLORS[plan.status], theme.colors) : null;
 
   const durationLabel = plan
     ? plan.planType === 'pay_per_session' || plan.durationDays === null

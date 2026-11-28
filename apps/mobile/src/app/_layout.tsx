@@ -9,7 +9,8 @@ import {
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef } from 'react';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
 import { PostHogProvider } from 'posthog-react-native';
@@ -23,6 +24,9 @@ import { syncPreferredLanguage } from '@/lib/languageSync';
 import { defaultLanguageSyncDeps } from '@/lib/languageSyncDefaults';
 import { captureEvent, posthogClient, resolveAnalyticsEnvironment } from '@/lib/analytics';
 import { OfflineSyncProvider } from '@/lib/offline-sync-context';
+import { buildNavigationThemes, statusBarStyleFor } from '@/lib/navTheme';
+import { SchemeProvider, useScheme } from '@/lib/theme-context';
+import { resolveColors } from '@/lib/themeResolve';
 import { registerPushToken, subscribeToPushTokenChanges } from '@/services/pushTokens';
 
 // Story 14.1 (AC #1, #2): mirrors this file's own `if (!posthogClient)`
@@ -195,34 +199,51 @@ function RootNavigator() {
   );
 }
 
-// Story 8.3 (Review finding): navigation chrome now matches the
-// unconditionally-dark content theme (see hooks/use-theme.ts) instead of
-// following the device color scheme -- device scheme is intentionally
-// ignored app-wide until a real light-mode toggle is built.
+// Story 32.4: the navigation theme is built from the tokens (both themes once, at load, frozen) and follows the scheme in force, which is the device's
+// until Story 32.5 adds the stored preference. React Navigation's own `fonts` are kept so its header and tab text resolve as before.
+const NAVIGATION_THEMES = buildNavigationThemes(DarkTheme.fonts);
+
+// The chrome that follows the scheme: navigation theme, status bar icons, and the native root view colour (so a keyboard resize or a swipe never shows the
+// wrong colour behind the app). Check In sets its own light status bar while focused (UX-DR16).
+function ThemedChrome({ children }: { children: ReactNode }) {
+  const scheme = useScheme();
+  const background = resolveColors(scheme).background;
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(background).catch(() => {});
+  }, [background]);
+  return (
+    <ThemeProvider value={NAVIGATION_THEMES[scheme]}>
+      <StatusBar style={statusBarStyleFor(scheme)} />
+      {children}
+    </ThemeProvider>
+  );
+}
+
 function RootLayout() {
   const content = (
     <I18nextProvider i18n={i18n}>
-      <SessionProvider>
-        {/* Review finding: previously scoped to (tabs) only, on the stated
-            rationale that "the sync engine has no reason to run before a
-            member is signed in and onboarded" -- true, but the app has two
-            real call sites that reach useOfflineSync() from outside that
-            wrapper (workout-plan.tsx as an unregistered top-level route, and
-            LogEntrySheet when opened from onboarding/body-profile.tsx),
-            which crashed instead of the intended graceful "nothing to sync
-            yet." Hoisted to the root instead of chasing each call site
-            individually -- the provider itself doesn't depend on an
-            authenticated session to construct (network state + local SQLite
-            queue counts only), so mounting it before sign-in is harmless,
-            not just tolerated. */}
-        <OfflineSyncProvider>
-          <ThemeProvider value={DarkTheme}>
-            <StatusBar style="light" />
-            <AnimatedSplashOverlay />
-            <RootNavigator />
-          </ThemeProvider>
-        </OfflineSyncProvider>
-      </SessionProvider>
+      <SchemeProvider>
+        <SessionProvider>
+          {/* Review finding: previously scoped to (tabs) only, on the stated
+              rationale that "the sync engine has no reason to run before a
+              member is signed in and onboarded" -- true, but the app has two
+              real call sites that reach useOfflineSync() from outside that
+              wrapper (workout-plan.tsx as an unregistered top-level route, and
+              LogEntrySheet when opened from onboarding/body-profile.tsx),
+              which crashed instead of the intended graceful "nothing to sync
+              yet." Hoisted to the root instead of chasing each call site
+              individually -- the provider itself doesn't depend on an
+              authenticated session to construct (network state + local SQLite
+              queue counts only), so mounting it before sign-in is harmless,
+              not just tolerated. */}
+          <OfflineSyncProvider>
+            <ThemedChrome>
+              <AnimatedSplashOverlay />
+              <RootNavigator />
+            </ThemedChrome>
+          </OfflineSyncProvider>
+        </SessionProvider>
+      </SchemeProvider>
     </I18nextProvider>
   );
 

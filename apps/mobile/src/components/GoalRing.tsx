@@ -4,15 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import { G, Path, Svg } from 'react-native-svg';
 
 import { ThemedText } from '@/components/themed-text';
-import { STATUS_COLORS } from '@/constants/subscription-status';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 import { arcPaths, RING_DIAMETER, RING_STROKE, type RingView } from '@/lib/weeklyRing';
-
-/** The semantic success green of the dark theme (subscription-status.ts has no key named `success`: `active` is that hue). */
-export const SUCCESS_COLOR = STATUS_COLORS.active.text;
-/** The semantic warning amber. */
-export const WARNING_COLOR = STATUS_COLORS.expiring_soon.text;
 
 const DASH = [6, 4];
 
@@ -38,14 +32,14 @@ export function GoalRing({ ring }: { ring: RingView }) {
             // An empty or dashed segment sits on a border-coloured track; a dashed one adds the accent dashes over it.
             return (
               <G key={index}>
-                <Path d={d} stroke={kind === 'filled' ? accent : kind === 'success' ? SUCCESS_COLOR : theme.border} strokeWidth={RING_STROKE} fill="none" />
+                <Path d={d} stroke={kind === 'filled' ? accent : kind === 'success' ? theme.colors.status.success.text : theme.border} strokeWidth={RING_STROKE} fill="none" />
                 {kind === 'dashed' && <Path d={d} stroke={accent} strokeWidth={RING_STROKE} strokeDasharray={DASH} fill="none" />}
               </G>
             );
           })}
         </Svg>
         <View style={styles.centre}>
-          {ring.met && <MaterialIcons name="check" size={18} color={SUCCESS_COLOR} />}
+          {ring.met && <MaterialIcons name="check" size={18} color={theme.colors.status.success.text} />}
           <ThemedText type="statNumeral">{ring.centre}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {ring.unit}

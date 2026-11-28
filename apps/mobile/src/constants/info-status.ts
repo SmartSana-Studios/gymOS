@@ -1,10 +1,8 @@
-// Story 19.11: the platform-fixed `info` status token (blue). Used only for
-// recoverable action-required or pending states, always with a label and an
-// icon; never `danger`, and never overridden by the gym accent color.
-export const INFO_STATUS = {
-  /** Solid full-screen overlay background (white text on top). */
-  solid: '#1D4ED8',
-  bg: '#122A3A',
-  border: '#1F4D6B',
-  text: '#60A5FA',
-} as const;
+import type { StatusRole } from '@/lib/themeResolve';
+
+// Story 19.11 introduced the platform-fixed `info` status (a recoverable step,
+// not a failure; always with a label and an icon; never `danger`, never the gym
+// accent). Story 32.4: it is the `info` role now, and a screen reads its
+// colours from the theme: `theme.colors.status.info.text`, `.tint`, `.fill`
+// (the solid overlay background, white-on-fill label is `.onFill`).
+export const INFO_STATUS: StatusRole = 'info';

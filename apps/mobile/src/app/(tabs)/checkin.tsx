@@ -2,6 +2,7 @@ import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import * as Haptics from 'expo-haptics';
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Animated, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
@@ -14,6 +15,7 @@ import { Brand } from '@/constants/brand';
 import { INFO_STATUS } from '@/constants/info-status';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
+import { useTheme } from '@/hooks/use-theme';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { markScreenReady } from '@/lib/perfMarks';
 import { shouldShowOfflineVerify, type ChargingContext } from '@/lib/sessionState';
@@ -48,6 +50,7 @@ export default function CheckInScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const isFocused = useIsFocused();
+  const infoFill = useTheme().colors.status[INFO_STATUS].fill;
   const [permission, requestPermission] = useCameraPermissions();
   const { isConnected, queueOfflineCheckIn, chargingContext, refreshChargingContext } = useOfflineSync();
   const accent = useGymAccentColor();
@@ -419,6 +422,7 @@ export default function CheckInScreen() {
 
   return (
     <ThemedView style={styles.container}>
+      {isFocused ? <StatusBar style="light" /> : null}
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <View style={styles.header}>
           <ThemedText type="subtitle">{t('checkin.title')}</ThemedText>
@@ -516,7 +520,7 @@ export default function CheckInScreen() {
             <View
               accessibilityRole="alert"
               accessibilityLiveRegion="assertive"
-              style={[styles.overlay, { backgroundColor: INFO_STATUS.solid }]}>
+              style={[styles.overlay, { backgroundColor: infoFill }]}>
               <MaterialIcons name="confirmation-number" size={56} color="#ffffff" />
               <ThemedText type="subtitle" style={[styles.centeredText, styles.infoText]}>
                 {t('checkin.sessionRequiredTitle')}
@@ -544,7 +548,7 @@ export default function CheckInScreen() {
             <View
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
-              style={[styles.overlay, { backgroundColor: INFO_STATUS.solid }]}>
+              style={[styles.overlay, { backgroundColor: infoFill }]}>
               <MaterialIcons name="hourglass-top" size={56} color="#ffffff" />
               <ThemedText type="subtitle" style={[styles.centeredText, styles.infoText]}>
                 {t('checkin.offlineVerifyTitle')}

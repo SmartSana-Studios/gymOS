@@ -3,10 +3,10 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 
-import { WARNING_COLOR } from '@/components/GoalRing';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing } from '@/constants/theme';
 import { useAtRiskPulse } from '@/hooks/use-at-risk-pulse';
+import { useTheme } from '@/hooks/use-theme';
 import type { HintView } from '@/lib/weeklyRing';
 
 /** The at-risk line: glyph `schedule`, the line, the hours left. It pulses three times on each focus, then stays still; with reduce-motion on it never
@@ -15,6 +15,7 @@ import type { HintView } from '@/lib/weeklyRing';
  * "This week" card (Story 30.4) and under the calendar grid (Story 30.5). */
 export function AtRiskHint({ hint }: { hint: HintView }) {
   const { opacity, reduceMotion } = useAtRiskPulse();
+  const warning = useTheme().colors.status.warning;
   const [announcement, setAnnouncement] = useState('');
   const labelRef = useRef(hint.label);
   useEffect(() => {
@@ -38,10 +39,10 @@ export function AtRiskHint({ hint }: { hint: HintView }) {
       <Animated.View
         accessible
         accessibilityLabel={hint.label}
-        style={[styles.hint, { opacity, borderColor: reduceMotion ? WARNING_COLOR : 'transparent' }]}>
-        <MaterialIcons name="schedule" size={20} color={WARNING_COLOR} />
+        style={[styles.hint, { opacity, borderColor: reduceMotion ? warning.fill : 'transparent' }]}>
+        <MaterialIcons name="schedule" size={20} color={warning.text} />
         <View style={styles.hintText}>
-          <ThemedText type="small" style={{ color: WARNING_COLOR }}>
+          <ThemedText type="small" style={{ color: warning.text }}>
             {hint.text} {hint.timeLeft}
           </ThemedText>
           {hint.shieldReady && (

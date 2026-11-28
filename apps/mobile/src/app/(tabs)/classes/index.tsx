@@ -11,6 +11,7 @@ import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
+import { badgeColors } from '@/constants/status-roles';
 import { STATUS_COLORS } from '@/constants/subscription-status';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
@@ -439,7 +440,7 @@ export default function ClassesScreen() {
                       </View>
                       <View style={styles.rowAction}>
                         {bookingRowState(item) === 'cancelled' ? (
-                          <Badge label={t('classes.bookings.cancelled')} colors={STATUS_COLORS.no_plan} />
+                          <Badge label={t('classes.bookings.cancelled')} colors={badgeColors(STATUS_COLORS.no_plan, theme.colors)} />
                         ) : cancelBusyId === item.bookingId ? (
                           <ActivityIndicator size="small" color={theme.textSecondary} />
                         ) : bookingRowState(item) === 'cancellable' ? (

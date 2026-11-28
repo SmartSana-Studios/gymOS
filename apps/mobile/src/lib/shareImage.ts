@@ -1,5 +1,6 @@
 import type { MaterialIconsIconName } from '@react-native-vector-icons/material-icons';
 
+import { colorTokens } from '@/constants/tokens';
 import { buildMiniMonth, type MiniCell } from '@/lib/celebrationView';
 import type { TFn } from '@/lib/weeklyGoalSheet';
 import type { BadgeCode } from '@/lib/badgeCodes';
@@ -15,7 +16,8 @@ export const SHARE_POINT_WIDTH = 360;
 export const SHARE_POINT_HEIGHT = 640;
 export const SHARE_PX_WIDTH = 1080;
 export const SHARE_PX_HEIGHT = 1920;
-export const SHARE_BACKGROUND = '#0A0F17';
+/** Fixed dark in both themes (UX-DR17): the `background-dark` token, not the theme's background. */
+export const SHARE_BACKGROUND = colorTokens['background-dark'];
 
 /** The size to hand to the capture so the PNG is 1080 by 1920 px whatever the screen density: the capture library takes logical pixels (Expo docs:
  * divide the target pixel size by PixelRatio.get()). */

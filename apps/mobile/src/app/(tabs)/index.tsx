@@ -16,6 +16,7 @@ import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { STATUS_COLORS, statusLabelKey, type BadgeStatus, type SubscriptionStatus } from '@/constants/subscription-status';
 import { INFO_STATUS } from '@/constants/info-status';
+import { badgeColors } from '@/constants/status-roles';
 import { useFocusToast } from '@/hooks/use-focus-toast';
 import { useHomeCelebration } from '@/hooks/use-home-celebration';
 import { useHomeEngagement } from '@/hooks/use-home-engagement';
@@ -466,7 +467,8 @@ export default function HomeScreen() {
   const firstName = displayName?.trim().split(/\s+/)[0] ?? null;
 
   const badgeStatus: BadgeStatus = noActivePlan ? 'no_plan' : (subscriptionStatus ?? 'no_plan');
-  const statusColors = STATUS_COLORS[badgeStatus];
+  const statusColors = badgeColors(STATUS_COLORS[badgeStatus], theme.colors);
+  const info = theme.colors.status[INFO_STATUS];
   const expiryLabel = expiryDate ? formatDateOnly(expiryDate, i18n.language) : null;
   // Story 4.15 (AC #1): extends the previous expired-only CTA branch to all
   // three renewal-eligible statuses.
@@ -592,10 +594,10 @@ export default function HomeScreen() {
             <View
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
-              style={[styles.denialNotice, { backgroundColor: INFO_STATUS.bg, borderColor: INFO_STATUS.border }]}>
-              <MaterialIcons name="confirmation-number" size={20} color={INFO_STATUS.text} />
+              style={[styles.denialNotice, { backgroundColor: info.tint, borderColor: info.tint }]}>
+              <MaterialIcons name="confirmation-number" size={20} color={info.text} />
               <View style={styles.denialNoticeText}>
-                <ThemedText type="small" style={{ color: INFO_STATUS.text }}>
+                <ThemedText type="small" style={{ color: info.text }}>
                   {t('home.sessionDenied', {
                     when: formatCheckInTimestamp(collapsedDenials.latest.scannedAt, i18n.language),
                   })}
@@ -606,7 +608,7 @@ export default function HomeScreen() {
                 accessibilityRole="button"
                 hitSlop={Spacing.two}
                 onPress={() => void dismissSessionDenials()}>
-                <ThemedText type="small" style={{ color: INFO_STATUS.text, fontWeight: '600' }}>
+                <ThemedText type="small" style={{ color: info.text, fontWeight: '600' }}>
                   {t('home.sessionDeniedGotIt')}
                 </ThemedText>
               </Pressable>
@@ -655,17 +657,17 @@ export default function HomeScreen() {
                         <MaterialIcons
                           name="confirmation-number"
                           size={16}
-                          color={sessionsLine.tone === 'success' ? '#4ADE80' : sessionsLine.tone === 'neutral' ? theme.textSecondary : INFO_STATUS.text}
+                          color={sessionsLine.tone === 'success' ? theme.colors.status.success.text : sessionsLine.tone === 'neutral' ? theme.textSecondary : info.text}
                         />
                         <ThemedText
                           type="small"
                           style={{
                             color:
                               sessionsLine.tone === 'success'
-                                ? '#4ADE80'
+                                ? theme.colors.status.success.text
                                 : sessionsLine.tone === 'neutral'
                                   ? theme.textSecondary
-                                  : INFO_STATUS.text,
+                                  : info.text,
                             flexShrink: 1,
                           }}>
                           {sessionsLine.coveredToday

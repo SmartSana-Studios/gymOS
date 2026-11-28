@@ -116,23 +116,16 @@ describe('same reference every time (the weakest supported phone, owner decision
     }
   });
 
-  it('useTheme() returns the same object on repeated calls, and it is the dark theme', async () => {
-    const { useTheme } = await import('@/hooks/use-theme');
-    const first = useTheme();
-    expect(useTheme()).toBe(first);
-    expect(useTheme()).toBe(first);
-    expect(first).toBe(resolveTheme('dark'));
-    expect(first.colors).toBe(resolveColors('dark'));
-  });
-
-  it('use-theme.ts resolves at module load, not inside the hook body', () => {
+  // Story 32.4 changed these two: useTheme() now reads the scheme from the
+  // provider (a hook, callable only while rendering), so the behaviour is
+  // pinned by source and by the lookup it delegates to.
+  it('use-theme.ts only looks up a precomputed theme for the scheme in force (no per-render work)', () => {
     const source = readFileSync(
       fileURLToPath(new URL('../hooks/use-theme.ts', import.meta.url)),
       'utf8',
     );
     const body = /export function useTheme\(\)[^{]*\{([\s\S]*?)\n\}/.exec(source)?.[1] ?? '';
-    expect(body).not.toMatch(/resolve|\{|Object\./);
-    expect(source).toMatch(/const darkTheme[^=]*= resolveTheme\('dark'\)/);
+    expect(body.trim()).toBe('return resolveTheme(useScheme());');
   });
 });
 

@@ -1,45 +1,36 @@
 import { Platform, View, type ViewProps } from 'react-native';
 
-import { useTheme } from '@/hooks/use-theme';
+import { useScheme } from '@/lib/theme-context';
+import { cardLook, type CardVariant } from '@/lib/cardLook';
 
-export type CardVariant = 'flat' | 'raised';
+export type { CardVariant };
 
 export interface CardProps extends ViewProps {
   variant?: CardVariant;
 }
 
-/** DESIGN.md's Elevation & Depth spec: `flat` (default) is a passive
- * container -- border only, no shadow. `raised` is for actionable/tappable
- * cards meant to visually lift off the dark background -- shadow (iOS) /
- * elevation (Android) instead of a border. */
+// React Native's `boxShadow` draws on Android from API 28. On older Android
+// (the 7.0 floor) a native elevation stands in so a light raised card still
+// lifts off the paper.
+const NEEDS_ELEVATION = Platform.OS === 'android' && Number(Platform.Version) < 28;
+const LEGACY_ANDROID_ELEVATION = { elevation: 3 } as const;
+
+/** DESIGN.md's Elevation & Depth spec (Story 32.4, UX-DR13). `flat` (default)
+ * is a passive container: `surface` with a hairline border in both themes.
+ * `raised` is for the one lifted element on a screen: dark is `surface-raised`
+ * with a hairline border and no shadow; light is white `surface-raised` with
+ * a soft two-layer shadow and no border. The look is precomputed per theme
+ * (lib/cardLook.ts). */
 export function Card({ style, variant = 'flat', ...rest }: CardProps) {
-  const theme = useTheme();
-  const raised = variant === 'raised';
+  const look = cardLook(variant, useScheme());
+  const raisedLight = variant === 'raised' && look.boxShadow !== undefined;
 
   return (
     <View
       style={[
-        {
-          backgroundColor: raised ? theme.surfaceElevated : theme.surface,
-          borderRadius: 16,
-          padding: 16,
-        },
-        raised
-          ? Platform.select({
-              ios: {
-                shadowColor: '#000',
-                shadowOpacity: 0.24,
-                shadowRadius: 8,
-                shadowOffset: { width: 0, height: 4 },
-              },
-              android: { elevation: 4 },
-              web: { boxShadow: '0 4px 8px rgba(0, 0, 0, 0.24)' },
-              // Platforms outside ios/android/web (react-native-windows/macos)
-              // fall back to the `flat` border treatment rather than
-              // rendering with neither a shadow nor a border.
-              default: { borderWidth: 1, borderColor: theme.border },
-            })
-          : { borderWidth: 1, borderColor: theme.border },
+        { borderRadius: 16, padding: 16 },
+        look,
+        raisedLight && NEEDS_ELEVATION ? LEGACY_ANDROID_ELEVATION : null,
         style,
       ]}
       {...rest}

@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AtRiskHint } from '@/components/AtRiskHint';
 import { ComebackCard } from '@/components/ComebackCard';
-import { GoalRing, WARNING_COLOR } from '@/components/GoalRing';
+import { GoalRing } from '@/components/GoalRing';
 import { ShieldChip } from '@/components/ShieldChip';
 import { ShieldExplainerSheet } from '@/components/ShieldExplainerSheet';
 import { ShieldNoticeRow } from '@/components/ShieldNoticeRow';
@@ -105,6 +105,7 @@ function ShieldArea({ view, onDismissNotice }: { view: CardView; onDismissNotice
 }
 
 function CardBody({ view }: { view: CardView }) {
+  const theme = useTheme();
   const { width, fontScale } = useWindowDimensions();
   const stacked = shouldStack(width, fontScale);
 
@@ -117,7 +118,7 @@ function CardBody({ view }: { view: CardView }) {
           <ThemedText type="small">{view.caption}</ThemedText>
           {view.pendingSyncNote && (
             <View style={styles.noteRow}>
-              <MaterialIcons name="sync" size={16} color={WARNING_COLOR} />
+              <MaterialIcons name="sync" size={16} color={theme.colors.status.warning.text} />
               <ThemedText type="small" themeColor="textSecondary" style={styles.noteText}>
                 {view.pendingSyncNote}
               </ThemedText>

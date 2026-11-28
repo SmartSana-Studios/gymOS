@@ -14,6 +14,7 @@ import { STATUS_COLORS } from '@/constants/subscription-status';
 import { useTheme } from '@/hooks/use-theme';
 import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { getContrastTextColor } from '@/lib/color-contrast';
+import type { ResolvedColors } from '@/lib/themeResolve';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { supabase } from '@/lib/supabase';
@@ -112,11 +113,13 @@ function buildMeasurementRows(entries: ProgressEntryRow[], t: (key: string) => s
 // muscle-mass/body-fat metric exists), an imperfect but the only available
 // proxy; recorded in the story's Dev Notes ("Why build_muscle Maps to a
 // Weight Increase").
-function resolveDeltaColor(goal: ProgressScreenData['goal'], deltaKg: number | null): string {
-  if (deltaKg == null) return STATUS_COLORS.no_plan.text;
-  if (goal === 'lose_weight') return deltaKg < 0 ? STATUS_COLORS.active.text : STATUS_COLORS.no_plan.text;
-  if (goal === 'build_muscle') return deltaKg > 0 ? STATUS_COLORS.active.text : STATUS_COLORS.no_plan.text;
-  return STATUS_COLORS.no_plan.text;
+function resolveDeltaColor(goal: ProgressScreenData['goal'], deltaKg: number | null, colors: ResolvedColors): string {
+  const good = colors.status[STATUS_COLORS.active].text;
+  const quiet = colors.status[STATUS_COLORS.no_plan].text;
+  if (deltaKg == null) return quiet;
+  if (goal === 'lose_weight') return deltaKg < 0 ? good : quiet;
+  if (goal === 'build_muscle') return deltaKg > 0 ? good : quiet;
+  return quiet;
 }
 
 /** MA-15. On mount, resolves the caller's own member id (`getCurrentMember`,
@@ -293,7 +296,7 @@ function ProgressScreenContent() {
   const currentWeight = weightEntries.length > 0 ? weightEntries[weightEntries.length - 1].weightKg : null;
   const baselineWeight = screenData?.startingWeightKg ?? (weightEntries.length > 0 ? weightEntries[0].weightKg : null);
   const deltaKg = currentWeight != null && baselineWeight != null ? currentWeight - baselineWeight : null;
-  const deltaColor = resolveDeltaColor(screenData?.goal ?? null, deltaKg);
+  const deltaColor = resolveDeltaColor(screenData?.goal ?? null, deltaKg, theme.colors);
 
   const { path: chartPath, points: chartPoints } = buildWeightChartGeometry(entries, chartWidth || 300);
   const selectedPoint = selectedPointIndex != null ? chartPoints[selectedPointIndex] : null;

@@ -1,7 +1,6 @@
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { WARNING_COLOR } from '@/components/GoalRing';
 import { ThemedText } from '@/components/themed-text';
 import { useAtRiskPulse } from '@/hooks/use-at-risk-pulse';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
@@ -37,7 +36,7 @@ export function CalendarDayCell({ cell, onPress }: { cell: DayCellView; onPress:
       </ThemedText>
       {cell.glyph && (
         <View style={styles.glyph} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <MaterialIcons name={cell.glyph} size={12} color={cell.glyph === 'schedule' ? WARNING_COLOR : onAccent} />
+          <MaterialIcons name={cell.glyph} size={12} color={cell.glyph === 'schedule' ? theme.colors.status.warning.text : onAccent} />
         </View>
       )}
       {cell.milestone !== null && (
@@ -51,7 +50,7 @@ export function CalendarDayCell({ cell, onPress }: { cell: DayCellView; onPress:
         </View>
       )}
       {cell.hoursText && (
-        <ThemedText style={[styles.hours, { color: WARNING_COLOR }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <ThemedText style={[styles.hours, { color: theme.colors.status.warning.text }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           {cell.hoursText}
         </ThemedText>
       )}
@@ -92,7 +91,8 @@ function Outline({ style, color }: { style: 'solid' | 'dashed'; color: string })
 /** The at-risk cell's 2pt warning outline: it pulses three times on focus (the shared `atRiskPulse`), then stays; with reduce-motion on it never moves. */
 function PulsingOutline() {
   const { opacity } = useAtRiskPulse();
-  return <Animated.View pointerEvents="none" style={[styles.outline, { borderColor: WARNING_COLOR, opacity }]} />;
+  const theme = useTheme();
+  return <Animated.View pointerEvents="none" style={[styles.outline, { borderColor: theme.colors.status.warning.fill, opacity }]} />;
 }
 
 const styles = StyleSheet.create({
