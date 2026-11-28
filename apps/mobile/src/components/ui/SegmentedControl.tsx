@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { useTheme } from '@/hooks/use-theme';
@@ -37,7 +37,6 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
             style={[styles.option, selected && { backgroundColor: accent }]}>
             <ThemedText
               type="smallBold"
-              numberOfLines={1}
               themeColor={selected ? undefined : 'textSecondary'}
               style={selected ? { color: selectedTextColor } : undefined}>
               {option.label}
@@ -61,6 +60,9 @@ const styles = StyleSheet.create({
     flex: 1,
     borderRadius: 999,
     paddingVertical: 8,
+    // Story 32.5: hit area at least 44 on iOS and 48 on Android (DoD-S5). Labels wrap instead of clipping at large text sizes and in French.
+    minHeight: Platform.OS === 'android' ? 48 : 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
 });

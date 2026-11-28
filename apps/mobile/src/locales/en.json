@@ -102,6 +102,12 @@
     "language": "Language",
     "languageEn": "EN",
     "languageFr": "FR",
+    "appearance": {
+      "title": "Appearance",
+      "system": "System",
+      "light": "Light",
+      "dark": "Dark"
+    },
     "history": "History",
     "logOut": "Log out",
     "logOutConfirmTitle": "Log out of GymOS?",

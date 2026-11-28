@@ -67,7 +67,8 @@ describe('design check page, Story 32.4 sections', () => {
   it('has the theme toggle through ThemeScope and never touches a stored preference', () => {
     expect(screen).toContain("const MODES: readonly Mode[] = ['device', 'dark', 'light']");
     expect(screen).toContain('<ThemeScope scheme={mode}>');
-    expect(screen).not.toMatch(/AsyncStorage|setColorScheme|themePreference/);
+    // Story 32.5: the page now reads the stored choice (to show it) and renders the real Appearance control, so the pin is that the page's own toggle never WRITES one.
+    expect(screen).not.toMatch(/AsyncStorage|setColorScheme|setThemePreference/);
   });
 
   it('shows Colour, Status and Elevation in both themes side by side', () => {

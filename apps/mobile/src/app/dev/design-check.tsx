@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppearanceControl } from '@/components/AppearanceControl';
 import { AmountText } from '@/components/ui/AmountText';
 import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
@@ -9,10 +10,12 @@ import { Spacing } from '@/constants/theme';
 import { elevationTokens } from '@/constants/tokens';
 import { TYPOGRAPHY_NAMES, typographyTokens } from '@/constants/typography';
 import { useBoldText } from '@/hooks/use-bold-text';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { boxShadowOf } from '@/lib/cardLook';
 import { contrastRatio } from '@/lib/color-contrast';
-import { ThemeScope } from '@/lib/theme-context';
+import { ThemeScope, useThemePreference } from '@/lib/theme-context';
+import { resolveScheme } from '@/lib/themePreference';
 import { STATUS_ROLES, type ResolvedColors, type Scheme, type StatusRole } from '@/lib/themeResolve';
 
 // Story 32.3: the dev-only design check page (not one of the 31 production
@@ -192,6 +195,43 @@ function ElevationRows({ scheme }: { scheme: Scheme }) {
   );
 }
 
+/** Story 32.5 (AC 4): the real Appearance control, the stored choice and the scheme it resolves to, and a text field and a counter held in this page's own
+ * state. Change Appearance (here or in Profile), come back, change it again: the text and the count must still be there (no remount, NFR-034). */
+function AppearanceSection() {
+  const theme = useTheme();
+  const preference = useThemePreference();
+  const device = useColorScheme();
+  const [text, setText] = useState('');
+  const [count, setCount] = useState(0);
+  return (
+    <>
+      <Text variant="heading" style={styles.section}>
+        Appearance
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        The real control from Profile. Dark, Light and System are saved on this phone and applied at once.
+      </Text>
+      <AppearanceControl />
+      <Text variant="body-small" style={styles.row}>
+        {`Stored: ${preference}. Device: ${device ?? 'unknown'}. Resolved: ${resolveScheme(preference, device)}.`}
+      </Text>
+      <TextInput
+        value={text}
+        onChangeText={setText}
+        placeholder="Type here, then change Appearance"
+        placeholderTextColor={theme.colors.textTertiary}
+        style={[styles.probe, { color: theme.colors.textPrimary, borderColor: theme.colors.borderStrong }]}
+      />
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setCount((n) => n + 1)}
+        style={[styles.toggleButton, styles.row, { borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surfaceRaised }]}>
+        <Text variant="body-small">{`Counter: ${count}`}</Text>
+      </Pressable>
+    </>
+  );
+}
+
 function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   const theme = useTheme();
   const bold = useBoldText();
@@ -223,6 +263,8 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
             );
           })}
         </View>
+
+        <AppearanceSection />
 
         <Text variant="heading" style={styles.section}>
           Colour
@@ -292,6 +334,7 @@ const styles = StyleSheet.create({
   row: { marginTop: Spacing.three },
   toggle: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
   toggleButton: { borderWidth: 2, borderRadius: 12, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, minHeight: 48, justifyContent: 'center' },
+  probe: { borderWidth: 1, borderRadius: 12, paddingHorizontal: Spacing.three, minHeight: 48, marginTop: Spacing.three },
   columns: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.three },
   column: { flex: 1, borderWidth: 1, borderRadius: 12, padding: Spacing.two, gap: Spacing.two },
   swatchRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },

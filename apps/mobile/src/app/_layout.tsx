@@ -18,6 +18,7 @@ import * as Sentry from '@sentry/react-native';
 import { ANALYTICS_EVENT } from '@gymos/types';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { ThemeCrossFade } from '@/components/ThemeCrossFade';
 import { SessionProvider, useSession } from '@/hooks/use-session';
 import { i18n } from '@/lib/i18n';
 import { syncPreferredLanguage } from '@/lib/languageSync';
@@ -25,7 +26,7 @@ import { defaultLanguageSyncDeps } from '@/lib/languageSyncDefaults';
 import { captureEvent, posthogClient, resolveAnalyticsEnvironment } from '@/lib/analytics';
 import { OfflineSyncProvider } from '@/lib/offline-sync-context';
 import { buildNavigationThemes, statusBarStyleFor } from '@/lib/navTheme';
-import { SchemeProvider, useScheme } from '@/lib/theme-context';
+import { SchemeProvider, useScheme, useThemePreferenceReady } from '@/lib/theme-context';
 import { resolveColors } from '@/lib/themeResolve';
 import { registerPushToken, subscribeToPushTokenChanges } from '@/services/pushTokens';
 
@@ -136,11 +137,16 @@ function RootNavigator() {
     return subscribeToPushTokenChanges(sessionUserId);
   }, [isFullyOnboarded, sessionUserId]);
 
+  // Story 32.5: the stored Light/Dark/System choice is read in parallel with the session and the fonts (it starts when the scheme provider's module
+  // loads), and the gate below waits for it, success or failure, so the first frame is already in the right theme.
+  const themeReady = useThemePreferenceReady();
+
   // Keep the native splash visible (AnimatedSplashOverlay below still owns
   // hiding it) until the persisted session has been read once, so a
   // returning member never sees a flash of the onboarding flow -- and until
-  // Barlow has loaded (or failed), so no screen ever flashes the system font.
-  if (isLoading || (!fontsLoaded && !fontsError)) {
+  // Barlow has loaded (or failed), so no screen ever flashes the system font,
+  // and until the stored theme choice has been read.
+  if (isLoading || !themeReady || (!fontsLoaded && !fontsError)) {
     return null;
   }
 
@@ -199,8 +205,8 @@ function RootNavigator() {
   );
 }
 
-// Story 32.4: the navigation theme is built from the tokens (both themes once, at load, frozen) and follows the scheme in force, which is the device's
-// until Story 32.5 adds the stored preference. React Navigation's own `fonts` are kept so its header and tab text resolve as before.
+// Story 32.4: the navigation theme is built from the tokens (both themes once, at load, frozen) and follows the scheme in force, which is the member's
+// stored choice (Story 32.5; System follows the device). React Navigation's own `fonts` are kept so its header and tab text resolve as before.
 const NAVIGATION_THEMES = buildNavigationThemes(DarkTheme.fonts);
 
 // The chrome that follows the scheme: navigation theme, status bar icons, and the native root view colour (so a keyboard resize or a swipe never shows the
@@ -240,6 +246,7 @@ function RootLayout() {
             <ThemedChrome>
               <AnimatedSplashOverlay />
               <RootNavigator />
+              <ThemeCrossFade />
             </ThemedChrome>
           </OfflineSyncProvider>
         </SessionProvider>

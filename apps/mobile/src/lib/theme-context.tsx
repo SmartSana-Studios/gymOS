@@ -1,7 +1,9 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, useSyncExternalStore, type ReactNode } from 'react';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { resolveDeviceScheme, type Scheme } from '@/lib/themeResolve';
+import { resolveScheme, type ThemePreference } from '@/lib/themePreference';
+import { themePreferenceStore } from '@/lib/themePreferenceDefaults';
+import type { Scheme } from '@/lib/themeResolve';
 
 /** What the scheme provider hands down. */
 export interface SchemeValue {
@@ -21,11 +23,16 @@ const VALUES: Readonly<Record<Scheme, SchemeValue>> = Object.freeze({
  * applies: dark. */
 const SchemeContext = createContext<SchemeValue>(VALUES.dark);
 
-/** Story 32.4 (UX-DR5): reads the device scheme and provides it to the tree.
- * Until Story 32.5 the scheme is the device's; there is no stored preference
- * yet. Mounted once at the root, above the navigator. */
+const { subscribe, getPreference, isReady } = themePreferenceStore;
+
+/** Story 32.4 (UX-DR5) and Story 32.5 (FR-259): the scheme in force is the
+ * member's stored choice (Light, Dark, or System which follows the device).
+ * The choice lives in a tiny external store, so the provider re-renders only
+ * when the choice or the device scheme changes. Mounted once at the root,
+ * above the navigator. */
 export function SchemeProvider({ children }: { children: ReactNode }) {
-  const scheme = resolveDeviceScheme(useColorScheme());
+  const preference = useSyncExternalStore(subscribe, getPreference);
+  const scheme = resolveScheme(preference, useColorScheme());
   return <SchemeContext.Provider value={VALUES[scheme]}>{children}</SchemeContext.Provider>;
 }
 
@@ -40,4 +47,19 @@ export function ThemeScope({ scheme, children }: { scheme: Scheme; children: Rea
 /** The scheme in force for this part of the tree. */
 export function useScheme(): Scheme {
   return useContext(SchemeContext).scheme;
+}
+
+/** The member's stored choice (System, Light or Dark). */
+export function useThemePreference(): ThemePreference {
+  return useSyncExternalStore(subscribe, getPreference);
+}
+
+/** True once the stored choice has been read. The root gate waits for it. */
+export function useThemePreferenceReady(): boolean {
+  return useSyncExternalStore(subscribe, isReady);
+}
+
+/** Applies a choice at once (no restart, no remount) and saves it. Never throws. */
+export function setThemePreference(value: ThemePreference): void {
+  void themePreferenceStore.set(value);
 }

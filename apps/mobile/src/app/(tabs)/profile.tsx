@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleShe
 import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppearanceControl } from '@/components/AppearanceControl';
 import { LeaderboardNotice } from '@/components/LeaderboardNotice';
 import { LogEntrySheet } from '@/components/LogEntrySheet';
 import { Button } from '@/components/ui/Button';
@@ -730,6 +731,7 @@ export default function ProfileScreen() {
                   }
                 />
               </View>
+              <AppearanceControl withDivider />
             </Card>
 
             {/* Story 30.1 (MA-12, FR-219): the Training card, between the account card and the rest. One row for now: the weekly goal, which

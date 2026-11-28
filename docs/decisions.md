@@ -5,6 +5,19 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-11-28 — Theme preference is device-wide, read before the first frame, and the native scheme follows it (mobile revamp, Story 32.5)
+
+**Decision.** The member's Light, Dark or System choice (default System) is one AsyncStorage value under `gymos.themePreference`, not under a member id, so it survives log-out (the three sign-out clearers filter by their own member prefixes and never match it; a test runs them over the key). It is held in a tiny external store (`lib/themePreference.ts`, wired in `lib/themePreferenceDefaults.ts`), not React state, so a consumer re-renders only when the choice really changes. The one read starts when the scheme provider's module loads, in parallel with the session and font loads, and the root gate that already returns `null` also waits for it (success or failure), so the first frame is in the right theme and a dark choice never flashes light. A rejected or unreadable value is System. No package was added (AsyncStorage was already used by the session and the language note).
+
+**React Native 0.88 typing check (AC 2).** `Appearance.setColorScheme` takes `'light' | 'dark' | 'auto' | 'unspecified'` in 0.88 (`Libraries/Utilities/Appearance.js`, `NativeAppearance`), not `null` as the story text assumed; System is therefore `'auto'`. On Android it calls `AppCompatDelegate.setDefaultNightMode`, on iOS it sets `overrideUserInterfaceStyle` on every window. It is only called for a non-System choice at launch and on every change.
+
+**Cross-fade without a remount.** `components/ThemeCrossFade.tsx` puts a non-interactive veil in the OLD background colour over the new theme and fades it out in 180 ms (`duration-quick`) on the native driver; Reduce Motion skips it. Nothing is remounted, so no screen state is lost. A native modal presented over the app on iOS is a separate view and changes without the fade.
+
+**Not verified here (owner device check).** Whether `setDefaultNightMode` recreates the Android Activity and drops the current screen. Expo's generated `MainActivity` declares `uiMode` in `configChanges`, which makes the Activity handle the change itself, but this is not seen on a device. If a device shows a restart or a lost screen, the fallback is: keep the native scheme untouched (drop the `Appearance.setColorScheme` call in `themePreferenceDefaults.ts`), accept that keyboards and native alerts follow the phone rather than the app, and record that here. Also unverified: on iOS, switching from a forced choice back to System reads the device scheme straight after the override is cleared; React Native corrects it from the next appearance event if it is briefly stale.
+
+
+---
+
 ## 2026-11-28 — Bold Text is read on iOS only; Android has no setting to read (mobile revamp, Story 32.3)
 
 **Check done (Story 32.3, AC 4).** React Native 0.88.1 (`Libraries/Components/AccessibilityInfo/AccessibilityInfo.js` in `apps/mobile/node_modules/react-native`): `isBoldTextEnabled()` is documented `@platform ios` and on Android returns `Promise.resolve(false)` without asking the system; `boldTextChanged` is documented "iOS-only event", and the Android event map has no entry for it. So JavaScript cannot read the Android Bold Text setting (Android 12 and later, Settings, Display, "Bold text"). The Expo SDK 58 packages installed here (`node_modules/expo*`) hold no read of it either (searched for `isBoldTextEnabled` and `fontWeightAdjustment`).
