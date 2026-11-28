@@ -1,22 +1,29 @@
 import { useRef, useState, type ReactNode } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import { Animated, Image as NativeImage, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View, type HostInstance, type TextInputInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppearanceControl } from '@/components/AppearanceControl';
 import { AmountText } from '@/components/ui/AmountText';
+import { Avatar } from '@/components/ui/Avatar';
+import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { FormFrame } from '@/components/ui/FormFrame';
+import { GymLogo } from '@/components/ui/GymLogo';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { ListRow } from '@/components/ui/ListRow';
 import { NoticeCard } from '@/components/ui/NoticeCard';
 import { PermissionNotice } from '@/components/ui/PermissionNotice';
 import { RefreshRow } from '@/components/ui/RefreshRow';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
+import { StatNumeral } from '@/components/ui/StatNumeral';
 import { StatusChip } from '@/components/ui/StatusChip';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Text } from '@/components/ui/Text';
@@ -717,6 +724,98 @@ function FeedbackSection() {
   );
 }
 
+// A real image already in the app (the app icon), so the photo and logo samples need no network. Resolved once.
+const SAMPLE_IMAGE_URI = NativeImage.resolveAssetSource(require('../../../assets/images/icon.png'))?.uri ?? null;
+
+/** Story 32.11 (AC 6): list rows with and without meta and with long titles, section headers, stat numerals (one with a missing value), avatars in three
+ * sizes (photo, letter, silhouette), a gym logo and none, the back and close controls, and a sheet that traps focus and closes four ways. Dark and light side
+ * by side. */
+function StructureRows() {
+  const [on, setOn] = useState(false);
+  return (
+    <>
+      <SectionHeader title="Account" onSeeAll={() => setOn(!on)} seeAllLabel="See all account rows" />
+      <ListRow title="Phone number" meta="+237 6 55 00 00 00" icon="user" onPress={() => undefined} />
+      <ListRow title="Language" value="English" onPress={() => undefined} caret />
+      <ListRow title="A long title that wraps onto a second and a third line at large text sizes without being cut off" meta="And a meta line that is long enough to wrap too, because it is an essential fact" />
+      <ListRow title="Plan" value="Premium" icon="medal" divider={false} />
+      <SectionHeader title="Your numbers" />
+      <View style={styles.statRow}>
+        <View style={styles.statCell}>
+          <StatNumeral value="Premium Monthly Plan" kind="name" caption="Plan" />
+        </View>
+        <View style={styles.statCell}>
+          <StatNumeral value={3} caption="Weekly goal" />
+        </View>
+        <View style={styles.statCell}>
+          <StatNumeral value={null} caption="Badges (hidden: no value)" />
+        </View>
+        <View style={styles.statCell}>
+          <StatNumeral value={0} caption="Zero is a value" />
+        </View>
+      </View>
+      <View style={styles.avatarRow}>
+        {([36, 72, 96] as const).map((size) => (
+          <View key={size} style={styles.avatarCell}>
+            <Avatar size={size} name="Chantal N." photoUri={SAMPLE_IMAGE_URI} />
+            <Avatar size={size} name="Chantal N." />
+            <Avatar size={size} name="" />
+            <Avatar size={size} name="  émile" />
+            <Avatar size={size} name="😀 Bob" />
+          </View>
+        ))}
+      </View>
+      <View style={styles.avatarRow}>
+        <GymLogo uri={SAMPLE_IMAGE_URI} size={48} />
+        <GymLogo uri={SAMPLE_IMAGE_URI} size={120} />
+        <Text variant="caption">{'Logos: 48 and 120 (next: no logo and a broken one draw nothing)'}</Text>
+        <GymLogo uri={null} size={48} />
+        <GymLogo uri="https://invalid.invalid/logo.png" size={48} />
+      </View>
+      <View style={styles.avatarRow}>
+        <BackControl kind="back" onPress={() => undefined} />
+        <BackControl kind="close" onPress={() => undefined} />
+      </View>
+    </>
+  );
+}
+
+function StructureSection() {
+  const [sheet, setSheet] = useState(false);
+  const [second, setSecond] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const opener = useRef<HostInstance>(null);
+  return (
+    <>
+      <Text variant="heading" style={styles.section}>
+        Structure
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        Rows are 56 high with a hairline that starts at the text edge, no box and no icon chip. Section headers are capitals in English and as written in French. A stat numeral with no value draws nothing (the badges stat below). The sheet slides up over 280 ms, fades under Reduce Motion, and closes four ways: swipe the header down, tap the dimmed area, Android back, or Close. With a screen reader the sheet title is read first and the page behind is silent.
+      </Text>
+      <View style={styles.columns}>
+        {SCHEMES.map((scheme) => (
+          <SchemeColumn key={scheme} scheme={scheme}>
+            <StructureRows />
+          </SchemeColumn>
+        ))}
+      </View>
+      <View ref={opener} collapsable={false} style={styles.row}>
+        <Button label="Open the sheet" variant="secondary" onPress={() => setSheet(true)} />
+      </View>
+      <BottomSheet visible={sheet} onClose={() => setSheet(false)} title="Log progress" returnFocusRef={opener} closeDisabled={saving}>
+        <Text variant="body">A sheet is one level only. Close it with the control, a swipe on the header, a tap outside or Android back.</Text>
+        <Button label="Try to open a second sheet" variant="secondary" onPress={() => setSecond(true)} />
+        <Button label={saving ? 'Saving (Close is inert for 3 s)' : 'Pretend to save'} variant="secondary" onPress={() => { setSaving(true); setTimeout(() => setSaving(false), 3000); }} />
+        <Button label="Done" onPress={() => setSheet(false)} />
+      </BottomSheet>
+      <BottomSheet visible={second} onClose={() => setSecond(false)} title="Second sheet">
+        <Text variant="body">This should never be seen: a sheet does not open over a sheet.</Text>
+      </BottomSheet>
+    </>
+  );
+}
+
 function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   const theme = useTheme();
   const bold = useBoldText();
@@ -786,6 +885,8 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
           <ActionsSection onOpenForm={() => setFormOpen(true)} />
 
           <FeedbackSection />
+
+          <StructureSection />
 
           <Text variant="heading" style={styles.section}>
             Type
@@ -858,5 +959,9 @@ const styles = StyleSheet.create({
   compactRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   iconRow: { gap: Spacing.one, marginBottom: Spacing.two },
   iconLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: Spacing.two },
+  statRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three, paddingHorizontal: Spacing.three },
+  statCell: { minWidth: 96, flexShrink: 1 },
+  avatarRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: Spacing.two, padding: Spacing.three },
+  avatarCell: { gap: Spacing.two, alignItems: 'center' },
   sheet: { marginTop: Spacing.three, padding: Spacing.three, borderTopLeftRadius: 16, borderTopRightRadius: 16 },
 });

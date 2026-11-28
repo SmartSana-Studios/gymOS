@@ -1,0 +1,136 @@
+import { motionDurations, motionEasings, type Bezier } from '@/constants/motion';
+import { elevationTokens, radiusTokens, spacingTokens, type ShadowLayer } from '@/constants/tokens';
+import type { ResolvedColors, Scheme } from '@/lib/themeResolve';
+
+/**
+ * Story 32.11 (UX-DR13, UX-DR90, UX-DR91, UX-DR157, UX-DR158; DESIGN.md
+ * Components "bottom-sheet", Elevation "sheet-light" and "sheet-dark";
+ * EXPERIENCE.md "Shared sheet behaviour"): the bottom sheet as data and as three
+ * small pure rules. No react-native import, so a test runs it over both themes.
+ *
+ * - `sheetLook`: `surface-raised`, `xl` radius on the two top corners, content
+ *   inset by `screen-margin`. Dark draws a `border-strong` line on the top edge
+ *   and no shadow; light draws the sheet shadow from the token file and no
+ *   border. The scrim is the theme's `scrim`. The grabber is `border-strong`.
+ * - `sheetMotion`: slides up over `duration-base` with `ease-enter` and leaves
+ *   over `duration-quick` with `ease-exit`; under Reduce Motion both are an
+ *   opacity fade at `duration-quick` with no travel.
+ * - `swipeDismisses`: a downward drag closes the sheet past a quarter of its
+ *   height or a fast flick; a drag that is not enough springs back.
+ * - `createSheetRegistry`: one level only. A sheet never opens over a sheet.
+ */
+
+export const SHEET_GRABBER = Object.freeze({ width: 40, height: 4, radius: radiusTokens.full, hitHeight: 24 });
+
+/** The part of the window height a sheet may use; the rest stays scrim, so a tall sheet scrolls instead of covering the status bar. */
+export const SHEET_MAX_HEIGHT_RATIO = 0.9;
+
+export interface SheetLook {
+  readonly backgroundColor: string;
+  readonly borderTopStartRadius: number;
+  readonly borderTopEndRadius: number;
+  readonly borderTopWidth: number;
+  readonly borderTopColor: string | undefined;
+  /** CSS-style `boxShadow` (React Native 0.88), or undefined in the dark theme. */
+  readonly boxShadow: string | undefined;
+  /** What a phone older than Android 9 draws instead of `boxShadow` (which it does not support); 0 where there is no shadow. */
+  readonly legacyElevation: number;
+  readonly paddingHorizontal: number;
+  readonly scrim: string;
+  readonly grabber: string;
+}
+
+function boxShadowOf(layers: readonly ShadowLayer[]): string | undefined {
+  if (layers.length === 0) return undefined;
+  return layers.map((l) => `${l.offsetX}px ${l.offsetY}px ${l.blur}px ${l.color}`).join(', ');
+}
+
+const lookCache = new WeakMap<ResolvedColors, Readonly<Record<Scheme, SheetLook>>>();
+
+/** UX-DR13: the sheet's look for a resolved colour set and the scheme it came from. Cached, so a render allocates nothing. */
+export function sheetLook(colors: ResolvedColors, scheme: Scheme): SheetLook {
+  let table = lookCache.get(colors);
+  if (!table) {
+    const make = (s: Scheme): SheetLook => {
+      const dark = s === 'dark';
+      return Object.freeze({
+        backgroundColor: colors.surfaceRaised,
+        borderTopStartRadius: radiusTokens.xl,
+        borderTopEndRadius: radiusTokens.xl,
+        borderTopWidth: dark ? 1 : 0,
+        borderTopColor: dark ? colors.borderStrong : undefined,
+        boxShadow: dark ? boxShadowOf(elevationTokens['sheet-dark'].shadow) : boxShadowOf(elevationTokens['sheet-light'].shadow),
+        legacyElevation: dark ? 0 : 8,
+        paddingHorizontal: spacingTokens['screen-margin'],
+        scrim: colors.scrim,
+        grabber: colors.borderStrong,
+      });
+    };
+    table = Object.freeze({ dark: make('dark'), light: make('light') });
+    lookCache.set(colors, table);
+  }
+  return table[scheme];
+}
+
+export interface SheetMotion {
+  readonly durationMs: number;
+  readonly easing: Bezier;
+  /** True: the sheet travels from below the window. False: it stays in place and only fades. */
+  readonly travels: boolean;
+}
+
+const ENTER: SheetMotion = Object.freeze({ durationMs: motionDurations.base, easing: motionEasings.enter, travels: true });
+const EXIT: SheetMotion = Object.freeze({ durationMs: motionDurations.quick, easing: motionEasings.exit, travels: true });
+const REDUCED_ENTER: SheetMotion = Object.freeze({ durationMs: motionDurations.quick, easing: motionEasings.standard, travels: false });
+const REDUCED_EXIT: SheetMotion = Object.freeze({ durationMs: motionDurations.quick, easing: motionEasings.standard, travels: false });
+
+/** UX-DR13, UX-DR103: how the sheet comes and goes. */
+export function sheetMotion(phase: 'enter' | 'exit', reduceMotion: boolean): SheetMotion {
+  if (reduceMotion) return phase === 'enter' ? REDUCED_ENTER : REDUCED_EXIT;
+  return phase === 'enter' ? ENTER : EXIT;
+}
+
+/** A drag past this share of the sheet's height closes it. */
+export const SWIPE_DISMISS_RATIO = 0.25;
+/** A downward flick faster than this (points per millisecond) closes it whatever the distance. */
+export const SWIPE_DISMISS_VELOCITY = 0.8;
+
+/** UX-DR157: whether a finished downward drag (`dy` points, `vy` points per millisecond, positive is down) closes a sheet of `sheetHeight` points. An upward or
+ * unmeasured drag never does. */
+export function swipeDismisses(dy: number, vy: number, sheetHeight: number): boolean {
+  if (!Number.isFinite(dy) || dy <= 0) return false;
+  if (Number.isFinite(vy) && vy >= SWIPE_DISMISS_VELOCITY) return true;
+  return sheetHeight > 0 && dy >= sheetHeight * SWIPE_DISMISS_RATIO;
+}
+
+/** What a drag does to the sheet while the finger is down: it follows the finger down and does not move above its resting place. */
+export function dragOffset(dy: number): number {
+  return Number.isFinite(dy) && dy > 0 ? dy : 0;
+}
+
+export interface SheetRegistry {
+  /** Asks to open the sheet `id`. False when another sheet is already open (the caller then does not show it). The same id asking again is true. */
+  tryOpen: (id: string) => boolean;
+  /** The sheet `id` has closed. Another id's close changes nothing. */
+  close: (id: string) => void;
+  /** The id of the open sheet, or null. */
+  current: () => string | null;
+}
+
+/** UX-DR90: one level only. A sheet never opens over a sheet. */
+export function createSheetRegistry(): SheetRegistry {
+  let open: string | null = null;
+  return {
+    tryOpen: (id) => {
+      if (open === null || open === id) {
+        open = id;
+        return true;
+      }
+      return false;
+    },
+    close: (id) => {
+      if (open === id) open = null;
+    },
+    current: () => open,
+  };
+}

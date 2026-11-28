@@ -1,0 +1,280 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+// Story 32.11 AC 1 to 6: source-reading pins (the mobile suite has no component renderer) for the seven structure components and the sheet header, the cheap
+// list row, the sheet's native-driver motion and focus rules, the design check section and the strings.
+
+const SRC = fileURLToPath(new URL('../..', import.meta.url));
+const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
+
+const COMPONENTS = ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet', 'SheetHeader'] as const;
+const source = (name: (typeof COMPONENTS)[number]) => read(`components/ui/${name}.tsx`);
+
+/** Source with comments removed, so a pin on code is not fooled by prose about it. */
+function code(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) out.push(...sourceFiles(path));
+    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.ts$/.test(name)) out.push(path);
+  }
+  return out;
+}
+
+describe('the files the story names exist', () => {
+  it('has every component and pure file', () => {
+    for (const name of COMPONENTS) expect(existsSync(join(SRC, `components/ui/${name}.tsx`)), name).toBe(true);
+    for (const file of ['lib/ui/avatarContent.ts', 'lib/ui/sheetSpec.ts', 'lib/ui/structureSpec.ts']) expect(existsSync(join(SRC, file)), file).toBe(true);
+  });
+});
+
+describe('every component (DoD-S1, S4, S5)', () => {
+  it.each(COMPONENTS)('%s: no colour literal, no left or right, no hard-coded font', (name) => {
+    const text = code(source(name));
+    expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(text).not.toMatch(/rgba?\(/);
+    expect(text).not.toMatch(/\b(margin|padding|border)(Left|Right)\b|border(Top|Bottom)(Left|Right)Radius|\b(left|right):|textAlign:\s*['"](left|right)['"]/);
+    expect(text).not.toMatch(/fontFamily|fontSize/);
+  });
+
+  it.each(COMPONENTS)('%s builds its styles at module level', (name) => {
+    expect(code(source(name))).toContain('StyleSheet.create(');
+  });
+
+  it.each(['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'SheetHeader'] as const)('%s is memoised', (name) => {
+    expect(code(source(name))).toMatch(/export const \w+ = memo\(/);
+  });
+
+  it('only the sheet draws a shadow, and it takes it from the spec', () => {
+    for (const name of COMPONENTS.filter((n) => n !== 'BottomSheet')) expect(code(source(name)), name).not.toMatch(/shadow|elevation/i);
+    expect(code(source('BottomSheet'))).toContain('look.boxShadow');
+  });
+
+  it('colours come from the theme, never the gym accent', () => {
+    for (const name of COMPONENTS) {
+      expect(code(source(name)), name).not.toMatch(/useAccent|useGymAccentColor|accentFill|accentText/);
+    }
+  });
+});
+
+describe('ListRow (AC 1)', () => {
+  const row = code(source('ListRow'));
+
+  it('is cheap: shared style objects, no animated value, no per-row array, state only for a pressable row', () => {
+    expect(row).toContain('rowStyleCache');
+    expect(row).toContain('WeakMap');
+    expect(row).not.toMatch(/Animated|useNativeDriver|useRef|useEffect|useMemo|useCallback/);
+    expect(row).not.toMatch(/style=\{\[/);
+    expect((row.match(/useState|useFocusRing\(/g) ?? []).length).toBe(1);
+    expect(row).toMatch(/function PressableRow[\s\S]*useFocusRing\(\)/);
+    expect(row).not.toMatch(/function (StaticRow|RowBody)[\s\S]{0,400}useFocusRing/);
+  });
+
+  it('draws the story anatomy: a divider that starts at the content edge, an icon only when passed, a caret, a pressed surface', () => {
+    expect(row).toContain('borderBottomWidth: StyleSheet.hairlineWidth');
+    expect(row).toContain('paddingStart');
+    expect(row).toContain('{icon ? (');
+    expect(row).toContain('caret-right');
+    expect(row).toContain('pressedBackground');
+    expect(row).toMatch(/accessibilityRole=\{accessibilityRole \?\? 'button'\}/);
+  });
+
+  it('draws no box and no icon chip, and leaves ListItem for Story 38.3', () => {
+    expect(row).not.toMatch(/IconChip|borderRadius|borderWidth: 1\b/);
+    expect(existsSync(join(SRC, 'components/ui/ListItem.tsx'))).toBe(true);
+    expect(read('components/ui/ListItem.tsx')).toContain("'→': 'caret-right'");
+  });
+});
+
+describe('SectionHeader (AC 1)', () => {
+  const header = code(source('SectionHeader'));
+
+  it('is role header, label, text-secondary, capitals in English only', () => {
+    expect(header).toContain('accessibilityRole="header"');
+    expect(header).toContain('variant="label"');
+    expect(header).toContain('themeColor="textSecondary"');
+    expect(header).toContain("uppercaseLabels(i18n.language) ? 'section-header' : undefined");
+  });
+
+  it('See all is an end-edge button with a 44 (48 on Android) hit area, drawn only when a handler is passed', () => {
+    expect(header).toContain('{onSeeAll ? <SeeAll');
+    expect(header).toContain('hitSlopFor(TOUCH_MIN.android, TOUCH_MIN.ios, Platform.OS)');
+    expect(header).toContain("t('common.seeAll')");
+  });
+});
+
+describe('StatNumeral (AC 2)', () => {
+  const stat = code(source('StatNumeral'));
+
+  it('is one accessibility element, renders nothing without a value, and uses the numeral or the name style', () => {
+    expect(stat).toContain('<View style={styles.container} accessible accessibilityLabel={content.label}');
+    expect(stat).toContain('if (!content) return null;');
+    expect(stat).toContain('STAT_NUMERAL.nameType');
+    expect(stat).toContain('STAT_NUMERAL.numeralType');
+    expect(stat).not.toMatch(/Card|backgroundColor|borderWidth/);
+  });
+
+  it('never ellipsises a name', () => {
+    expect(stat).not.toMatch(/numberOfLines|truncate/);
+  });
+});
+
+describe('Avatar and GymLogo (AC 2, AC 3)', () => {
+  const avatar = code(source('Avatar'));
+  const logo = code(source('GymLogo'));
+
+  it('use the image library the app already uses and add no dependency', () => {
+    expect(avatar).toContain("from 'expo-image'");
+    expect(logo).toContain("from 'expo-image'");
+    const pkg = JSON.parse(readFileSync(join(SRC, '../package.json'), 'utf8')) as { dependencies: Record<string, string> };
+    expect(pkg.dependencies['expo-image']).toBeDefined();
+  });
+
+  it('the avatar takes its content from avatarContent, covers the circle and falls back when the photo fails', () => {
+    expect(avatar).toContain('avatarContent(name');
+    expect(avatar).toContain('contentFit="cover"');
+    expect(avatar).toContain('onError={() => setFailedUri(content.uri)}');
+    expect(avatar).toContain('<Icon name="user"');
+    expect(avatar).toContain('maxFontSizeMultiplier={spec.letterMaxScale}');
+  });
+
+  it('the avatar and the logo are hidden from assistive technology unless a label is passed', () => {
+    for (const text of [avatar, logo]) {
+      expect(text).toContain("accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants'");
+      expect(text).toContain('accessibilityLabel ?');
+    }
+  });
+
+  it('the logo is contained, never recoloured, and renders nothing when there is none or it failed', () => {
+    expect(logo).toContain('contentFit={spec.contentFit}');
+    expect(logo).toContain('if (source === null) return null;');
+    expect(logo).not.toMatch(/tintColor|tint=|cover|placeholder/);
+  });
+
+  it('the logo holds no gym data: its only state is the address that failed', () => {
+    expect((logo.match(/useState/g) ?? []).length).toBe(2); // the import and the one call
+    expect(logo).toContain('useState<string | null>(null)');
+    expect(logo).not.toMatch(/useGym|useSession|supabase|AsyncStorage|useEffect/);
+  });
+});
+
+describe('BackControl (AC 4)', () => {
+  const back = code(source('BackControl'));
+
+  it('is labelled from the common catalogue through the spec, with the hit area from the platform', () => {
+    expect(back).toContain('t(spec.labelKey)');
+    expect(back).toContain('backControlSpec(kind, Platform.OS)');
+    expect(back).toContain('width: spec.hit, height: spec.hit');
+    expect(back).toContain('<Icon name={spec.icon} size={spec.iconSize} color="text-primary" />');
+  });
+
+  it('replaces nothing yet: no screen imports it', () => {
+    for (const path of sourceFiles(join(SRC, 'app'))) {
+      if (path.includes('/dev/')) continue;
+      const text = readFileSync(path, 'utf8');
+      for (const name of COMPONENTS) expect(text, `${path} imports ${name}`).not.toMatch(new RegExp(`components/ui/${name}['"]`));
+    }
+  });
+});
+
+describe('BottomSheet and SheetHeader (AC 5)', () => {
+  const sheet = code(source('BottomSheet'));
+  const header = code(source('SheetHeader'));
+
+  it('is a modal over the existing Modal precedent, with no new dependency', () => {
+    expect(sheet).toContain('<Modal');
+    expect(sheet).toContain('onRequestClose={onClose}');
+    const imports = [...sheet.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
+    for (const spec of imports) expect(spec.startsWith('@/') || ['react', 'react-native', 'react-native-safe-area-context'].includes(spec), spec).toBe(true);
+  });
+
+  it('animates on the native driver from one value and honours Reduce Motion', () => {
+    expect(sheet).toContain('useNativeDriver: true');
+    expect(sheet).not.toContain('useNativeDriver: false');
+    expect((sheet.match(/new Animated\.Value/g) ?? []).length).toBe(2); // progress and the drag offset
+    expect(sheet).toContain('useReduceMotion()');
+    expect(sheet).toContain('sheetMotion(phase, reduceMotion)');
+    expect(sheet).toContain('reduceMotion ? 0 :');
+  });
+
+  it('closes four ways: swipe, scrim, Android back and the visible control', () => {
+    expect(sheet).toContain('PanResponder.create');
+    expect(sheet).toContain('swipeDismisses(g.dy, g.vy, latest.current.sheetHeight)');
+    expect(sheet).toContain('onPress={requestClose}');
+    expect(sheet).toContain('onRequestClose={onClose}');
+    expect(sheet).toMatch(/<SheetHeader[^>]*onClose=\{requestClose\}/);
+    expect(header).toContain('<BackControl kind="close" onPress={onClose}');
+  });
+
+  it('is modal for assistive technology, focuses the title on open and returns focus to the opener', () => {
+    expect(sheet).toContain('accessibilityViewIsModal');
+    expect(sheet).toContain('onAccessibilityEscape={requestClose}');
+    expect(sheet).toContain('focusElement(titleRef)');
+    expect(sheet).toContain('returnFocusRef');
+    expect(sheet).toContain('focusElement(target)');
+  });
+
+  it('is one level only', () => {
+    expect(sheet).toContain('createSheetRegistry()');
+    expect(sheet).toContain('registry.tryOpen(id)');
+    expect(sheet).toContain('registry.close(id)');
+  });
+
+  it('the grabber carries the label and a dismiss action; the title is a header element; Close is the close control', () => {
+    expect(header).toContain("t('sheet.dragHandle')");
+    expect(header).toContain("accessibilityActions={[{ name: 'dismiss', label: closeLabel }]}");
+    expect(header).toContain('onAccessibilityAction');
+    expect(header).toContain('accessibilityRole="header"');
+    expect(header).toContain('<Text variant="heading">');
+  });
+
+  it('keeps the goal sheet and the existing Modal sheets as they are', () => {
+    for (const rel of ['components/ShieldExplainerSheet.tsx', 'components/LogEntrySheet.tsx', 'components/BadgeDetailSheet.tsx']) {
+      const text = read(rel);
+      expect(text, rel).toContain('<Modal');
+      expect(text, rel).not.toContain('BottomSheet');
+    }
+  });
+});
+
+describe('design check Structure section (AC 6)', () => {
+  const page = read('app/dev/design-check.tsx');
+
+  it('shows every component, the missing stat value, the three avatar sizes, the logo with and without, and a sheet', () => {
+    expect(page).toContain('function StructureSection()');
+    expect(page).toContain('<StructureSection />');
+    for (const name of ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet']) expect(page, name).toContain(`<${name}`);
+    expect(page).toContain('value={null}');
+    expect(page).toContain('([36, 72, 96] as const)');
+    expect(page).toContain('uri={null}');
+    expect(page).toContain('kind="back"');
+    expect(page).toContain('kind="close"');
+    expect(page).toContain('returnFocusRef={opener}');
+  });
+});
+
+describe('strings', () => {
+  const en = JSON.parse(read('locales/en.json')) as { common: Record<string, string>; sheet: Record<string, string> };
+  const fr = JSON.parse(read('locales/fr.json')) as { common: Record<string, string>; sheet: Record<string, string> };
+
+  it('the new keys exist in English and French', () => {
+    expect(en.common.seeAll).toBe('See all');
+    expect(fr.common.seeAll).toBeTruthy();
+    expect(en.sheet.dragHandle).toBe('Drag handle');
+    expect(fr.sheet.dragHandle).toBeTruthy();
+  });
+
+  it('the back and close labels the controls use are in both catalogues', () => {
+    expect(en.common.back).toBe('Back');
+    expect(en.common.close).toBe('Close');
+    expect(fr.common.back).toBeTruthy();
+    expect(fr.common.close).toBeTruthy();
+  });
+});
