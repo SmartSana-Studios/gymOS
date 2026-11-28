@@ -833,6 +833,8 @@ components:
 
 ## Brand & Style
 
+> **Arabic and right-to-left are deferred (owner decision 2026-11-28).** Every Arabic, Tajawal, `-ar` token and right-to-left rule in this file stays as the design for the release that ships Arabic; the revamp stories do not build or test it. What does apply now: layouts use start and end properties so Arabic can be added without reworking screens.
+
 This spine supersedes `ux-gym_os-2026-07-04/DESIGN.md` for the member app only. The dashboard, coach portal and landing page keep the old spine. Everything below is a proposal tagged `[ASSUMPTION]` for the owner to review on a real device; the PRD constraints (FR-252 to FR-270, NFR-030 to NFR-035) are not tagged because they are decided.
 
 The member app today reads as one pattern: a dark navy screen, a stack of identically rounded cards, heavy uppercase headings, the same accent pill on every screen. The owner's complaint is that every screen looks the same. The revamp answers that with structure, not decoration. `[ASSUMPTION]` Character comes from four things: a type scale with real range (a 72-point numeral beside 16-point body), whitespace and one dominant element per screen, layout archetypes that differ screen to screen, and purposeful motion. It does not come from photography, gradients, or card boxes.

@@ -2,7 +2,7 @@
 title: GymOS Mobile App Revamp — Product Requirements Document
 status: final
 created: 2026-11-28
-updated: 2026-11-28
+updated: 2026-11-28  # Arabic and right-to-left deferred 2026-11-28 (section 4.5)
 ---
 
 # PRD: GymOS Mobile App Revamp
@@ -181,6 +181,8 @@ The gym's logo and name appear in defined places so two gyms' apps are distingui
 
 ### 4.5 Arabic and right-to-left
 
+> **Deferred by owner decision (2026-11-28): "drop the Arabic stuff for now".** FR-262, FR-263, FR-264 (its Arabic part), FR-270 and success measure SM-3 are NOT delivered by this revamp. They move to a later release; the requirement text below is kept as written so nothing is lost. The revamp ships English and French, dark and light. Because layouts are written with start and end properties from now on, adding Arabic later does not mean reworking screens, but it will need a second native build and store release (NFR-035).
+
 **Description:** Arabic is a new locale next to English and French. Right-to-left is a new capability for the app. Realizes UJ-2.
 
 #### FR-262: Arabic locale
@@ -290,6 +292,8 @@ The revamp is accepted by the owner reviewing every screen on a real device in b
 
 ### 6.1 In Scope
 
+- Arabic, right-to-left and Arabic messages are deferred (see section 4.5); the items below mean English and French.
+
 - Member app, all screens, dark and light, English, French and Arabic with right-to-left.
 - Design tokens, component library, iconography, splash and app icon.
 - Gym accent legibility rules.
@@ -306,7 +310,7 @@ The revamp is accepted by the owner reviewing every screen on a real device in b
 
 **Secondary**
 - **SM-2**: Parity. All existing end-to-end flows and unit tests pass with no behaviour change. Validates FR-256, FR-257.
-- **SM-3**: Arabic completeness. Zero missing keys, zero left-to-right screens. Validates FR-262, FR-263.
+- **SM-3** (deferred with Arabic): Arabic completeness. Zero missing keys, zero left-to-right screens. Validates FR-262, FR-263.
 
 **Counter-metrics (do not optimize)**
 - **SM-C1**: Number of screens restyled. Counting screens rewards touching them, not making them good. Counterbalances SM-1.
