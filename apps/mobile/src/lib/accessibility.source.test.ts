@@ -165,7 +165,7 @@ describe('declared deviations and the design check page (AC 5)', () => {
   });
 
   it('the design check page has a Motion section: count-up, finite pulse, fade and the Reduce Motion value', () => {
-    const page = read('app/dev/design-check.tsx');
+    const page = read('dev/DesignCheck.tsx');
     expect(page).toContain('<MotionSection />');
     expect(page).toContain('useCountUp(');
     expect(page).toContain('useFinitePulse(');

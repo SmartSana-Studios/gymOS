@@ -17,7 +17,7 @@ export function ShareImageHost({ composition, captureRef, onLogoSettled }: Share
   if (!composition) return null;
   return (
     <View pointerEvents="none" style={styles.offscreen} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <ThemeScope scheme="dark">
+      <ThemeScope scheme="dark" ignoreHighContrast>
         <ShareImageComposition ref={captureRef} composition={composition} onLogoSettled={onLogoSettled} />
       </ThemeScope>
     </View>

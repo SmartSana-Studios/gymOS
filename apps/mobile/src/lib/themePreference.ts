@@ -66,13 +66,21 @@ export async function saveThemePreference(value: ThemePreference, deps: ThemePre
 
 export interface ThemePreferenceStore {
   getPreference: () => ThemePreference;
-  /** True once the stored value has been read (success or failure). The root gate waits for it so the first frame is already in the right theme. */
+  /** True once the stored value has been read (success or failure) or the read has taken too long. The root gate waits for it so the first frame is already in the right theme. */
   isReady: () => boolean;
   subscribe: (listener: () => void) => () => void;
-  /** Starts the one read. Safe to call more than once: later calls return the same promise. Never rejects. */
+  /** Starts the one read. Safe to call more than once: later calls return the same promise. Never rejects, and settles within the read timeout. */
   load: () => Promise<void>;
   /** Applies the choice at once (memory, listeners, native scheme) and then saves it. Never throws. */
   set: (value: ThemePreference) => Promise<void>;
+}
+
+/** How long the root gate waits for the stored choice before it shows the app in System (a read that never settles must not leave a blank screen). */
+export const THEME_READ_TIMEOUT_MS = 1500;
+
+export interface ThemePreferenceStoreOptions {
+  /** The read timeout; tests pass a small value or use fake timers. */
+  timeoutMs?: number;
 }
 
 /**
@@ -80,14 +88,22 @@ export interface ThemePreferenceStore {
  * preference or readiness really changes, and load completion flips both in
  * ONE notification (the performance reference phone is the weakest supported
  * one). `applyNative` is `Appearance.setColorScheme` in the app.
+ *
+ * The read is raced against `timeoutMs`: when storage never answers, the store
+ * becomes ready in System at the timeout. A stored value that arrives after
+ * that still applies (the cross-fade covers the change) unless the member has
+ * already chosen something, which always wins.
  */
 export function createThemePreferenceStore(
   deps: ThemePreferenceDeps,
   applyNative: (override: NativeSchemeOverride) => void,
+  options: ThemePreferenceStoreOptions = {},
 ): ThemePreferenceStore {
+  const timeoutMs = options.timeoutMs ?? THEME_READ_TIMEOUT_MS;
   let preference: ThemePreference = 'system';
   let ready = false;
-  let chosenBeforeLoad = false;
+  let readSettled = false;
+  let chosenBeforeRead = false;
   let loading: Promise<void> | null = null;
   const listeners = new Set<() => void>();
 
@@ -112,20 +128,36 @@ export function createThemePreferenceStore(
       };
     },
     load() {
-      loading ??= loadThemePreference(deps).then((stored) => {
-        // A choice made while the read was in flight wins over the stored one.
-        if (!chosenBeforeLoad) {
-          preference = stored;
-          // System is the native default, so launch does no native work for it.
-          if (stored !== 'system') apply(stored);
-        }
-        ready = true;
-        emit();
+      loading ??= new Promise<void>((resolve) => {
+        const becomeReady = () => {
+          if (ready) return;
+          ready = true;
+          emit();
+          resolve();
+        };
+        const timer = setTimeout(becomeReady, timeoutMs);
+        void loadThemePreference(deps).then((stored) => {
+          clearTimeout(timer);
+          readSettled = true;
+          // A choice made while the read was in flight wins over the stored one.
+          const changed = !chosenBeforeRead && stored !== preference;
+          if (changed) {
+            preference = stored;
+            // System is the native default, so launch does no native work for it.
+            if (stored !== 'system') apply(stored);
+          }
+          if (ready) {
+            // Late result, after the timeout: only a real change needs a notification.
+            if (changed) emit();
+          } else {
+            becomeReady();
+          }
+        });
       });
       return loading;
     },
     async set(value) {
-      if (!ready) chosenBeforeLoad = true;
+      if (!readSettled) chosenBeforeRead = true;
       if (value !== preference) {
         preference = value;
         apply(value);

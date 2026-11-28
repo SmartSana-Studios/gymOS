@@ -136,4 +136,15 @@ describe('createSheetRegistry (one level only)', () => {
     expect(registry.current()).toBeNull();
     expect(registry.tryOpen('b')).toBe(true);
   });
+
+  it('closing sheet A and opening sheet B in the same tick lets B open (the slot is released when A is hidden, not when its exit ends)', () => {
+    const registry = createSheetRegistry();
+    registry.tryOpen('a');
+    registry.close('a');
+    expect(registry.tryOpen('b')).toBe(true);
+    expect(registry.current()).toBe('b');
+    // A's exit animation finishing later must not release B's slot.
+    registry.close('a');
+    expect(registry.current()).toBe('b');
+  });
 });

@@ -209,7 +209,7 @@ describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
 describe('no screen adopts the new components in this story (AC 2, AC 4)', () => {
   it('nothing outside components/ui and the design check page imports them', () => {
     const adopters = sourceFiles(SRC)
-      .filter((file) => !file.includes(`${join(SRC, 'components/ui')}/`) && !file.endsWith('app/dev/design-check.tsx'))
+      .filter((file) => !file.includes(`${join(SRC, 'components/ui')}/`) && !file.endsWith('dev/DesignCheck.tsx'))
       .filter((file) => /@\/components\/ui\/(Banner|Toast|StatusChip|ErrorFace|EmptyState|Skeleton|NoticeCard|PermissionNotice|RefreshRow)['"]/.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(SRC.length));
     expect(adopters).toEqual([]);
@@ -225,7 +225,7 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
 });
 
 describe('the design check page (AC 6)', () => {
-  const page = read('app/dev/design-check.tsx');
+  const page = read('dev/DesignCheck.tsx');
 
   it('has a Feedback section that shows every component, in both themes', () => {
     expect(page).toMatch(/\n\s+Feedback\n/);

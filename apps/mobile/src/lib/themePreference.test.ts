@@ -18,6 +18,7 @@ import {
   THEME_CROSSFADE_MS,
   THEME_PREFERENCE_KEY,
   THEME_PREFERENCE_VALUES,
+  THEME_READ_TIMEOUT_MS,
   type ThemePreferenceDeps,
 } from './themePreference';
 
@@ -221,6 +222,102 @@ describe('the store (AC 1 and 2)', () => {
   });
 });
 
+describe('the read timeout (Epic 32 review)', () => {
+  const never = () => new Promise<string | null>(() => {});
+
+  it('a read that never settles still makes the store ready, in System, after the timeout', async () => {
+    vi.useFakeTimers();
+    try {
+      const apply = vi.fn();
+      const store = createThemePreferenceStore(deps({ getItem: vi.fn(never) }).d, apply);
+      const listener = vi.fn();
+      store.subscribe(listener);
+      const loading = store.load();
+      await vi.advanceTimersByTimeAsync(THEME_READ_TIMEOUT_MS - 1);
+      expect(store.isReady()).toBe(false);
+      await vi.advanceTimersByTimeAsync(1);
+      await loading;
+      expect(store.isReady()).toBe(true);
+      expect(store.getPreference()).toBe('system');
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(apply).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a late result after the timeout is ignored when the member already chose', async () => {
+    vi.useFakeTimers();
+    try {
+      let release: (v: string | null) => void = () => {};
+      const slow = deps({ getItem: vi.fn(() => new Promise<string | null>((resolve) => (release = resolve))) }).d;
+      const store = createThemePreferenceStore(slow, vi.fn());
+      const loading = store.load();
+      await vi.advanceTimersByTimeAsync(THEME_READ_TIMEOUT_MS);
+      await loading;
+      expect(store.isReady()).toBe(true);
+      await store.set('light');
+      release('dark');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getPreference()).toBe('light');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a late result after the timeout still applies when the member chose nothing', async () => {
+    vi.useFakeTimers();
+    try {
+      let release: (v: string | null) => void = () => {};
+      const slow = deps({ getItem: vi.fn(() => new Promise<string | null>((resolve) => (release = resolve))) }).d;
+      const apply = vi.fn();
+      const store = createThemePreferenceStore(slow, apply);
+      const listener = vi.fn();
+      store.subscribe(listener);
+      const loading = store.load();
+      await vi.advanceTimersByTimeAsync(THEME_READ_TIMEOUT_MS);
+      await loading;
+      release('dark');
+      await vi.advanceTimersByTimeAsync(0);
+      expect(store.getPreference()).toBe('dark');
+      expect(apply).toHaveBeenCalledWith('dark');
+      expect(listener).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('a normal read is unchanged: one notification, the timer is cleared, nothing fires later', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = createThemePreferenceStore(deps({}, { [THEME_PREFERENCE_KEY]: 'dark' }).d, vi.fn());
+      const listener = vi.fn();
+      store.subscribe(listener);
+      await store.load();
+      expect(store.getPreference()).toBe('dark');
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(THEME_READ_TIMEOUT_MS * 2);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('the timeout is injectable', async () => {
+    vi.useFakeTimers();
+    try {
+      const store = createThemePreferenceStore(deps({ getItem: vi.fn(never) }).d, vi.fn(), { timeoutMs: 50 });
+      const loading = store.load();
+      await vi.advanceTimersByTimeAsync(50);
+      await loading;
+      expect(store.isReady()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('survives log-out (AC 1)', () => {
   beforeEach(() => {
     store.clear();
@@ -301,7 +398,7 @@ describe('wiring pins (no component renderer)', () => {
   });
 
   it('the design check page shows the real control, the stored and resolved choice, and local state to prove no remount', () => {
-    const page = read('app/dev/design-check.tsx');
+    const page = read('dev/DesignCheck.tsx');
     expect(page).toContain('<AppearanceControl />');
     expect(page).toContain('resolveScheme(preference, device)');
     expect(page).toContain('<TextInput');

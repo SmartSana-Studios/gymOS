@@ -30,7 +30,7 @@ import { inputSpec } from '@/lib/ui/inputSpec';
  * `TextInput.setError` (recorded in `docs/decisions.md`). A screen announces a
  * submit-time error with `announce()`.
  */
-export interface InputProps extends Omit<TextInputProps, 'style' | 'editable' | 'placeholderTextColor' | 'keyboardAppearance' | 'accessibilityLabel'> {
+export interface InputProps extends Omit<TextInputProps, 'style' | 'editable' | 'placeholderTextColor' | 'keyboardAppearance' | 'accessibilityLabel' | 'accessibilityHint' | 'accessibilityState'> {
   /** The visible label above the field. */
   label: string;
   /** The error showing under the field, or null. */

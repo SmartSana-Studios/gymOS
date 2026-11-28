@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -88,6 +88,12 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
     state.returnFocusRef = returnFocusRef;
     state.mounted = mounted;
   });
+
+  // The slot is released the moment the host hides the sheet (not when its exit animation ends), so a sheet that closes and another that opens in the
+  // same tick do not collide. A layout effect runs before every passive effect of the same commit, whatever the tree order of the two sheets.
+  useLayoutEffect(() => {
+    if (!visible) registry.close(id);
+  }, [visible, id]);
 
   // Open: ask the registry; a second sheet over an open one does not open.
   useEffect(() => {

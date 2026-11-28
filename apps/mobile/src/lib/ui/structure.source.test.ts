@@ -245,7 +245,7 @@ describe('BottomSheet and SheetHeader (AC 5)', () => {
 });
 
 describe('design check Structure section (AC 6)', () => {
-  const page = read('app/dev/design-check.tsx');
+  const page = read('dev/DesignCheck.tsx');
 
   it('shows every component, the missing stat value, the three avatar sizes, the logo with and without, and a sheet', () => {
     expect(page).toContain('function StructureSection()');

@@ -51,10 +51,11 @@ export function SchemeProvider({ children }: { children: ReactNode }) {
  * device or the outer provider says. The share image uses it (always dark,
  * UX-DR17), and the design check page uses it to show both themes side by
  * side without touching any stored preference. */
-export function ThemeScope({ scheme, children }: { scheme: Scheme; children: ReactNode }) {
-  // The scheme is forced; the system contrast setting is not (a member who needs Increase Contrast needs it inside the scope too).
+export function ThemeScope({ scheme, children, ignoreHighContrast = false }: { scheme: Scheme; children: ReactNode; ignoreHighContrast?: boolean }) {
+  // The scheme is forced; the system contrast setting is not (a member who needs Increase Contrast needs it inside the scope too), unless
+  // `ignoreHighContrast` is set: the shared image must look the same whoever shares it.
   const outer = useContext(SchemeContext);
-  return <SchemeContext.Provider value={valueFor(scheme, outer.highContrast)}>{children}</SchemeContext.Provider>;
+  return <SchemeContext.Provider value={valueFor(scheme, ignoreHighContrast ? false : outer.highContrast)}>{children}</SchemeContext.Provider>;
 }
 
 /** The scheme in force for this part of the tree. */

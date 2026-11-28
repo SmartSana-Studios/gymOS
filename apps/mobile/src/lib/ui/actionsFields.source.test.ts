@@ -185,7 +185,7 @@ describe('the new files follow the revamp rules', () => {
   });
 
   it('no screen adopts Input, SwitchRow or FormFrame yet; only the design check page and the library itself import them', () => {
-    const allowed = new Set(['app/dev/design-check.tsx', 'components/ui/Input.tsx', 'components/ui/SwitchRow.tsx', 'components/ui/FormFrame.tsx']);
+    const allowed = new Set(['dev/DesignCheck.tsx', 'components/ui/Input.tsx', 'components/ui/SwitchRow.tsx', 'components/ui/FormFrame.tsx']);
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);
       if (allowed.has(rel)) continue;
@@ -195,7 +195,7 @@ describe('the new files follow the revamp rules', () => {
 });
 
 describe('design check page, "Actions and fields" (AC 6)', () => {
-  const page = read('app/dev/design-check.tsx');
+  const page = read('dev/DesignCheck.tsx');
 
   it('shows the buttons, inputs, switch rows, segmented control, validation demo, gym colours and the form frame sample', () => {
     expect(page).toContain('Actions and fields');

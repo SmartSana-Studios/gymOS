@@ -27,6 +27,8 @@ export function ThemeCrossFade() {
   if (scheme !== seen) {
     setSeen(scheme);
     setVeil(reduceMotion ? null : seen);
+    // The value is 0 after the previous fade; it must read 1 in the very commit that first draws the veil, not after it (the effect below runs a frame late).
+    if (!reduceMotion) opacity.setValue(1);
   }
 
   useEffect(() => {

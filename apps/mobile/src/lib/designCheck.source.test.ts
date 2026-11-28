@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -11,7 +12,7 @@ const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../${rel}`, im
 
 describe('design check page is dev-only (UX-DR, AC 5)', () => {
   const layout = read('app/_layout.tsx');
-  const screen = read('app/dev/design-check.tsx');
+  const screen = read('dev/DesignCheck.tsx');
 
   it('the screen file returns null outside __DEV__', () => {
     expect(screen).toMatch(/if \(!__DEV__\) return null;/);
@@ -62,7 +63,7 @@ describe('Text and the old component (AC 4)', () => {
 });
 
 describe('design check page, Story 32.4 sections', () => {
-  const screen = read('app/dev/design-check.tsx');
+  const screen = read('dev/DesignCheck.tsx');
 
   it('has the theme toggle through ThemeScope and never touches a stored preference', () => {
     expect(screen).toContain("const MODES: readonly Mode[] = ['device', 'dark', 'light']");
@@ -79,5 +80,43 @@ describe('design check page, Story 32.4 sections', () => {
     expect(screen).toContain('contrastRatio(');
     expect(screen).toContain('STATUS_ROLES.map');
     expect(screen).toContain('<Card variant="raised"');
+  });
+});
+
+describe('design check page stays out of the release bundle (Epic 32 review)', () => {
+  const route = read('app/dev/design-check.tsx');
+
+  it('the route file picks the page with __DEV__ and a require, never a top-level import', () => {
+    expect(route).toMatch(/__DEV__\s*\?/);
+    expect(route).toMatch(/require\('@\/dev\/DesignCheck'\)\.default/);
+    expect(route).not.toMatch(/^\s*import[^;]*from\s+['"]@\/dev\/DesignCheck['"]/m);
+  });
+
+  it('the fallback outside development redirects home', () => {
+    expect(route).toContain("import { Redirect } from 'expo-router';");
+    expect(route).toContain('<Redirect href="/" />');
+  });
+
+  it('nothing under src/app imports from src/dev', () => {
+    const SRC_APP = fileURLToPath(new URL('../app', import.meta.url));
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walk(full);
+        else if (/\.(ts|tsx)$/.test(name)) {
+          const text = readFileSync(full, 'utf8');
+          // A static import or re-export from the dev folder (the route file's guarded require is the one allowed reference).
+          if (/^\s*(import|export)\b[^;]*from\s+['"](@\/dev\/|(\.\.?\/)+dev\/)/m.test(text)) offenders.push(full);
+        }
+      }
+    };
+    walk(SRC_APP);
+    expect(offenders).toEqual([]);
+  });
+
+  it('the page itself lives outside the router tree', () => {
+    expect(() => read('dev/DesignCheck.tsx')).not.toThrow();
+    expect(read('dev/DesignCheck.tsx')).toMatch(/export default function DesignCheckScreen\(\)/);
   });
 });

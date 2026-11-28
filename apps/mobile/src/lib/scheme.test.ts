@@ -102,7 +102,7 @@ describe('fixed-dark and invariant surfaces (AC 4)', () => {
 
   it('the share image is composed inside a dark ThemeScope', () => {
     const host = read('components/ShareImageHost.tsx');
-    const open = host.indexOf('<ThemeScope scheme="dark">');
+    const open = host.indexOf('<ThemeScope scheme="dark" ignoreHighContrast>');
     const comp = host.indexOf('<ShareImageComposition');
     const close = host.indexOf('</ThemeScope>');
     expect(open).toBeGreaterThan(0);
