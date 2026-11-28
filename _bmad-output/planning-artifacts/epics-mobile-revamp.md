@@ -1,6 +1,6 @@
 ---
 stepsCompleted: [1, 2, 3, 4]
-status: draft  # validated by the checks in step 4 of bmad-create-epics-and-stories; stays draft until the owner approves the epic structure. Revised 2026-11-28: Arabic and right-to-left deferred, stories shortened; 7 epics, 64 stories.
+status: final  # approved by the owner 2026-11-28 (epic structure). Revised 2026-11-28: Arabic and right-to-left deferred, stories shortened; 7 epics, 64 stories.
 scope: Member app revamp only (apps/mobile), English and French, dark and light. Epics 32 to 38. Arabic and right-to-left are deferred by owner decision 2026-11-28. Separate file from epics.md (Epics 1 to 31, unchanged) so the revamp stays on feat/mobile-revamp until the owner accepts it on a real device.
 created: 2026-11-28
 inputDocuments:
