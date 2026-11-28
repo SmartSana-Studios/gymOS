@@ -8,8 +8,9 @@
     "model": null,
     "androidVersion": null,
     "ramGb": null,
-    "assumption": "about 4 GB RAM, Android 12 to 14",
-    "status": "awaiting owner"
+    "assumption": "the weakest phone the app supports and a member could plausibly own: Android floor is 7.0 (API 24, React Native 0.88 minSdk); target class is 2 GB RAM, entry-level quad-core, Android Go-class, Android 9 to 11. The owner names the oldest, slowest phone available.",
+    "status": "awaiting owner",
+    "rule": "Lowest phone possible: if only a faster phone is available, record it and say so; the budget is then checked again on the weakest phone before 38.6."
   },
   "network": {
     "type": null,

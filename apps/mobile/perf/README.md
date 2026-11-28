@@ -22,7 +22,7 @@ This is not the installed size: the APK also holds native code and is compressed
 
 ## 2. Installed size and screen times (on the reference phone)
 
-The reference phone is chosen by the owner and written into `baseline.json` (`referenceDevice`: model, Android version, RAM). Until then it is `[ASSUMPTION: about 4 GB RAM, Android 12 to 14]`.
+The reference phone is the weakest phone the app supports (owner decision, 2026-11-28: "performant on the least phone possible"). The Android floor is 7.0 (API 24, the React Native 0.88 minimum). Use the oldest, slowest phone you have: target class 2 GB RAM, entry-level quad-core, Android Go-class, Android 9 to 11. Write its model, Android version and RAM into `baseline.json` (`referenceDevice`). If only a faster phone is at hand, record it and say so; the budget is then checked again on the weakest phone before Story 38.6. If a screen or animation is slow on this phone, fix it; do not raise the budget.
 
 1. Build the baseline commit named in `baseline.json` (`commit`) with the EAS `preview` profile for Android, with the timing marks on. Retry once if the build service fails; add `--clear-cache` after any dependency change:
    ```
