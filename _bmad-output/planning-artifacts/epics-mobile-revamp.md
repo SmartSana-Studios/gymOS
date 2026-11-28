@@ -1,6 +1,6 @@
 ---
 stepsCompleted: [1, 2, 3, 4]
-status: final  # approved by the owner 2026-11-28 (epic structure). Revised 2026-11-28: Arabic and right-to-left deferred, stories shortened; 7 epics, 64 stories.
+status: final  # approved by the owner 2026-11-28 (epic structure). Revised 2026-11-28: Arabic and right-to-left deferred, stories shortened; version 1.9 and a web version label added (33.3); 7 epics, 65 stories.
 scope: Member app revamp only (apps/mobile), English and French, dark and light. Epics 32 to 38. Arabic and right-to-left are deferred by owner decision 2026-11-28. Separate file from epics.md (Epics 1 to 31, unchanged) so the revamp stays on feat/mobile-revamp until the owner accepts it on a real device.
 created: 2026-11-28
 inputDocuments:
@@ -32,7 +32,7 @@ Ground rules that apply to every story:
 
 ## Working cadence for the revamp (owner decision 2026-11-28)
 
-A lighter gate than the repo's usual "full local CI before every merge", for this branch only. It applies while every story in the revamp touches `apps/mobile` and docs; it does not apply to anything else.
+A lighter gate than the repo's usual "full local CI before every merge", for this branch only. It applies while every story in the revamp touches `apps/mobile` and docs. The one exception in scope is Story 33.3, which also changes the dashboard and super-admin build configuration and shell for the version label; `--only static` and `--only unit` cover those apps too, so the cadence holds, and nothing else in the revamp touches a web app.
 
 - **Per story:** the story's own proof from its acceptance criteria (typecheck, mobile tests, `pnpm run check:i18n`, mobile lint), run through `scripts/ci-local.sh --only static` and `scripts/ci-local.sh --only unit`. No code-review ceremony per story. The story merges locally into the epic branch when those pass.
 - **Per epic (at its last story):** one full `scripts/ci-local.sh` run, and one code review of the epic's combined diff.
@@ -585,11 +585,11 @@ The member app runs on one token system and one shared component library instead
 **NFRs addressed:** NFR-030, NFR-031, NFR-032 (baseline and budget set here; the gate is Story 38.6), NFR-034 (a theme change never breaks a flow in progress)
 **Stories (12):** 32.1 Baseline performance and install-size budget; 32.2 Token set, a theme-aware `useTheme` with dark parity, a hex-literal rule, and mobile lint in the gate; 32.3 Type scale with real range; 32.4 Light theme goes live: scheme provider, status palettes, elevation, fixed-dark surfaces; 32.5 Theme preference store and the Appearance control; 32.6 Gym accent stays legible in both themes; 32.7 One icon set, Phosphor, in place of Material Icons; 32.8 Motion and accessibility foundation; 32.9 Actions and fields: buttons, input, validation timing, switch, segmented control, focus ring, form frame; 32.10 Feedback and state components: banner, toast, chips, error face, empty state, skeleton, notice card, refresh row; 32.11 Structure components: list row, section header, stat numeral, avatar, gym logo, back control, bottom sheet; 32.12 Starter-template leftovers removed
 
-### Epic 33: Number, date and money formatting for English and French
+### Epic 33: Groundwork: English and French formatting, and one version number
 A member reads every date, time, price and measurement in the app written the way their language writes it: dates and times follow one set of English and French patterns with the week starting on Monday, prices read "25,000 FCFA" in English and "25 000 FCFA" in French from one shared formatter, and a French keyboard can type 72,5 as well as 72.5. This is the formatting layer the screen stories of Epics 34 to 37 import; it changes no screen's look. Arabic, right-to-left and everything that existed only for them are deferred by owner decision of 2026-11-28 and are recorded at the end of this epic so nothing learned is lost.
 **FRs covered:** FR-264 (dates, counts and prices formatted for English and French).
 **NFRs addressed:** NFR-030 (presentation parity: the only logic change in this epic is the decimal separator, in 33.2). NFR-034 holds as today: no language or theme flow changes in this epic.
-**Stories (2):** 33.1 Number, date and money formatting for English and French; 33.2 Decimal separator by locale
+**Stories (3):** 33.1 Number, date and money formatting for English and French; 33.2 Decimal separator by locale; 33.3 One version, 1.9, shown in the mobile app and the web apps
 
 ### Epic 34: Daily path: Home, Check In, tabs and launch
 The screens a member opens every day (the launch, the tab bar, Home and Check In) look and feel like a product of its own, in both themes and in English and French. Home leads with one hero module whose largest element is the member's state (streak weeks, days left or a status headline) and one next action. Check In is a dark, full-bleed scanner whose result overlays use the platform status palette. Check-in, including the offline path, behaves exactly as before; only its presentation, its accessibility announcements and one screen-reader timing rule (named in 34.9) change.
@@ -1207,7 +1207,7 @@ So that nobody builds on code the app never uses and the install is smaller.
 **Then** `pnpm --filter @gymos/mobile test`, `pnpm run typecheck` and `pnpm --filter @gymos/mobile lint` pass, and `scripts/ci-local.sh --fast` passes
 **And** Device check, English: cold start on iOS and Android shows the same splash and first screen as before, and the app opens Home, Profile and Check In without a missing-module red screen.
 
-## Epic 33: Number, date and money formatting for English and French
+## Epic 33: Groundwork: English and French formatting, and one version number
 
 A member reads every date, time, price and measurement in the app written the way their language writes it: dates and times follow one set of English and French patterns with the week starting on Monday, prices read "25,000 FCFA" in English and "25 000 FCFA" in French from one shared formatter, and a French keyboard can type 72,5 as well as 72.5. This is the formatting layer the screen stories of Epics 34 to 37 import; it changes no screen's look. Arabic, right-to-left and everything that existed only for them are deferred by owner decision of 2026-11-28 and are recorded at the end of this epic so nothing learned is lost.
 
@@ -1313,6 +1313,42 @@ So that logging body measurements never fails because of a comma.
 **Proof.** New `decimalInput.test.ts` and the added `localeFormat.test.ts` rows; existing suites; `pnpm run typecheck`, `pnpm run check:i18n`, `pnpm --filter @gymos/mobile lint`. **Device check (owner, French then English, dark and light):** with the phone in French, type "72,5" in the Log entry sheet and in Body profile: both save; the Progress screen shows "72,5 kg" and a delta "+1,5 kg"; in English it shows "72.5 kg" and "+1.5 kg"; log an entry in airplane mode and see it sync after reconnecting.
 
 ---
+
+### Story 33.3: One version, 1.9, shown in the mobile app and the web apps
+
+As a gym owner, staff member or member,
+I want every GymOS app to say which version it is, and for them all to say 1.9 together,
+So that when I report a problem or check an update, everyone means the same release.
+
+*Delivers the owner's request of 2026-11-28 ("these updates shall be 1.9 ... a version label in the web apps too so all have 1.9 at once"). No FR; presentation only. Files, to verify at story start: root `package.json`, `apps/mobile/app.json`, `apps/mobile/app.config.js`, `apps/mobile/package.json`, `apps/dashboard` and `apps/super-admin` (package.json, `next.config`, the shared shell or footer), the Profile screen footer, and the existing vitest setups of each app.*
+
+**Acceptance Criteria:**
+
+**Given** the repo today: the mobile app is version 1.8 (`app.json` "1.8", `apps/mobile/package.json` "1.8.0") and the dashboard and super-admin show no version anywhere
+**When** this story is done
+**Then** one place holds the product version, 1.9 (the root `package.json` `version` field, or another single file the story picks and records in `docs/decisions.md`), and every other place reads from it: the mobile `version` in `app.config.js`, the mobile package version, and a build-time public variable for each Next app
+**And** the store build numbers stay as EAS manages them (`autoIncrement` is already true in `eas.json`); only the version string changes
+**And** nothing is submitted, built for the stores or deployed by this story.
+
+**Given** a signed-in owner or staff member in the dashboard, and an admin in the super-admin app
+**When** they look at the shell
+**Then** a small, unobtrusive label "v1.9" appears in one fixed place in each app (the footer of the sidebar or the account menu, whichever the shell already has), in the existing text styles, readable in the app's current themes, and not clickable
+**And** the landing app and the public gym pages show no label `[ASSUMPTION: they are public marketing and gym pages, not product screens; the owner can add it with one line if wanted]`.
+
+**Given** a member opening Profile in the mobile app
+**When** the screen is built from the redesigned Profile (Epic 36)
+**Then** the version appears as a quiet "Version 1.9" line at the end of the screen if the screen does not show one already; if it already shows one, it reads the same source `[ASSUMPTION: today's Profile may already show the version; verify in code first]`
+**And** this story only prepares the source and a small exported helper, so Epic 36's story 36.2 places the line without a second source.
+
+**Given** the proof (this repo has node-only vitest for mobile and its own runner for each web app)
+**When** the story is done
+**Then** one source-reading test in each app's existing runner reads the root version and asserts that its own app reads from it; one test in the root or mobile workspace asserts that `app.config.js`, the mobile package version and the root version agree
+**And** `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, the dashboard and super-admin unit tests and lint pass; run through `scripts/ci-local.sh --only static` and `--only unit`
+**And** the web apps change, so this story is the one place in the revamp where the web builds are touched: it must not change any web behaviour other than the label, and the dashboard and super-admin pages tests stay green.
+
+**Given** the owner's device and browser check
+**When** the owner opens the dashboard, the super-admin app and the mobile Profile on the review build
+**Then** all three say 1.9, and the number comes from the one source `[the web apps show it only after this branch is merged and deployed with the release, so all apps change to 1.9 at once]`.
 
 ## Arabic follow-up (deferred by owner decision 2026-11-28)
 
@@ -3499,7 +3535,7 @@ So that members get the new app gradually, I can stop it if it is slower or cras
 
 **Given** story 38.7 recorded acceptance and the merge to master
 **When** this story starts
-**Then** it checks four facts and stops naming the one that is missing: 1.8 is public in both stores, the Apple duplicate-app decision fields in the release runbook are filled, the owner chose the version number in 38.5, and any migration that landed on master since the fork is applied on production under the runbook order
+**Then** it checks four facts and stops naming the one that is missing: 1.8 is public in both stores, the Apple duplicate-app decision fields in the release runbook are filled, the version is 1.9 as set in story 33.3, and any migration that landed on master since the fork is applied on production under the runbook order
 **And** the owner's go-ahead is asked before every store-facing step below, and a refused production action is handed to the owner as the exact `!` line
 
 **Given** the production build
@@ -3552,7 +3588,7 @@ Defaults the epics took. Each can be overturned without reshaping the epics.
 
 | # | Decision or flag | Where | Default taken |
 |---|---|---|---|
-| 1 | The epic structure itself: 7 epics, 64 stories | whole file | As listed in the Epic List |
+| 1 | The epic structure itself: 7 epics, 65 stories | whole file | As listed in the Epic List |
 | 2 | Interim light theme: until 38.3 empties the hex allowlist, a light-theme device shows part-converted screens | 32.4, 38.3 | Do not judge screens before Epic 38; the review set-up is 38.2 |
 | 3 | Owner review needs a development build, not Expo Go (the revamp changes native configuration: tab icons, splash, app icon) | 38.2, 38.5 | Development build; the stale "Expo Go SDK 57" wording in the QA kits is corrected |
 | 4 | Flow 23's "sign in with OTP 123456" only works for two seeded test numbers | 38.2 | The kit resets an existing test member for fresh onboarding |
@@ -3573,7 +3609,9 @@ Defaults the epics took. Each can be overturned without reshaping the epics.
 | 19 | Camera and photo permission strings exist in English only in `app.json` | 38.4 | Out of scope, recorded |
 | 20 | Right-to-left readiness is only the start/end layout rule (a scan in 38.4 looks at files changed since the fork) | DoD-S4, 38.4 | As written |
 | 21 | Unexpected-logout signal: nothing reports sign-outs today | 38.6 | Two options offered to you; no telemetry added on its own |
-| 22 | Apple duplicate-app risk, version number (1.9 or 2.0), rollout thresholds and percentage; 38.8 stays blocked while the Apple fields are empty | 38.5, 38.8 | Left to you |
+| 22 | Apple duplicate-app risk, rollout thresholds and percentage; 38.8 stays blocked while the Apple fields are empty. The version number is decided: 1.9 | 38.5, 38.8 | Left to you |
+| 29 | Version label 1.9 in the dashboard and super-admin but not on the landing app or public gym pages; the mobile Profile shows a quiet version line | 33.3, 36.2 | `[ASSUMPTION]`; add the landing app with one line if you want it |
+| 30 | The owner lifted "start after 1.8 is public": the revamp is built now on the branch. Nothing from it is released before 1.8 is public | whole file | Building starts at 32.1; release still follows 1.8 |
 | 23 | Rollback has no over-the-air path; Apple cannot revert, so rollback is a new build under a higher version. There is no 1.8 git tag yet | 38.5 | The story tags the commit behind the live 1.8 build |
 | 24 | Calendar cell size at 290 pt wide: the spine says about 36, its own formula gives 34 | 35.3 | The formula and the 24 floor are pinned; you check 290 on a device |
 | 25 | Source-reading tests that read the Home, Profile and Progress files are repointed without weakening any assertion | 34.3, 36.1, 36.4 | As written |
