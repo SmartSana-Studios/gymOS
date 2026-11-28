@@ -1,0 +1,266 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { describe, expect, it } from 'vitest';
+
+// Story 32.10 AC 1 to 6: source-reading pins (the mobile suite has no component renderer) for the nine feedback components, the skeleton's one animated value
+// and native driver, the toast's single timer, the design check section and the strings.
+
+const SRC = fileURLToPath(new URL('../..', import.meta.url));
+const ROOT = join(SRC, '../../..');
+const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
+
+const COMPONENTS = ['Banner', 'Toast', 'StatusChip', 'ErrorFace', 'EmptyState', 'Skeleton', 'NoticeCard', 'PermissionNotice', 'RefreshRow'] as const;
+const source = (name: (typeof COMPONENTS)[number]) => read(`components/ui/${name}.tsx`);
+
+/** Source with comments removed, so a pin on code is not fooled by prose about it. */
+function code(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+}
+
+function sourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) out.push(...sourceFiles(path));
+    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.ts$/.test(name)) out.push(path);
+  }
+  return out;
+}
+
+describe('the nine components and their pure files exist (the story file list)', () => {
+  it('has every file the story names', () => {
+    for (const name of COMPONENTS) expect(existsSync(join(SRC, `components/ui/${name}.tsx`)), name).toBe(true);
+    for (const file of ['lib/screenState.ts', 'lib/toastTiming.ts', 'lib/voiceRules.test.ts', 'lib/ui/feedbackSpec.ts']) expect(existsSync(join(SRC, file)), file).toBe(true);
+  });
+});
+
+describe('every component (DoD-S1, S4, S5)', () => {
+  it.each(COMPONENTS)('%s: no colour literal, no left or right, no shadow, no hard-coded font', (name) => {
+    const text = code(source(name));
+    expect(text).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(text).not.toMatch(/rgba?\(/);
+    expect(text).not.toMatch(/\b(margin|padding|border)(Left|Right)\b|\b(left|right):|textAlign:\s*['"](left|right)['"]/);
+    expect(text).not.toMatch(/shadow|elevation/i);
+    expect(text).not.toMatch(/fontFamily|fontSize/);
+  });
+
+  it.each(['Banner', 'StatusChip', 'ErrorFace', 'EmptyState', 'Skeleton', 'NoticeCard', 'PermissionNotice', 'RefreshRow'] as const)(
+    '%s is memoised and builds its styles at module level',
+    (name) => {
+      const text = code(source(name));
+      expect(text).toMatch(/export const \w+ = memo\(/);
+      expect(text).toContain('StyleSheet.create(');
+    },
+  );
+
+  it('reads colours from the theme through the spec, never a gym accent for status', () => {
+    for (const name of ['Banner', 'StatusChip', 'NoticeCard', 'ErrorFace', 'EmptyState', 'Toast'] as const) {
+      expect(code(source(name)), name).toContain('useTheme()');
+      expect(code(source(name)), name).not.toMatch(/useAccent|useGymAccentColor|accentFill|accentText/);
+    }
+  });
+});
+
+describe('Banner (AC 1)', () => {
+  const banner = code(source('Banner'));
+
+  it('has no danger tone and takes any string', () => {
+    expect(banner).not.toMatch(/danger/i);
+    expect(banner).toContain('message: string;');
+    expect(banner).toContain("from '@/lib/ui/feedbackSpec'");
+  });
+
+  it('is announced politely: a live region on Android, announce() elsewhere, never both and never assertive', () => {
+    expect(banner).toContain("liveRegionProps('polite', Platform.OS)");
+    expect(banner).toContain("Platform.OS !== 'android'");
+    expect(banner).toContain('announce(message)');
+    expect(banner).not.toMatch(/assertive|accessibilityRole="alert"|role="alert"/);
+  });
+
+  it('shows "Got it" from common.gotIt only when asked, as a tertiary-looking text action with a 44 target', () => {
+    expect(banner).toContain("t('common.gotIt')");
+    expect(banner).toContain('onDismiss ?');
+    expect(banner).toContain('TOUCH_MIN.ios');
+    expect(banner).toContain('hitSlopFor(');
+  });
+});
+
+describe('Toast (AC 2)', () => {
+  const toast = code(source('Toast'));
+
+  it('uses one timer, the timing file, the Android recommended timeout and the native driver', () => {
+    expect(toast.match(/setTimeout\(/g) ?? []).toHaveLength(1);
+    expect(toast).toContain("from '@/lib/toastTiming'");
+    expect(toast).toContain('toastDurationMs(');
+    expect(toast).toContain('AccessibilityInfo.getRecommendedTimeoutMillis(');
+    expect(toast).toContain("Platform.OS === 'android'");
+    expect(toast).toContain('useNativeDriver: true');
+    expect(toast).not.toContain('useNativeDriver: false');
+    expect(toast).not.toContain('setInterval');
+  });
+
+  it('sits above the tab bar, pauses while touched and shows one at a time through the reducer', () => {
+    expect(toast).toContain('BottomTabInset');
+    expect(toast).toContain('onTouchStart={pause}');
+    expect(toast).toContain('onTouchEnd={resume}');
+    expect(toast).toContain('onTouchCancel={resume}');
+    expect(toast).toContain('toastReducer');
+    expect(toast).toContain('key={state.current.id}');
+  });
+
+  it('has no status colour: the error toast is a leading warning-circle in inverse-text', () => {
+    expect(toast).toContain('spec.errorIcon');
+    expect(toast).toContain('color="inverse-text"');
+    expect(toast).not.toMatch(/status\./);
+  });
+
+  it('is announced politely and honours Reduce Motion (fade only)', () => {
+    expect(toast).toContain("liveRegionProps('polite', Platform.OS)");
+    expect(toast).toContain('announce(item.message)');
+    expect(toast).toContain('useReduceMotion()');
+    expect(toast).toContain('reduceMotion ? undefined');
+  });
+
+  it('exports a host and a hook, and the four hand-rolled toasts and use-focus-toast are left alone', () => {
+    expect(toast).toContain('export function ToastHost');
+    expect(toast).toContain('export function useToast');
+    expect(read('hooks/use-focus-toast.ts')).toContain('export const TOAST_MS = 3000;');
+    for (const file of ['app/(tabs)/index.tsx', 'app/(tabs)/classes/index.tsx', 'app/(tabs)/streak/index.tsx', 'app/(tabs)/profile.tsx']) {
+      expect(read(file), file).not.toContain('@/components/ui/Toast');
+    }
+  });
+});
+
+describe('ErrorFace, EmptyState, PermissionNotice (AC 3)', () => {
+  it('the error face is never red, never says Network error, and reuses common.tryAgain on a secondary button', () => {
+    const face = code(source('ErrorFace'));
+    expect(face).not.toMatch(/danger|Network error/i);
+    expect(face).toContain("t('common.tryAgain')");
+    expect(face).toContain('variant="secondary"');
+    expect(face).toContain('errorFaceSpec(');
+  });
+
+  it('the empty state is start-aligned, never centred, with at most one secondary action and an image slot', () => {
+    const empty = code(source('EmptyState'));
+    expect(empty).toContain("alignItems: 'flex-start'");
+    expect(empty).not.toMatch(/alignItems:\s*'center'|justifyContent:\s*'center'|textAlign:\s*'center'/);
+    expect(empty.match(/<Button\b/g) ?? []).toHaveLength(1);
+    expect(empty).toContain('variant="secondary"');
+    expect(empty).toContain('image?: ReactNode;');
+    expect(empty).toContain('paddingTop: spec.topSpace');
+  });
+
+  it('the permission notice is one line plus Open settings, reusing checkin.openSettings', () => {
+    const notice = code(source('PermissionNotice'));
+    expect(notice).toContain("t('checkin.openSettings')");
+    expect(notice).toContain('lock-simple');
+    expect(notice).toContain('Linking.openSettings()');
+    expect(notice.match(/<Button\b/g) ?? []).toHaveLength(1);
+  });
+});
+
+describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
+  const skeleton = code(source('Skeleton'));
+
+  it('one animated value per group, not per block, on the native driver, finite and static under Reduce Motion', () => {
+    expect(skeleton.match(/new Animated\.Value\(/g) ?? []).toHaveLength(1);
+    expect(skeleton.match(/Animated\.timing\(/g) ?? []).toHaveLength(1);
+    expect(skeleton).toContain('useNativeDriver: true');
+    expect(skeleton).not.toContain('useNativeDriver: false');
+    expect(skeleton).not.toContain('Animated.loop');
+    expect(skeleton).toContain('toValue: SKELETON_PLAN.cycles');
+    expect(skeleton).toContain('duration: SKELETON_PLAN.totalMs');
+    expect(skeleton).toContain('if (reduceMotion || SKELETON_PLAN.cycles === 0) return;');
+    expect(skeleton).toContain('useReduceMotion()');
+  });
+
+  it('the block reads the group value from context and starts no animation of its own', () => {
+    const block = skeleton.slice(skeleton.indexOf('function SkeletonBase'));
+    expect(block).toContain('useContext(SkeletonContext)');
+    expect(block).not.toMatch(/Animated\.(Value|timing|loop|spring)\(/);
+    expect(block).not.toContain('useEffect');
+  });
+
+  it('a pulse, not a travelling shimmer: no translate, no gradient, opacity only', () => {
+    expect(skeleton).not.toMatch(/translate|LinearGradient|shimmer/i);
+    expect(skeleton).toContain('opacity');
+  });
+
+  it('the notice card has one tertiary action and no shadow', () => {
+    const card = code(source('NoticeCard'));
+    expect(card.match(/<Button\b/g) ?? []).toHaveLength(1);
+    expect(card).toContain('variant="tertiary"');
+    expect(card).toContain('noticeCardSpec(');
+  });
+
+  it('the refresh row reuses engage.updatedAt and formatClockTime, and exposes a Refresh accessibility action', () => {
+    const row = code(source('RefreshRow'));
+    expect(row).toContain("t('engage.updatedAt', { time })");
+    expect(row).toContain('formatClockTime(');
+    expect(row).toContain("t('common.refresh')");
+    expect(row).toContain('accessibilityActions={actions}');
+    expect(row).toContain("{ name: 'refresh', label }");
+    expect(row).toContain('variant="tertiary"');
+  });
+});
+
+describe('no screen adopts the new components in this story (AC 2, AC 4)', () => {
+  it('nothing outside components/ui and the design check page imports them', () => {
+    const adopters = sourceFiles(SRC)
+      .filter((file) => !file.includes(`${join(SRC, 'components/ui')}/`) && !file.endsWith('app/dev/design-check.tsx'))
+      .filter((file) => /@\/components\/ui\/(Banner|Toast|StatusChip|ErrorFace|EmptyState|Skeleton|NoticeCard|PermissionNotice|RefreshRow)['"]/.test(readFileSync(file, 'utf8')))
+      .map((file) => file.slice(SRC.length));
+    expect(adopters).toEqual([]);
+  });
+
+  it('the screen-state rule is called by no screen yet either', () => {
+    const adopters = sourceFiles(SRC)
+      .filter((file) => !file.endsWith('lib/screenState.ts'))
+      .filter((file) => /from '@\/lib\/screenState'/.test(readFileSync(file, 'utf8')))
+      .map((file) => file.slice(SRC.length));
+    expect(adopters).toEqual([]);
+  });
+});
+
+describe('the design check page (AC 6)', () => {
+  const page = read('app/dev/design-check.tsx');
+
+  it('has a Feedback section that shows every component, in both themes', () => {
+    expect(page).toMatch(/\n\s+Feedback\n/);
+    for (const tag of ['<Banner tone="warning"', '<Banner tone="info"', '<Banner tone="neutral"', '<StatusChip', '<ErrorFace', '<EmptyState', '<PermissionNotice', '<NoticeCard', '<SkeletonGroup', '<RefreshRow', 'toast.show(']) {
+      expect(page, tag).toContain(tag);
+    }
+    expect(page).toContain('<ToastHost>');
+    expect(page).toContain('<FeedbackRows />');
+    expect(page).toMatch(/SCHEMES\.map\(\(scheme\) => \(\s*<SchemeColumn key=\{scheme\} scheme=\{scheme\}>\s*<FeedbackRows \/>/);
+  });
+
+  it('can replay the skeleton and shows a toast, an error toast and two at once', () => {
+    expect(page).toContain('setSkeletonRun');
+    expect(page).toContain("{ kind: 'error' }");
+    expect(page).toContain("toast.show('Second message waits')");
+  });
+});
+
+describe('strings (AC 1, AC 3, AC 4)', () => {
+  const en = JSON.parse(read('locales/en.json'));
+  const fr = JSON.parse(read('locales/fr.json'));
+
+  it('Got it and Refresh exist in both languages; the reused keys are still there', () => {
+    expect(en.common.gotIt).toBe('Got it');
+    expect(fr.common.gotIt).toBe('Compris');
+    expect(en.common.refresh).toBe('Refresh');
+    expect(fr.common.refresh).toBe('Actualiser');
+    for (const catalogue of [en, fr]) {
+      expect(typeof catalogue.common.tryAgain).toBe('string');
+      expect(typeof catalogue.checkin.openSettings).toBe('string');
+      expect(typeof catalogue.engage.updatedAt).toBe('string');
+    }
+  });
+
+  it('the written decision is in docs/decisions.md', () => {
+    expect(readFileSync(join(ROOT, 'docs/decisions.md'), 'utf8')).toContain('Feedback and state components');
+  });
+});

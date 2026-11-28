@@ -4,14 +4,23 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppearanceControl } from '@/components/AppearanceControl';
 import { AmountText } from '@/components/ui/AmountText';
+import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorFace } from '@/components/ui/ErrorFace';
 import { FormFrame } from '@/components/ui/FormFrame';
 import { Icon } from '@/components/ui/Icon';
 import { Input } from '@/components/ui/Input';
+import { NoticeCard } from '@/components/ui/NoticeCard';
+import { PermissionNotice } from '@/components/ui/PermissionNotice';
+import { RefreshRow } from '@/components/ui/RefreshRow';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
+import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
+import { StatusChip } from '@/components/ui/StatusChip';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Text } from '@/components/ui/Text';
+import { ToastHost, useToast } from '@/components/ui/Toast';
 import { ICON_NAMES, ICON_SIZES, type IconSize } from '@/constants/icons';
 import { PULSES } from '@/constants/motion';
 import { Spacing } from '@/constants/theme';
@@ -640,6 +649,74 @@ function ActionsSection({ onOpenForm }: { onOpenForm: () => void }) {
   );
 }
 
+/** Story 32.10 (AC 6): each banner tone, the status chips, an error face, an empty state, a permission notice, a notice card, a skeleton group and a refresh
+ * row, dark and light side by side, then the toast (one host, one toast at a time). Nothing here is red: a load error is the warning tone. */
+function FeedbackRows() {
+  const [dismissed, setDismissed] = useState(false);
+  const [skeletonRun, setSkeletonRun] = useState(0);
+  const [updatedAt] = useState(() => Date.now());
+  return (
+    <>
+      <Banner tone="warning" message="You're offline. Check-in still works." />
+      <Banner tone="info" message="Your check-in was saved while you were offline. It was not accepted when your gym checked it." onDismiss={dismissed ? undefined : () => setDismissed(true)} />
+      <Banner tone="neutral" message="Your gym is temporarily unavailable." />
+      <View style={styles.compactRow}>
+        <StatusChip role="success" label="Booked" />
+        <StatusChip role="warning" label="Expiring soon" />
+        <StatusChip role="danger" label="Expired" />
+        <StatusChip role="info" label="Saved offline" />
+        <StatusChip role="action" label="Approve on phone" />
+        <StatusChip role="neutral" label="Full" />
+      </View>
+      <ErrorFace title="Couldn't load your classes" body="Check that you're online, then try again." onRetry={() => undefined} />
+      <EmptyState icon="calendar-blank" title="No classes yet" body="Classes your gym schedules will appear here." action={{ label: 'Refresh', onPress: () => undefined }} />
+      <PermissionNotice message="GymOS needs camera access to scan QR codes." onOpenSettings={() => undefined} />
+      <NoticeCard title="Check-in not accepted" body="Your gym could not accept your check-in from earlier. See the front desk if you need help." action={{ label: 'Got it', onPress: () => undefined }} />
+      <SkeletonGroup key={skeletonRun} label="Loading">
+        <Skeleton shape="line" width="60%" />
+        <View style={styles.gap} />
+        <Skeleton shape="block" height={72} />
+        <View style={styles.gap} />
+        <Skeleton shape="line" width="80%" />
+      </SkeletonGroup>
+      <Button label="Replay the skeleton pulse" variant="tertiary" size="compact" onPress={() => setSkeletonRun((n) => n + 1)} />
+      <RefreshRow updatedAt={updatedAt} onRefresh={() => undefined} />
+    </>
+  );
+}
+
+function FeedbackSection() {
+  const toast = useToast();
+  return (
+    <>
+      <Text variant="heading" style={styles.section}>
+        Feedback
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        Banners are inline and never red; the info and neutral ones are the notice and suspended tones. An error face is the warning tone. The skeleton pulses three times (about 3.6 s), then holds still, and never starts under Reduce Motion.
+      </Text>
+      <View style={styles.columns}>
+        {SCHEMES.map((scheme) => (
+          <SchemeColumn key={scheme} scheme={scheme}>
+            <FeedbackRows />
+          </SchemeColumn>
+        ))}
+      </View>
+      <Text variant="subheading" style={styles.row}>
+        Toast
+      </Text>
+      <Text variant="body-small" themeColor="textSecondary">
+        Sits above the tab bar, stays at least 5 s (0.4 s per word beyond 12 words), pauses while you hold it, and only one shows at a time: the second waits for the first.
+      </Text>
+      <View style={styles.compactRow}>
+        <Button label="Show a toast" variant="secondary" size="compact" onPress={() => toast.show('Goal saved')} />
+        <Button label="Show an error toast" variant="secondary" size="compact" onPress={() => toast.show("Couldn't save your photo. Try again.", { kind: 'error' })} />
+        <Button label="Show two toasts" variant="secondary" size="compact" onPress={() => { toast.show('First message'); toast.show('Second message waits'); }} />
+      </View>
+    </>
+  );
+}
+
 function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
   const theme = useTheme();
   const bold = useBoldText();
@@ -648,97 +725,101 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.colors.background }]}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="title">Design check</Text>
+      <ToastHost>
+        <ScrollView contentContainerStyle={styles.content}>
+          <Text variant="title">Design check</Text>
 
-        <Text variant="body-small" themeColor="textSecondary" style={styles.section}>
-          Theme for this page. Device follows the phone; Dark and Light force one for this page only and never change a saved setting.
-        </Text>
-        <View style={styles.toggle}>
-          {MODES.map((m) => {
-            const selected = m === mode;
+          <Text variant="body-small" themeColor="textSecondary" style={styles.section}>
+            Theme for this page. Device follows the phone; Dark and Light force one for this page only and never change a saved setting.
+          </Text>
+          <View style={styles.toggle}>
+            {MODES.map((m) => {
+              const selected = m === mode;
+              return (
+                <Pressable
+                  key={m}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected }}
+                  onPress={() => onMode(m)}
+                  style={[
+                    styles.toggleButton,
+                    { borderColor: selected ? theme.colors.accentFill : theme.colors.borderStrong, backgroundColor: theme.colors.surfaceRaised },
+                  ]}>
+                  <Text variant="body-small">{m}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <AppearanceSection />
+
+          <Text variant="heading" style={styles.section}>
+            Colour
+          </Text>
+          <Text variant="body-small" themeColor="textSecondary">
+            Every role, dark and light side by side, with its contrast ratio against the page background (UI floor 3, text floor 4.5; the border hairline is deliberately lower).
+          </Text>
+          <ColourSection />
+
+          <Text variant="heading" style={styles.section}>
+            Status
+          </Text>
+          <Text variant="body-small" themeColor="textSecondary">
+            The six roles: chip, text, fill and on-fill, in both themes.
+          </Text>
+          <StatusSection />
+
+          <Text variant="heading" style={styles.section}>
+            Elevation
+          </Text>
+          <Text variant="body-small" themeColor="textSecondary">
+            Flat, raised and sheet. Dark is flat with hairlines; light is white with a soft shadow.
+          </Text>
+          <ElevationSection />
+
+          <AccentSection />
+
+          <IconsSection />
+
+          <MotionSection />
+
+          <ActionsSection onOpenForm={() => setFormOpen(true)} />
+
+          <FeedbackSection />
+
+          <Text variant="heading" style={styles.section}>
+            Type
+          </Text>
+          <Text variant="body-small" themeColor="textSecondary">
+            {`Font scale ${fontScale.toFixed(2)}, Bold Text ${bold ? 'on' : 'off'}`}
+          </Text>
+
+          <Text variant="subheading" style={styles.section}>
+            Amounts
+          </Text>
+          <AmountText value="120,000" digits={6} separators={1} unit="FCFA" />
+          <View style={styles.gap} />
+          <AmountText value="25,000" digits={5} separators={1} unit="FCFA" />
+
+          <Text variant="subheading" style={styles.section}>
+            Every style
+          </Text>
+          {TYPOGRAPHY_NAMES.map((name) => {
+            const token = typographyTokens[name];
+            const isNumeral = token.numeral;
             return (
-              <Pressable
-                key={m}
-                accessibilityRole="button"
-                accessibilityState={{ selected }}
-                onPress={() => onMode(m)}
-                style={[
-                  styles.toggleButton,
-                  { borderColor: selected ? theme.colors.accentFill : theme.colors.borderStrong, backgroundColor: theme.colors.surfaceRaised },
-                ]}>
-                <Text variant="body-small">{m}</Text>
-              </Pressable>
+              <View key={name} style={styles.row}>
+                <Text variant="caption" themeColor="textTertiary">
+                  {`${name}  ${token.fontSize}/${token.lineHeight}  w${token.fontWeight}`}
+                </Text>
+                <Text variant={name} uppercaseFor={name === 'label' ? 'section-header' : undefined}>
+                  {isNumeral ? '120,000' : SAMPLE}
+                </Text>
+              </View>
             );
           })}
-        </View>
-
-        <AppearanceSection />
-
-        <Text variant="heading" style={styles.section}>
-          Colour
-        </Text>
-        <Text variant="body-small" themeColor="textSecondary">
-          Every role, dark and light side by side, with its contrast ratio against the page background (UI floor 3, text floor 4.5; the border hairline is deliberately lower).
-        </Text>
-        <ColourSection />
-
-        <Text variant="heading" style={styles.section}>
-          Status
-        </Text>
-        <Text variant="body-small" themeColor="textSecondary">
-          The six roles: chip, text, fill and on-fill, in both themes.
-        </Text>
-        <StatusSection />
-
-        <Text variant="heading" style={styles.section}>
-          Elevation
-        </Text>
-        <Text variant="body-small" themeColor="textSecondary">
-          Flat, raised and sheet. Dark is flat with hairlines; light is white with a soft shadow.
-        </Text>
-        <ElevationSection />
-
-        <AccentSection />
-
-        <IconsSection />
-
-        <MotionSection />
-
-        <ActionsSection onOpenForm={() => setFormOpen(true)} />
-
-        <Text variant="heading" style={styles.section}>
-          Type
-        </Text>
-        <Text variant="body-small" themeColor="textSecondary">
-          {`Font scale ${fontScale.toFixed(2)}, Bold Text ${bold ? 'on' : 'off'}`}
-        </Text>
-
-        <Text variant="subheading" style={styles.section}>
-          Amounts
-        </Text>
-        <AmountText value="120,000" digits={6} separators={1} unit="FCFA" />
-        <View style={styles.gap} />
-        <AmountText value="25,000" digits={5} separators={1} unit="FCFA" />
-
-        <Text variant="subheading" style={styles.section}>
-          Every style
-        </Text>
-        {TYPOGRAPHY_NAMES.map((name) => {
-          const token = typographyTokens[name];
-          const isNumeral = token.numeral;
-          return (
-            <View key={name} style={styles.row}>
-              <Text variant="caption" themeColor="textTertiary">
-                {`${name}  ${token.fontSize}/${token.lineHeight}  w${token.fontWeight}`}
-              </Text>
-              <Text variant={name} uppercaseFor={name === 'label' ? 'section-header' : undefined}>
-                {isNumeral ? '120,000' : SAMPLE}
-              </Text>
-            </View>
-          );
-        })}
-      </ScrollView>
+        </ScrollView>
+      </ToastHost>
       {formOpen ? <FormSample onClose={() => setFormOpen(false)} /> : null}
     </SafeAreaView>
   );
