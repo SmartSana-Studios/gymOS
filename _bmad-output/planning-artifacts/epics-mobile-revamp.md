@@ -30,6 +30,17 @@ Ground rules that apply to every story:
 - **Delivery order (PRD open question 4).** Foundations first (they gate every screen), then the small formatting epic (33), then screens in the order members use them (daily path, engagement, the rest, onboarding and gates), then acceptance and release.
 - **Extraction before restyle (FR-257).** Every large screen gets a story that separates presentation from logic, proven by the existing tests passing before and after, ahead of the story that restyles it.
 
+## Working cadence for the revamp (owner decision 2026-11-28)
+
+A lighter gate than the repo's usual "full local CI before every merge", for this branch only. It applies while every story in the revamp touches `apps/mobile` and docs; it does not apply to anything else.
+
+- **Per story:** the story's own proof from its acceptance criteria (typecheck, mobile tests, `pnpm run check:i18n`, mobile lint), run through `scripts/ci-local.sh --only static` and `scripts/ci-local.sh --only unit`. No code-review ceremony per story. The story merges locally into the epic branch when those pass.
+- **Per epic (at its last story):** one full `scripts/ci-local.sh` run, and one code review of the epic's combined diff.
+- **Release candidate (38.5):** the full local CI run and the merge of master into the branch, as that story says. Merge to master only on the owner's written acceptance (38.7).
+- **Owner device checks:** each story's device-check line is looked at by the owner when convenient, at the latest at the epic boundary. A screen is reviewed at most three times before its design is revisited (FR-269).
+- **Exception that restores the full gate for that story:** any story that touches `supabase/` (migrations, SQL tests, edge functions) runs the full `scripts/ci-local.sh` before merging, and follows the repo's deploy rules. None of the 64 stories is planned to; this is the safety net if one turns out to.
+- **Never relaxed:** no push, no pull request, and no merge to master until the owner accepts the revamp on a real device.
+
 ## Definition of Done for screen stories
 
 Every story that restyles a screen meets all six items below. A screen story says "meets DoD-S1 to DoD-S6" in one acceptance-criteria group and adds only what is specific to that screen. Component stories in Epic 32 prove the items that apply to them on the dev-only design check page.
