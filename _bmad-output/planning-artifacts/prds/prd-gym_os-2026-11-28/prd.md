@@ -26,7 +26,7 @@ Nothing a member does changes. The revamp succeeds when the owner, holding a rea
 ### 2.1 Jobs To Be Done
 
 - **Member, emotional:** I feel I belong to a good gym when I open its app.
-- **Member, functional:** I find my check-in code, my classes and my streak without thinking.
+- **Member, functional:** I check in at the door, find my classes and see my streak without thinking.
 - **Gym owner, social:** My members and prospects see an app that makes my gym look professional.
 - **Platform owner, business:** The app no longer undermines the sale. Gyms and their members do not judge the product by its first screen.
 
@@ -39,7 +39,7 @@ Nothing a member does changes. The revamp succeeds when the owner, holding a rea
 - **UJ-1. A member opens the app on the way into the gym.**
   - **Persona + context:** Amina, member of a gym whose brand colour is deep green, phone set to light theme, French locale, mid-range Android, 4G.
   - **Entry state:** signed in, active subscription.
-  - **Path:** opens the app, lands on Home, sees today's state first (check-in code ready, next class, streak), taps check-in, shows the code.
+  - **Path:** opens the app, lands on Home, sees today's state first (check-in, next class, streak), taps Check In and scans the QR code at the gym entrance.
   - **Climax:** one clear element on Home is the thing she came for, and the gym's accent is recognisable without the screen turning unreadable.
   - **Resolution:** checked in, streak updated.
   - **Edge case:** no signal at the door; the offline check-in path behaves as in NFR-006, with the new look.
@@ -211,7 +211,7 @@ When Arabic is active the whole app lays out right to left. Realizes UJ-2.
 Numbers display as Western digits (0–9) in the Arabic locale. Owner decision, 2026-11-28. Realizes UJ-2.
 
 **Consequences (testable):**
-- No Eastern Arabic digits (٠–٩) appear anywhere in the app, including dates, counts, prices and the check-in code.
+- No Eastern Arabic digits (٠–٩) appear anywhere in the app, including dates, counts and prices.
 
 #### FR-270: Arabic in messages sent to the member
 
