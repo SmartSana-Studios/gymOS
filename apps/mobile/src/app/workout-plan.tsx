@@ -12,6 +12,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { formatWithLocale } from '@/lib/localeFormat';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { supabase } from '@/lib/supabase';
 import { getCurrentMember } from '@/services/progress';
@@ -25,7 +26,7 @@ import {
 } from '@/services/workoutPlan';
 
 function formatCompletedDate(iso: string, locale: string): string {
-  return new Date(iso).toLocaleDateString(locale, { month: 'short', day: 'numeric' });
+  return formatWithLocale(iso, locale, { month: 'short', day: 'numeric' });
 }
 
 /** Story 13.3 (Task 4, Subtask 4.5): a flat, non-tab full-screen route

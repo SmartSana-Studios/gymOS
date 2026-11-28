@@ -9,17 +9,18 @@ import { IconChip } from '@/components/ui/IconChip';
 import { Spacing } from '@/constants/theme';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { formatWithLocale } from '@/lib/localeFormat';
 import { buildRewardsView, type RewardsData, type RewardsHeadline } from '@/lib/rewards';
 import { readSeenGrants, recordSeenGrants } from '@/services/loyaltySeen';
 
 // Date-only string ("YYYY-MM-DD") built at local midnight, same as Home.
 function formatDateOnly(value: string, locale: string, style: 'medium' | 'long'): string {
   const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(locale, { dateStyle: style });
+  return formatWithLocale(new Date(year, month - 1, day), locale, { dateStyle: style });
 }
 
 function formatInstant(value: string, locale: string, style: 'medium' | 'long'): string {
-  return new Date(value).toLocaleDateString(locale, { dateStyle: style });
+  return formatWithLocale(value, locale, { dateStyle: style });
 }
 
 export interface RewardsCardProps {

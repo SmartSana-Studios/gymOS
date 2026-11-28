@@ -16,6 +16,7 @@ import { INFO_STATUS } from '@/constants/info-status';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { formatWithLocale } from '@/lib/localeFormat';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { markScreenReady } from '@/lib/perfMarks';
 import { shouldShowOfflineVerify, type ChargingContext } from '@/lib/sessionState';
@@ -33,11 +34,9 @@ const PULSE_DURATION_MS = 900;
 // MA-10's Success overlay auto-dismisses back to scanning after 2.5s.
 const SUCCESS_AUTO_DISMISS_MS = 2500;
 
-// Date-only formatting precedent: onboarding/plan.tsx's formatDateOnly
-// builds a per-file-local, locale-aware string rather than adding a shared
-// date-utils module -- this follows the same convention for a time string.
+// The check-in time goes through the shared cached formatter (Story 33.1); the tag is the language the screen already passed.
 function formatCheckInTime(isoString: string, locale: string): string {
-  return new Date(isoString).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit' });
+  return formatWithLocale(isoString, locale, { hour: 'numeric', minute: '2-digit' });
 }
 
 /** MA-10. Story 3.3 built the camera shell and the Wrong QR result state;

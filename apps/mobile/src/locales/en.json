@@ -11,7 +11,9 @@
     "seeAll": "See all",
     "ok": "OK",
     "gymSuspended": "GymOS is temporarily unavailable for this gym. Please check back later.",
-    "permissionDenied": "You don't have permission to do this."
+    "permissionDenied": "You don't have permission to do this.",
+    "dateToday": "Today",
+    "dateYesterday": "Yesterday"
   },
   "sheet": {
     "dragHandle": "Drag handle"

@@ -6,23 +6,14 @@
  * `_other`), never assembled from prefix and suffix keys.
  */
 
+import { formatAmountDigits, formatNumberWithLocale } from '@/lib/localeFormat';
+
 /** The shape of `i18n.t` this module needs: a key and its interpolation values. */
 export type SpokenTranslate = (key: string, options?: Record<string, unknown>) => string;
 
 /** English and French are the languages; anything else formats as English. */
 function localeFor(language: string): string {
   return language === 'fr' ? 'fr-FR' : 'en-US';
-}
-
-/**
- * The digits of a whole amount, grouped for the language, no currency symbol
- * and no fraction ("25,000" in English, "25 000" in French with a narrow
- * no-break space). A private stand-in: Story 33.1 replaces it with a call to
- * `formatFcfa` in `lib/localeFormat.ts`.
- */
-function groupAmountDigits(amount: number, language: string): string {
-  const whole = Number.isFinite(amount) ? Math.round(amount) : 0;
-  return new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 0, useGrouping: true }).format(whole);
 }
 
 /** "12 weeks in a row" / "1 week in a row". */
@@ -44,7 +35,7 @@ export function spokenCountdown(t: SpokenTranslate, totalSeconds: number): strin
 
 /** "72.4 kilograms" (one decimal at most, the language's decimal separator). */
 export function spokenKilograms(t: SpokenTranslate, kilograms: number, language: string): string {
-  const value = new Intl.NumberFormat(localeFor(language), { maximumFractionDigits: 1 }).format(kilograms);
+  const value = formatNumberWithLocale(kilograms, localeFor(language), { maximumFractionDigits: 1 });
   return t('spoken.kilograms', { count: kilograms, value });
 }
 
@@ -55,5 +46,5 @@ export function spokenRank(t: SpokenTranslate, rank: number, total: number): str
 
 /** "25,000 francs CFA" / "25 000 francs CFA". */
 export function spokenAmountFcfa(t: SpokenTranslate, amount: number, language: string): string {
-  return t('spoken.amountFcfa', { count: Math.round(amount), amount: groupAmountDigits(amount, language) });
+  return t('spoken.amountFcfa', { count: Math.round(amount), amount: formatAmountDigits(amount, language) });
 }

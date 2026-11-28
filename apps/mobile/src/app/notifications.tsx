@@ -12,6 +12,7 @@ import { ThemedView } from '@/components/themed-view';
 import type { IconName } from '@/constants/icons';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { formatWithLocale } from '@/lib/localeFormat';
 import { supabase } from '@/lib/supabase';
 import {
   getNotificationHistory,
@@ -43,7 +44,7 @@ const NOTIFICATION_ICON_CHIP: Record<NotificationType, { icon: IconName; tint: I
 };
 
 function formatNotificationTimestamp(value: string, locale: string): string {
-  return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  return formatWithLocale(value, locale, { dateStyle: 'medium', timeStyle: 'short' });
 }
 
 /** A single history row -- not built from the shared ListItem (Story 15.2)

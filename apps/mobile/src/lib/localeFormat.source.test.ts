@@ -1,0 +1,118 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+
+// Story 33.1 (UX-DR171, UX-DR172): the mobile Vitest has no renderer, so the formatting rules are pinned on the source. No file under `src` builds a date or
+// number string by hand outside `lib/localeFormat.ts`, except `lib/sessionState.ts` (an `en-CA` call that builds an ISO date key, never shown) and the
+// calls the table below lists: each belongs to the screen story that rewrites that screen and converts it to a pattern of `localeFormat.ts`. The
+// ceilings only go down; Story 38.4 requires the table to be empty.
+
+const SRC = fileURLToPath(new URL('..', import.meta.url));
+
+function stripComments(code: string): string {
+  return code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+}
+
+function sourceFiles(dir: string): string[] {
+  const found: string[] = [];
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) found.push(...sourceFiles(path));
+    else if (/\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name)) found.push(path);
+  }
+  return found;
+}
+
+function rel(path: string): string {
+  return path.slice(SRC.length).split('\\').join('/').replace(/^\//, '');
+}
+
+const RAW_CALL = /\.toLocale(?:Date|Time)?String\s*\(|Intl\.(?:DateTimeFormat|NumberFormat)\s*\(/g;
+const FIRST_DAY_READ = /\b(?:weekInfo|getWeekInfo|firstDay)\b/;
+
+/** The raw calls left in place, per file, with the story that converts each one. */
+const CEILINGS: Record<string, { calls: number; story: string }> = {
+  'lib/weeklyGoalSheet.ts': { calls: 1, story: '35.8' },
+  'lib/calendarGrid.ts': { calls: 1, story: '35.3 (also updates the pin in weeklyRing.source.test.ts)' },
+  'app/(tabs)/index.tsx': { calls: 3, story: '34.4 and 34.6 (34.3 moves two of them into lib/homeView.ts)' },
+  'app/(tabs)/classes/index.tsx': { calls: 1, story: '35.2' },
+  'app/(tabs)/history/index.tsx': { calls: 2, story: '36.9' },
+  'app/(tabs)/history/payment/[id].tsx': { calls: 1, story: '36.8' },
+  'app/plan.tsx': { calls: 1, story: '36.8' },
+  'app/progress/index.tsx': { calls: 1, story: '36.5' },
+  'app/progress/entries.tsx': { calls: 1, story: '36.6' },
+  'app/onboarding/plan.tsx': { calls: 1, story: '37.7' },
+};
+
+const ALLOWED_WHOLE_FILES = new Set(['lib/localeFormat.ts', 'lib/sessionState.ts']);
+
+const files = sourceFiles(SRC);
+
+describe('no raw date or number call outside the formatting module', () => {
+  it('the table holds exactly the thirteen calls the story leaves', () => {
+    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(13);
+  });
+
+  it('every file is within its ceiling, and a file not in the table has none', () => {
+    const over: string[] = [];
+    for (const path of files) {
+      const name = rel(path);
+      if (ALLOWED_WHOLE_FILES.has(name)) continue;
+      const count = (stripComments(readFileSync(path, 'utf8')).match(RAW_CALL) ?? []).length;
+      const ceiling = CEILINGS[name]?.calls ?? 0;
+      if (count > ceiling) over.push(`${name}: ${count} raw call(s), ceiling ${ceiling}`);
+    }
+    expect(over).toEqual([]);
+  });
+
+  it('a ceiling is tight: the table lists only files that still hold the calls (ceilings go down, never up)', () => {
+    const stale: string[] = [];
+    for (const [name, entry] of Object.entries(CEILINGS)) {
+      const count = (stripComments(readFileSync(join(SRC, name), 'utf8')).match(RAW_CALL) ?? []).length;
+      if (count !== entry.calls) stale.push(`${name}: ${count} raw call(s), table says ${entry.calls}`);
+    }
+    expect(stale).toEqual([]);
+  });
+
+  it('sessionState keeps its single en-CA ISO date key and localeFormat holds the only other constructions', () => {
+    const session = stripComments(readFileSync(join(SRC, 'lib/sessionState.ts'), 'utf8'));
+    expect(session.match(RAW_CALL)).toHaveLength(1);
+    expect(session).toContain("'en-CA'");
+    const module = stripComments(readFileSync(join(SRC, 'lib/localeFormat.ts'), 'utf8'));
+    expect(module.match(RAW_CALL)).toHaveLength(2);
+  });
+
+  it('the six converted sites route through formatWithLocale', () => {
+    for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'app/workout-plan.tsx', 'app/(tabs)/checkin.tsx', 'app/notifications.tsx']) {
+      const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
+      expect(code, name).toContain('formatWithLocale(');
+      expect(code.match(RAW_CALL), name).toBeNull();
+    }
+  });
+});
+
+describe('the week starts on Monday and no file asks the platform otherwise', () => {
+  it('no file under src reads a locale first day of the week', () => {
+    const readers = files.filter((path) => FIRST_DAY_READ.test(stripComments(readFileSync(path, 'utf8')))).map(rel);
+    expect(readers).toEqual([]);
+  });
+});
+
+describe('weeklyRing.source.test.ts still pins the calendar code', () => {
+  it('calendarGrid has exactly one timeZone UTC and the pin is still in the test', () => {
+    const grid = stripComments(readFileSync(join(SRC, 'lib/calendarGrid.ts'), 'utf8'));
+    expect(grid.match(/timeZone:/g)).toHaveLength(1);
+    const pin = readFileSync(join(SRC, 'lib/weeklyRing.source.test.ts'), 'utf8');
+    expect(pin).toContain("expect(grid.match(/timeZone:/g)).toHaveLength(1)");
+  });
+});
+
+describe('the spoken module has no second amount formatter', () => {
+  it('lib/spoken.ts imports the digits from localeFormat and builds none itself', () => {
+    const spoken = stripComments(readFileSync(join(SRC, 'lib/spoken.ts'), 'utf8'));
+    expect(spoken).toContain("from '@/lib/localeFormat'");
+    expect(spoken).toContain('formatAmountDigits(');
+    expect(spoken).not.toContain('groupAmountDigits');
+  });
+});

@@ -1,0 +1,368 @@
+import { createInstance } from 'i18next';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import en from '@/locales/en.json';
+import fr from '@/locales/fr.json';
+
+import { weekdayInitials } from './calendarGrid';
+import {
+  FORMATTER_CACHE_LIMIT,
+  createFormatterCache,
+  formatAmountDigits,
+  formatCountdown,
+  formatFcfa,
+  formatLongDate,
+  formatMonthYear,
+  formatNumberWithLocale,
+  formatRelativeDay,
+  formatShortDate,
+  formatTime,
+  formatWeekdayShortDate,
+  formatWithLocale,
+  formatterCacheSizes,
+  intlLocale,
+} from './localeFormat';
+import { intlLocale as intlLocaleFromGoalSheet } from './weeklyGoalSheet';
+
+// Story 33.1. Node's ICU is the oracle here; `[ASSUMPTION: Hermes on iOS and Android prints what Node prints for these patterns]` is proved on a device.
+// Node prints a narrow no-break space (U+202F) or a no-break space (U+00A0) in places where the spine's examples show a plain one, so patterns are
+// compared after normalising both to a plain space.
+
+function plain(text: string): string {
+  return text.replace(/[\u202F\u00A0]/g, ' ');
+}
+
+function translator(lng: 'en' | 'fr') {
+  const i18n = createInstance();
+  void i18n.init({ lng, fallbackLng: 'en', resources: { en: { translation: en }, fr: { translation: fr } }, interpolation: { escapeValue: false }, initAsync: false });
+  return (key: string, options?: Record<string, unknown>) => i18n.t(key, options as never) as unknown as string;
+}
+
+const MONDAY_MORNING = new Date(2026, 9, 12, 8, 14); // Monday 12 October 2026, 08:14 on this machine's own clock
+const NOON_NOW = new Date(2026, 9, 12, 12, 0);
+
+describe('intlLocale', () => {
+  it('is fr-FR for French and en-GB for everything else, and weeklyGoalSheet re-exports the same function', () => {
+    expect(intlLocale('fr')).toBe('fr-FR');
+    expect(intlLocale('en')).toBe('en-GB');
+    expect(intlLocale('ar')).toBe('en-GB');
+    expect(intlLocaleFromGoalSheet).toBe(intlLocale);
+  });
+});
+
+describe('formatWithLocale matches the legacy toLocale calls it replaces', () => {
+  const instants: (number | string)[] = ['2026-10-12T08:14:00.000Z', '2026-01-03T23:59:00.000Z', '2025-12-31T00:05:00.000Z'];
+  const tags = ['en', 'fr', 'en-GB', 'fr-FR'];
+
+  it('date styles (RewardsCard, toLocaleDateString)', () => {
+    for (const tag of tags) {
+      for (const iso of instants) {
+        for (const style of ['medium', 'long'] as const) {
+          expect(formatWithLocale(iso, tag, { dateStyle: style })).toBe(new Date(iso).toLocaleDateString(tag, { dateStyle: style }));
+        }
+      }
+    }
+  });
+
+  it('a local-midnight date built from parts (RewardsCard date-only)', () => {
+    const date = new Date(2026, 9, 12);
+    for (const tag of tags) expect(formatWithLocale(date, tag, { dateStyle: 'medium' })).toBe(date.toLocaleDateString(tag, { dateStyle: 'medium' }));
+  });
+
+  it('month and day (workout plan, toLocaleDateString)', () => {
+    for (const tag of tags) {
+      for (const iso of instants) {
+        expect(formatWithLocale(iso, tag, { month: 'short', day: 'numeric' })).toBe(new Date(iso).toLocaleDateString(tag, { month: 'short', day: 'numeric' }));
+      }
+    }
+  });
+
+  it('date and time styles (notifications, toLocaleString)', () => {
+    for (const tag of tags) {
+      for (const iso of instants) {
+        expect(formatWithLocale(iso, tag, { dateStyle: 'medium', timeStyle: 'short' })).toBe(
+          new Date(iso).toLocaleString(tag, { dateStyle: 'medium', timeStyle: 'short' }),
+        );
+      }
+    }
+  });
+
+  it('hour and minute (check-in, toLocaleTimeString)', () => {
+    for (const tag of tags) {
+      for (const iso of instants) {
+        expect(formatWithLocale(iso, tag, { hour: 'numeric', minute: '2-digit' })).toBe(new Date(iso).toLocaleTimeString(tag, { hour: 'numeric', minute: '2-digit' }));
+      }
+    }
+  });
+
+  it('two-digit hour and minute (clock time, Intl.DateTimeFormat)', () => {
+    for (const language of ['en', 'fr']) {
+      const ms = Date.UTC(2026, 10, 25, 14, 30);
+      expect(formatWithLocale(ms, intlLocale(language), { hour: '2-digit', minute: '2-digit' })).toBe(
+        new Intl.DateTimeFormat(intlLocale(language), { hour: '2-digit', minute: '2-digit' }).format(new Date(ms)),
+      );
+    }
+  });
+
+  it('a value that is not a date prints what the legacy call printed', () => {
+    expect(formatWithLocale('not a date', 'en', { dateStyle: 'medium' })).toBe(new Date('not a date').toLocaleDateString('en', { dateStyle: 'medium' }));
+  });
+});
+
+describe('the date and time patterns, English', () => {
+  it('long date', () => {
+    expect(plain(formatLongDate(MONDAY_MORNING, 'en'))).toBe('Monday 12 October 2026');
+  });
+  it('short date, the year only when it is not the current year', () => {
+    expect(formatShortDate(MONDAY_MORNING, 'en', NOON_NOW)).toBe('12 Oct');
+    expect(formatShortDate(MONDAY_MORNING, 'en', new Date(2027, 0, 5))).toBe('12 Oct 2026');
+  });
+  it('weekday and short date', () => {
+    expect(formatWeekdayShortDate(MONDAY_MORNING, 'en')).toBe('Mon 12 Oct');
+  });
+  it('month and year', () => {
+    expect(formatMonthYear(MONDAY_MORNING, 'en')).toBe('October 2026');
+  });
+  it('time is the 12-hour clock', () => {
+    expect(plain(formatTime(MONDAY_MORNING, 'en'))).toBe('8:14 AM');
+    expect(plain(formatTime(new Date(2026, 9, 12, 20, 5), 'en'))).toBe('8:05 PM');
+  });
+});
+
+describe('the date and time patterns, French', () => {
+  it('long date', () => {
+    expect(plain(formatLongDate(MONDAY_MORNING, 'fr'))).toBe('lundi 12 octobre 2026');
+  });
+  it('short date, the year only when it is not the current year', () => {
+    expect(formatShortDate(MONDAY_MORNING, 'fr', NOON_NOW)).toBe('12 octobre');
+    expect(formatShortDate(MONDAY_MORNING, 'fr', new Date(2027, 0, 5))).toBe('12 octobre 2026');
+  });
+  it('weekday and short date', () => {
+    expect(formatWeekdayShortDate(MONDAY_MORNING, 'fr')).toBe('lun. 12 octobre');
+  });
+  it('month and year', () => {
+    expect(formatMonthYear(MONDAY_MORNING, 'fr')).toBe('octobre 2026');
+  });
+  it('time is the 24-hour clock', () => {
+    expect(plain(formatTime(MONDAY_MORNING, 'fr'))).toBe('08:14');
+    expect(plain(formatTime(new Date(2026, 9, 12, 20, 5), 'fr'))).toBe('20:05');
+  });
+});
+
+describe('weekday and short date print what weeklyGoalSheet printed before', () => {
+  it('matches formatWeekdayDayMonth for a date-only string', async () => {
+    const { formatWeekdayDayMonth } = await import('./weeklyGoalSheet');
+    for (const language of ['en', 'fr']) {
+      expect(formatWeekdayShortDate('2026-10-12', language)).toBe(formatWeekdayDayMonth('2026-10-12', language));
+      expect(formatWeekdayShortDate('2026-11-24', language)).toBe(formatWeekdayDayMonth('2026-11-24', language));
+    }
+  });
+});
+
+describe('a date-only string is that calendar day with no shift', () => {
+  it('prints the named day whatever the zone', () => {
+    expect(plain(formatLongDate('2026-10-12', 'en'))).toBe('Monday 12 October 2026');
+    expect(formatShortDate('2026-10-12', 'fr', NOON_NOW)).toBe('12 octobre');
+    expect(formatMonthYear('2026-01-31', 'en')).toBe('January 2026');
+    expect(formatMonthYear('2026-03-01', 'fr')).toBe('mars 2026');
+  });
+  it('a date-only year decides the year suffix by its own calendar year', () => {
+    expect(formatShortDate('2025-12-31', 'en', NOON_NOW)).toBe('31 Dec 2025');
+    expect(formatShortDate('2026-01-01', 'en', NOON_NOW)).toBe('1 Jan');
+  });
+  it('an instant is the phone\'s own day', () => {
+    expect(formatShortDate(new Date(2026, 0, 1, 0, 30), 'en', NOON_NOW)).toBe('1 Jan');
+    expect(formatShortDate(new Date(2026, 11, 31, 23, 30), 'en', NOON_NOW)).toBe('31 Dec');
+  });
+  it('a value that is not a date is empty', () => {
+    expect(formatLongDate('nope', 'en')).toBe('');
+    expect(formatShortDate(Number.NaN, 'fr')).toBe('');
+    expect(formatTime('nope', 'en')).toBe('');
+  });
+});
+
+describe('relative day', () => {
+  it('today and yesterday use the catalogue words, in both languages', () => {
+    const tEn = translator('en');
+    const tFr = translator('fr');
+    expect(formatRelativeDay(new Date(2026, 9, 12, 3, 0), 'en', tEn, NOON_NOW)).toBe('Today');
+    expect(formatRelativeDay(new Date(2026, 9, 11, 23, 0), 'en', tEn, NOON_NOW)).toBe('Yesterday');
+    expect(formatRelativeDay('2026-10-12', 'fr', tFr, NOON_NOW)).toBe("Aujourd'hui");
+    expect(formatRelativeDay('2026-10-11', 'fr', tFr, NOON_NOW)).toBe('Hier');
+  });
+  it('any other day is the short date', () => {
+    expect(formatRelativeDay(new Date(2026, 9, 10, 9, 0), 'en', translator('en'), NOON_NOW)).toBe('10 Oct');
+    expect(formatRelativeDay('2026-09-30', 'fr', translator('fr'), NOON_NOW)).toBe('30 septembre');
+    expect(formatRelativeDay('2025-10-12', 'en', translator('en'), NOON_NOW)).toBe('12 Oct 2025');
+  });
+  it('yesterday works across a month and a year boundary', () => {
+    const t = translator('en');
+    expect(formatRelativeDay('2026-02-28', 'en', t, new Date(2026, 2, 1, 9, 0))).toBe('Yesterday');
+    expect(formatRelativeDay('2025-12-31', 'en', t, new Date(2026, 0, 1, 9, 0))).toBe('Yesterday');
+  });
+  it('the two new keys exist in both catalogues', () => {
+    expect(en.common.dateToday).toBe('Today');
+    expect(en.common.dateYesterday).toBe('Yesterday');
+    expect(fr.common.dateToday).toBe("Aujourd'hui");
+    expect(fr.common.dateYesterday).toBe('Hier');
+  });
+});
+
+describe('countdown', () => {
+  it('is m:ss', () => {
+    expect(formatCountdown(299)).toBe('4:59');
+    expect(formatCountdown(300)).toBe('5:00');
+    expect(formatCountdown(61)).toBe('1:01');
+    expect(formatCountdown(9)).toBe('0:09');
+    expect(formatCountdown(0)).toBe('0:00');
+    expect(formatCountdown(3725)).toBe('62:05');
+  });
+  it('a negative, fractional or non-finite input is safe', () => {
+    expect(formatCountdown(-5)).toBe('0:00');
+    expect(formatCountdown(59.9)).toBe('0:59');
+    expect(formatCountdown(Number.NaN)).toBe('0:00');
+    expect(formatCountdown(Number.POSITIVE_INFINITY)).toBe('0:00');
+  });
+});
+
+describe('the week starts on Monday', () => {
+  it('weekdayInitials lists seven days from Monday, in both languages', () => {
+    expect(weekdayInitials('en')).toEqual(['M', 'T', 'W', 'T', 'F', 'S', 'S']);
+    expect(weekdayInitials('fr')).toEqual(['L', 'M', 'M', 'J', 'V', 'S', 'D']);
+    expect(weekdayInitials('en')).toHaveLength(7);
+  });
+});
+
+describe('formatFcfa and formatAmountDigits', () => {
+  it('English groups with a comma and ends with a no-break space and FCFA', () => {
+    expect(formatFcfa(0, 'en')).toBe('0\u00A0FCFA');
+    expect(formatFcfa(950, 'en')).toBe('950\u00A0FCFA');
+    expect(formatFcfa(25000, 'en')).toBe('25,000\u00A0FCFA');
+    expect(formatFcfa(1250000, 'en')).toBe('1,250,000\u00A0FCFA');
+  });
+  it('French groups with the narrow no-break space Intl emits and ends with a no-break space and FCFA', () => {
+    expect(formatFcfa(0, 'fr')).toBe('0\u00A0FCFA');
+    expect(formatFcfa(950, 'fr')).toBe('950\u00A0FCFA');
+    expect(formatFcfa(25000, 'fr')).toBe('25\u202F000\u00A0FCFA');
+    expect(formatFcfa(1250000, 'fr')).toBe('1\u202F250\u202F000\u00A0FCFA');
+    expect(plain(formatFcfa(25000, 'fr'))).toBe('25 000 FCFA');
+  });
+  it('a negative amount keeps its sign, as Node ICU writes it', () => {
+    const english = formatFcfa(-25000, 'en');
+    const french = formatFcfa(-25000, 'fr');
+    expect(english).toBe('-25,000\u00A0FCFA');
+    // Node writes the French minus as U+002D or U+2212 depending on the ICU release; either is a minus sign.
+    expect(french).toMatch(/^[-\u2212]25\u202F000\u00A0FCFA$/);
+  });
+  it('an amount is whole: a fraction rounds, a non-finite value is empty', () => {
+    expect(formatFcfa(24999.6, 'en')).toBe('25,000\u00A0FCFA');
+    expect(formatFcfa(Number.NaN, 'en')).toBe('');
+    expect(formatFcfa(Number.POSITIVE_INFINITY, 'fr')).toBe('');
+  });
+  it('the digits alone carry no currency, and a non-number reads 0 as the spoken helper did', () => {
+    expect(formatAmountDigits(25000, 'en')).toBe('25,000');
+    expect(formatAmountDigits(25000, 'fr')).toBe('25\u202F000');
+    expect(formatAmountDigits(Number.NaN, 'en')).toBe('0');
+    expect(formatAmountDigits(-0.2, 'en')).toBe('0');
+  });
+});
+
+describe('the formatter cache', () => {
+  const RealDateTimeFormat = Intl.DateTimeFormat;
+  const RealNumberFormat = Intl.NumberFormat;
+  afterEach(() => {
+    Intl.DateTimeFormat = RealDateTimeFormat;
+    Intl.NumberFormat = RealNumberFormat;
+  });
+
+  function countDateConstructions(): { count: () => number } {
+    let constructed = 0;
+    class Counting extends RealDateTimeFormat {
+      constructor(...args: ConstructorParameters<typeof Intl.DateTimeFormat>) {
+        super(...args);
+        constructed += 1;
+      }
+    }
+    Intl.DateTimeFormat = Counting as unknown as typeof Intl.DateTimeFormat;
+    return { count: () => constructed };
+  }
+
+  it('two calls with the same locale and options construct one DateTimeFormat', () => {
+    const counter = countDateConstructions();
+    // Options no other test uses, so the module-level cache starts empty for this pair.
+    const options: Intl.DateTimeFormatOptions = { weekday: 'narrow', era: 'short', month: '2-digit' };
+    const first = formatWithLocale(MONDAY_MORNING, 'fr-FR', options);
+    const second = formatWithLocale(new Date(2026, 5, 3), 'fr-FR', options);
+    expect(counter.count()).toBe(1);
+    expect(first).not.toBe('');
+    expect(second).not.toBe('');
+  });
+
+  it('the same options in a different key order are one entry; another locale is a second', () => {
+    const counter = countDateConstructions();
+    formatWithLocale(MONDAY_MORNING, 'en-GB', { weekday: 'narrow', era: 'long', month: '2-digit' });
+    formatWithLocale(MONDAY_MORNING, 'en-GB', { month: '2-digit', era: 'long', weekday: 'narrow' });
+    expect(counter.count()).toBe(1);
+    formatWithLocale(MONDAY_MORNING, 'fr-FR', { month: '2-digit', era: 'long', weekday: 'narrow' });
+    expect(counter.count()).toBe(2);
+  });
+
+  it('a pattern called twice builds one formatter, and a number format likewise', () => {
+    formatLongDate(MONDAY_MORNING, 'en');
+    formatLongDate(MONDAY_MORNING, 'en');
+    const counter = countDateConstructions();
+    formatLongDate(MONDAY_MORNING, 'en');
+    formatLongDate(new Date(2026, 1, 1), 'en');
+    expect(counter.count()).toBe(0);
+    let numbers = 0;
+    class CountingNumber extends RealNumberFormat {
+      constructor(...args: ConstructorParameters<typeof Intl.NumberFormat>) {
+        super(...args);
+        numbers += 1;
+      }
+    }
+    Intl.NumberFormat = CountingNumber as unknown as typeof Intl.NumberFormat;
+    formatNumberWithLocale(1.25, 'fr-FR', { maximumFractionDigits: 3, minimumFractionDigits: 3 });
+    formatNumberWithLocale(2.5, 'fr-FR', { maximumFractionDigits: 3, minimumFractionDigits: 3 });
+    expect(numbers).toBe(1);
+  });
+
+  it('is bounded: the oldest entry goes and is rebuilt on its next use', () => {
+    let built = 0;
+    const cache = createFormatterCache<number, { n: number }>(() => ++built, 3);
+    for (const n of [1, 2, 3, 4]) cache.get('en', { n });
+    expect(cache.size).toBe(3);
+    expect(built).toBe(4);
+    cache.get('en', { n: 4 });
+    expect(built).toBe(4);
+    cache.get('en', { n: 1 });
+    expect(built).toBe(5);
+  });
+
+  it('a recently used entry survives eviction', () => {
+    let built = 0;
+    const cache = createFormatterCache<number, { n: number }>(() => ++built, 3);
+    cache.get('en', { n: 1 });
+    cache.get('en', { n: 2 });
+    cache.get('en', { n: 3 });
+    cache.get('en', { n: 1 });
+    cache.get('en', { n: 4 });
+    cache.get('en', { n: 1 });
+    expect(built).toBe(4);
+  });
+
+  it('the module-level caches stay under the limit after every pattern in both languages', () => {
+    for (const language of ['en', 'fr']) {
+      formatLongDate(MONDAY_MORNING, language);
+      formatShortDate(MONDAY_MORNING, language, NOON_NOW);
+      formatShortDate(MONDAY_MORNING, language, new Date(2030, 0, 1));
+      formatWeekdayShortDate(MONDAY_MORNING, language);
+      formatMonthYear(MONDAY_MORNING, language);
+      formatTime(MONDAY_MORNING, language);
+      formatFcfa(25000, language);
+    }
+    const sizes = formatterCacheSizes();
+    expect(sizes.date).toBeLessThanOrEqual(FORMATTER_CACHE_LIMIT);
+    expect(sizes.number).toBeLessThanOrEqual(FORMATTER_CACHE_LIMIT);
+  });
+});
