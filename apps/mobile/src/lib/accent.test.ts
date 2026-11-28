@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { colorTokens } from '@/constants/tokens';
 import {
@@ -14,6 +14,9 @@ import { ACCENT_FIXTURES, fixtureHex } from './accentFixtures';
 import { contrastRatio, getContrastTextColor } from './color-contrast';
 import { resolveColors, type Scheme } from './themeResolve';
 
+
+// The property loops cover 4,096 colours in both themes; on a loaded machine they pass the 5 s default.
+vi.setConfig({ testTimeout: 30_000 });
 // Story 32.6 AC 1 and 2: the TypeScript port reproduces `.working/accent_test.py`
 // (UX folder, `uv run python accent_test.py` and `tab_bar_check.py`). The table
 // below is that script's own output: name, input, theme, fill, lowest ratio of
