@@ -2485,7 +2485,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.1 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 34.4
-  summary: the at-risk pulse stops after three cycles or five seconds through the shared finite pulse (32.8 froze it and it still runs forever); the title, headline and heading variants of `Text` carry the header role where a screen adopts them (32.3).
+  summary: the title, headline and heading variants of `Text` carry the header role where a screen adopts them (32.3).
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.4 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 34.5

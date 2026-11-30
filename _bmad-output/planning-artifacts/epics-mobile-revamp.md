@@ -1576,7 +1576,7 @@ So that I see what matters and can act without scrolling.
 **And** the tests are those named in 34.3 plus `lib/homeView.test.ts`, the new `lib/homeHero.test.ts` and `lib/homeLayout.test.ts`, and the extended `lib/homeStreakLine.test.ts`, with the new component files in `SCREEN_FILES` of `lib/weeklyRing.source.test.ts`
 **And** the device check, in Dark and Light, English and French: Active with and without a streak, Expiring, Grace, Expired, No plan, Guest with and without a session; a very pale and a very dark gym colour; Renew versus See front desk by changing the gym's Mobile Money connection.
 
-**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the at-risk pulse stops after three cycles or five seconds through the shared finite pulse (32.8 froze it and it still runs forever); (2) the title, headline and heading variants of `Text` carry the header role where a screen adopts them (32.3).
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the title, headline and heading variants of `Text` carry the header role where a screen adopts them (32.3).
 
 ---
 

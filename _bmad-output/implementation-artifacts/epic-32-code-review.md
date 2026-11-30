@@ -79,7 +79,7 @@ Each of these would stay green if the line were broken, because the suite has no
 - `perf` tooling: `measure-bundle.mjs` leaks its temp dir on a failed export, swallows `--check` after `--out`, uses `npx expo`, parses fonts from CLI text; `baseline.json` names a commit that has no `perfMarks` code; marks use `performance.now()` since JS start (32.1 AC 1 says process start); Check In time includes the tester's tap.
 - `generate-icons.mjs`: no `viewBox` check, no duplicate-name check.
 - Phosphor MIT notice exists only in a comment of the generated file.
-- Pulses: Check In bracket loop and the at-risk pulse still run forever (frozen by 32.8, recorded). The epic rule "pulses stop after 3 cycles or 5 s" is therefore not met in the app. This needs a named later story in `deferred-work.md`.
+- Pulses: the Check In bracket loop still runs forever (frozen by 32.8, recorded). The epic rule "pulses stop after 3 cycles or 5 s" is therefore not met by it. (Corrected 2026-11-30: the at-risk pulse was listed here too; it runs three iterations per focus and is finite.) This needs a named later story in `deferred-work.md`.
 - `ICON_BADGE_GLYPHS` is not exported from `constants/icons.ts` as spec 32.7 says (the map is a private `GLYPHS` in `badgesView.ts`); not recorded as a deviation.
 - `accent.test.ts` (32.6 file) edited in the 32.11 batch with a file-wide `vi.setConfig({ testTimeout: 30_000 })`; per-test timeouts on the two property loops would be narrower.
 - GymLogo and Avatar: no `recyclingKey`; the previous gym's bitmap may show until the new one decodes (R, device check).

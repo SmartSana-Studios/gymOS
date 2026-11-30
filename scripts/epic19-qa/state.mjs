@@ -17,7 +17,7 @@ if (!state) { console.error(__usage()); process.exit(2); }
 function __usage() { return "usage: state.mjs <none|paid|used|lapsed|exempt|expired|checkout> [A|B]"; }
 
 const m = must(await admin.from("members").select("id, gym_id").eq("phone", `+${phone}`).single(), "member (run seed.mjs first)");
-const planId = (name) => psql(`select id from plans where gym_id = '${m.gym_id}' and name = '${name}'`);
+const planId = (name) => psql(`select id from plans where gym_id = '${m.gym_id}' and lower(name) = lower('${name}')`);
 
 function wipe() {
   psql(`begin; set local session_replication_role = replica;
