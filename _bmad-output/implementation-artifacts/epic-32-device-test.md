@@ -92,3 +92,25 @@ Which backend the preview environment uses is not recorded in the repo. Before s
 ## Report back
 
 For every row: pass, fail, or "could not reach", with a short note, and a screenshot for any fail. Account and state you used. The phone model, Android version, RAM and the font size setting. Anything that crashed or showed a red screen. Do not fix on the spot; send me the list and I will group it into one review-fix commit.
+
+## Results (2026-11-30, Expo Go SDK 58, Android, owner)
+
+Tested through Expo Go against the local Supabase (QA kit), Dark and Light, English and French, normal and largest font size.
+
+| Rows | Result |
+|---|---|
+| A1, A10 (real screens in Dark; Appearance Dark, Light, System, survives a reload) | pass |
+| A2 to A9 (design check page: Type, Colour, Status, Elevation, Accent, Icons, Motion, Actions and fields, Feedback, Structure) | pass |
+| A10b (counter and text survive an Appearance change) | pass |
+| B (Light on the design check page) | pass |
+| C (largest font size and French, including the eight new French strings) | pass |
+| E1, E2, E2b, E4 (Check In success; pay-per-session info overlay, readable in Dark; offline verify overlay; Home denial notice with a border) | pass |
+| E5 (calendar corner glyphs: check, shield, star) | pass |
+| E5c, E5d (at-risk clock glyph and hint) | not confirmed: the hint was not seen. A scan queued on the phone while offline as Boris may have hidden it (`hintFor` returns nothing when a visit is already queued today). Not investigated. |
+| D (TalkBack) | skipped by the owner |
+| E3 (gym switch, logo and avatar) | not testable locally (both test members are in one gym) |
+| A11, A12 (cold-start flash, splash and first screen) | open: need a real build, not Expo Go |
+| F (32-1 device numbers) | open: need a preview build of 7d0dc274 with the timing marks |
+
+Found by this pass and fixed the same day (dafc65b5): the development bundle did not build because of a wrong asset path after the first review fix; no automated check built a development bundle.
+Also fixed: the Epic 19 QA kit `state.mjs` looked plans up case-sensitively and failed on the uppercase names stored locally (e5424af4).
