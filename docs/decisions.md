@@ -5,6 +5,24 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-11-30 — Decimal separator by locale (mobile revamp, Story 33.2)
+
+**Decision.** A decimal field reads "72.5" and "72,5" alike, and the Progress screen prints every measurement with the language's separator. `apps/mobile/src/lib/decimalInput.ts` holds `parseDecimalInput(text)` (`empty`, `number` or `invalid`) and `decimalForSchema(text)` (`null`, the number, or `NaN`). The three decimal-pad fields use it: height and starting weight in `app/onboarding/body-profile.tsx`, and the six measurements of `components/LogEntrySheet.tsx` (weight, waist, chest, hips, arms, thighs). `lib/localeFormat.ts` gains `formatDecimal(value, language, { fractionDigits?, signed? })` over `formatNumberWithLocale` (no grouping; `signDisplay: 'exceptZero'` when signed; exactly `fractionDigits` digits when given, else up to 10 with none forced). `app/progress/index.tsx` prints the current weight, the "since start" delta, the chart point label and selected point, and the measurement rows with their deltas through it, with `i18n.language`. `packages/types`, every file under `services/` and `supabase/` are unchanged: the screen hands the schema `null`, a number or `NaN`, as it handed `null`, `Number(text)` (a NaN for text) before, so an invalid or out-of-range value gets the same error text, online and on the queued offline path (same client entry id on retry; `hasAnyField` keeps its `trim() !== ''` rule).
+
+**What the parser accepts.** Optional surrounding space, an optional leading "+" (`Number` took it), digits, and at most one "." or ",". ".5", "5," and "5." are numbers; "", "   " are empty; "7,2,5", "1.234,5", "7.2.5", "abc", "-5", ",", "." and "7 2" are invalid. A thousands separator is never guessed. `lib/decimalInput.test.ts` pins the matrix and a table of every string that parsed to a finite number before and still does the same.
+
+**Behaviour that changed on purpose.** "1e3" and "0x1f" parsed before (1000, 31) and are invalid now; a decimal pad cannot type them and both fail the schema ranges. "-5" and "Infinity" were rejected by the schema and still are (as NaN). A signed delta that rounds to zero ("-0.04" at one digit) printed "-0.0" with `toFixed(1)` and prints "0.0" now. `Intl` rounds a decimal tie from the exact value the way `toFixed` does not at some binary edges ("0.95" is "+1.0" through `Intl`, "+0.9" through `toFixed`); a delta is the difference of two values stored with one or two digits, so it is a display difference of one tenth at most at an exact tie.
+
+**A value that is not a number.** `formatDecimal` returns an empty string for NaN or Infinity, as `formatFcfa` does, rather than "NaN" or an invented 0; the Progress screen only passes stored finite values, so this is a guard.
+
+**What Node's ICU prints.** The French negative delta is "-1,5" with the ASCII hyphen-minus in Node (the spec expected "the ICU minus"), so the test pins "one sign, hyphen or U+2212, then 1,5" and compares with a direct `Intl.NumberFormat('fr-FR')` call. Hermes may print U+2212; that is the owner's device check.
+
+**Gate.** `lib/decimalInput.source.test.ts`: every file with `keyboardType="decimal-pad"` (three fields in two files; `src/dev/DesignCheck.tsx`, a design-check page whose decimal field saves nothing, is excluded by name) imports `decimalForSchema` and has no bare `Number(`, `parseFloat(` or `parseInt(`; the test fails when a new decimal field skips the parser. `progress/index.tsx` has no `toFixed(` and no `} kg` or `} cm` template. `progress/entries.tsx` and the photo detail screen show dates and field names only, so there was nothing to convert. `formatChartDate` keeps its raw call (Story 36.5; the ceiling table in `localeFormat.source.test.ts` is unchanged).
+
+**Not verified here.** Typing a comma on a real French keyboard (the decimal pad of some Android keyboards shows "," only for a French system locale) and the airplane-mode sync: both are the owner's device check in Expo Go.
+
+---
+
 ## 2026-11-30 — Epic 32 closure review: five defects fixed, the first review fixes recorded, the rest deferred by name (mobile revamp)
 
 **Decision.** Epic 32 was reviewed as a whole (sixteen reviewers over four story groups, the findings re-checked against the code; report in `_bmad-output/implementation-artifacts/epic-32-code-review.md`). Five defects are fixed here, the findings that belong to a later screen story are written to `deferred-work.md` under that story, and the stories 32.2 to 32.12 are set to done. 32.1 is done on the code and the tooling; its device numbers are part of the epic's one real-phone pass (below).

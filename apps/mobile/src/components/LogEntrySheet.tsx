@@ -11,6 +11,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { decimalForSchema } from '@/lib/decimalInput';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { openPhotoPicker, pickPhoto } from '@/lib/photo-upload';
 import { logProgressEntry, type ProgressEntryFields } from '@/services/progress';
@@ -134,14 +135,13 @@ export function LogEntrySheet({ visible, onClose, onSaved }: LogEntrySheetProps)
     setSaving(true);
     setError(null);
     try {
-      const toNumberOrNull = (value: string) => (value.trim() === '' ? null : Number(value));
       const fields: ProgressEntryFields = {
-        weightKg: toNumberOrNull(weightKg),
-        waistCm: toNumberOrNull(waistCm),
-        chestCm: toNumberOrNull(chestCm),
-        hipsCm: toNumberOrNull(hipsCm),
-        armsCm: toNumberOrNull(armsCm),
-        thighsCm: toNumberOrNull(thighsCm),
+        weightKg: decimalForSchema(weightKg),
+        waistCm: decimalForSchema(waistCm),
+        chestCm: decimalForSchema(chestCm),
+        hipsCm: decimalForSchema(hipsCm),
+        armsCm: decimalForSchema(armsCm),
+        thighsCm: decimalForSchema(thighsCm),
         note: trimmedNote === '' ? null : trimmedNote,
         photoUri,
       };

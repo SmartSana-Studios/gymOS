@@ -215,3 +215,30 @@ export function formatFcfa(amount: number, language: string): string {
   if (!Number.isFinite(amount)) return '';
   return `${formatAmountDigits(amount, language)}${NO_BREAK_SPACE}FCFA`;
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// Measurements (Story 33.2)
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+export interface FormatDecimalOptions {
+  /** Exactly this many fraction digits ("86,0" for 1). When absent: as many as the value has, up to 10, none forced ("72,4", "86"). */
+  fractionDigits?: number;
+  /** A "+" before a positive value and the language's minus sign before a negative one (whatever the platform's ICU prints); zero, and a value that rounds to zero, has no sign. */
+  signed?: boolean;
+}
+
+/**
+ * A measurement or a delta with the language's decimal separator: "72.4" / "72,4". No grouping. The unit is not part of the text: the caller adds a
+ * plain space and the Latin unit ("kg", "cm"). A value that is not finite gives an empty string, as `formatFcfa` does.
+ */
+export function formatDecimal(value: number, language: string, options: FormatDecimalOptions = {}): string {
+  const { fractionDigits, signed = false } = options;
+  if (!Number.isFinite(value)) return '';
+  const digits: Intl.NumberFormatOptions =
+    fractionDigits === undefined ? { maximumFractionDigits: 10 } : { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits };
+  return formatNumberWithLocale(value, intlLocale(language), {
+    ...digits,
+    useGrouping: false,
+    ...(signed ? { signDisplay: 'exceptZero' as const } : {}),
+  });
+}

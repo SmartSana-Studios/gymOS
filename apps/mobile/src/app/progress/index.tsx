@@ -14,6 +14,7 @@ import { STATUS_COLORS } from '@/constants/subscription-status';
 import { useTheme } from '@/hooks/use-theme';
 import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { getContrastTextColor } from '@/lib/color-contrast';
+import { formatDecimal } from '@/lib/localeFormat';
 import type { ResolvedColors } from '@/lib/themeResolve';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
 import { useOfflineSync } from '@/lib/offline-sync-context';
@@ -41,9 +42,12 @@ function formatChartDate(value: string, locale: string): string {
   return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });
 }
 
-function formatDelta(delta: number, unit: string): string {
-  const sign = delta > 0 ? '+' : '';
-  return `${sign}${delta.toFixed(1)} ${unit}`;
+function formatDelta(delta: number, unit: string, language: string): string {
+  return `${formatDecimal(delta, language, { fractionDigits: 1, signed: true })} ${unit}`;
+}
+
+function formatMeasurement(value: number, unit: string, language: string): string {
+  return `${formatDecimal(value, language)} ${unit}`;
 }
 
 interface ChartPoint {
@@ -370,11 +374,11 @@ function ProgressScreenContent() {
                     {t('progress.screen.currentWeightLabel')}
                   </ThemedText>
                   <ThemedText type="subtitle">
-                    {currentWeight != null ? `${currentWeight} kg` : t('progress.screen.noWeightYet')}
+                    {currentWeight != null ? formatMeasurement(currentWeight, 'kg', i18n.language) : t('progress.screen.noWeightYet')}
                   </ThemedText>
                   {deltaKg != null && (
                     <ThemedText type="small" style={{ color: deltaColor }}>
-                      {t('progress.screen.sinceStart', { delta: formatDelta(deltaKg, 'kg') })}
+                      {t('progress.screen.sinceStart', { delta: formatDelta(deltaKg, 'kg', i18n.language) })}
                     </ThemedText>
                   )}
                 </View>
@@ -404,7 +408,7 @@ function ProgressScreenContent() {
                             r={10}
                             fill={accent}
                             onPress={() => setSelectedPointIndex(index)}
-                            accessibilityLabel={`${formatChartDate(point.loggedAt, i18n.language)}, ${point.weightKg} kg`}
+                            accessibilityLabel={`${formatChartDate(point.loggedAt, i18n.language)}, ${formatMeasurement(point.weightKg, 'kg', i18n.language)}`}
                           />
                         ))}
                       </Svg>
@@ -412,7 +416,7 @@ function ProgressScreenContent() {
                   </View>
                   {selectedPoint && (
                     <ThemedText type="small" themeColor="textSecondary" style={styles.chartTooltip}>
-                      {formatChartDate(selectedPoint.loggedAt, i18n.language)} · {selectedPoint.weightKg} kg
+                      {formatChartDate(selectedPoint.loggedAt, i18n.language)} · {formatMeasurement(selectedPoint.weightKg, 'kg', i18n.language)}
                     </ThemedText>
                   )}
                 </View>
@@ -431,7 +435,8 @@ function ProgressScreenContent() {
                     <View key={row.key} style={styles.measurementRow}>
                       <ThemedText type="small">{row.label}</ThemedText>
                       <ThemedText type="small" themeColor="textSecondary">
-                        {row.latest} cm{row.delta != null ? ` (${formatDelta(row.delta, 'cm')})` : ''}
+                        {formatMeasurement(row.latest, 'cm', i18n.language)}
+                        {row.delta != null ? ` (${formatDelta(row.delta, 'cm', i18n.language)})` : ''}
                       </ThemedText>
                     </View>
                   ))}

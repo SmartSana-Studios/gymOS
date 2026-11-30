@@ -12,6 +12,7 @@ import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
 import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
+import { decimalForSchema } from '@/lib/decimalInput';
 import { supabase } from '@/lib/supabase';
 import { getCurrentMember } from '@/services/progress';
 
@@ -127,8 +128,8 @@ export default function BodyProfileScreen() {
       }
 
       const parsed = bodyProfileSchema.safeParse({
-        heightCm: heightCm.trim() === '' ? null : heightCm,
-        startingWeightKg: startingWeightKg.trim() === '' ? null : startingWeightKg,
+        heightCm: decimalForSchema(heightCm),
+        startingWeightKg: decimalForSchema(startingWeightKg),
       });
       if (!parsed.success) {
         setError(t('progress.bodyProfile.errorInvalidInput'));

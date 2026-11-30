@@ -10,6 +10,7 @@ import {
   createFormatterCache,
   formatAmountDigits,
   formatCountdown,
+  formatDecimal,
   formatFcfa,
   formatLongDate,
   formatMonthYear,
@@ -364,5 +365,85 @@ describe('the formatter cache', () => {
     const sizes = formatterCacheSizes();
     expect(sizes.date).toBeLessThanOrEqual(FORMATTER_CACHE_LIMIT);
     expect(sizes.number).toBeLessThanOrEqual(FORMATTER_CACHE_LIMIT);
+  });
+});
+
+describe('formatDecimal (Story 33.2)', () => {
+  // The minus sign is whatever the platform's ICU emits for the language (Node prints the ASCII hyphen, Hermes may print U+2212): pinned as "one sign".
+  const MINUS = '[-\\u2212]';
+
+  it('English reads a measurement with a dot, French with a comma', () => {
+    expect(formatDecimal(72.4, 'en')).toBe('72.4');
+    expect(formatDecimal(72.4, 'fr')).toBe('72,4');
+    expect(formatDecimal(72.4, 'ar')).toBe('72.4');
+  });
+
+  it('forces no digit when none is asked for: a whole value stays whole', () => {
+    expect(formatDecimal(86, 'en')).toBe('86');
+    expect(formatDecimal(86, 'fr')).toBe('86');
+    expect(formatDecimal(0, 'en')).toBe('0');
+    expect(formatDecimal(72.25, 'fr')).toBe('72,25');
+  });
+
+  it('keeps the value as typed up to 10 digits, never rounding to three', () => {
+    expect(formatDecimal(72.123456, 'en')).toBe('72.123456');
+    expect(formatDecimal(0.1 + 0.2, 'en')).toBe('0.3');
+  });
+
+  it('does not group thousands', () => {
+    expect(formatDecimal(1234.5, 'en')).toBe('1234.5');
+    expect(formatDecimal(1234.5, 'fr')).toBe('1234,5');
+  });
+
+  it('a signed delta has exactly the digits asked for and a plus on a gain', () => {
+    expect(formatDecimal(1.5, 'en', { fractionDigits: 1, signed: true })).toBe('+1.5');
+    expect(formatDecimal(1.5, 'fr', { fractionDigits: 1, signed: true })).toBe('+1,5');
+    expect(formatDecimal(2, 'en', { fractionDigits: 1, signed: true })).toBe('+2.0');
+    expect(formatDecimal(0.04, 'en', { fractionDigits: 1, signed: true })).toBe('0.0');
+  });
+
+  it('a zero delta has no sign', () => {
+    expect(formatDecimal(0, 'en', { fractionDigits: 1, signed: true })).toBe('0.0');
+    expect(formatDecimal(0, 'fr', { fractionDigits: 1, signed: true })).toBe('0,0');
+    expect(formatDecimal(-0, 'en', { fractionDigits: 1, signed: true })).toBe('0.0');
+  });
+
+  it('a negative delta carries the platform minus sign', () => {
+    expect(formatDecimal(-1.5, 'en', { fractionDigits: 1, signed: true })).toMatch(new RegExp(`^${MINUS}1\\.5$`));
+    expect(formatDecimal(-1.5, 'fr', { fractionDigits: 1, signed: true })).toMatch(new RegExp(`^${MINUS}1,5$`));
+    expect(formatDecimal(-1.5, 'fr', { fractionDigits: 1, signed: true })).toBe(
+      new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).format(-1.5),
+    );
+  });
+
+  it('a delta that rounds to zero at one digit prints "0.0", not "-0.0" (the old toFixed(1) printed "-0.0")', () => {
+    expect((-0.04).toFixed(1)).toBe('-0.0');
+    expect(formatDecimal(-0.04, 'en', { fractionDigits: 1, signed: true })).toBe('0.0');
+    expect(formatDecimal(-0.04, 'fr', { fractionDigits: 1, signed: true })).toBe('0,0');
+  });
+
+  it('matches the old display for every English value the Progress screen printed', () => {
+    for (const delta of [1.5, 2, 0.1, 12.3, 100, 0.94]) {
+      expect(formatDecimal(delta, 'en', { fractionDigits: 1, signed: true })).toBe(`+${delta.toFixed(1)}`);
+    }
+    for (const value of [72.4, 86, 0.5, 100.25]) {
+      expect(formatDecimal(value, 'en')).toBe(`${value}`);
+    }
+  });
+
+  it('a value that is not finite gives an empty string (as formatFcfa does), never "NaN" or a made-up 0', () => {
+    expect(formatDecimal(Number.NaN, 'en')).toBe('');
+    expect(formatDecimal(Number.POSITIVE_INFINITY, 'fr', { fractionDigits: 1 })).toBe('');
+  });
+
+  it('goes through the cache: repeated calls build no new formatter', () => {
+    formatDecimal(72.4, 'fr');
+    formatDecimal(1.5, 'fr', { fractionDigits: 1, signed: true });
+    const before = formatterCacheSizes().number;
+    for (let index = 0; index < 20; index += 1) {
+      formatDecimal(72.4 + index, 'fr');
+      formatDecimal(1.5 + index, 'fr', { fractionDigits: 1, signed: true });
+    }
+    expect(formatterCacheSizes().number).toBe(before);
   });
 });
