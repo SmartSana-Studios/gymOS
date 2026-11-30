@@ -2474,3 +2474,72 @@ Lab, local results only (one machine runs the server, the database, the load and
 - source_spec: `_bmad-output/implementation-artifacts/spec-31-4-streak-tab-and-progress-move.md`
   summary: The Home streak line row has an accessibility label equal to its text and no hint that it opens the Streak tab.
   evidence: apps/mobile/src/components/HomeStreakLine.tsx; a hint needs a new locale key with EN/FR parity, left for an accessibility pass.
+
+## Deferred from: epic 32 closure code review (2026-11-30)
+
+Each entry is carried into the acceptance criteria of the story it names (epics-mobile-revamp.md), per the Epic 22 retro rule on deferrals that name a later story. Report: `_bmad-output/implementation-artifacts/epic-32-code-review.md`.
+
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 34.1
+  summary: the tab switch is a fade under Reduce Motion (Story 32.8 covered only the root Stack, native tab switches were not); the Fill weight of the Phosphor glyphs is used for the selected tab, or its paths are dropped from the generated file (32.7 ships 46 Fill paths nothing draws yet).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.1 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 34.4
+  summary: the at-risk pulse stops after three cycles or five seconds through the shared finite pulse (32.8 froze it and it still runs forever); the title, headline and heading variants of `Text` carry the header role where a screen adopts them (32.3).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.4 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 34.5
+  summary: the timer state machine of `Toast` (arm, pause, resume, close) moves into `lib/toastTiming.ts` with fake-timer tests, `useToast()` outside a `ToastHost` is not silent in production, and the identical-message drop and the queue limit of three are specified in the story text (32.10); Banner "Got it" is the tertiary `Button` or follows its rule (underline only under Increase Contrast, press feedback) (32.10); the gym logo does not latch hidden after one transient failure (32.11 `GymLogo` `failedUri`); the gym accent: a failed colour fetch is not cached as the platform accent for the whole session (retry on foreground), a sign-in to the same gym does not show the previous session's colour until the new fetch lands, and a colour with whitespace, #RGB shorthand or alpha is handled or rejected on purpose (32.6).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.5 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 34.6
+  summary: `screenStateOf` signals a failed refresh after a first load, a reload of an empty list shows the skeleton or the empty state (not nothing), and the `ErrorFace` retry spinner is reachable (32.10); `Skeleton` takes its accessibility label from the catalogue by default and a load that outlasts the three pulses has a stated state (32.10).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.6 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 34.8
+  summary: the scanner bracket loop stops after three cycles or five seconds through the shared finite pulse (32.8 froze it); `PermissionNotice` handles a rejected `Linking.openSettings()` (32.10).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.8 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 34.9
+  summary: `announce` and `focusElement` are tested per platform with a mocked `Platform`, and `focusElement` stops using the deprecated `findNodeHandle` path or records why not (32.8).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.9 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 35.3
+  summary: the calendar corner glyphs (16 pt after 32.7) do not overlap each other or the day numeral in the narrowest cell: hidden or smaller below a cell width of 32 (32.7).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 35.3 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 35.4
+  summary: `StatNumeral` applies the Story 32.8 spoken form itself, or a test proves every caller passes it (32.11).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 35.4 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 36.2
+  summary: `AppearanceControl` has an accessible name tying it to its heading (32.5); `SwitchRow` warns once and only for a leading or trailing state word (it flags "Reminders on rest days" today), and the off-state thumb is at 3:1 against its track or the 1.5:1 is recorded as a declared WCAG deviation (32.9); `FocusRing` is inset on a full-bleed `ListRow` so it is not clipped at the screen edges, and `ListRow` has a disabled state (32.9, 32.11).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 36.2 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 36.3
+  summary: a `BottomSheet` that holds a field is not covered by the keyboard (avoidance, or the rule that a sheet cannot host an input is written down and tested), a toast raised while a sheet is open is seen, and `BackControl` has a disabled look for the save in flight (32.10, 32.11).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 36.3 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 36.11
+  summary: `AmountText` takes the real unit width (`unitEm`), derives its digit and separator counts from `value`, exposes one joined accessibility label for amount and unit, and uses the `fits` result of `amountFit` (32.3).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 36.11 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 37.1
+  summary: the onboarding `Stack` is a fade under Reduce Motion (32.8 covered the root Stack only).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 37.1 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 37.5
+  summary: `FormFrame` takes a `keyboardVerticalOffset` and does not double-adjust with `automaticallyAdjustKeyboardInsets` under a navigation header (32.9); a blur-time `Input` error is announced on iOS, where live regions do not exist (32.9).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 37.5 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 38.3
+  summary: the hex-literal rule also catches named colours, `hsl()`, `PlatformColor` and `0x` numbers, and its ratchet counts literals, not files (32.2); `buttonSpec.scale` and `segmentedSpec.ring` (tested, never used) are used or removed, and the "no opacity-based disabled styling" source test catches an opacity on a separate line (32.9); `generate-icons.mjs` rejects a glyph whose viewBox is not 0 0 256 256 and a duplicate name (32.7); the owner decides web: `animated-icon.web.tsx` was deleted while the `web` script and the `app.json` web block remain, so web would render the native splash overlay; either drop web or restore a stub (32.12); `apps/mobile/README.md` is no longer the Expo starter text (32.12).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 38.3 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 38.5
+  summary: an in-app licences or credits surface carries the Phosphor MIT notice for the shipped binary (the notice for the repository is `apps/mobile/THIRD_PARTY_NOTICES.md`) (32.7).
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 38.5 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
+  closes_in: Story 38.6
+  summary: `perf:bundle -- --check` fails when a sentinel string only `src/dev/DesignCheck.tsx` contains is found in the exported Hermes bundle, shown to fail against a bundle that holds it (the import test proves the source, not the bundle) (Epic 32 review); the planned deltas are added with `sumPlannedDeltas` and the estimates still null (`34.1-tab-icons`, `38.3-unused-deps`, `light-assets`) are measured first; the device numbers of Story 32.1 are in `baseline.json`.
+  evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 38.6 acceptance criteria.

@@ -370,7 +370,7 @@ describe('wiring pins (no component renderer)', () => {
     expect(fade).toContain('pointerEvents="none"');
     expect(fade).toContain('useNativeDriver: true');
     expect(fade).toContain('THEME_CROSSFADE_MS');
-    expect(fade).toContain('isReduceMotionEnabled');
+    expect(fade).toContain('useReduceMotion()');
   });
 
   it('Profile renders the control with one added line and the language switcher is still there', () => {
@@ -393,7 +393,7 @@ describe('wiring pins (no component renderer)', () => {
 
   it('SegmentedControl options meet the hit area and wrap instead of clipping', () => {
     const control = read('components/ui/SegmentedControl.tsx');
-    expect(control).toContain("minHeight: Platform.OS === 'android' ? 48 : 44");
+    expect(control).toContain('minHeight: segmentMinHeight(Platform.OS)');
     expect(control).not.toContain('numberOfLines');
   });
 

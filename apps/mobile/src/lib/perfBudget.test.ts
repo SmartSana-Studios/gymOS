@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
 
 import * as budget from '../../scripts/perf/budget.mjs';
@@ -43,6 +46,39 @@ function grownBy(extra: number, ext = 'png'): Bundle {
     fonts: ['A.ttf'],
   });
 }
+
+// Epic 32 review: the planned deltas Story 38.6 adds up must not count one change twice.
+describe('sumPlannedDeltas', () => {
+  const entry = (over: Record<string, unknown>) => ({ id: 'a', story: '32.7', summable: true, measuredDelta: -100, ...over });
+
+  it('adds only the summable entries and counts the unmeasured ones as pending', () => {
+    const result = budget.sumPlannedDeltas([
+      entry({ id: 'swap', measuredDelta: -388935 }),
+      entry({ id: 'font', summable: false, breakdownOf: 'swap', measuredDelta: -356840 }),
+      entry({ id: 'later', measuredDelta: null }),
+      entry({ id: 'starter', measuredDelta: -336829 }),
+    ]);
+    expect(result).toEqual({ total: -725764, measured: 2, pending: 1, problems: [] });
+  });
+
+  it('reports a breakdown row with no parent, a parent that is itself a breakdown, a duplicate id and a missing flag', () => {
+    expect(budget.sumPlannedDeltas([entry({ id: 'x', summable: false, breakdownOf: 'nowhere' })]).problems).toEqual(['x: breakdownOf must name an entry']);
+    expect(
+      budget.sumPlannedDeltas([entry({ id: 'p', summable: false, breakdownOf: 'q' }), entry({ id: 'q', summable: false, breakdownOf: 'p' })]).problems,
+    ).toEqual(['p: breakdownOf must name a summable entry', 'q: breakdownOf must name a summable entry']);
+    expect(budget.sumPlannedDeltas([entry({ id: 'd' }), entry({ id: 'd' })]).problems).toEqual(['duplicate id d']);
+    expect(budget.sumPlannedDeltas([entry({ id: 'm', summable: undefined })]).problems).toEqual(['m: summable must be true or false']);
+  });
+
+  it('the recorded baseline.json is sound and its measured total is the three measured removals, each counted once', () => {
+    const baseline = JSON.parse(readFileSync(fileURLToPath(new URL('../../perf/baseline.json', import.meta.url)), 'utf8'));
+    const result = budget.sumPlannedDeltas(baseline.plannedDeltas);
+    expect(result.problems).toEqual([]);
+    // 32.7 swap -388,935; 32.12 starter images -336,829; the review fix (design check page out of release) -170,755.
+    expect(result.total).toBe(-896519);
+    expect(result.measured).toBe(3);
+  });
+});
 
 describe('sumByExtension', () => {
   it('sums by extension, ignores case and a leading dot, sorts the keys', () => {

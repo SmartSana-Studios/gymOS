@@ -2,7 +2,7 @@
 title: '32-4 Light theme goes live: scheme provider, status palettes, elevation, fixed-dark surfaces'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '98530b62bd89cfeeea33c1607650699d05fbba46'
@@ -91,3 +91,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner: device check above.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Fixed: the Check In info overlay used a fixed white label on the dark info fill (3.68:1, under 4.5); it now uses the role's on-fill colour (5.7:1 dark, white on the light fill). The Home denial notice has a visible border (info fill on info tint). Recorded: the checkin.tsx edit goes beyond the one added line the story allowed (the focused-only status bar line needs the hook and the import); the design check Colour section lists 12 roles and measures against the background only (a dev page, accepted). Release gate, not a defect: light follows the device from this story while about 30 screens stay dark-tuned until Story 38.3, so the branch must not reach master or a store build before Epic 38. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

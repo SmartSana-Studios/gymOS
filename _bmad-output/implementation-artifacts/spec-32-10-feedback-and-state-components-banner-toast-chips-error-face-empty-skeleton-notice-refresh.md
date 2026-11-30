@@ -2,7 +2,7 @@
 title: '32-10 Feedback and state components: banner, toast, chips, error face, empty state, skeleton, notice card, refresh row'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '89770597398ed1919fb23d9847fd9819f53d998e'
@@ -101,3 +101,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner, iOS and Android, both themes, English then French, default font scale and 200%: `gymos://dev/design-check` "Feedback" shows each banner tone, the status chips, an error face, an empty state, a permission notice, a notice card, a skeleton group (Replay) and a refresh row; the three toast buttons; nothing is red; the toast stays long enough to read and pauses while held; the skeleton pulses calmly three times and stops, and does not pulse with Reduce Motion on.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. No defect. Deferred: the toast timer state machine into toastTiming.ts with tests, useToast outside a host, the queue's drop of identical messages (Story 34.5, the first story that mounts ToastHost); a toast raised under an open sheet (Story 36.3); screenStateOf has no signal for a failed refresh and a reload of an empty list returns content, and the ErrorFace retry spinner is not reachable through it (Story 34.6); Banner "Got it" re-implements a tertiary button and is always underlined (Story 34.5); Skeleton hidden from assistive technology without a label and no slow-load stage (Story 34.6); PermissionNotice leaves Linking.openSettings() unhandled (Story 34.8). Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

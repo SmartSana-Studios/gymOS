@@ -2,7 +2,7 @@
 title: '32-11 Structure components: list row, section header, stat numeral, avatar, gym logo, back control, bottom sheet'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'a88e32af58934b8b53470d0c9cff6530738f1b66'
@@ -92,3 +92,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 **Not verified.** No device and no renderer: the sheet's reading order on VoiceOver and TalkBack (title first, page behind silent), that focus lands on the title and returns to the opener (the design check opener is a plain wrapper view, so return focus may need a focusable opener in the real screens), swipe-down on the header, the slide and the Reduce Motion fade, the light shadow on Android older than 9 (an `elevation` stands in), the sheet over the keyboard, rows and stat strip at 200% font scale in both languages, avatar emoji rendering on Android 7, and the French copy.
 
 **French strings needing a native read.** `common.seeAll` "Voir tout" (English "See all") and `sheet.dragHandle` "Poignée de déplacement" (English "Drag handle").
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Fixed: the dismiss and unmount rules are pure and tested (canDismiss, dismissOnRelease, shouldUnmountAfterExit), the grabber reaches the 44 or 48 hit area and its screen-reader dismiss obeys closeDisabled, GymLogo and Avatar carry a recyclingKey. Recorded: lib/accent.test.ts, a Story 32.6 file, was edited in this batch (a file-wide 30 s timeout for the host-load flake) although the spec says no earlier file was edited. Deferred: BottomSheet over the keyboard and BackControl with no disabled look (Story 36.3); ListRow with no disabled state (Story 36.2); StatNumeral reading raw digits when a screen omits the spoken form (Story 35.4); the logo's failed-address latch that survives a transient failure (Story 34.5). Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

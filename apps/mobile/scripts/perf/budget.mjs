@@ -45,6 +45,39 @@ export function totalBytes(bundle) {
 }
 
 /**
+ * Story 38.6 adds up the planned deltas. Only entries with `summable: true` count; an entry with `summable: false` is a breakdown of the entry named in
+ * `breakdownOf` and never counts, or the same bytes would be added twice (Epic 32 review: the 32.7 swap was listed three times).
+ * Returns the total of the measured summable entries, how many are still to be measured, and what is wrong with the list (an empty array when it is sound).
+ */
+export function sumPlannedDeltas(entries) {
+  const problems = [];
+  const ids = new Map();
+  for (const entry of entries) {
+    if (typeof entry.id !== 'string' || entry.id === '') problems.push(`an entry for story ${entry.story} has no id`);
+    else if (ids.has(entry.id)) problems.push(`duplicate id ${entry.id}`);
+    else ids.set(entry.id, entry);
+    if (typeof entry.summable !== 'boolean') problems.push(`${entry.id}: summable must be true or false`);
+  }
+  let total = 0;
+  let measured = 0;
+  let pending = 0;
+  for (const entry of entries) {
+    if (entry.summable === false) {
+      const parent = ids.get(entry.breakdownOf);
+      if (!parent) problems.push(`${entry.id}: breakdownOf must name an entry`);
+      else if (parent.summable !== true) problems.push(`${entry.id}: breakdownOf must name a summable entry`);
+      continue;
+    }
+    if (entry.summable !== true) continue;
+    if (typeof entry.measuredDelta === 'number') {
+      total += entry.measuredDelta;
+      measured += 1;
+    } else pending += 1;
+  }
+  return { total, measured, pending, problems };
+}
+
+/**
  * Compare a fresh bundle block with the recorded one.
  * Fails when the total grew by MORE than the budget; growth of exactly the budget passes.
  * `largestGrowth` names the component that grew most (JS or one asset extension), or null when nothing grew.

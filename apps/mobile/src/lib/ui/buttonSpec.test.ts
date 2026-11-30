@@ -10,7 +10,10 @@ import {
   BUTTON_SIZES,
   BUTTON_STATES,
   BUTTON_VARIANTS,
+  buttonAccessibilityState,
+  buttonInert,
   buttonSpec,
+  buttonStateOf,
   PRESSED_SCALE,
   PRESS_MS,
   pressFeedback,
@@ -231,5 +234,41 @@ describe('contrast over both themes and the ten accent fixtures (NFR-031)', () =
   it('the ring is never an accent: it is a function of the theme alone, so no gym colour can reach it', () => {
     expect(ringColor.length).toBe(1);
     for (const scheme of SCHEMES) expect(ringColor(resolveColors(scheme))).toBe(resolveColors(scheme).textPrimary);
+  });
+});
+
+// Epic 32 review: a loading or disabled button must not take a press. Before this, nothing ran the rule, so `disabled={disabled}` in place of
+// `disabled={inert}` (a second tap on Save or Pay while the first is in flight) left every test green.
+describe('buttonInert', () => {
+  it('is inert when disabled, when loading, or both, and live otherwise', () => {
+    expect(buttonInert(false, false)).toBe(false);
+    expect(buttonInert(true, false)).toBe(true);
+    expect(buttonInert(false, true)).toBe(true);
+    expect(buttonInert(true, true)).toBe(true);
+    expect(buttonInert(undefined, undefined)).toBe(false);
+    expect(buttonInert(null, true)).toBe(true);
+  });
+});
+
+describe('buttonStateOf', () => {
+  it('loading wins over disabled, which wins over focused', () => {
+    expect(buttonStateOf(true, true, true)).toBe('loading');
+    expect(buttonStateOf(false, true, true)).toBe('disabled');
+    expect(buttonStateOf(false, false, true)).toBe('focused');
+    expect(buttonStateOf(false, false, false)).toBe('default');
+    expect(buttonStateOf(undefined, undefined, false)).toBe('default');
+  });
+});
+
+describe('buttonAccessibilityState', () => {
+  it('says disabled when inert and busy only while loading', () => {
+    expect(buttonAccessibilityState(undefined, false, false)).toEqual({ disabled: false, busy: undefined });
+    expect(buttonAccessibilityState(undefined, true, true)).toEqual({ disabled: true, busy: true });
+    expect(buttonAccessibilityState(undefined, true, false)).toEqual({ disabled: true, busy: undefined });
+  });
+
+  it("keeps the caller's own entries but never lets them override disabled or busy", () => {
+    expect(buttonAccessibilityState({ selected: true }, false, false)).toEqual({ selected: true, disabled: false, busy: undefined });
+    expect(buttonAccessibilityState({ disabled: false, busy: false }, true, true)).toEqual({ disabled: true, busy: true });
   });
 });

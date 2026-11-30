@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createGymAccentCache } from './gymAccentCache';
+import { createGymAccentCache, selectGymHex } from './gymAccentCache';
 
 // Story 32.6 AC 3: the gym colour cache is keyed by gym, cleared when the
 // session ends, and shares one fetch between concurrent providers.
@@ -94,5 +94,32 @@ describe('createGymAccentCache', () => {
     const cache = createGymAccentCache(async () => null);
     await cache.load('gym-a');
     expect(cache.peek('gym-a')).toBeNull();
+  });
+});
+
+// Epic 32 review: the provider's guard against showing another gym's colour, executed.
+describe('selectGymHex', () => {
+  const fetchedA = { gymId: 'gym-a', hex: '#E0971F' };
+
+  it('is nothing while there is no active gym (signed out, onboarding, not enabled)', () => {
+    expect(selectGymHex(null, undefined, fetchedA)).toBeNull();
+    expect(selectGymHex(null, '#E0971F', fetchedA)).toBeNull();
+  });
+
+  it("uses the cache's answer when it has one, including null for the platform accent", () => {
+    expect(selectGymHex('gym-a', '#112233', null)).toBe('#112233');
+    expect(selectGymHex('gym-a', null, fetchedA)).toBeNull();
+  });
+
+  it('uses the colour just fetched when it was fetched for the active gym', () => {
+    expect(selectGymHex('gym-a', undefined, fetchedA)).toBe('#E0971F');
+  });
+
+  it("never shows gym A's colour for gym B while B's fetch is in flight (the guard of 32.6 AC 3)", () => {
+    expect(selectGymHex('gym-b', undefined, fetchedA)).toBeNull();
+  });
+
+  it('is the platform accent when nothing is known yet', () => {
+    expect(selectGymHex('gym-a', undefined, null)).toBeNull();
   });
 });

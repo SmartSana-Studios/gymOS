@@ -63,6 +63,22 @@ export interface ButtonSpecInput {
   readonly highContrast: boolean;
 }
 
+/** A button that is disabled or loading does not take a press, and says so to assistive technology. Pure, so the rule is tested: it is the only thing that stops
+ * a second tap on a Save or Pay button while the first is in flight (Epic 32 review). */
+export function buttonInert(disabled: boolean | null | undefined, loading: boolean | null | undefined): boolean {
+  return Boolean(disabled || loading);
+}
+
+/** The state a button draws: loading wins over disabled, which wins over focused. */
+export function buttonStateOf(loading: boolean | null | undefined, disabled: boolean | null | undefined, focused: boolean): ButtonState {
+  return loading ? 'loading' : disabled ? 'disabled' : focused ? 'focused' : 'default';
+}
+
+/** The accessibility state: the caller's own entries, then `disabled` (inert) and `busy` (loading only), which the caller cannot override. */
+export function buttonAccessibilityState<T extends object>(extra: T | undefined, inert: boolean, loading: boolean | null | undefined) {
+  return { ...extra, disabled: inert, busy: loading ? true : undefined };
+}
+
 export const PRESSED_SCALE = 0.96;
 /** `duration-instant`. */
 export const PRESS_MS = motionDurations.instant;

@@ -2,7 +2,7 @@
 title: '32-3 Type scale with real range'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'de3cfed86a9ea72bed3ab6ae27633e6d17f488a1'
@@ -94,3 +94,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner: open `gymos://dev/design-check` on a development build, Type section, dark theme, English, at default scale and at Display Size largest with font scale 200%. Also turn Bold Text on (iOS, or Android Settings) and compare.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Fixed: Text spreads the caller's props before typographyBehaviour, so a numeral cannot be un-capped, un-shrunk or ellipsised by a stray prop (pinned by a source test). Deferred: AmountText items (unit width, digits and separators derived from the value, a joined accessibility label, the fits flag) to Story 36.11; header role on the title, headline and heading variants to the first screen story that adopts Text (34.4). Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

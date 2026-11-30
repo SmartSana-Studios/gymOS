@@ -32,7 +32,7 @@ describe('Icon (components/ui/Icon.tsx)', () => {
     expect(icon).toMatch(/export const Icon = memo\(IconBase\)/);
     expect(icon).toContain("from 'react-native-svg'");
     expect(icon).toContain('ICON_PATHS[name][weight]');
-    expect(icon).toContain('ICON_COLORS[scheme][color]');
+    expect(icon).toContain('iconFill(scheme, color, tint, highContrast)');
     expect(icon.match(/<Path /g)).toHaveLength(1);
   });
 

@@ -2,7 +2,7 @@
 title: '32-8 Motion and accessibility foundation'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '6f82b013c6a7d22564542dfa7aa14639be776e06'
@@ -76,7 +76,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 - `announce` calls `announceForAccessibility` on both platforms (React Native routes it to TalkBack) instead of an Android live region; `liveRegionProps(politeness, platform)` is the Android live region for text already on screen. A message uses one of the two. `focusElement` uses `setAccessibilityFocus` (deprecated in 0.88) like the existing celebration code.
 - `fontScaleBand` returns `{ stack, list }` (above 1.3, above 1.95); the exact thresholds do not count as above.
 - `spokenCountdown` leaves out a zero part ("59 seconds", "2 minutes") and joins two whole phrases through a `spoken.countdown` template, not prefix and suffix keys. `groupAmountDigits` is private (tested through `spokenAmountFcfa`). Plural keys use i18next `_one`/`_other` as the rest of the catalog does (no ICU plugin in the app); tests run the real catalogs through i18next.
-- Increase Contrast reaches `ThemeScope` too (the forced-dark share image also gets stronger hairlines when the system setting is on).
+- Increase Contrast reaches `ThemeScope` too (the forced-dark share image also gets stronger hairlines when the system setting is on). Reversed for the share image only in the Epic 32 review: `ThemeScope ignoreHighContrast`.
 - Edits to earlier-story tests, assertions only: `themeResolve.test.ts` (the `useTheme` body string, and the key list gains `highContrast`), `scheme.test.ts` (the `useTheme` source string), `accent.source.test.ts` (the root `Stack` tag is matched up to its first option, because the story adds `animation`). No 32.1 to 32.7 source file other than `themeResolve.ts`, `theme-context.tsx`, `use-theme.ts` and `_layout.tsx` changed; those are genuinely needed for AC 1 and AC 4.
 - The scanner brackets in Check In still loop forever (900 ms half cycle); moving them to `useFinitePulse` is the Check In story's (Check In is not touched here). Recorded in `docs/decisions.md`.
 
@@ -94,3 +94,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner, iOS and Android, English then French, `gymos://dev/design-check` Motion section: with Reduce Motion on, the count-up lands at once, the pulse is static and a pushed screen fades; with it off the pulse stops after three cycles; Increase Contrast strengthens hairlines; a screen reader speaks one label per numeral sample.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Fixed: useCountUp no longer replays when Reduce Motion is switched off (countUpStep, tested); countUpValue returns the final value for a non-finite input; the flag stores ignore a first read that answers after a newer change event; valueFor and scopedValue are tested (lib/schemeValue.ts). Recorded: Increase Contrast no longer reaches the share image (ThemeScope ignoreHighContrast, first review fix). Declared, not fixed: the fade under Reduce Motion covers the root Stack only (tab switches Story 34.1, the onboarding Stack Story 37.1); the Check In bracket loop (Story 34.8) and the at-risk pulse (Story 34.4) still run forever, so the epic's pulse limit is not met in the app until those stories; announce and focusElement have no per-platform tests and focusElement uses a deprecated API (Story 34.9). Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

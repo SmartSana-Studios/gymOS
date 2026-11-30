@@ -34,7 +34,8 @@ describe('design check page is dev-only (UX-DR, AC 5)', () => {
   });
 
   it('shows the Type section with both spine amounts', () => {
-    expect(screen).toContain('Type');
+    // The section heading itself, not any file text that happens to contain the word (it was always true).
+    expect(screen).toMatch(/<Text variant="heading" style=\{styles\.section\}>\s*Type\s*<\/Text>/);
     expect(screen).toContain('value="120,000"');
     expect(screen).toContain('value="25,000"');
     expect(screen).toContain('useBoldText()');
@@ -97,22 +98,26 @@ describe('design check page stays out of the release bundle (Epic 32 review)', (
     expect(route).toContain('<Redirect href="/" />');
   });
 
-  it('nothing under src/app imports from src/dev', () => {
-    const SRC_APP = fileURLToPath(new URL('../app', import.meta.url));
-    const offenders: string[] = [];
+  it('nothing in src outside src/dev refers to src/dev, by import, export, dynamic import() or require, except the route file guarded require', () => {
+    // Epic 32 closure review: the first version walked src/app only and matched static imports only, so a component or lib file importing the page, or a dynamic
+    // import(), would have pulled it back into the release bundle with every check green.
+    const SRC = fileURLToPath(new URL('..', import.meta.url));
+    const DEV = join(SRC, 'dev');
+    const referencing: Record<string, number> = {};
     const walk = (dir: string) => {
       for (const name of readdirSync(dir)) {
         const full = join(dir, name);
+        if (full === DEV) continue;
         if (statSync(full).isDirectory()) walk(full);
-        else if (/\.(ts|tsx)$/.test(name)) {
+        else if (/\.(ts|tsx|js|jsx|mjs)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name)) {
           const text = readFileSync(full, 'utf8');
-          // A static import or re-export from the dev folder (the route file's guarded require is the one allowed reference).
-          if (/^\s*(import|export)\b[^;]*from\s+['"](@\/dev\/|(\.\.?\/)+dev\/)/m.test(text)) offenders.push(full);
+          const hits = text.match(/(from\s+|import\s*\(\s*|require\s*\(\s*)['"](@\/dev\/|(\.\.?\/)+dev\/)/g);
+          if (hits) referencing[full.slice(SRC.length)] = hits.length;
         }
       }
     };
-    walk(SRC_APP);
-    expect(offenders).toEqual([]);
+    walk(SRC);
+    expect(referencing).toEqual({ [join('app', 'dev', 'design-check.tsx')]: 1 });
   });
 
   it('the page itself lives outside the router tree', () => {

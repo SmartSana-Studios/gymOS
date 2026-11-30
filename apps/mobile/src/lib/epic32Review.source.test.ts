@@ -11,7 +11,8 @@ describe('the share image ignores the sharer\'s Increase Contrast setting', () =
   it('ThemeScope takes ignoreHighContrast (default off) and forces highContrast false when set', () => {
     const context = read('lib/theme-context.tsx');
     expect(context).toContain('ignoreHighContrast = false');
-    expect(context).toContain('valueFor(scheme, ignoreHighContrast ? false : outer.highContrast)');
+    expect(context).toContain('scopedValue(scheme, outer, ignoreHighContrast)');
+    expect(read('lib/schemeValue.ts')).toContain('valueFor(scheme, ignoreHighContrast ? false : outer.highContrast)');
   });
 
   it('the share image host scopes dark with the setting ignored, so the PNG is the same whoever shares it', () => {
@@ -43,8 +44,14 @@ describe('Input does not silently drop a caller-supplied hint or state', () => {
 describe('the theme cross-fade veil is opaque in the commit that first draws it', () => {
   it('resets the veil value in the render-phase branch, not only in the effect', () => {
     const fade = read('components/ThemeCrossFade.tsx');
-    const branch = fade.slice(fade.indexOf('if (scheme !== seen) {'), fade.indexOf('useEffect('));
+    const branch = fade.slice(fade.indexOf('if (step.changed) {'), fade.indexOf('useEffect('));
     expect(branch).toContain('opacity.setValue(1)');
+  });
+
+  it('tracks the scheme silently until the stored choice is read, through crossFadeStep (no light veil over a dark choice)', () => {
+    const fade = read('components/ThemeCrossFade.tsx');
+    expect(fade).toContain('useThemePreferenceReady()');
+    expect(fade).toContain('crossFadeStep(fade, scheme, ready, reduceMotion)');
   });
 });
 
@@ -52,5 +59,41 @@ describe('the bottom sheet releases its slot as soon as it is hidden', () => {
   it('a layout effect closes the registry slot when visible is false', () => {
     const sheet = read('components/ui/BottomSheet.tsx');
     expect(sheet).toMatch(/useLayoutEffect\(\(\) => \{\s*if \(!visible\) registry\.close\(id\);\s*\}, \[visible, id\]\);/);
+  });
+});
+
+// Epic 32 closure review (2026-11-30).
+describe('the Check In info overlay reads its label colour from the info role, not a fixed white', () => {
+  it('title, body, link and glyphs use the role on-fill colour (white on #3B82F6 in dark was 3.68:1; the role pairs it with black)', () => {
+    const checkin = read('app/(tabs)/checkin.tsx');
+    expect(checkin).toContain('const { fill: infoFill, onFill: infoOnFill } = useTheme().colors.status[INFO_STATUS];');
+    expect(checkin).toContain('tint={infoOnFill}');
+    expect(checkin).toContain('{ color: infoOnFill }');
+    expect(checkin).not.toContain('infoText');
+  });
+});
+
+describe('Text: the numeral rules come after the caller props', () => {
+  it('typographyBehaviour is spread after {...rest}, so adjustsFontSizeToFit, the font scale cap and one line cannot be overridden on a numeral', () => {
+    const text = read('components/ui/Text.tsx');
+    expect(text.indexOf('{...rest}')).toBeGreaterThan(-1);
+    expect(text.indexOf('{...rest}')).toBeLessThan(text.indexOf('{...typographyBehaviour(variant, truncate)}'));
+  });
+});
+
+describe('closure review pins (2026-11-30)', () => {
+  it('the gym logo and the avatar are keyed on their address, so a switch blanks the old bitmap', () => {
+    expect(read('components/ui/GymLogo.tsx')).toContain('recyclingKey={source}');
+    expect(read('components/ui/Avatar.tsx')).toContain('recyclingKey={content.uri}');
+  });
+
+  it('the Home denial notice has a visible border (the info fill on the info tint), not the tint twice', () => {
+    expect(read('app/(tabs)/index.tsx')).toContain('{ backgroundColor: info.tint, borderColor: info.fill }');
+  });
+
+  it('the sheet grabber reaches the hit area and its dismiss action obeys closeDisabled', () => {
+    const header = read('components/ui/SheetHeader.tsx');
+    expect(header).toContain('hitSlopFor(SHEET_GRABBER.width, SHEET_GRABBER.hitHeight, Platform.OS)');
+    expect(header).toContain("actionName === 'dismiss' && canDismiss(closeDisabled)");
   });
 });

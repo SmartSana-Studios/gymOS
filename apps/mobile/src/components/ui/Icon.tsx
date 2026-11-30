@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-import { ICON_COLORS, ICON_PATHS, ICON_SIZES, ICON_VIEW_BOX, type IconColor, type IconName, type IconSize, type IconWeight } from '@/constants/icons';
-import { useScheme } from '@/lib/theme-context';
+import { ICON_PATHS, ICON_SIZES, ICON_VIEW_BOX, iconFill, type IconColor, type IconName, type IconSize, type IconWeight } from '@/constants/icons';
+import { useHighContrast, useScheme } from '@/lib/theme-context';
 
 /** Story 32.7 (UX-DR29, UX-DR32): one Phosphor glyph. `name` is a registry name (an unknown one is a type error), `size` a size name (xs 16, sm 20, md 24,
  * lg 32, xl 48), `weight` `regular` or, for a selected or active state, `fill`, `color` a token name. `tint` is for the few glyphs that take an already
@@ -25,8 +25,9 @@ const HIDDEN = Object.freeze({ accessibilityElementsHidden: true, importantForAc
 
 function IconBase({ name, size = 'md', weight = 'regular', color = 'text-primary', tint, accessibilityLabel }: IconProps) {
   const scheme = useScheme();
+  const highContrast = useHighContrast();
   const points = ICON_SIZES[size];
-  const fill = tint ?? ICON_COLORS[scheme][color];
+  const fill = iconFill(scheme, color, tint, highContrast);
   const a11y = accessibilityLabel ? undefined : HIDDEN;
   return (
     <Svg

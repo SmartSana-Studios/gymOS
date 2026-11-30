@@ -2,7 +2,7 @@
 title: '32-5 Theme preference store and the Appearance control'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2e3f8027111c77f3f71d43f3398e47b65355e9c2'
@@ -74,7 +74,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 - `SegmentedControl.tsx` is edited (not named in the story's file list): `minHeight` 44 iOS and 48 Android and no `numberOfLines`, because the story requires the Appearance options to meet the hit area and not clip while saying the control is restyled later in 32.9. History, Classes and Leaderboard use the same control, so their toggle is up to 8 taller and labels wrap instead of truncating. Props unchanged.
 - Two Story 32.4 assertions changed (the scheme is now the stored choice resolved against the device, and the design check page may read but never writes a stored choice); nothing loosened that guarded behaviour.
 - Cross-fade is a veil in the old background colour fading out, not a snapshot cross-dissolve; a native iOS modal presented over the app changes without the fade.
-- The root gate has no timeout on the read; AsyncStorage rejects or resolves, and a rejection is System.
+- The root gate has no timeout on the read; AsyncStorage rejects or resolves, and a rejection is System. (Superseded by the first Epic 32 review fix: the read is raced against a 1,500 ms timeout and a late result applies unless the member has chosen meanwhile; see docs/decisions.md, 2026-11-30.)
 - "1 of 3" for screen readers relies on the existing `tablist`/`tab` roles with `selected` state; not changed here (radio rows come with 32.9).
 
 **New French strings (need a native read).** `profile.appearance.title` "Apparence", `.system` "Système", `.light` "Clair", `.dark` "Sombre".
@@ -89,3 +89,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner, iOS and Android, English then French: Profile, pick Dark, Light, System, killing and reopening the app each time (the choice is still there, no flash); while on System switch the phone's theme (the app follows); on the design check page type text and tap the counter, change Appearance, the text and count remain; log out and in, the choice is kept.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Fixed: the cold-start light flash on a dark choice (ThemeCrossFade sat outside the ready gate and veiled the first frame in the device colour); the rule is now lib/themeCrossFade.ts, tested, and Reduce Motion is read synchronously. The spec line "the root gate has no timeout on the read" was already false after the first review fix: the read is raced against a 1,500 ms timeout (decisions.md, 2026-11-30). Deferred: an accessible name tying the Appearance control to its heading (Story 36.2). Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

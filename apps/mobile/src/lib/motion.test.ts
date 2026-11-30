@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { motionDurations, motionEasings, PULSE_LIMIT, PULSES } from '@/constants/motion';
 
-import { countUpValue, cubicBezier, MOTION_KINDS, motionPlan, pulseKeyframes, pulsePlan, type MotionSpec } from './motion';
+import { countUpStep, countUpValue, cubicBezier, MOTION_KINDS, motionPlan, pulseKeyframes, pulsePlan, type MotionSpec } from './motion';
 
 // Story 32.8 AC 1 and 2: the reduced-motion plan, the finite pulse and the count-up value, all pure.
 
@@ -99,6 +99,27 @@ describe('countUpValue (UX-DR104)', () => {
       expect(v).toBeGreaterThanOrEqual(0);
       expect(v).toBeLessThanOrEqual(100);
     }
+  });
+
+  it('is the final value, never NaN, for a non-finite input', () => {
+    expect(countUpValue(Number.NaN, 0, 12, 700)).toBe(12);
+    expect(countUpValue(100, Number.NaN, 12, 700)).toBe(12);
+    expect(countUpValue(100, 0, 12, Number.NaN)).toBe(12);
+  });
+
+  // Epic 32 review: a numeral shown under Reduce Motion is a numeral shown; turning the setting off afterwards must not replay it.
+  it('countUpStep plays once per run key and skips a re-render of the same key', () => {
+    const first = countUpStep(null, 'a', false);
+    expect(first).toEqual({ action: 'play', played: 'a' });
+    expect(countUpStep(first.played, 'a', false).action).toBe('skip');
+    expect(countUpStep('a', 'b', false)).toEqual({ action: 'play', played: 'b' });
+  });
+
+  it('countUpStep snaps under Reduce Motion, remembers the key, and does not replay when the setting goes off (the reviewed defect)', () => {
+    const reduced = countUpStep(null, 'a', true);
+    expect(reduced).toEqual({ action: 'snap', played: 'a' });
+    expect(countUpStep(reduced.played, 'a', false).action).toBe('skip');
+    expect(countUpStep(reduced.played, 'b', false).action).toBe('play');
   });
 
   it('carries the worklet directive so it can run on the UI thread', () => {

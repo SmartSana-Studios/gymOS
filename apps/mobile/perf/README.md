@@ -24,7 +24,7 @@ This is not the installed size: the APK also holds native code and is compressed
 
 The reference phone is the weakest phone the app supports (owner decision, 2026-11-28: "performant on the least phone possible"). The Android floor is 7.0 (API 24, the React Native 0.88 minimum). Use the oldest, slowest phone you have: target class 2 GB RAM, entry-level quad-core, Android Go-class, Android 9 to 11. Write its model, Android version and RAM into `baseline.json` (`referenceDevice`). If only a faster phone is at hand, record it and say so; the budget is then checked again on the weakest phone before Story 38.6. If a screen or animation is slow on this phone, fix it; do not raise the budget.
 
-1. Build the baseline commit named in `baseline.json` (`commit`) with the EAS `preview` profile for Android, with the timing marks on. Retry once if the build service fails; add `--clear-cache` after any dependency change:
+1. Build the baseline commit named in `baseline.json` (`commit`: the Story 32.1 commit, the first one that holds the timing marks and the last with no UI change) with the EAS `preview` profile for Android, with the timing marks on. Retry once if the build service fails; add `--clear-cache` after any dependency change:
    ```
    EXPO_PUBLIC_PERF_MARKS=1 eas build --platform android --profile preview
    ```
@@ -43,10 +43,10 @@ The reference phone is the weakest phone the app supports (owner decision, 2026-
    adb logcat -c
    adb logcat -s ReactNativeJS        # leave running, then open the app
    ```
-   - Home: open the app signed in; the Home screen is ready when its first load finishes. Read `PERF screen=home ms=<n>`.
-   - Check In: open the app and tap Check In; the line `PERF screen=checkIn ms=<n>` appears when the camera is created (about 0.4 s after the tab settles).
+   - Home: open the app signed in; the mark fires when Home's first load of the member, the gym and the profile finishes (the subscription and engagement reads settle a moment later and are not in the number). Read `PERF screen=home ms=<n>`.
+   - Check In: open the app and tap Check In; the line `PERF screen=checkIn ms=<n>` appears once the camera is allowed to mount (about 0.4 s after the tab settles, a fixed timer in the screen; the camera itself may still be starting). The number includes the time you take to tap the tab: tap it the moment Home is ready, and discard and repeat a run where you took more than about 2 seconds, so that the baseline run and the Story 38.6 run are taken the same way.
    Each cold start logs each line once. `ms` is `performance.now()` at the mark: time since the app's JavaScript started, not since the OS created the process, so it leaves out native start-up. It is the same on every build, which is what a comparison needs.
-6. Write the median and 90th percentile of the 10 numbers per screen into `screens.home` and `screens.checkIn`, with `runs`. Write the run count into `coldRuns`.
+6. Throw away the first launch after the install (it compiles and caches) and take 10 more. Write the median and the 90th percentile (the 9th of the 10 numbers sorted, no interpolation) per screen into `screens.home` and `screens.checkIn`, with `runs`. Write the run count into `coldRuns`.
 7. iOS: if a build was uploaded, write the app size App Store Connect shows and the build number into `installed.ios`; otherwise keep `null` and the reason.
 8. Confirm or change `budget` (installed size at most 1,500,000 B above baseline after removals; Home and Check In time to ready at most 1.10 times baseline) and set `budget.status` to `confirmed`.
 
@@ -54,4 +54,4 @@ Nothing is logged in a normal build: the marks only run when `EXPO_PUBLIC_PERF_M
 
 ## 3. Later stories
 
-Each story that adds or removes weight (32.7, 32.12, 34.1) fills `measuredDelta` in its `plannedDeltas` entry (and adds entries for anything new), measured with `perf:bundle -- --check` before and after. Story 38.6 adds them up against the budget.
+Each story that adds or removes weight (32.7, 32.12, 34.1) fills `measuredDelta` in its `plannedDeltas` entry (and adds entries for anything new), measured with `perf:bundle -- --check` before and after. Story 38.6 adds up `measuredDelta` over the entries with `summable: true` (`sumPlannedDeltas` in `scripts/perf/budget.mjs`, tested against this file); an entry with `summable: false` is a breakdown of the entry named in `breakdownOf` and is never added, so one change is never counted twice.

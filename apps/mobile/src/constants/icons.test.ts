@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import * as generator from '../../scripts/icons/generate-icons.mjs';
-import { ICON_COLORS, ICON_COLOR_NAMES, ICON_NAMES, ICON_PATHS, ICON_SIZES, ICON_VIEW_BOX, type IconName } from '@/constants/icons';
+import { ICON_COLORS, ICON_COLOR_NAMES, iconFill, ICON_NAMES, ICON_PATHS, ICON_SIZES, ICON_VIEW_BOX, type IconName } from '@/constants/icons';
 import { colorTokens, type ColorTokenName } from '@/constants/tokens';
 import { resolveColors } from '@/lib/themeResolve';
 
@@ -91,6 +91,8 @@ describe('colour is a token name, never a hex', () => {
     for (const name of ICON_COLOR_NAMES) {
       const fixed = name in colorTokens;
       const expected = fixed ? colorTokens[name as ColorTokenName] : colorTokens[`${name}-${scheme}` as ColorTokenName];
+      // Epic 32 review: a renamed or removed token makes both sides undefined and the line above pass; every entry must be a real hex colour.
+      expect(expected, name).toMatch(/^#[0-9A-Fa-f]{6}$/);
       expect(table[name], name).toBe(expected);
     }
     // The ones a screen already reads through useTheme agree with it.
@@ -99,6 +101,29 @@ describe('colour is a token name, never a hex', () => {
     expect(table['status-warning-text']).toBe(resolved.status.warning.text);
     expect(table['status-danger-text']).toBe(resolved.status.danger.text);
     expect(table['scanner-frame']).toBe(resolved.scannerFrame);
+  });
+
+  it('iconFill: a resolved tint wins over the colour name, in both themes and under Increase Contrast', () => {
+    for (const scheme of ['dark', 'light'] as const) {
+      expect(iconFill(scheme, 'text-primary', '#123456', false)).toBe('#123456');
+      expect(iconFill(scheme, 'text-tertiary', '#123456', true)).toBe('#123456');
+    }
+  });
+
+  it('iconFill: without a tint it takes the colour of the scheme in force', () => {
+    expect(iconFill('dark', 'text-primary', undefined, false)).toBe(ICON_COLORS.dark['text-primary']);
+    expect(iconFill('light', 'text-primary', undefined, false)).toBe(ICON_COLORS.light['text-primary']);
+    expect(iconFill('dark', 'status-danger-text', undefined, false)).toBe(ICON_COLORS.dark['status-danger-text']);
+  });
+
+  it('iconFill: Increase Contrast reads text-tertiary as text-secondary and leaves every other name alone', () => {
+    expect(iconFill('dark', 'text-tertiary', undefined, true)).toBe(ICON_COLORS.dark['text-secondary']);
+    expect(iconFill('light', 'text-tertiary', undefined, true)).toBe(ICON_COLORS.light['text-secondary']);
+    expect(iconFill('dark', 'text-tertiary', undefined, false)).toBe(ICON_COLORS.dark['text-tertiary']);
+    for (const name of ICON_COLOR_NAMES) {
+      if (name === 'text-tertiary') continue;
+      expect(iconFill('dark', name, undefined, true), name).toBe(ICON_COLORS.dark[name]);
+    }
   });
 
   it('the two themes differ for a themed role and agree for the fixed scanner colours', () => {

@@ -21,16 +21,21 @@ function parseArgs(argv) {
   const args = { check: false, out: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--check') args.check = true;
-    else if (argv[i] === '--out') args.out = argv[++i] ?? null;
+    else if (argv[i] === '--out') {
+      // The next word must be a path: `--out --check` used to write a file named `--check` and skip the check.
+      const value = argv[i + 1];
+      if (!value || value.startsWith('--')) {
+        console.error('--out needs a file path');
+        process.exit(2);
+      }
+      args.out = value;
+      i++;
+    }
     else if (argv[i] === '--') continue;
     else {
       console.error(`Unknown argument: ${argv[i]}`);
       process.exit(2);
     }
-  }
-  if (argv.includes('--out') && !args.out) {
-    console.error('--out needs a file path');
-    process.exit(2);
   }
   return args;
 }
@@ -42,10 +47,10 @@ function exportAndroid(outDir) {
     maxBuffer: 256 * 1024 * 1024,
     env: { ...process.env, CI: '1' },
   });
-  if (result.status !== 0) {
+  if (result.error || result.status !== 0) {
     process.stderr.write(`${result.stdout ?? ''}${result.stderr ?? ''}`);
-    console.error(`expo export failed (exit ${result.status}).`);
-    process.exit(1);
+    // Thrown, not process.exit: the caller's `finally` must still remove the temporary export directory.
+    throw new Error(`expo export failed (${result.error ? result.error.message : `exit ${result.status}, signal ${result.signal}`}).`);
   }
   return `${result.stdout ?? ''}\n${result.stderr ?? ''}`;
 }
@@ -69,10 +74,14 @@ try {
   mkdirSync(outDir);
   console.error('Exporting the Android bundle (one to three minutes)...');
   bundle = readExport(outDir, exportAndroid(outDir));
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
 
+if (!bundle) process.exit(1);
 console.log(formatBundleBlock(bundle));
 if (args.out) {
   writeFileSync(resolve(args.out), `${JSON.stringify(bundle, null, 2)}\n`);

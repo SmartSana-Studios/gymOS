@@ -1,12 +1,13 @@
 import { memo, type Ref } from 'react';
-import { Pressable, StyleSheet, View, type GestureResponderHandlers, type HostInstance, type NativeSyntheticEvent } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type GestureResponderHandlers, type HostInstance, type NativeSyntheticEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { BackControl } from '@/components/ui/BackControl';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
-import { SHEET_GRABBER } from '@/lib/ui/sheetSpec';
+import { hitSlopFor } from '@/lib/a11y';
+import { canDismiss, SHEET_GRABBER } from '@/lib/ui/sheetSpec';
 
 /**
  * Story 32.11 (UX-DR90, UX-DR157; DESIGN.md "bottom-sheet"): the top of a
@@ -55,10 +56,13 @@ function SheetHeaderBase({ title, onClose, titleRef, grabber = true, closeDisabl
           accessibilityLabel={t('sheet.dragHandle')}
           accessibilityActions={[{ name: 'dismiss', label: closeLabel }]}
           onAccessibilityAction={(event: NativeSyntheticEvent<{ actionName: string }>) => {
-            if (event.nativeEvent.actionName === 'dismiss') onClose();
+            // A screen reader's dismiss action obeys closeDisabled too (a standalone header has no BottomSheet guard around it).
+            if (event.nativeEvent.actionName === 'dismiss' && canDismiss(closeDisabled)) onClose();
           }}
           onPress={onClose}
           disabled={closeDisabled}
+          // Epic 32 review: the grabber is a control, so its hit area reaches 44 (iOS) or 48 (Android) like every other.
+          hitSlop={hitSlopFor(SHEET_GRABBER.width, SHEET_GRABBER.hitHeight, Platform.OS)}
           style={styles.grabberHit}>
           <View style={[styles.grabber, { backgroundColor: theme.colors.borderStrong }]} />
         </Pressable>

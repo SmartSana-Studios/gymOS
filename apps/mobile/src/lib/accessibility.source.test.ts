@@ -73,7 +73,8 @@ describe('finite pulse and count-up hooks (AC 2)', () => {
     expect(hook).toContain("from 'react-native-reanimated'");
     expect(hook).toContain('useAnimatedProps');
     expect(hook).toContain("motionDurations['count-up']");
-    expect(hook).toContain('if (playedFor.current === runKey) return;');
+    expect(hook).toContain('countUpStep(playedFor.current, runKey, reduceMotion)');
+    expect(hook).toContain("if (step.action === 'skip') return;");
     expect(hook).toContain('elapsed.value = duration;');
     expect(hook).toContain('accessibilityLabel: label');
     expect(hook).toContain('editable: false');

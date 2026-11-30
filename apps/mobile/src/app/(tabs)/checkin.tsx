@@ -49,7 +49,8 @@ export default function CheckInScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const isFocused = useIsFocused();
-  const infoFill = useTheme().colors.status[INFO_STATUS].fill;
+  // Epic 32 review: the label on the solid info fill is the role's own on-fill colour (black on the dark fill, 5.7:1; white on the light one), not a fixed white (3.68:1 in dark).
+  const { fill: infoFill, onFill: infoOnFill } = useTheme().colors.status[INFO_STATUS];
   const [permission, requestPermission] = useCameraPermissions();
   const { isConnected, queueOfflineCheckIn, chargingContext, refreshChargingContext } = useOfflineSync();
   const accent = useGymAccentColor();
@@ -520,11 +521,11 @@ export default function CheckInScreen() {
               accessibilityRole="alert"
               accessibilityLiveRegion="assertive"
               style={[styles.overlay, { backgroundColor: infoFill }]}>
-              <Icon name="ticket" size="xl" color="scanner-frame" />
-              <ThemedText type="subtitle" style={[styles.centeredText, styles.infoText]}>
+              <Icon name="ticket" size="xl" tint={infoOnFill} />
+              <ThemedText type="subtitle" style={[styles.centeredText, { color: infoOnFill }]}>
                 {t('checkin.sessionRequiredTitle')}
               </ThemedText>
-              <ThemedText type="default" style={[styles.centeredText, styles.infoText]}>
+              <ThemedText type="default" style={[styles.centeredText, { color: infoOnFill }]}>
                 {t('checkin.sessionRequiredBody', { price: sessionPrice })}
               </ThemedText>
               {canPayInApp && (
@@ -536,7 +537,7 @@ export default function CheckInScreen() {
                 accessibilityRole="button"
                 onPress={handleClose}
                 style={canPayInApp ? styles.overlayLinkButton : styles.overlayButton}>
-                <ThemedText style={canPayInApp ? styles.infoText : styles.overlayButtonLabel}>
+                <ThemedText style={canPayInApp ? { color: infoOnFill } : styles.overlayButtonLabel}>
                   {t('checkin.sessionSeeFrontDesk')}
                 </ThemedText>
               </Pressable>
@@ -548,11 +549,11 @@ export default function CheckInScreen() {
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
               style={[styles.overlay, { backgroundColor: infoFill }]}>
-              <Icon name="hourglass" size="xl" color="scanner-frame" />
-              <ThemedText type="subtitle" style={[styles.centeredText, styles.infoText]}>
+              <Icon name="hourglass" size="xl" tint={infoOnFill} />
+              <ThemedText type="subtitle" style={[styles.centeredText, { color: infoOnFill }]}>
                 {t('checkin.offlineVerifyTitle')}
               </ThemedText>
-              <ThemedText type="default" style={[styles.centeredText, styles.infoText]}>
+              <ThemedText type="default" style={[styles.centeredText, { color: infoOnFill }]}>
                 {t('checkin.offlineVerifyBody')}
               </ThemedText>
               <Pressable accessibilityRole="button" onPress={resetScanning} style={styles.overlayButton}>
@@ -728,9 +729,6 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.three,
     paddingHorizontal: Spacing.five,
     alignItems: 'center',
-  },
-  infoText: {
-    color: '#ffffff',
   },
   overlayLinkButton: {
     marginTop: Spacing.two,

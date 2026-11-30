@@ -206,7 +206,9 @@ describe('BottomSheet and SheetHeader (AC 5)', () => {
 
   it('closes four ways: swipe, scrim, Android back and the visible control', () => {
     expect(sheet).toContain('PanResponder.create');
-    expect(sheet).toContain('swipeDismisses(g.dy, g.vy, latest.current.sheetHeight)');
+    expect(sheet).toContain('dismissOnRelease(latest.current.closeDisabled, g.dy, g.vy, latest.current.sheetHeight)');
+    expect(sheet).toContain('canDismiss(latest.current.closeDisabled)');
+    expect(sheet).toContain('shouldUnmountAfterExit(finished, visible, latest.current.alive)');
     expect(sheet).toContain('onPress={requestClose}');
     expect(sheet).toContain('onRequestClose={onClose}');
     expect(sheet).toMatch(/<SheetHeader[^>]*onClose=\{requestClose\}/);

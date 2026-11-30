@@ -43,7 +43,7 @@ function GymLogoBase({ uri, size = 40, accessibilityLabel, testID }: GymLogoProp
   const a11y = accessibilityLabel ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel } : HIDDEN;
   return (
     <View {...a11y} testID={testID} style={{ width: size, height: size, borderRadius: spec.radius, backgroundColor: spec.background }}>
-      <Image source={{ uri: source }} style={styles.image} contentFit={spec.contentFit} onError={() => setFailedUri(source)} accessible={false} />
+      <Image source={{ uri: source }} recyclingKey={source} style={styles.image} contentFit={spec.contentFit} onError={() => setFailedUri(source)} accessible={false} />
     </View>
   );
 }

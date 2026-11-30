@@ -2,7 +2,7 @@
 title: '32-2 Token set, theme-aware useTheme with dark parity, hex-literal rule, mobile lint in the gate'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '89d35f49b12ae8b682a1122ff862ac1dbfab0470'
@@ -92,3 +92,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner: dark app on a real phone, English, looks the same as before; only difference is the two retired greys (`backgroundElement` now the navy raised surface, `backgroundSelected` now the muted accent wash).
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. No defect. Deferred: hex lint hardening (named colours, hsl(), PlatformColor, 0x numbers, and a ratchet that counts literals not files) to Story 38.3. Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

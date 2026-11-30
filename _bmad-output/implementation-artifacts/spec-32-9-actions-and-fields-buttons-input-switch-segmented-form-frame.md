@@ -2,7 +2,7 @@
 title: '32-9 Actions and fields: buttons, input, validation timing, switch, segmented control, focus ring, form frame'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '0f5f11489a3c63f0ce5abd80ab51e62ea98b7901'
@@ -99,3 +99,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner, iOS and Android, both themes, English then French, default font scale and 200%: `gymos://dev/design-check` "Actions and fields" shows every variant and state; tab through with a hardware keyboard on a tablet or emulator (the ring is visible); the form sample keeps its button above the keyboard; the Appearance control in Profile reads clearly and stacks at the largest font scale.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Fixed: SegmentedControl has 8 points between options, selects nothing for an unknown value, renders nothing for no options and takes its height from segmentMinHeight; the Button inert, state and accessibility-state rules are pure and tested. Deferred: FormFrame keyboardVerticalOffset and the double adjustment with automaticallyAdjustKeyboardInsets, and the iOS announcement of a blur-time Input error (Story 37.5, the first form under a header); SwitchRow state-word false positives, FocusRing clipping on a full-bleed row, and the off-state switch thumb at 1.5:1 against 3:1 (a declared WCAG deviation to record) (Story 36.2); unused spec fields (buttonSpec.scale and ring) and the weak opacity source test (Story 38.3). A direct tap on the native switch of a SwitchRow toggling twice is unverified and goes on the device pass. Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 
 import { useSession } from '@/hooks/use-session';
 import { resolveAccent, normaliseHex, type AccentColors } from '@/lib/accent';
-import { createGymAccentCache } from '@/lib/gymAccentCache';
+import { createGymAccentCache, selectGymHex } from '@/lib/gymAccentCache';
 import { supabase } from '@/lib/supabase';
 import { useScheme } from '@/lib/theme-context';
 
@@ -65,11 +65,7 @@ export function GymAccentColorProvider({ children, enabled = true }: { children:
     };
   }, [activeGymId]);
 
-  let hex: string | null = null;
-  if (activeGymId) {
-    if (cachedHex !== undefined) hex = cachedHex;
-    else if (fetched?.gymId === activeGymId) hex = fetched.hex;
-  }
+  const hex = selectGymHex(activeGymId, cachedHex, fetched);
 
   return <GymAccentColorContext.Provider value={hex}>{children}</GymAccentColorContext.Provider>;
 }

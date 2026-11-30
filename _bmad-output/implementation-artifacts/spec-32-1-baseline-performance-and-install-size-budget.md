@@ -2,7 +2,7 @@
 title: '32-1 Baseline performance and install-size budget'
 type: 'chore'
 created: '2026-11-28'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'ffe1785594584d287267979af2cba6db921a3aff'
@@ -73,3 +73,7 @@ context:
 - `pnpm run typecheck` -- expected: pass
 - `scripts/ci-local.sh --only static` and `--only unit` -- expected: PASS per stage
 - `pnpm --filter @gymos/mobile run perf:bundle` -- expected: prints the bundle block
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Code and tooling meet the criteria. Fixed in the review pass: the baseline commit named in baseline.json is now the Story 32.1 commit (7d0dc274), because the first one (ffe1785) has no perfMarks code and would log nothing; the README method now says what each mark means (Home's mark fires after the member, gym and profile reads, Check In's after the camera is allowed to mount), that the Check In number includes the tester's tap, to discard the first launch after install, and that the 90th percentile is the 9th of 10 sorted values; plannedDeltas count each change once (sumPlannedDeltas, tested); measure-bundle.mjs removes its temporary directory when the export fails and rejects --out followed by a flag; the Home and Check In markScreenReady calls are pinned by a test. Recorded deviation: AC 1 says milliseconds from process start; the marks are performance.now(), time since the JavaScript started (the README says so), the same on every build. Still open and owner-held: the device numbers (installed Android and iOS sizes, ten cold starts each for Home and Check In, the budget confirmation) and the untested EAS build with EXPO_PUBLIC_PERF_MARKS=1, taken in the real-phone pass. The sentinel-string check that proves the release bundle drops the design check page is deferred to Story 38.6. Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it.

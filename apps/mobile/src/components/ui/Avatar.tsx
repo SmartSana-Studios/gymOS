@@ -52,6 +52,8 @@ function AvatarBase({ name, photoUri, size = 72, accessibilityLabel, testID }: A
       {content.kind === 'photo' ? (
         <Image
           source={{ uri: content.uri }}
+          // Epic 32 review: keyed on the address, so a gym or member switch blanks the old bitmap before the new one decodes.
+          recyclingKey={content.uri}
           style={styles.photo}
           contentFit="cover"
           onError={() => setFailedUri(content.uri)}

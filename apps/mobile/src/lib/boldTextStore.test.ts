@@ -89,3 +89,18 @@ describe('createBoldTextStore', () => {
     stop();
   });
 });
+
+// Epic 32 review: a boldTextChanged event that lands while the first read is in flight is newer than that read.
+describe('createBoldTextStore: an event during the first read', () => {
+  it('keeps the event value when the older read resolves afterwards', async () => {
+    let resolveRead!: (value: boolean) => void;
+    const fake = fakeSource('ios', false);
+    fake.isBoldTextEnabled.mockImplementation(() => new Promise<boolean>((resolve) => (resolveRead = resolve)));
+    const store = createBoldTextStore(fake.source);
+    store.subscribe(() => {});
+    fake.emit(true);
+    resolveRead(false);
+    await flush();
+    expect(store.getSnapshot()).toBe(true);
+  });
+});

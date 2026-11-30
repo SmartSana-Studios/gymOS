@@ -41,11 +41,16 @@ export function createBoldTextStore(source: BoldTextSource): BoldTextStore {
   function start() {
     if (source.platform !== 'ios') return;
     const mine = ++generation;
-    stop = source.onChange(set);
+    // A `boldTextChanged` event that arrives while the first read is still in flight is newer than that read: the late answer must not overwrite it (Epic 32 review).
+    let eventSeen = false;
+    stop = source.onChange((next) => {
+      eventSeen = true;
+      set(next);
+    });
     source
       .isBoldTextEnabled()
       .then((value) => {
-        if (mine === generation && stop) set(value);
+        if (mine === generation && stop && !eventSeen) set(value);
       })
       .catch(() => {});
   }

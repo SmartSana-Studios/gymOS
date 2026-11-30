@@ -50,8 +50,9 @@ export function Text({
 
   return (
     <RNText
-      {...typographyBehaviour(variant, truncate)}
       {...rest}
+      /* Epic 32 review: after the caller's props, so a numeral can never be un-capped, un-shrunk or ellipsised by a stray prop. */
+      {...typographyBehaviour(variant, truncate)}
       style={[
         resolveTypography(variant, bold),
         { color: theme.colors[themeColor] },

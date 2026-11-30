@@ -42,11 +42,16 @@ export function createFlagStore(source: FlagSource): FlagStore {
   function start() {
     if (!source.enabled) return;
     const mine = ++generation;
-    stop = source.onChange(set);
+    // A change event that arrives while the first read is still in flight is newer than that read: the late answer must not overwrite it (Epic 32 review).
+    let eventSeen = false;
+    stop = source.onChange((next) => {
+      eventSeen = true;
+      set(next);
+    });
     source
       .read()
       .then((read) => {
-        if (mine === generation && stop) set(read);
+        if (mine === generation && stop && !eventSeen) set(read);
       })
       .catch(() => {});
   }

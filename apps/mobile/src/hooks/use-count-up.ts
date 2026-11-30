@@ -3,7 +3,7 @@ import { TextInput, type TextInputProps } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { motionDurations } from '@/constants/motion';
-import { countUpValue } from '@/lib/motion';
+import { countUpStep, countUpValue } from '@/lib/motion';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 
 /** The text node a count-up drives. Reanimated updates its `text` on the UI thread, so a frame costs no JavaScript and no layout. */
@@ -55,12 +55,13 @@ export function useCountUp({
   const playedFor = useRef<string | number | null>(null);
 
   useEffect(() => {
-    if (reduceMotion) {
+    const step = countUpStep(playedFor.current, runKey, reduceMotion);
+    playedFor.current = step.played;
+    if (step.action === 'snap') {
       elapsed.value = duration;
       return;
     }
-    if (playedFor.current === runKey) return;
-    playedFor.current = runKey;
+    if (step.action === 'skip') return;
     elapsed.value = 0;
     // Linear in time; the ease-enter curve is applied by `countUpValue` on the UI thread.
     elapsed.value = withTiming(duration, { duration, easing: Easing.linear });

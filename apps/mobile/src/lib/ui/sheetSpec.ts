@@ -108,6 +108,23 @@ export function dragOffset(dy: number): number {
   return Number.isFinite(dy) && dy > 0 ? dy : 0;
 }
 
+/** A sheet whose host says `closeDisabled` (something is saving) is not dismissed by the scrim, Android back, the Close control, the grabber or a swipe. Pure so
+ * every path asks the same rule, and a test can show it (Epic 32 review). */
+export function canDismiss(closeDisabled: boolean | null | undefined): boolean {
+  return !closeDisabled;
+}
+
+/** A released swipe closes the sheet only when closing is allowed and the swipe passes the threshold; otherwise the sheet springs back. */
+export function dismissOnRelease(closeDisabled: boolean | null | undefined, dy: number, vy: number, sheetHeight: number): boolean {
+  return canDismiss(closeDisabled) && swipeDismisses(dy, vy, sheetHeight);
+}
+
+/** When the exit animation ends the content is unmounted and the slot released, but only if the animation ran to the end (not interrupted by the sheet opening
+ * again), the host still wants it hidden and the component is still mounted. */
+export function shouldUnmountAfterExit(finished: boolean, visible: boolean, alive: boolean): boolean {
+  return finished && !visible && alive;
+}
+
 export interface SheetRegistry {
   /** Asks to open the sheet `id`. False when another sheet is already open (the caller then does not show it). The same id asking again is true. */
   tryOpen: (id: string) => boolean;

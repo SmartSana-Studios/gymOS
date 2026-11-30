@@ -23,6 +23,7 @@ describe('the provider (AC 3)', () => {
   it('keys the cache by the session gym id and clears it when the session ends', () => {
     expect(hook).toContain('const { session, gymId } = useSession();');
     expect(hook).toMatch(/if \(signedOut\) gymAccentCache\.clear\(\);/);
+    expect(hook).toContain('selectGymHex(activeGymId, cachedHex, fetched)');
     expect(hook).toMatch(/gymAccentCache\.peek\(activeGymId\)/);
     expect(hook).toMatch(/gymAccentCache\.load\(activeGymId\)/);
   });

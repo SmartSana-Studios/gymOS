@@ -2,7 +2,7 @@
 title: '32-12 Starter-template leftovers removed'
 type: 'chore'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'd860a75aa7b2d2ac01af4ff1dbc4136bb51cc961'
@@ -67,7 +67,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 **Deviations from the story text (code won).**
 - `ThemedText` had no `linkPrimary` (removed in 32.3) and `theme.ts` had been rewritten in 32.2; only `code`, `Fonts` and the `@/global.css` import were left to remove, and `Platform` stayed in `theme.ts` for `BottomTabInset`.
 - The story says 343,207 bytes leave the bundle. Measured with `perf:bundle` (Android export, same machine, a clean base HEAD d860a75a against the working tree): 12,766,555 to 12,429,726 bytes, 336,829 fewer (assets 334,941, JS 1,888; assets 55 to 53 files, png 418,309 to 83,368). The two badge images (8,266 bytes) were reachable only from the web-only `WebBadge`, so no native bundle carried them; they leave the repository and a web export, not the phone. The 32.7 note's "after 12,582,828" is not the starting point because 32.8 to 32.11 added JS (9,409,803 to 9,540,447).
-- Four existing tests of earlier stories needed one-line edits because they named removed things: `themeResolve.test.ts` (the `@/global.css` mock, now unneeded), `perfBudget.test.ts` (a fixture file name, `logo-glow.png` to `splash-icon.png`, so the search is clean; the test still proves a png line is not read as a font), `designCheck.source.test.ts` (`code` dropped from the list of ThemedText types that must remain). No behaviour assertion was weakened.
+- Three existing tests of earlier stories needed one-line edits because they named removed things: `themeResolve.test.ts` (the `@/global.css` mock, now unneeded), `perfBudget.test.ts` (a fixture file name, `logo-glow.png` to `splash-icon.png`, so the search is clean; the test still proves a png line is not read as a font), `designCheck.source.test.ts` (`code` dropped from the list of ThemedText types that must remain). No behaviour assertion was weakened.
 - The README's "Get a fresh project" section (the `reset-project` instructions) was removed so no file references the script.
 - The hex allowlist needed no change: none of the deleted files was in it and `animated-icon.tsx` carried no literal.
 - `expo-symbols` (only `collapsible` used it) and `expo-web-browser` (only `external-link` used it; it is also an `app.json` plugin) now have no importer in `src`. Not removed: a dependency change touches the lockfile and native build, outside this story's file list. Recorded for Story 38.3's final search.
@@ -87,3 +87,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 5. `ThemeScope` takes `ignoreHighContrast` (default false, unchanged for every other caller); `ShareImageHost` sets it, so the shared PNG is the same whoever shares it. `scheme.test.ts` pin updated, source test added.
 6. `Input.tsx`: `accessibilityHint` and `accessibilityState` are added to the props `Omit`, so a caller can no longer pass them only to have them dropped (the component owns both). Source test added.
 Not fixed on purpose: the hex-rule coverage gap (hsl, named colours, built strings), recorded for Story 38.3.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. No defect; all six criteria hold. Bookkeeping corrected: three earlier-story tests were edited, not four. Deferred to Story 38.3: the owner decision on web (animated-icon.web.tsx was deleted while the web script and the app.json web block remain, so web would render the native splash overlay), and apps/mobile/README.md, which is still the Expo starter text. Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

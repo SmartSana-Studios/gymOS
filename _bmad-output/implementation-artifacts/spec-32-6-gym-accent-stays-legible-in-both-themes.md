@@ -2,7 +2,7 @@
 title: '32-6 Gym accent stays legible in both themes'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e6702fdedeeb3c05ccaea8c98a0eb088b0eaecd3'
@@ -90,3 +90,7 @@ Owner pre-approved the fast path (no taste questions, owner not available). Trea
 
 **Manual checks:**
 - Owner, both themes, English: design check page, Accent section (ten fixtures and your own colour: button, chip, switch, bar and tab sample all legible); then set the gym colour in the dashboard Settings to a very pale and a very dark colour in turn and look at Home, Streak and Profile; sign out of one gym and into another and see the accent follow.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole epic. Fixed: the provider's guard against another gym's colour is now selectGymHex, tested over gym A then gym B. Deferred to Story 34.5 (gym identity header): a failed colour fetch is cached as the platform accent for the session (unchanged behaviour); the colour just fetched is not cleared at sign-out (a same-gym sign-in shows it until the new fetch lands); a gym colour with surrounding whitespace, #RGB shorthand or alpha falls back to the platform accent. Deferrals are in deferred-work.md under "epic 32 closure code review (2026-11-30)", each naming the story that closes it. The owner device check listed above is taken once, in the epic's real-phone pass (docs/decisions.md, 2026-11-30); it is not a condition for this status.

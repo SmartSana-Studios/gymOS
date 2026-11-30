@@ -9,7 +9,16 @@ import { useTheme } from '@/hooks/use-theme';
 import { hitSlopFor, TOUCH_MIN } from '@/lib/a11y';
 import { resolveAccent } from '@/lib/accent';
 import { useHighContrast, useScheme } from '@/lib/theme-context';
-import { buttonSpec, pressFeedback, PRESS_MS, type ButtonSize, type ButtonVariant } from '@/lib/ui/buttonSpec';
+import {
+  buttonAccessibilityState,
+  buttonInert,
+  buttonSpec,
+  buttonStateOf,
+  pressFeedback,
+  PRESS_MS,
+  type ButtonSize,
+  type ButtonVariant,
+} from '@/lib/ui/buttonSpec';
 
 /**
  * Story 32.9 (FR-254, UX-DR14, UX-DR47 to UX-DR49, UX-DR91): the button. Every
@@ -70,10 +79,10 @@ export function Button({
   const highContrast = useHighContrast();
   const reduceMotion = useReduceMotion();
   const accent = accentColor === undefined ? gymAccent : resolveAccent(accentColor, scheme);
-  const inert = Boolean(disabled || loading);
+  const inert = buttonInert(disabled, loading);
   const focus = useFocusRing({ disabled: inert, onFocus, onBlur });
 
-  const state = loading ? 'loading' : disabled ? 'disabled' : focus.focused ? 'focused' : 'default';
+  const state = buttonStateOf(loading, disabled, focus.focused);
   const spec = useMemo(
     () => buttonSpec({ variant, size, state, colors: theme.colors, accent, highContrast }),
     [variant, size, state, theme.colors, accent, highContrast],
@@ -132,7 +141,7 @@ export function Button({
     <AnimatedPressable
       {...rest}
       accessibilityRole={rest.accessibilityRole ?? 'button'}
-      accessibilityState={{ ...rest.accessibilityState, disabled: inert, busy: loading ? true : undefined }}
+      accessibilityState={buttonAccessibilityState(rest.accessibilityState, inert, loading)}
       disabled={inert}
       hitSlop={rest.hitSlop ?? hitSlop}
       onPressIn={handlePressIn}

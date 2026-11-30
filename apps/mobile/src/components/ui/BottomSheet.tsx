@@ -9,7 +9,7 @@ import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { focusElement } from '@/lib/a11y';
 import { useScheme } from '@/lib/theme-context';
-import { createSheetRegistry, dragOffset, SHEET_MAX_HEIGHT_RATIO, sheetLook, sheetMotion, swipeDismisses } from '@/lib/ui/sheetSpec';
+import { canDismiss, createSheetRegistry, dismissOnRelease, dragOffset, SHEET_MAX_HEIGHT_RATIO, shouldUnmountAfterExit, sheetLook, sheetMotion } from '@/lib/ui/sheetSpec';
 
 /**
  * Story 32.11 (UX-DR13, UX-DR90, UX-DR157, UX-DR158; DESIGN.md "Bottom sheet",
@@ -121,7 +121,7 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
       easing: Easing.bezier(...motion.easing),
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (!finished || visible || !latest.current.alive) return;
+      if (!shouldUnmountAfterExit(finished, visible, latest.current.alive)) return;
       registry.close(id);
       drag.setValue(0);
       setMounted(false);
@@ -155,7 +155,7 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
       onMoveShouldSetPanResponder: (_event, g) => g.dy > 6 && g.dy > Math.abs(g.dx) * 1.5,
       onPanResponderMove: (_event, g) => drag.setValue(dragOffset(g.dy)),
       onPanResponderRelease: (_event, g) => {
-        if (!latest.current.closeDisabled && swipeDismisses(g.dy, g.vy, latest.current.sheetHeight)) latest.current.onClose();
+        if (dismissOnRelease(latest.current.closeDisabled, g.dy, g.vy, latest.current.sheetHeight)) latest.current.onClose();
         else springBack();
       },
       onPanResponderTerminate: springBack,
@@ -163,7 +163,7 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
   );
 
   const requestClose = useCallback(() => {
-    if (!latest.current.closeDisabled) latest.current.onClose();
+    if (canDismiss(latest.current.closeDisabled)) latest.current.onClose();
   }, []);
   const handleShow = useCallback(() => {
     setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);

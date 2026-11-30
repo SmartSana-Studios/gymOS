@@ -5,11 +5,14 @@ import { elevationTokens, radiusTokens, spacingTokens } from '@/constants/tokens
 import { contrastRatio } from '@/lib/color-contrast';
 import { resolveColors, type Scheme } from '@/lib/themeResolve';
 import {
+  canDismiss,
   createSheetRegistry,
+  dismissOnRelease,
   dragOffset,
   SHEET_GRABBER,
   sheetLook,
   sheetMotion,
+  shouldUnmountAfterExit,
   SWIPE_DISMISS_RATIO,
   SWIPE_DISMISS_VELOCITY,
   swipeDismisses,
@@ -146,5 +149,35 @@ describe('createSheetRegistry (one level only)', () => {
     // A's exit animation finishing later must not release B's slot.
     registry.close('a');
     expect(registry.current()).toBe('b');
+  });
+});
+
+// Epic 32 review: closeDisabled (a save in flight) is a rule every dismiss path asks, tested instead of only grepped.
+describe('canDismiss and dismissOnRelease', () => {
+  it('a sheet whose host disabled closing cannot be dismissed, and one that did not can', () => {
+    expect(canDismiss(true)).toBe(false);
+    expect(canDismiss(false)).toBe(true);
+    expect(canDismiss(undefined)).toBe(true);
+    expect(canDismiss(null)).toBe(true);
+  });
+
+  it('a hard swipe closes an enabled sheet and never a disabled one (it springs back)', () => {
+    const hard = { dy: 400, vy: 2, height: 500 };
+    expect(swipeDismisses(hard.dy, hard.vy, hard.height)).toBe(true);
+    expect(dismissOnRelease(false, hard.dy, hard.vy, hard.height)).toBe(true);
+    expect(dismissOnRelease(true, hard.dy, hard.vy, hard.height)).toBe(false);
+  });
+
+  it('a short slow swipe does not close even an enabled sheet', () => {
+    expect(dismissOnRelease(false, 20, 0.1, 500)).toBe(false);
+  });
+});
+
+describe('shouldUnmountAfterExit', () => {
+  it('unmounts only when the exit finished, the host still wants it hidden and the component is alive', () => {
+    expect(shouldUnmountAfterExit(true, false, true)).toBe(true);
+    expect(shouldUnmountAfterExit(false, false, true)).toBe(false); // interrupted: the sheet is opening again
+    expect(shouldUnmountAfterExit(true, true, true)).toBe(false); // shown again before the exit ended
+    expect(shouldUnmountAfterExit(true, false, false)).toBe(false); // unmounted meanwhile
   });
 });

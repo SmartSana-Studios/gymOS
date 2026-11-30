@@ -1452,6 +1452,8 @@ So that I always know where I am and can reach Home, Check In, Classes, Streak a
 **And** the device check, in Dark and Light and in English and French: five icons and labels visible and not clipped at 200% font scale on a 360 dp Android phone; the selected tab shows the Fill icon (UX-DR93: whether the Fill swap and a separate label tint are possible on both platforms is written into the `decisions.md` entry); re-tapping the active tab scrolls its content to the top on iOS and Android (verify; no workaround if Android does not, record it); tab changes use the native transition (UX-DR100)
 **And** the proof is `lib/tabBarStyle.test.ts`, `pnpm run typecheck`, `pnpm --filter @gymos/mobile test` (all 39 existing files pass) and `pnpm run check:i18n`.
 
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the tab switch is a fade under Reduce Motion (Story 32.8 covered only the root Stack, native tab switches were not); (2) the Fill weight of the Phosphor glyphs is used for the selected tab, or its paths are dropped from the generated file (32.7 ships 46 Fill paths nothing draws yet).
+
 ---
 
 ### Story 34.2: Branded launch: splash, app icon and the resolve cross-fade
@@ -1574,6 +1576,8 @@ So that I see what matters and can act without scrolling.
 **And** the tests are those named in 34.3 plus `lib/homeView.test.ts`, the new `lib/homeHero.test.ts` and `lib/homeLayout.test.ts`, and the extended `lib/homeStreakLine.test.ts`, with the new component files in `SCREEN_FILES` of `lib/weeklyRing.source.test.ts`
 **And** the device check, in Dark and Light, English and French: Active with and without a streak, Expiring, Grace, Expired, No plan, Guest with and without a session; a very pale and a very dark gym colour; Renew versus See front desk by changing the gym's Mobile Money connection.
 
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the at-risk pulse stops after three cycles or five seconds through the shared finite pulse (32.8 froze it and it still runs forever); (2) the title, headline and heading variants of `Text` carry the header role where a screen adopts them (32.3).
+
 ---
 
 ### Story 34.5: Home redesign: header, gym identity, notices and the front-desk sheet (MA-09)
@@ -1606,6 +1610,8 @@ So that I know I am in the right place and what needs my attention.
 **Then** it meets DoD-S1 to DoD-S6, and additionally no hex literal remains in the files touched (the inline `OCCUPANCY_COLORS` stays until 34.6) and the bell badge shows at 0, 3 and 12 unread
 **And** the tests are those named in 34.3 plus `lib/homeView.test.ts` (extended for any helper moved), and `lib/weeklyRing.source.test.ts` passes with the new component files in `SCREEN_FILES`
 **And** the device check, in Dark and Light, English and French: the header with a very pale and a very dark gym colour and a long gym name; the bell badge at 0, 3 and 12; the front-desk sheet from an expired member and from a gym without Mobile Money; the pending banner after an airplane-mode check-in; after switching gym, no previous gym name or logo shows.
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the timer state machine of `Toast` (arm, pause, resume, close) moves into `lib/toastTiming.ts` with fake-timer tests, `useToast()` outside a `ToastHost` is not silent in production, and the identical-message drop and the queue limit of three are specified in the story text (32.10); (2) Banner "Got it" is the tertiary `Button` or follows its rule (underline only under Increase Contrast, press feedback) (32.10); (3) the gym logo does not latch hidden after one transient failure (32.11 `GymLogo` `failedUri`); (4) the gym accent: a failed colour fetch is not cached as the platform accent for the whole session (retry on foreground), a sign-in to the same gym does not show the previous session's colour until the new fetch lands, and a colour with whitespace, #RGB shorthand or alpha is handled or rejected on purpose (32.6).
 
 ---
 
@@ -1656,6 +1662,8 @@ So that Home is quick to scan and never blank or confusing.
 **When** the story is verified
 **Then** all tests named in 34.3 to 34.5 pass, with new tests in `lib/homeView.test.ts` for any helper added (the last-updated time; section presence: workout row only when the plan name is not null, upcoming only when there are rows)
 **And** the device check, in Dark and Light, English and French: a member with every block present and one with none; the loading skeleton on a throttled connection; airplane mode on cold start and after a loaded Home (banner after an offline check-in); pull to refresh and the inline Refresh row.
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `screenStateOf` signals a failed refresh after a first load, a reload of an empty list shows the skeleton or the empty state (not nothing), and the `ErrorFace` retry spinner is reachable (32.10); (2) `Skeleton` takes its accessibility label from the catalogue by default and a load that outlasts the three pulses has a stated state (32.10).
 
 ---
 
@@ -1740,6 +1748,8 @@ So that I can check in at the door in seconds and always know what happened.
 **Then** it meets DoD-S1 to DoD-S6, and additionally the overlay button stays reachable by scrolling the overlay body at 200% font scale and no hex literal remains in the files touched
 **And** the time from tab press to a live camera on the mid-range Android on 4G is measured with the 32.1 script and written next to the baseline (the gate is 38.6)
 **And** the story's own tests are `lib/checkinView.test.ts` and contrast assertions on the overlay `fill` and `on-fill` pairs (both themes, at least 4.56:1) using the Epic 32 token table.
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the scanner bracket loop stops after three cycles or five seconds through the shared finite pulse (32.8 froze it); (2) `PermissionNotice` handles a rejected `Linking.openSettings()` (32.10).
 
 ---
 
@@ -2809,6 +2819,18 @@ A new member's first minutes (language, phone, code, profile, goal, experience, 
 - Frozen (NFR-030): the OTP digit filter and single hidden input, the onboarding write order at MA-08, the `isOnboarded` wait at MA-27, gate precedence (suspended over awaiting registration over onboarding over tabs), the sequencing guard in `app/onboarding/_layout.tsx`, the lockout back interception. The OTP lockout "Try again" dead end stays as it is, restyled only (follow-up, not built).
 - Language. Today's two languages, English and French, and today's language behaviour stay exactly as they are. Every new or changed catalog key is added to `en.json` and `fr.json`, and `pnpm run check:i18n` stays green.
 
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `announce` and `focusElement` are tested per platform with a mocked `Platform`, and `focusElement` stops using the deprecated `findNodeHandle` path or records why not (32.8).
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the calendar corner glyphs (16 pt after 32.7) do not overlap each other or the day numeral in the narrowest cell: hidden or smaller below a cell width of 32 (32.7).
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `StatNumeral` applies the Story 32.8 spoken form itself, or a test proves every caller passes it (32.11).
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `AppearanceControl` has an accessible name tying it to its heading (32.5); (2) `SwitchRow` warns once and only for a leading or trailing state word (it flags "Reminders on rest days" today), and the off-state thumb is at 3:1 against its track or the 1.5:1 is recorded as a declared WCAG deviation (32.9); (3) `FocusRing` is inset on a full-bleed `ListRow` so it is not clipped at the screen edges, and `ListRow` has a disabled state (32.9, 32.11).
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) a `BottomSheet` that holds a field is not covered by the keyboard (avoidance, or the rule that a sheet cannot host an input is written down and tested), a toast raised while a sheet is open is seen, and `BackControl` has a disabled look for the save in flight (32.10, 32.11).
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `AmountText` takes the real unit width (`unitEm`), derives its digit and separator counts from `value`, exposes one joined accessibility label for amount and unit, and uses the `fits` result of `amountFit` (32.3).
+
 ---
 
 ### Story 37.1: Language and phone
@@ -2856,6 +2878,8 @@ So that my first minute in the app is calm and I know exactly what to do next.
 **Then** the existence check (`phone_has_membership`) still runs before `signInWithOtp`, `setPhone` and the push to `/onboarding/otp` happen as before, the E.164 contract and the Sub-Saharan list are unchanged, and the sequencing guard still sends `/phone` back to MA-01 while `language` is null
 **And** the existing tests (including `phoneInputTargetCountries.source.test.ts`) and the two new tests pass, and `sprint-status.yaml` gets a `last_updated` entry
 **And** device check (owner): MA-01 and MA-02 in light and dark, English and French; an Android phone with Display size largest; the autofill `[ASSUMPTION]`
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the onboarding `Stack` is a fade under Reduce Motion (32.8 covered the root Stack only).
 
 ---
 
@@ -3003,6 +3027,8 @@ So that setting up my profile feels short and I know what is next.
 **Then** it meets DoD-S1 to DoD-S6 with these specifics: the `#F87171` literal in `profile.tsx` is gone and the file leaves the hex allowlist; the check glyphs and text glyphs ("←") are Phosphor icons (UX-DR33); the progress and the focus-after-navigation title are as the spine's roles table says (UX-DR157); a long name wraps in the field and under the avatar without clipping
 **And** the existing tests and the new step-progress key test (the one key exists in both catalogues, the four old keys are gone) pass, and `sprint-status.yaml` gets a `last_updated` entry
 **And** device check (owner): a new member added from the dashboard (EXPERIENCE Flow 23 "Fresh onboarding") through MA-05 in light and dark, English and French; the photo picker on iOS and Android; the permission-denied line and its settings link; a long name
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `FormFrame` takes a `keyboardVerticalOffset` and does not double-adjust with `automaticallyAdjustKeyboardInsets` under a navigation header (32.9); (2) a blur-time `Input` error is announced on iOS, where live regions do not exist (32.9).
 
 ---
 
@@ -3345,6 +3371,8 @@ So that every colour comes from one place and the install carries nothing that n
 **And** a repo search for each removed name over `apps/mobile` (excluding `node_modules`) returns nothing, and the command and its empty result are in the sprint-status line
 **And** the device check is the owner seeing, during the walks, no screen with a colour that looks off-palette in either theme (each file the sweep touches is named in the checklist's note column)
 
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) the hex-literal rule also catches named colours, `hsl()`, `PlatformColor` and `0x` numbers, and its ratchet counts literals, not files (32.2); (2) `buttonSpec.scale` and `segmentedSpec.ring` (tested, never used) are used or removed, and the "no opacity-based disabled styling" source test catches an opacity on a separate line (32.9); (3) `generate-icons.mjs` rejects a glyph whose viewBox is not 0 0 256 256 and a duplicate name (32.7); (4) the owner decides web: `animated-icon.web.tsx` was deleted while the `web` script and the `app.json` web block remain, so web would render the native splash overlay; either drop web or restore a stub (32.12); (5) `apps/mobile/README.md` is no longer the Expo starter text (32.12).
+
 ---
 
 ### Story 38.4: English and French completeness sweep
@@ -3429,6 +3457,8 @@ So that what I review is what would ship, and shipping it has an order, a staged
 **And** a diff of `package.json` dependencies and `app.json` permissions between the 1.8 tag and the candidate says whether any SDK or permission changed; if so `docs/play-store-data-safety.md` is re-derived, if not it says "no change since 1.8 build"; the "What's new" text is written in English and French
 **And** at close a dated entry (newest first, found by heading, not line number) goes into `docs/decisions.md` and a `last_updated` line into `sprint-status.yaml`; docs-only commits stay on `feat/mobile-revamp` and nothing is pushed
 
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) an in-app licences or credits surface carries the Phosphor MIT notice for the shipped binary (the notice for the repository is `apps/mobile/THIRD_PARTY_NOTICES.md`) (32.7).
+
 ---
 
 ### Story 38.6: Performance and install-size gate against the Epic 32 baseline (SM-C2)
@@ -3477,6 +3507,8 @@ So that I know the revamp is not slower or bigger than 1.8 on a mid-range Androi
 **When** it closes
 **Then** `pnpm run typecheck`, `pnpm --filter @gymos/mobile test` and `pnpm --filter @gymos/mobile lint` pass, and the results table, the Sentry reference numbers and the owner's logout-telemetry choice are in `docs/decisions.md` and a sprint-status line
 **And** the device work is the owner's (the script on the reference phone, the screen recordings); the story writes the exact steps and records the numbers the owner reads out
+
+**And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `perf:bundle -- --check` fails when a sentinel string only `src/dev/DesignCheck.tsx` contains is found in the exported Hermes bundle, shown to fail against a bundle that holds it (the import test proves the source, not the bundle) (Epic 32 review); (2) the planned deltas are added with `sumPlannedDeltas` and the estimates still null (`34.1-tab-icons`, `38.3-unused-deps`, `light-assets`) are measured first; the device numbers of Story 32.1 are in `baseline.json`.
 
 ---
 

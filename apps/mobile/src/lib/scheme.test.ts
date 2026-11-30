@@ -76,7 +76,8 @@ describe('provider wiring', () => {
   });
 
   it('the provider hands out one frozen value per scheme (no per-render allocation)', () => {
-    expect(context).toContain('Object.freeze');
+    expect(context).toContain('valueFor(scheme, highContrast)');
+    expect(read('lib/schemeValue.ts')).toContain('Object.freeze');
     expect(context).not.toMatch(/useMemo\(|useState\(/);
     // Story 32.5: the scheme is the stored choice resolved against the device (was the device alone in 32.4).
     expect(context).toContain('resolveScheme(preference, useColorScheme())');

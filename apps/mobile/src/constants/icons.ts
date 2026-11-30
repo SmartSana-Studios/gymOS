@@ -61,4 +61,13 @@ export const ICON_COLORS: Readonly<Record<Scheme, Readonly<Record<IconColor, str
   light: colorTable('light'),
 });
 
+/** The colour a glyph is drawn in. A resolved `tint` (the adjusted gym accent, a status role's text colour) wins over the token name. Under Increase Contrast
+ * `text-tertiary` reads as `text-secondary`, as it does for text through `useTheme()` (Story 32.8, UX-DR162): a glyph must not stay at the weaker colour
+ * while the words beside it strengthen. Pure, so the rule is tested and not only read (Epic 32 review). */
+export function iconFill(scheme: Scheme, color: IconColor, tint: string | undefined, highContrast: boolean): string {
+  if (tint !== undefined) return tint;
+  const name: IconColor = highContrast && color === 'text-tertiary' ? 'text-secondary' : color;
+  return ICON_COLORS[scheme][name];
+}
+
 export { ICON_PATHS };

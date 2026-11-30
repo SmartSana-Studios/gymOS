@@ -11,12 +11,16 @@ import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import {
+  SEGMENT_GAP,
   SEGMENT_INSET,
   segmentedContainerRole,
   segmentedLayout,
   segmentedSpec,
+  segmentMinHeight,
   segmentPosition,
   segmentRole,
+  segmentWidth,
+  selectedSegmentIndex,
   STACKED_ROW_MIN_HEIGHT,
   thumbOffset,
   type SegmentedLayout,
@@ -53,10 +57,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   const { fontScale } = useWindowDimensions();
   const layout = segmentedLayout(fontScale);
   const spec = useMemo(() => segmentedSpec(theme.colors, accent), [theme.colors, accent]);
-  const selectedIndex = Math.max(
-    0,
-    options.findIndex((option) => option.value === value),
-  );
+  // -1 when `value` matches no option: nothing is drawn as selected (the first option is not picked for it).
+  const selectedIndex = selectedSegmentIndex(options, value);
+  if (options.length === 0) return null;
   return layout === 'stack' ? (
     <StackedRows options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} />
   ) : (
@@ -72,14 +75,14 @@ interface PartProps<T extends string> {
 }
 
 const styles = StyleSheet.create({
-  track: { flexDirection: 'row', borderWidth: 1, padding: SEGMENT_INSET, gap: SEGMENT_INSET },
+  track: { flexDirection: 'row', borderWidth: 1, padding: SEGMENT_INSET, gap: SEGMENT_GAP },
   thumb: { position: 'absolute', top: SEGMENT_INSET, bottom: SEGMENT_INSET, start: SEGMENT_INSET },
   option: {
     flex: 1,
     paddingVertical: 8,
     paddingHorizontal: 8,
     // Story 32.5: hit area at least 44 on iOS and 48 on Android (DoD-S5). Labels wrap instead of clipping at large text sizes and in French.
-    minHeight: Platform.OS === 'android' ? 48 : 44,
+    minHeight: segmentMinHeight(Platform.OS),
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -104,14 +107,12 @@ function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec }
   const laidOut = useRef(false);
 
   const handleLayout = (event: LayoutChangeEvent) => {
-    // The track's frame less its 1-pt border and its padding, shared by the options and the gaps between them.
-    const inner = event.nativeEvent.layout.width - 2 - 2 * SEGMENT_INSET - SEGMENT_INSET * (options.length - 1);
-    setOptionWidth(Math.max(0, inner / options.length));
+    setOptionWidth(segmentWidth(event.nativeEvent.layout.width, options.length));
   };
 
   useEffect(() => {
-    if (optionWidth === 0) return;
-    const target = thumbOffset(selectedIndex, optionWidth + SEGMENT_INSET, RTL);
+    if (optionWidth === 0 || selectedIndex < 0) return;
+    const target = thumbOffset(selectedIndex, optionWidth + SEGMENT_GAP, RTL);
     if (!laidOut.current || reduceMotion) {
       laidOut.current = true;
       x.setValue(target);
@@ -143,7 +144,7 @@ function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec }
 
   return (
     <View style={trackStyle} accessibilityRole={segmentedContainerRole('row')} onLayout={handleLayout}>
-      {optionWidth > 0 ? <Animated.View pointerEvents="none" style={thumbStyle} /> : null}
+      {optionWidth > 0 && selectedIndex >= 0 ? <Animated.View pointerEvents="none" style={thumbStyle} /> : null}
       {options.map((option, index) => (
         <Segment
           key={option.value}
@@ -153,7 +154,7 @@ function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec }
           layout="row"
           spec={spec}
           // Before the first layout the thumb is not drawn yet, so the selected segment draws its own thumb colours.
-          bare={optionWidth === 0}
+          bare={optionWidth === 0 || selectedIndex < 0}
           onPress={() => onChange(option.value)}
         />
       ))}

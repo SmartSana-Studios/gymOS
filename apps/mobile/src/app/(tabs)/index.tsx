@@ -595,7 +595,7 @@ export default function HomeScreen() {
             <View
               accessibilityRole="alert"
               accessibilityLiveRegion="polite"
-              style={[styles.denialNotice, { backgroundColor: info.tint, borderColor: info.tint }]}>
+              style={[styles.denialNotice, { backgroundColor: info.tint, borderColor: info.fill }]}>
               <Icon name="ticket" size="sm" tint={info.text} />
               <View style={styles.denialNoticeText}>
                 <ThemedText type="small" style={{ color: info.text }}>

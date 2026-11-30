@@ -79,7 +79,7 @@ describe('SegmentedControl (AC 4)', () => {
     expect(control).toContain('options: SegmentedControlOption<T>[];');
     expect(control).toContain('value: T;');
     expect(control).toContain('onChange: (value: T) => void;');
-    expect(control).toContain("minHeight: Platform.OS === 'android' ? 48 : 44");
+    expect(control).toContain('minHeight: segmentMinHeight(Platform.OS)');
     expect(control).not.toContain('numberOfLines');
   });
 

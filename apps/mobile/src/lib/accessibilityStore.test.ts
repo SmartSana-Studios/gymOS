@@ -101,3 +101,27 @@ describe('createFlagStore', () => {
     stop();
   });
 });
+
+// Epic 32 review: a change event that lands while the first read is in flight is newer than that read.
+describe('createFlagStore: an event during the first read', () => {
+  it('keeps the event value when the older read resolves afterwards', async () => {
+    let resolveRead!: (value: boolean) => void;
+    const fake = fakeSource({ initial: false, read: () => new Promise<boolean>((resolve) => (resolveRead = resolve)) });
+    const store = createFlagStore(fake.source);
+    store.subscribe(() => {});
+    fake.emit(true); // the member turns the setting on while the read is pending
+    resolveRead(false); // the read started before that change and answers with the old value
+    await flush();
+    expect(store.getSnapshot()).toBe(true);
+  });
+
+  it('still takes the read when no event arrived', async () => {
+    let resolveRead!: (value: boolean) => void;
+    const fake = fakeSource({ initial: false, read: () => new Promise<boolean>((resolve) => (resolveRead = resolve)) });
+    const store = createFlagStore(fake.source);
+    store.subscribe(() => {});
+    resolveRead(true);
+    await flush();
+    expect(store.getSnapshot()).toBe(true);
+  });
+});

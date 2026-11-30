@@ -32,8 +32,10 @@ export interface SegmentedSpec {
 }
 
 export const SEGMENT_MIN_HEIGHT = Object.freeze({ ios: spacingTokens['touch-min'], android: spacingTokens['touch-min-android'] });
-/** The track padding and the gap between segments (spacing 1). */
+/** The track padding (spacing 1). */
 export const SEGMENT_INSET = spacingTokens['1'];
+/** The gap between side-by-side options: 8 between touch targets (epic 32 review fix; it was the 4-pt inset). */
+export const SEGMENT_GAP = spacingTokens['touch-gap'];
 /** A stacked radio row is a list row high. */
 export const STACKED_ROW_MIN_HEIGHT = spacingTokens['row-min-height'];
 
@@ -58,6 +60,18 @@ export function segmentedSpec(colors: ResolvedColors, accent: Pick<ButtonAccent,
  * slop that would overlap its neighbours. */
 export function segmentMinHeight(platform: string): number {
   return platform === 'android' ? SEGMENT_MIN_HEIGHT.android : SEGMENT_MIN_HEIGHT.ios;
+}
+
+/** The width of one option in a row, given the track's frame width: less its 1-pt border, its padding and the gaps. Never negative; 0 with no options. */
+export function segmentWidth(trackWidth: number, count: number): number {
+  if (!(count > 0) || !Number.isFinite(trackWidth)) return 0;
+  const inner = trackWidth - 2 - 2 * SEGMENT_INSET - SEGMENT_GAP * (count - 1);
+  return Math.max(0, inner / count);
+}
+
+/** The index of the selected option, or -1 when `value` matches none (then nothing is drawn or announced as selected, as before the rewrite). */
+export function selectedSegmentIndex(options: readonly { readonly value: string }[], value: string): number {
+  return options.findIndex((option) => option.value === value);
 }
 
 export type SegmentedLayout = 'row' | 'stack';

@@ -99,10 +99,25 @@ export function cubicBezier(t: number, x1: number, y1: number, x2: number, y2: n
  * `from`, at or after the end `to`; a duration of 0 or less, or `from` equal to `to`, is `to` at once. Not rounded: the caller formats it. */
 export function countUpValue(elapsedMs: number, from: number, to: number, durationMs: number): number {
   'worklet';
+  // A non-finite input (a NaN from a bad clock or prop) must never reach the screen as the text "NaN": the final value is the safe answer.
+  if (!Number.isFinite(elapsedMs) || !Number.isFinite(from) || !Number.isFinite(to) || !Number.isFinite(durationMs)) return to;
   if (durationMs <= 0 || from === to) return to;
   if (elapsedMs <= 0) return from;
   if (elapsedMs >= durationMs) return to;
   return from + (to - from) * cubicBezier(elapsedMs / durationMs, 0, 0, 0, 1);
+}
+
+/** What the count-up effect does on a run: `snap` shows the final value at once (Reduce Motion), `play` animates from 0, `skip` does nothing (this `runKey` was
+ * already shown). `played` is the key to remember afterwards. Epic 32 review: Reduce Motion used to leave it unset, so turning the setting off later replayed
+ * a numeral that had already been shown. */
+export function countUpStep(
+  played: string | number | null,
+  runKey: string | number,
+  reduceMotion: boolean,
+): { readonly action: 'snap' | 'play' | 'skip'; readonly played: string | number | null } {
+  if (reduceMotion) return { action: 'snap', played: runKey };
+  if (played === runKey) return { action: 'skip', played };
+  return { action: 'play', played: runKey };
 }
 
 // ---------------------------------------------------------------------------

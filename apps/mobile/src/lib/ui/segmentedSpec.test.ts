@@ -6,12 +6,16 @@ import { contrastRatio } from '@/lib/color-contrast';
 import { resolveColors, type ResolvedColors, type Scheme } from '@/lib/themeResolve';
 import { motionDurations } from '@/constants/motion';
 import {
+  SEGMENT_GAP,
+  SEGMENT_INSET,
   segmentedContainerRole,
   segmentedLayout,
   segmentedSpec,
   segmentMinHeight,
   segmentPosition,
   segmentRole,
+  segmentWidth,
+  selectedSegmentIndex,
   STACKED_ROW_MIN_HEIGHT,
   thumbOffset,
 } from './segmentedSpec';
@@ -106,5 +110,33 @@ describe('size, stacking and spoken position (UX-DR155, UX-DR156)', () => {
     expect(thumbOffset(2, 100, false)).toBe(200);
     expect(thumbOffset(2, 100, true)).toBe(-200);
     expect(thumbOffset(0, 100, true)).toBe(0);
+  });
+
+  // Epic 32 review: options in a row sit 8 apart (the epic's gap between touch targets), not at the 4-pt track padding.
+  it('the gap between side-by-side options is the 8-pt touch gap', () => {
+    expect(SEGMENT_GAP).toBe(8);
+    expect(SEGMENT_INSET).toBe(4);
+  });
+
+  it('one option width is the track less its border, its padding and the gaps, shared by the options', () => {
+    // 1-pt border each side (2) + padding each side (8) + two gaps of 8 (16) = 26 off a 326 track, three options.
+    expect(segmentWidth(326, 3)).toBe(100);
+    expect(segmentWidth(100 + 2 + 8, 1)).toBe(100);
+    // The thumb for option i starts i * (width + gap) from the first option.
+    expect(thumbOffset(2, segmentWidth(326, 3) + SEGMENT_GAP, false)).toBe(216);
+  });
+
+  it('no options, a NaN width or a track too narrow gives a width of 0, never NaN, Infinity or a negative', () => {
+    expect(segmentWidth(300, 0)).toBe(0);
+    expect(segmentWidth(Number.NaN, 3)).toBe(0);
+    expect(segmentWidth(Number.POSITIVE_INFINITY, 3)).toBe(0);
+    expect(segmentWidth(10, 4)).toBe(0);
+  });
+
+  it('a value that matches no option selects nothing (-1), not the first option', () => {
+    const options = [{ value: 'a' }, { value: 'b' }, { value: 'c' }];
+    expect(selectedSegmentIndex(options, 'b')).toBe(1);
+    expect(selectedSegmentIndex(options, 'zzz')).toBe(-1);
+    expect(selectedSegmentIndex([], 'a')).toBe(-1);
   });
 });

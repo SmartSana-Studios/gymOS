@@ -25,6 +25,21 @@ export interface GymAccentCache {
   clear(): void;
 }
 
+/** The colour the accent provider hands down: nothing while there is no active gym; the cache's answer when it has one (a hex, or `null` for the platform
+ * accent); otherwise the colour just fetched, but only if it was fetched FOR the active gym. That last test is the guard of Story 32.6 AC 3: after a sign-out and a
+ * sign-in to another gym in the same app run, gym B must never show gym A's colour while B's own fetch is in flight. Pure so the guard is tested (Epic 32 review:
+ * dropping the gym check left every test green). */
+export function selectGymHex(
+  activeGymId: string | null,
+  cachedHex: string | null | undefined,
+  fetched: { readonly gymId: string; readonly hex: string | null } | null,
+): string | null {
+  if (!activeGymId) return null;
+  if (cachedHex !== undefined) return cachedHex;
+  if (fetched?.gymId === activeGymId) return fetched.hex;
+  return null;
+}
+
 export function createGymAccentCache(fetchColour: () => Promise<string | null>): GymAccentCache {
   let cached: { gymId: string; hex: string | null } | null = null;
   let inFlight: { gymId: string; promise: Promise<string | null> } | null = null;
