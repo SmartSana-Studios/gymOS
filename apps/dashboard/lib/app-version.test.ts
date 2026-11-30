@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { appVersion, shortVersion } from "./app-version";
 
@@ -25,7 +25,24 @@ describe("appVersion", () => {
   it("reads the root package.json version, shortened", () => {
     const root = JSON.parse(readFileSync(join(appDir, "..", "..", "package.json"), "utf8")) as { version: string };
     expect(appVersion(appDir)).toBe(shortVersion(root.version));
-    expect(appVersion(appDir)).toBe("1.9");
+    expect(appVersion(appDir)).not.toBe("");
+  });
+
+  it("with no argument it reads from the working directory: the app directory when a build runs, so the root file is two levels up", () => {
+    const root = JSON.parse(readFileSync(join(appDir, "..", "..", "package.json"), "utf8")) as { version: string };
+    const inApp = vi.spyOn(process, "cwd").mockReturnValue(appDir);
+    try {
+      expect(appVersion()).toBe(shortVersion(root.version));
+    } finally {
+      inApp.mockRestore();
+    }
+    // Run from the repo root (a build that does not start in the app directory) the file is not found and the label is silently absent: the failure this proves.
+    const atRoot = vi.spyOn(process, "cwd").mockReturnValue(join(appDir, "..", ".."));
+    try {
+      expect(appVersion()).toBe("");
+    } finally {
+      atRoot.mockRestore();
+    }
   });
 
   it("is empty when the root file cannot be read", () => {

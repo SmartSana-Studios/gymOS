@@ -76,6 +76,10 @@ describe('every app reads the one source, or is on the public list', () => {
     expect(lib).toMatch(/join\(appDir, "\.\.", "\.\.", "package\.json"\)/);
   });
 
+  it('mobile app.config.js stops the build when the root version cannot be read, instead of shipping an empty store version', () => {
+    expect(readFileSync(join(MOBILE, 'app.config.js'), 'utf8')).toMatch(/if \(!version\) throw new Error\(/);
+  });
+
   it('mobile app.config.js reads the root package.json', () => {
     expect(readFileSync(join(MOBILE, 'app.config.js'), 'utf8')).toContain("require('../../package.json')");
   });

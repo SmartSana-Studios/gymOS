@@ -299,7 +299,7 @@ function SidebarFooter({ railAware }: { railAware: boolean }) {
       </Button>
 
       {/* Story 33.3: hidden in the 64 px icon rail, shown in the full sidebar and the mobile overlay. */}
-      <VersionLabel className={cn("text-sidebar-foreground/60", railAware && "hidden lg:block")} />
+      <VersionLabel className={cn("text-sidebar-foreground/70", railAware && "hidden lg:block")} />
 
       <dialog
         ref={dialogRef}

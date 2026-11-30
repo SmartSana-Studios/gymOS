@@ -2547,3 +2547,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: Story 38.1 (checklist) and Story 38.6 (numbers)
   summary: Epic 32 phone-pass rows that need the real app, not Expo Go, are done once at the end of the revamp (owner decision, 2026-11-30): A11 and A12 (cold-start flash, splash and first screen), D (TalkBack), E3 (gym switch), E5c and E5d (at-risk hint), and the Story 32.1 device numbers from a build of the tag `perf-baseline-32-1`.
   evidence: results table of epic-32-device-test.md; the tag points at 7d0dc274; carried into the Story 38.1 and 38.6 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-33-context.md`
+  closes_in: Story 38.1 (checklist), Story 36.2 (Profile line)
+  summary: Epic 33 phone checks that need Hermes or a real build (French decimal comma, the platform minus sign and the "+" on a gain, the date patterns on the weakest Android, the "v1.9" labels of both web apps on the release build); the mobile Profile "Version" line and its catalogue key are Story 36.2; `appVersionDefaults.ts` has no consumer or test until then.
+  evidence: Epic 33 closure review, 2026-11-30; carried into the Story 38.1 and 36.2 acceptance criteria.

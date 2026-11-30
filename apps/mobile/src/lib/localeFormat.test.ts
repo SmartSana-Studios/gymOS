@@ -1,5 +1,5 @@
 import { createInstance } from 'i18next';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
@@ -445,5 +445,114 @@ describe('formatDecimal (Story 33.2)', () => {
       formatDecimal(1.5 + index, 'fr', { fractionDigits: 1, signed: true });
     }
     expect(formatterCacheSizes().number).toBe(before);
+  });
+});
+
+// Epic 33 review (2026-11-30).
+describe('formatDecimal without the engine: signs, zero, digit limits', () => {
+  it('an unsigned -0 prints "0", never "-0"', () => {
+    expect(formatDecimal(-0, 'en')).toBe('0');
+    expect(formatDecimal(-0, 'fr', { fractionDigits: 1 })).toBe('0,0');
+  });
+
+  it('a negative value that rounds to zero at the digits asked for has no minus sign, signed or not', () => {
+    expect(formatDecimal(-0.04, 'en', { fractionDigits: 1 })).toBe('0.0');
+    expect(formatDecimal(-0.04, 'en', { fractionDigits: 1, signed: true })).toBe('0.0');
+  });
+
+  it('fractionDigits that Intl would reject are clamped to 0 to 10, never a RangeError on a render path', () => {
+    expect(formatDecimal(1.5, 'en', { fractionDigits: -1 })).toBe('2');
+    expect(formatDecimal(1.25, 'en', { fractionDigits: 2.9 })).toBe('1.25');
+    expect(formatDecimal(1.5, 'en', { fractionDigits: 50 })).toBe('1.5000000000');
+    expect(formatDecimal(1.5, 'en', { fractionDigits: Number.NaN })).toBe('1.5');
+  });
+
+  it('the "+" and the zero sign do not depend on the engine honouring signDisplay (an old Android Hermes may not)', () => {
+    const Real = Intl.NumberFormat;
+    const spy = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (locale?: string | string[], options?: Intl.NumberFormatOptions) {
+      // An engine that ignores the option: the formatter is built without it.
+      const { signDisplay: _ignored, ...rest } = (options ?? {}) as Intl.NumberFormatOptions & { signDisplay?: string };
+      void _ignored;
+      return new Real(locale, rest);
+    } as never);
+    try {
+      // 3 fraction digits is a key no other test uses, so these formatters are built under the spy.
+      expect(formatDecimal(1.5, 'en', { fractionDigits: 3, signed: true })).toBe('+1.500');
+      expect(formatDecimal(1.5, 'fr', { fractionDigits: 3, signed: true })).toBe('+1,500');
+      expect(formatDecimal(0.0001, 'en', { fractionDigits: 3, signed: true })).toBe('0.000');
+      expect(formatDecimal(-0.0001, 'en', { fractionDigits: 3, signed: true })).toBe('0.000');
+      expect(formatDecimal(-1.5, 'en', { fractionDigits: 3, signed: true })).toMatch(/^[-\u2212]1\.500$/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('the formatter caches hold everything the app uses', () => {
+  const ISO = '2026-10-12T08:14:00';
+  function runEveryPattern() {
+    for (const language of ['en', 'fr']) {
+      for (const value of [new Date(ISO), ISO, '2026-10-12']) {
+        formatLongDate(value, language);
+        formatShortDate(value, language, NOON_NOW);
+        formatShortDate(value, language, new Date(2030, 0, 1));
+        formatWeekdayShortDate(value, language);
+        formatMonthYear(value, language);
+        formatTime(value, language);
+      }
+      formatFcfa(25000, language);
+    }
+  }
+
+  it('after one pass of every pattern, instant and date-only, in both languages, a second pass builds no formatter', () => {
+    runEveryPattern();
+    const RealDate = Intl.DateTimeFormat;
+    const RealNumber = Intl.NumberFormat;
+    let built = 0;
+    const dateSpy = vi.spyOn(Intl, 'DateTimeFormat').mockImplementation(function (locale?: string | string[], options?: Intl.DateTimeFormatOptions) {
+      built += 1;
+      return new RealDate(locale, options);
+    } as never);
+    const numberSpy = vi.spyOn(Intl, 'NumberFormat').mockImplementation(function (locale?: string | string[], options?: Intl.NumberFormatOptions) {
+      built += 1;
+      return new RealNumber(locale, options);
+    } as never);
+    try {
+      runEveryPattern();
+      expect(built).toBe(0);
+    } finally {
+      dateSpy.mockRestore();
+      numberSpy.mockRestore();
+    }
+  });
+
+  it('the patterns alone take at most half of the date cache, leaving room for the converted call sites (and a language switch)', async () => {
+    // A fresh module: this file's other tests have already put dozens of option sets in the shared cache.
+    vi.resetModules();
+    const fresh = await import('./localeFormat');
+    for (const language of ['en', 'fr']) {
+      for (const value of [new Date(ISO), ISO, '2026-10-12']) {
+        fresh.formatLongDate(value, language);
+        fresh.formatShortDate(value, language, NOON_NOW);
+        fresh.formatShortDate(value, language, new Date(2030, 0, 1));
+        fresh.formatWeekdayShortDate(value, language);
+        fresh.formatMonthYear(value, language);
+        fresh.formatTime(value, language);
+      }
+    }
+    const patterns = fresh.formatterCacheSizes().date;
+    expect(patterns).toBeGreaterThan(0);
+    expect(patterns * 2).toBeLessThanOrEqual(fresh.FORMATTER_CACHE_LIMIT);
+  });
+
+  it('a cache key tells an undefined option from no option and an object option from another one', () => {
+    let built = 0;
+    const cache = createFormatterCache<number, Record<string, unknown>>(() => ++built, 8);
+    const a = cache.get('en', { style: 'decimal' });
+    expect(cache.get('en', { style: 'decimal', currency: undefined })).toBe(a);
+    const first = cache.get('en', { nested: { x: 1 } });
+    const second = cache.get('en', { nested: { x: 2 } });
+    expect(second).not.toBe(first);
+    expect(cache.get('en', { nested: { x: 1 } })).toBe(first);
   });
 });

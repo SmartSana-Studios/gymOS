@@ -2,7 +2,7 @@
 title: '33-1 Number, date and money formatting for English and French'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '613ffc18f2f35d3cd5a5f2d36e99bfbd0c85f1b3'
@@ -86,3 +86,7 @@ Empty.
 ## Review Triage Log
 
 Skipped by owner cadence (no per-story review).
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole of Epic 33 (four independent reviewers over the combined diff of 33.1, 33.2 and 33.3, the full local CI green for 31739a7d). No acceptance criterion violated. Fixed in the epic review (docs/decisions.md, 2026-11-30): the date cache limit is 64 (it was 24, which the app's own patterns and call sites can exceed after a language switch), with a test that a second pass of every pattern builds no formatter; the cache key skips undefined and serialises object options; `formatDecimal` decides the sign itself (a gain's "+", no sign on zero, no "-0") so it does not depend on Hermes honouring `signDisplay`, and clamps `fractionDigits`; the Progress measurement formatters live in `lib/progressFormat.ts` with tests for both languages. Device checks (French keyboard, the minus sign, the date patterns on the weakest Android) are carried into Story 38.1.

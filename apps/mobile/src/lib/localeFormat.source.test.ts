@@ -83,12 +83,15 @@ describe('no raw date or number call outside the formatting module', () => {
     expect(module.match(RAW_CALL)).toHaveLength(2);
   });
 
-  it('the six converted sites route through formatWithLocale', () => {
+  it('the six converted calls, in five files (RewardsCard has two), route through formatWithLocale', () => {
+    let calls = 0;
     for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'app/workout-plan.tsx', 'app/(tabs)/checkin.tsx', 'app/notifications.tsx']) {
       const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
       expect(code, name).toContain('formatWithLocale(');
       expect(code.match(RAW_CALL), name).toBeNull();
+      calls += code.match(/formatWithLocale\(/g)?.length ?? 0;
     }
+    expect(calls).toBeGreaterThanOrEqual(6);
   });
 });
 

@@ -2,7 +2,7 @@
 title: '33-2 Decimal separator by locale'
 type: 'feature'
 created: '2026-11-30'
-status: 'in-review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '876033005c24e631985b60808f69681a08ba8191'
@@ -85,3 +85,7 @@ A pasted "1e3" or "0x1f" parsed before (1000, 31) and is now invalid; a decimal 
 
 **Manual checks (owner, Expo Go, French then English):**
 - Phone A Amina Njoya `+237 699000001`, OTP `123456`: type "72,5" in Log entry and in Body profile, both save; Progress shows "72,5 kg" and "+1,5 kg" in French, "72.5 kg" and "+1.5 kg" in English; log an entry in airplane mode and see it sync after reconnecting.
+
+## Closure review (2026-11-30)
+
+Reviewed with the whole of Epic 33 (four independent reviewers over the combined diff of 33.1, 33.2 and 33.3, the full local CI green for 31739a7d). No acceptance criterion violated. Fixed in the epic review (docs/decisions.md, 2026-11-30): the date cache limit is 64 (it was 24, which the app's own patterns and call sites can exceed after a language switch), with a test that a second pass of every pattern builds no formatter; the cache key skips undefined and serialises object options; `formatDecimal` decides the sign itself (a gain's "+", no sign on zero, no "-0") so it does not depend on Hermes honouring `signDisplay`, and clamps `fractionDigits`; the Progress measurement formatters live in `lib/progressFormat.ts` with tests for both languages. Device checks (French keyboard, the minus sign, the date patterns on the weakest Android) are carried into Story 38.1.

@@ -546,10 +546,10 @@ development_status:
   32-12-starter-template-leftovers-removed: done
   epic-32-retrospective: optional
 
-  epic-33: in-progress
-  33-1-number-date-and-money-formatting-for-english-and-french: review
-  33-2-decimal-separator-by-locale: review
-  33-3-one-version-1-9-shown-in-the-mobile-app-and-the-web-apps: review
+  epic-33: done
+  33-1-number-date-and-money-formatting-for-english-and-french: done
+  33-2-decimal-separator-by-locale: done
+  33-3-one-version-1-9-shown-in-the-mobile-app-and-the-web-apps: done
   epic-33-retrospective: optional
 
   epic-34: backlog
@@ -2440,3 +2440,4 @@ last_updated: 11-15-2026 12:00
 # last_updated: 2026-11-30 (bmad-build subagent, story 33-2 decimal separator by locale: 33-2 in-progress -> review, epic-33 stays in-progress. New lib/decimalInput.ts (parseDecimalInput, decimalForSchema) used by body-profile.tsx and LogEntrySheet.tsx; formatDecimal added to lib/localeFormat.ts and used for every measurement on app/progress/index.tsx; packages/types and services/ untouched. New tests: decimalInput.test.ts, decimalInput.source.test.ts, formatDecimal rows in localeFormat.test.ts. Verified: mobile vitest 92 files / 2292 tests pass, pnpm run typecheck, check:i18n and mobile lint (75 warnings, unchanged, 0 errors) pass; scripts/ci-local.sh --only static (41s) and --only unit (26s) PASS. Decision entry in docs/decisions.md. Committed on feat/mobile-revamp, NOT pushed.)
 # last_updated: 2026-11-30 (bmad-build, story 33-3 one version 1.9: 33-3 backlog -> in-progress, epic-33 stays in-progress. Spec approved by the owner (spec-33-3-one-version-1-9-shown-in-the-mobile-app-and-the-web-apps.md, baseline deb559a9f84730f18823d7890e0ac00859e69843); implementation dispatched to a subagent from the spec alone. Committed on feat/mobile-revamp, NOT pushed.)
 # last_updated: 2026-11-30 (bmad-build subagent, story 33-3 one version 1.9: 33-3 in-progress -> review, epic-33 stays in-progress. Root package.json version 1.9.0 is the one source; apps/mobile/app.config.js reads it (store version 1.9, app.json has no version), apps/mobile/package.json 1.9.0 pinned by test; dashboard and super-admin get lib/app-version.ts, NEXT_PUBLIC_APP_VERSION in next.config.ts and a quiet VersionLabel (dashboard sidebar footer, super-admin line under main); mobile gets lib/appVersion.ts and appVersionDefaults.ts for Story 36.2, whose text in epics-mobile-revamp.md now places it. Agreement test appVersion.test.ts enumerates apps/* (landing: no label, no read). Decision entry in docs/decisions.md. Committed on feat/mobile-revamp, NOT pushed.)
+# last_updated: 2026-11-30 (bmad-build, Epic 33 closure: 33-1, 33-2 and 33-3 review -> done and epic-33 in-progress -> done, ad-hoc work after the last story. Epic boundary per the revamp cadence: one full local CI run, GREEN for 31739a7d (deno, static, pgtap, unit, layout, e2e on E2E_LANDING_PORT=3240, stamp written; pgtap took 1006 s under host load, e2e 777 s), and one code review of the combined diff of 33.1, 33.2 and 33.3 by four independent reviewers (Blind Hunter, Edge Case Hunter, Verification Gap, Acceptance Auditor; 1,905 lines): no acceptance criterion violated. Fixed the real findings: date cache limit 24 -> 64 with a zero-rebuild test, cache key for undefined and object options, formatDecimal decides the sign itself (no dependence on Hermes signDisplay) and clamps fractionDigits, Progress formatters in lib/progressFormat.ts with French and English tests, app.config.js throws on an unreadable root version, web appVersion() tested with no argument, dashboard Sidebar label test and /70 colour, two test-hygiene fixes. Closure sections in the three specs, docs/decisions.md entry, Story 38.1 carries the Hermes and web-label checks, Story 36.2 the Profile line (deferred-work.md). Committed on feat/mobile-revamp, NOT pushed.)

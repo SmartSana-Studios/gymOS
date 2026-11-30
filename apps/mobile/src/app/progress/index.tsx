@@ -14,7 +14,7 @@ import { STATUS_COLORS } from '@/constants/subscription-status';
 import { useTheme } from '@/hooks/use-theme';
 import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { getContrastTextColor } from '@/lib/color-contrast';
-import { formatDecimal } from '@/lib/localeFormat';
+import { formatDelta, formatMeasurement } from '@/lib/progressFormat';
 import type { ResolvedColors } from '@/lib/themeResolve';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
 import { useOfflineSync } from '@/lib/offline-sync-context';
@@ -40,14 +40,6 @@ const CHART_PADDING = 16;
 
 function formatChartDate(value: string, locale: string): string {
   return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });
-}
-
-function formatDelta(delta: number, unit: string, language: string): string {
-  return `${formatDecimal(delta, language, { fractionDigits: 1, signed: true })} ${unit}`;
-}
-
-function formatMeasurement(value: number, unit: string, language: string): string {
-  return `${formatDecimal(value, language)} ${unit}`;
 }
 
 interface ChartPoint {

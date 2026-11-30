@@ -49,22 +49,22 @@ describe('decimal fields read a comma (Story 33.2)', () => {
     expect(code).not.toMatch(/\bparseFloat\s*\(|\bparseInt\s*\(/);
   });
 
-  it('Progress prints every measurement through formatDecimal: no toFixed, no kg or cm template', () => {
+  it('Progress prints every measurement through lib/progressFormat, with the app language at every call: no toFixed, no kg or cm template', () => {
     const code = stripComments(readFileSync(join(SRC, 'app/progress/index.tsx'), 'utf8'));
-    expect(code).toMatch(/import\s*\{[^}]*\bformatDecimal\b[^}]*\}\s*from\s*['"]@\/lib\/localeFormat['"]/);
+    expect(code).toMatch(/import\s*\{[^}]*\bformatDelta\b[^}]*\bformatMeasurement\b[^}]*\}\s*from\s*['"]@\/lib\/progressFormat['"]/);
     expect(code).not.toContain('toFixed(');
     expect(code).not.toMatch(/\}\s*kg/);
     expect(code).not.toMatch(/\}\s*cm/);
+    // The language is the last argument of every call (progressFormat.test.ts proves what each language prints; this proves the screen passes one).
+    const calls = [...code.matchAll(/\bformat(?:Delta|Measurement)\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)];
+    expect(calls.length).toBeGreaterThanOrEqual(5);
+    for (const call of calls) expect(call[1], call[0]).toMatch(/,\s*i18n\.language\s*$/);
   });
 
   it('Progress entries and the photo detail screen show no measurement value, so they need no conversion', () => {
     for (const file of ['app/progress/entries.tsx', 'app/progress/photo/[id].tsx']) {
-      let code: string;
-      try {
-        code = stripComments(readFileSync(join(SRC, file), 'utf8'));
-      } catch {
-        continue;
-      }
+      // No try/catch: a renamed file must fail this test, not pass it by being skipped.
+      const code = stripComments(readFileSync(join(SRC, file), 'utf8'));
       expect(code).not.toMatch(/toFixed\(|\}\s*(?:kg|cm)\b/);
     }
   });

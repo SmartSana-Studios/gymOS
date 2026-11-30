@@ -2,7 +2,7 @@
 title: '33-3 One version, 1.9, shown in the mobile app and the web apps'
 type: 'feature'
 created: '2026-11-30'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'deb559a9f84730f18823d7890e0ac00859e69843'
@@ -51,12 +51,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] Root, mobile `package.json`, `app.json`, `app.config.js` -- one source, 1.9
-- [ ] `apps/mobile/src/lib/appVersion.ts`, `appVersionDefaults.ts`, `appVersion.test.ts` -- the helper, the matrix rows, and the agreement test (root, mobile package, `app.config.js` evaluated, `app.json` has no `version`)
-- [ ] Both Next apps: `lib/app-version.ts`, `next.config.ts`, `VersionLabel` and its placement, a component test (label, no variable) and a source-reading test that `next.config.ts` reads the root version
-- [ ] A test that enumerates the apps (mobile, dashboard, super-admin read the one source; landing does not) so a fourth app cannot skip it
-- [ ] `_bmad-output/planning-artifacts/epics-mobile-revamp.md` Story 36.2 -- add that it places "Version {{version}}" from `appVersion()` as a quiet line (not a row) with a new key in both languages
-- [ ] `docs/decisions.md` (dated entry), `sprint-status.yaml` (`33-3` to `review`, `last_updated`), one local commit with "33-3" in the subject
+- [x] Root, mobile `package.json`, `app.json`, `app.config.js` -- one source, 1.9
+- [x] `apps/mobile/src/lib/appVersion.ts`, `appVersionDefaults.ts`, `appVersion.test.ts` -- the helper, the matrix rows, and the agreement test (root, mobile package, `app.config.js` evaluated, `app.json` has no `version`)
+- [x] Both Next apps: `lib/app-version.ts`, `next.config.ts`, `VersionLabel` and its placement, a component test (label, no variable) and a source-reading test that `next.config.ts` reads the root version
+- [x] A test that enumerates the apps (mobile, dashboard, super-admin read the one source; landing does not) so a fourth app cannot skip it
+- [x] `_bmad-output/planning-artifacts/epics-mobile-revamp.md` Story 36.2 -- add that it places "Version {{version}}" from `appVersion()` as a quiet line (not a row) with a new key in both languages
+- [x] `docs/decisions.md` (dated entry), `sprint-status.yaml` (`33-3` to `review`, `last_updated`), one local commit with "33-3" in the subject
 
 **Acceptance Criteria:**
 - Given the repo, when the root version is changed to 1.10.0, then the mobile config, the dashboard build variable and the super-admin build variable follow with no other edit, and the agreement test names the mobile package version as the one file to bump by hand.
@@ -64,6 +64,8 @@ context:
 - Given `scripts/ci-local.sh --only static` and `--only unit`, then both pass.
 
 ## Implementation Notes
+
+Built by a fresh subagent from this spec, then read against the diff by the orchestrator. As specified: root `package.json` `1.9.0` is the one source; `apps/mobile/app.config.js` sets the store version to its first two segments and `app.json` holds none; mobile package version pinned by the agreement test; each Next app inlines `NEXT_PUBLIC_APP_VERSION` from `lib/app-version.ts`; a `VersionLabel` in the dashboard sidebar footer (hidden in the 64 px rail) and under `main` in the super-admin layout; landing untouched, enforced by a test that lists every app. Differences and additions: `app.config.js` and the web `appVersion()` repeat the shortening regex (the config cannot import TypeScript); `appVersionDefaults.ts` has no consumer until Story 36.2. Closure review fixes (2026-11-30, see docs/decisions.md): `app.config.js` throws when the root version cannot be read; the web `appVersion()` is tested with no argument from the app directory and from the repo root; the dashboard Sidebar test asserts the label (and its absence without a version); the label is `/70` like its neighbours. Not verified: how the label looks in a browser, and whether the host builds with the root file reachable (Stories 38.5 to 38.7 must look for "v1.9" in both web apps).
 
 ## Spec Change Log
 

@@ -26,14 +26,21 @@ export function intlLocale(language: string): string {
 // The formatter cache
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
-/** There are a handful of (locale, options) pairs in the whole app; the bound only guards against a caller feeding it unbounded option sets. */
-export const FORMATTER_CACHE_LIMIT = 24;
+/** The date cache holds every (locale, options) pair the app uses: the patterns of both languages and their UTC variants for date-only values, and the
+ * converted call sites, which together pass about 35 once a member has switched language in a session. The bound sits well above that, so steady use never
+ * evicts and rebuilds a formatter on a render path (Epic 33 review); it only guards against a caller feeding the cache unbounded option sets. */
+export const FORMATTER_CACHE_LIMIT = 64;
 
 function optionsKey(options: object): string {
   const record = options as Record<string, unknown>;
   return Object.keys(record)
     .sort()
-    .map((name) => `${name}=${String(record[name])}`)
+    .filter((name) => record[name] !== undefined)
+    .map((name) => {
+      const value = record[name];
+      // An option value is a primitive in every call the app makes; an object would otherwise print as "[object Object]" and two different ones would share a key.
+      return `${name}=${typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value)}`;
+    })
     .join('&');
 }
 
@@ -221,24 +228,42 @@ export function formatFcfa(amount: number, language: string): string {
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
 export interface FormatDecimalOptions {
-  /** Exactly this many fraction digits ("86,0" for 1). When absent: as many as the value has, up to 10, none forced ("72,4", "86"). */
+  /** Exactly this many fraction digits ("86,0" for 1), from 0 to 10 (anything else is clamped, so `Intl` can never throw a RangeError on a render path). When
+   * absent: as many as the value has, up to 10, none forced ("72,4", "86"). */
   fractionDigits?: number;
   /** A "+" before a positive value and the language's minus sign before a negative one (whatever the platform's ICU prints); zero, and a value that rounds to zero, has no sign. */
   signed?: boolean;
 }
 
+const MAX_FRACTION_DIGITS = 10;
+
+/** True when a formatted number has no digit but 0: the value is zero, or rounds to zero at the digits asked for. */
+function readsAsZero(text: string): boolean {
+  return !/[1-9]/.test(text);
+}
+
 /**
  * A measurement or a delta with the language's decimal separator: "72.4" / "72,4". No grouping. The unit is not part of the text: the caller adds a
  * plain space and the Latin unit ("kg", "cm"). A value that is not finite gives an empty string, as `formatFcfa` does.
+ *
+ * The sign is decided here, not by the engine's `signDisplay` option: Hermes on an old Android phone may not honour it, and then a gain would lose its "+" and
+ * a loss that rounds to zero would print "-0.0". The magnitude is formatted on its own; zero (and -0) read with no sign; a gain gets "+" when `signed`; a
+ * loss takes the engine's own negative form, so the minus sign is the platform's.
  */
 export function formatDecimal(value: number, language: string, options: FormatDecimalOptions = {}): string {
-  const { fractionDigits, signed = false } = options;
   if (!Number.isFinite(value)) return '';
+  const { fractionDigits, signed = false } = options;
+  const locale = intlLocale(language);
   const digits: Intl.NumberFormatOptions =
-    fractionDigits === undefined ? { maximumFractionDigits: 10 } : { minimumFractionDigits: fractionDigits, maximumFractionDigits: fractionDigits };
-  return formatNumberWithLocale(value, intlLocale(language), {
-    ...digits,
-    useGrouping: false,
-    ...(signed ? { signDisplay: 'exceptZero' as const } : {}),
-  });
+    fractionDigits === undefined || !Number.isFinite(fractionDigits)
+      ? { maximumFractionDigits: MAX_FRACTION_DIGITS }
+      : (() => {
+          const count = Math.min(MAX_FRACTION_DIGITS, Math.max(0, Math.trunc(fractionDigits)));
+          return { minimumFractionDigits: count, maximumFractionDigits: count };
+        })();
+  const base: Intl.NumberFormatOptions = { ...digits, useGrouping: false };
+  const magnitude = formatNumberWithLocale(Math.abs(value), locale, base);
+  if (readsAsZero(magnitude)) return magnitude;
+  if (value > 0) return signed ? `+${magnitude}` : magnitude;
+  return formatNumberWithLocale(value, locale, base);
 }
