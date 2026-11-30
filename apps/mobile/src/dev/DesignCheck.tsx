@@ -727,7 +727,7 @@ function FeedbackSection() {
 }
 
 // A real image already in the app (the app icon), so the photo and logo samples need no network. Resolved once.
-const SAMPLE_IMAGE_URI = NativeImage.resolveAssetSource(require('../../../assets/images/icon.png'))?.uri ?? null;
+const SAMPLE_IMAGE_URI = NativeImage.resolveAssetSource(require('../../assets/images/icon.png'))?.uri ?? null;
 
 /** Story 32.11 (AC 6): list rows with and without meta and with long titles, section headers, stat numerals (one with a missing value), avatars in three
  * sizes (photo, letter, silhouette), a gym logo and none, the back and close controls, and a sheet that traps focus and closes four ways. Dark and light side
