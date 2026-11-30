@@ -107,10 +107,10 @@ Tested through Expo Go against the local Supabase (QA kit), Dark and Light, Engl
 | E1, E2, E2b, E4 (Check In success; pay-per-session info overlay, readable in Dark; offline verify overlay; Home denial notice with a border) | pass |
 | E5 (calendar corner glyphs: check, shield, star) | pass |
 | E5c, E5d (at-risk clock glyph and hint) | not confirmed: the hint was not seen. A scan queued on the phone while offline as Boris may have hidden it (`hintFor` returns nothing when a visit is already queued today). Not investigated. |
-| D (TalkBack) | skipped by the owner |
-| E3 (gym switch, logo and avatar) | not testable locally (both test members are in one gym) |
-| A11, A12 (cold-start flash, splash and first screen) | open: need a real build, not Expo Go |
-| F (32-1 device numbers) | open: need a preview build of 7d0dc274 with the timing marks |
+| D (TalkBack) | skipped by the owner; carried to Story 38.1 |
+| E3 (gym switch, logo and avatar) | not testable locally (both test members are in one gym); carried to Story 38.1 |
+| A11, A12 (cold-start flash, splash and first screen) | moved to Story 38.1 (owner decision 2026-11-30: one EAS build, at the end of the revamp) |
+| F (32-1 device numbers) | moved to Story 38.6: build the git tag `perf-baseline-32-1` (7d0dc274) with the timing marks, on the final phone and network |
 
 Found by this pass and fixed the same day (dafc65b5): the development bundle did not build because of a wrong asset path after the first review fix; no automated check built a development bundle.
 Also fixed: the Epic 19 QA kit `state.mjs` looked plans up case-sensitively and failed on the uppercase names stored locally (e5424af4).

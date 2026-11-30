@@ -3291,6 +3291,8 @@ So that I can review the whole app on my phone without losing track, and the lis
 **And** `pnpm --filter @gymos/mobile test`, `pnpm run typecheck` and `pnpm run check:i18n` pass; no existing test file is edited
 **And** the device check is the owner opening the file once and confirming the 31 rows match the app's screens, in any one walk
 
+**And** the checklist includes the rows the owner did not reach in the Epic 32 phone pass (owner decision, 2026-11-30: one EAS build, at the end of the revamp; `_bmad-output/implementation-artifacts/epic-32-device-test.md`): (1) A11 cold start with Dark chosen on a light phone shows no light frame from the splash to Home; (2) A12 the same splash and first screen on every launch, and Home, Profile and Check In open with no missing-module screen; (3) D1 to D4 TalkBack on the design check page (a development build) or the equivalent on the real screens; (4) E3 a gym switch shows nothing of the previous gym (a QA setup with a member in two gyms); (5) E5c and E5d the at-risk hint and the clock on today's calendar cell, and why they were not seen in the Epic 32 pass (a scan queued offline on the phone as another member may hide the hint for the day).
+
 ---
 
 ### Story 38.2: The review set-up kit
@@ -3509,6 +3511,8 @@ So that I know the revamp is not slower or bigger than 1.8 on a mid-range Androi
 **And** the device work is the owner's (the script on the reference phone, the screen recordings); the story writes the exact steps and records the numbers the owner reads out
 
 **And** these items carried from the Epic 32 closure review (2026-11-30) are closed or declined with a reason: (1) `perf:bundle -- --check` fails when a sentinel string only `src/dev/DesignCheck.tsx` contains is found in the exported Hermes bundle, shown to fail against a bundle that holds it (the import test proves the source, not the bundle) (Epic 32 review); (2) the planned deltas are added with `sumPlannedDeltas` and the estimates still null (`34.1-tab-icons`, `38.3-unused-deps`, `light-assets`) are measured first; the device numbers of Story 32.1 are in `baseline.json`.
+
+**And** the Story 32.1 device numbers are taken from a build of the git tag `perf-baseline-32-1` (commit 7d0dc274, the last with no revamp change to a screen) with `EXPO_PUBLIC_PERF_MARKS=1`, on the same phone and network as the final build, following `apps/mobile/perf/README.md`; the tag is pushed with the branch so a squash merge does not lose the commit (owner decision, 2026-11-30).
 
 ---
 

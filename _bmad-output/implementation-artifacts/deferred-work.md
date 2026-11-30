@@ -2543,3 +2543,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: Story 38.6
   summary: `perf:bundle -- --check` fails when a sentinel string only `src/dev/DesignCheck.tsx` contains is found in the exported Hermes bundle, shown to fail against a bundle that holds it (the import test proves the source, not the bundle) (Epic 32 review); the planned deltas are added with `sumPlannedDeltas` and the estimates still null (`34.1-tab-icons`, `38.3-unused-deps`, `light-assets`) are measured first; the device numbers of Story 32.1 are in `baseline.json`.
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 38.6 acceptance criteria.
+- source_spec: `_bmad-output/implementation-artifacts/epic-32-device-test.md`
+  closes_in: Story 38.1 (checklist) and Story 38.6 (numbers)
+  summary: Epic 32 phone-pass rows that need the real app, not Expo Go, are done once at the end of the revamp (owner decision, 2026-11-30): A11 and A12 (cold-start flash, splash and first screen), D (TalkBack), E3 (gym switch), E5c and E5d (at-risk hint), and the Story 32.1 device numbers from a build of the tag `perf-baseline-32-1`.
+  evidence: results table of epic-32-device-test.md; the tag points at 7d0dc274; carried into the Story 38.1 and 38.6 acceptance criteria.
