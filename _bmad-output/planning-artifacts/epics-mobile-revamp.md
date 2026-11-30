@@ -2356,6 +2356,7 @@ So that I find a setting at once and see my gym's identity.
 **Then** the dominant element is the identity block: `avatar` at 72 with the 24-pt gym mark on its end-bottom corner (UX-DR64, UX-DR184), the member's name at `{typography.headline}`, and one `body` line "gym · plan" ("No active plan" when there is none)
 **And** below it come the stat strip and then grouped divided lists under `section-header`s in this order: Account (Edit profile, History), Training (Weekly goal, My visits, Badges, the Anonymous leaderboard switch, Progress, Body profile, Log progress entry), Preferences (Language, Appearance), Notifications (three switches with helpers); Log out is a `button-destructive` at the end
 **And** rows are plain `list-row`s with no card, no icon chip and no leading icon `[ASSUMPTION: no leading icons]`, a `caret-right` at the end edge; no gear, no new route, and no version, support, privacy, terms or delete-account row is added.
+**And** the version is a quiet line at the end of the screen, not a row (added by Story 33.3): it reads "Version {{version}}" with `appVersion()` from `apps/mobile/src/lib/appVersionDefaults.ts` as the value, in a small text style, not pressable, and omitted when `appVersion()` returns ""; the story adds a new catalogue key for it in both `en.json` and `fr.json` (the line is never concatenated) and no second version source.
 
 **Given** the stat strip
 **When** the engagement area is on for this member

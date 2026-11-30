@@ -23,6 +23,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { GymSwitcher } from "./GymSwitcher";
+import { VersionLabel } from "./VersionLabel";
 
 // Story 23-6b: "support" (GymOS Support) sees only what the database allow-list covers (members, staff creation, plans, subscriptions,
 // payments, settings); Overview, Attendance, Classes and the Audit Log are not on it.
@@ -296,6 +297,9 @@ function SidebarFooter({ railAware }: { railAware: boolean }) {
       >
         <span className={railAware ? "hidden lg:inline" : undefined}>{t("sidebar.logout")}</span>
       </Button>
+
+      {/* Story 33.3: hidden in the 64 px icon rail, shown in the full sidebar and the mobile overlay. */}
+      <VersionLabel className={cn("text-sidebar-foreground/60", railAware && "hidden lg:block")} />
 
       <dialog
         ref={dialogRef}

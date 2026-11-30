@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 import { resolveAnalyticsEnvironment } from "./lib/analytics-environment";
 import { buildId } from "./lib/app-env";
+import { appVersion } from "./lib/app-version";
 
 const nextConfig: NextConfig = {
   // app/layout.tsx and app/(dashboard)/layout.tsx both read locale/auth
@@ -29,6 +30,8 @@ const nextConfig: NextConfig = {
   env: {
     // The commit this build came from; UpdateNotice compares it with /api/version.
     NEXT_PUBLIC_BUILD_ID: buildId(),
+    // Story 33.3: the product version (root package.json), shown as a quiet label by VersionLabel.
+    NEXT_PUBLIC_APP_VERSION: appVersion(),
     // Story 24-3: local-HTTP dev gate for the unprefixed session cookie, readable by the browser client (lib/supabase/cookie-options.ts).
     NEXT_PUBLIC_AUTH_COOKIE_UNPREFIXED: process.env.AUTH_COOKIE_UNPREFIXED ?? "",
     NEXT_PUBLIC_ANALYTICS_ENV: resolveAnalyticsEnvironment(),

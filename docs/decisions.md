@@ -2,6 +2,18 @@
 
 Dated entries recording spike/decision outcomes that can't be changed later without cost (region, provider selections, etc.). One entry per decision — newest first.
 
+---
+
+## 2026-11-30 — One product version, 1.9 (mobile revamp, Story 33.3)
+
+**Decision.** The root `package.json` `version` ("1.9.0") is the one place the product version lives. `apps/mobile/app.config.js` requires it and sets the Expo `version` to its first two segments ("1.9", as "1.8" was); `apps/mobile/app.json` no longer has a `version`. Each Next app has a dependency-free `lib/app-version.ts` that `next.config.ts` calls (by relative path, like `lib/app-env.ts`) and inlines as `NEXT_PUBLIC_APP_VERSION`; it reads `process.cwd()/../../package.json` and returns "" when it cannot. The dashboard sidebar footer (hidden in the 64 px rail) and a line under `main` in the super-admin layout render a quiet, non-clickable "v1.9" through a `VersionLabel` that renders nothing when the variable is empty. Mobile gets `lib/appVersion.ts` (`shortVersion`) and `lib/appVersionDefaults.ts` (`appVersion()` from `Constants.expoConfig?.version`); Story 36.2 places "Version {{version}}" from it with a new key in both languages.
+
+**What cannot be read, so is pinned.** `apps/mobile/package.json` cannot read another file; `lib/appVersion.test.ts` fails when it differs from the root, and the failure names it as the one file to bump by hand. The same test evaluates `app.config.js`, checks `app.json` has no `version`, and lists `apps/*` so a fourth app must be added either to the apps that read the one source or to the public list (landing), where no label and no read of the variable is allowed.
+
+**Not touched.** Build numbers stay with EAS (`autoIncrement` in `eas.json`, unchanged); `perf/baseline.json` keeps `appVersion` "1.8.0" because it records the build it measured; `apps/landing` and public gym pages show nothing (assumption from the epic: they are public marketing pages).
+
+**Risk.** If a host build runs with a working directory other than the app directory, or without the repo root, the variable is empty and the label silently does not appear. The release review (Stories 38.5 to 38.7) must look for "v1.9" in both web apps.
+
 
 ---
 
