@@ -14,19 +14,27 @@ Scope: Android only (decision of 2026-11-30). TalkBack replaces VoiceOver. The i
 
 On the phone: note the model, Android version and RAM (Settings, About phone). The 32-1 numbers want the weakest phone you own; write it down even if it is not.
 
-1. **Development build of the Android app** (`eas.json` profile `development`, `developmentClient: true`). From the repo root:
-   `cd apps/mobile && npx eas build --platform android --profile development`
-   It takes the EAS build queue plus a few minutes; install the APK it gives you. Skip this if a GymOS development build is already on the phone and was built from SDK 58 (the app is SDK 58 now; an older dev client will not open it).
-2. **Local data and Metro** (host side, in this devcontainer; local Supabase must be up):
-   - `node scripts/epic30-31-qa/seed.mjs` (recreates "Epic19 QA Gym", about 15 s)
-   - `MODE=dev-client scripts/epic19-qa/start-mobile.sh` (Metro and two Cloudflare tunnels; it prints the URL to open in the development build)
-   - If port 3200 or 3210 is taken, that is the e2e landing port and does not matter here.
-3. Open the printed URL in the development build. Sign in as **Amina Njoya**: phone `+237 699000001`, OTP `123456` (phone B is `+237 670000001`, Boris Ekani). Account state after the seed: member of "Epic19 QA Gym", active membership, weekly goal 3, nothing visited.
-4. When you are done: `node scripts/epic30-31-qa/teardown.mjs` (required before any ci-local or pgTAP run).
+Two routes. **Start with Expo Go** (no build, ready today); use a real build only for the rows tagged **[real build]**.
 
-Tell me if step 1 or 2 fails; do not work around it.
+**Route 1, Expo Go (rows tagged [Expo Go])**
+1. Install **Expo Go for SDK 58** (Expo publishes 58.0.6 for React Native 0.88.1, the same as this app). Open Expo Go, About: it must say SDK 58. An SDK 57 Expo Go will not open the app. Older notes in the QA kit (SDK 57) are out of date.
+2. Host side, in this devcontainer (local Supabase must be up):
+   - `node scripts/epic30-31-qa/seed.mjs` (recreates "Epic19 QA Gym", about 15 s)
+   - `scripts/epic19-qa/start-mobile.sh` (Metro and two Cloudflare tunnels; it prints an `exps://` URL and a QR)
+3. In Expo Go open that URL. The app runs with `__DEV__` on, so the design check page is there: from Home use the URL form `exps://<tunnel>/--/dev/design-check` (in Expo Go the `gymos://` scheme is not used; the page is the route `/dev/design-check`).
+4. Sign in as **Amina Njoya**: phone `+237 699000001`, OTP `123456` (phone B is `+237 670000001`, Boris Ekani). Account state after the seed: member of "Epic19 QA Gym", active membership, weekly goal 3, nothing visited.
+5. When you are done: `node scripts/epic30-31-qa/teardown.mjs` (required before any ci-local or pgTAP run).
+
+What Expo Go cannot show, and why: the app's own **splash, launch and native root colour** (they are Expo Go's), the **Activity behaviour** of changing the system theme from inside the app, **push** (`expo-notifications` is stubbed in the QA build), possibly **sharing** (`react-native-view-shot`, `expo-sharing`), and any **size or speed number**.
+
+**Route 2, development build (rows tagged [real build])**
+`cd apps/mobile && npx eas build --platform android --profile development` (`developmentClient: true`; the EAS queue plus a few minutes), install the APK, then on the host `MODE=dev-client scripts/epic19-qa/start-mobile.sh` and open the URL it prints in that build. Same account and teardown as above.
+
+Tell me if a step fails; do not work around it.
 
 ## A. Dark, English, default font size (about 15 minutes)
+
+Rows are **[Expo Go]** unless tagged **[real build]**. In Expo Go, A10 still tests the stored choice, the fade and the "follow the phone"; it cannot test the launch frame (A11).
 
 Account: Amina Njoya, signed in, phone theme set to **Dark** (Settings, Display).
 
@@ -36,14 +44,14 @@ Account: Amina Njoya, signed in, phone theme set to **Dark** (Settings, Display)
 | A2 | 32-3 | `gymos://dev/design-check`, Type section | Every style readable; the two amounts (120,000 and 25,000) on one line each with a unit; no ellipsis on a number. |
 | A3 | 32-4 | Design check, Colour, Status, Elevation | Dark: surfaces navy, cards flat with a hairline; nothing red except where the section says it is a red state. |
 | A4 | 32-6 | Design check, Accent section | The ten colours and your own: button, chip, switch, bar and tab sample all legible. |
-| A5 | 32-7 | Design check, Icons section; then Home, Profile, Streak, Calendar, Badges, Notifications, Goal, Plan, country picker | Phosphor glyphs everywhere; none missing, none a box, none changed in meaning (calendar corner star, shield, check, clock). |
+| A5 | 32-7 | Design check, Icons section; then Home, Profile, Streak, Calendar, Badges, Notifications, Goal, Plan, country picker | Phosphor glyphs everywhere; none missing, none a box, none changed in meaning (calendar corner star, shield, check, clock). **[Expo Go]** Then share a badge and see its glyph in the image: **[real build]** (a share that will not run in Expo Go is not a failure). |
 | A6 | 32-8 | Design check, Motion | Count-up lands; the pulse runs three cycles and stops. Turn **Remove animations** on (Settings, Accessibility): count-up lands at once, pulse static. Turn it off again: the count-up must **not** replay (closure fix). |
 | A7 | 32-9 | Design check, Actions and fields | Every button variant and state; disabled is a raised fill with an outline, not faded; press feels like a small shrink; the form sample keeps its Save button above the keyboard; type a short phone number, leave the field: error appears; keep typing: same error stays; nine digits: clears. |
 | A8 | 32-10 | Design check, Feedback | Each banner tone, chips, error face, empty state, permission notice, notice card, refresh row; **nothing red**; the three toast buttons: toast stays long enough to read and pauses while held; skeleton pulses three times and stops. |
 | A9 | 32-11 | Design check, Structure | List rows, stat strip, avatar (letter, emoji, photo), gym logo, back control; bottom sheet: swipe down closes, scrim tap closes, Close closes; the grabber is easy to hit; open the sheet with the Close disabled (the demo's saving state): nothing dismisses it. |
 | A10 | 32-5 | Profile, Appearance: pick Dark, Light, System, killing and reopening the app each time | The choice survives; on System, switching the phone theme makes the app follow. Log out and in: the choice is kept. On the design check page: type in the field, tap the counter, change Appearance: text and count stay. |
-| A11 | closure | Phone theme **Light**, Appearance **Dark**: force-stop, reopen | **No light frame at any moment** from the splash to Home. (Closure fix 1.) Then Appearance **System**: the app turns light with a short fade. |
-| A12 | 32-12 | Force-stop, reopen, three times | Same splash and same first screen every time; Home, Profile, Check In open with no red "missing module" screen. |
+| A11 **[real build]** | closure | Phone theme **Light**, Appearance **Dark**: force-stop, reopen | **No light frame at any moment** from the splash to Home. (Closure fix 1.) Then Appearance **System**: the app turns light with a short fade. |
+| A12 **[real build]** | 32-12 | Force-stop, reopen, three times | Same splash and same first screen every time; Home, Profile, Check In open with no red "missing module" screen. |
 
 ## B. Light, design check page only (about 5 minutes)
 
@@ -75,7 +83,7 @@ Settings, Accessibility, TalkBack on. On the design check page:
 | E4 | Home with a denial notice (a session-denied check-in) | The notice has a visible border. |
 | E5 | Calendar, in the narrowest cell width (a small phone, or font size largest) | The corner star, shield, check, clock do not overlap the day number. |
 
-## F. Story 32-1 device numbers (separate build; about 45 minutes with the builds)
+## F. Story 32-1 device numbers **[real build]** (separate preview build; about 45 minutes with the builds)
 
 This needs a **preview** build of commit `7d0dc274` with the timing marks on, not the development build. The full procedure is `apps/mobile/perf/README.md` section 2; in short: build that commit with `EXPO_PUBLIC_PERF_MARKS=1` and the `preview` profile, install it, set the network to 4G, read the installed size with `adb`, then take one throwaway launch and ten cold starts each for Home and Check In from `adb logcat -s ReactNativeJS`. Home is timed when its first load finishes; Check In includes your tap on the tab, so tap the moment Home is ready and redo any run over about two seconds. Write the median and the 90th percentile (the 9th of 10 sorted) into `perf/baseline.json` (`screens`, `installed`, `referenceDevice`, `coldRuns`) and confirm or change `budget`.
 
