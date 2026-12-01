@@ -2,7 +2,7 @@
 title: '34-9 Check In: screen reader announcements, labels, live regions and focus (MA-10)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2a70ca921c01f489dcc06505130ddbe14204c39d'
@@ -64,6 +64,8 @@ context:
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings not up (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; say so if it does).
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 4ed6eb98); built by a fresh subagent. Closed: the 32.8 deferral (focusElement uses AccessibilityInfo.sendAccessibilityEvent, no findNodeHandle; celebration/[milestoneId].tsx still uses findNodeHandle itself, noted). Departures from the spec text, both recorded in decisions.md: the successDismissMs retarget touched two source-test pins (the 2500 literal and the call-site line) not one; a 34.8 pin that said no alert roles are added was replaced because 34.9 makes every overlay an alert; checkinAnnouncement takes the previous event as a second argument so a repeat can return null; FocusRing gained an optional color prop; the offline Banner mounts only while the screen is focused. Risks for the device pass: iOS may cut an announcement short when focus moves right after announce, TalkBack may read the live region and the focus event as two utterances, the zIndex and measured-height layout of the new tree is untested visually. ci-local static fails only on 8 load-sensitive scripts/landing-gate timing tests; unit green. Per-story review skipped (lighter revamp cadence); the epic-end review follows.
 
 ## Spec Change Log
 
