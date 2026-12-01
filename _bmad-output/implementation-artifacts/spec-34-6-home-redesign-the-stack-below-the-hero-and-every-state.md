@@ -2,7 +2,7 @@
 title: '34-6 Home redesign: the stack below the hero and every state (MA-09)'
 type: 'feature'
 created: '2026-12-01'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '5f49938ec1a4b90343299092c31d8c3396a4f476'
@@ -65,6 +65,8 @@ context:
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings not up, and every test named above passes.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (clean tree, commit 40a374f2); built by a fresh subagent. For the owner: Home side padding moved from 24 to screen-margin 20; the two payment strings dropped {{currency}} because amounts go through formatFcfa (FCFA only; a gym paid in another currency would need a currency-aware formatter); the sessions block always shows a paid chip (old success and info tinting dropped, one look per the spec); the scroll view's Refresh accessibility action may not be offered by iOS VoiceOver on the scroll view itself (the Refresh row button carries the same action); refreshFailed is returned by screenStateOf but Home does not read it (every post-load failure on Home is trust-critical). French strings need a native read: errorLoadFailed, errorLoadBody, errorOffline, sessions.free, recentActivityEmpty, the payment strings. Per-story review skipped (lighter revamp cadence). Device checks and the time-to-content measurement move to Stories 38.1 and 38.6.
 
 The device-only item "Home's time to content measured with the 32.1 script" moves to Story 38.6 (the owner's phone and the one EAS build).
 
