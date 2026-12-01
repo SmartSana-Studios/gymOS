@@ -8,15 +8,21 @@ import {
   buildActivityRows,
   buildDenialText,
   buildSessionsText,
-  buildStatusNote,
+  buildClassRows,
   daysUntil,
   deriveHomeActions,
   eligibleDayCount,
   firstNameOf,
+  formatCheckInTimestamp,
   formatDateOnly,
+  formatSessionUsableDate,
   frontDeskDetails,
   headerTargetSize,
+  homeSectionPresence,
+  loyaltyShape,
   mergeRecentActivity,
+  OCCUPANCY_SEGMENT_COUNT,
+  occupancySegments,
   parseDateOnly,
   RECENT_ACTIVITY_LIMIT,
   resolveBadgeStatus,
@@ -169,19 +175,6 @@ describe('mergeRecentActivity', () => {
 describe('the built strings', () => {
   const t = (key: string, options?: Record<string, unknown>) => (options ? `${key}|${JSON.stringify(options)}` : key);
 
-  it('the status note follows today\'s order: no plan, expired, day count, grace date, plain date', () => {
-    const base = { expiryDate: '2099-01-01', locale: 'en', t };
-    expect(buildStatusNote({ ...base, badgeStatus: 'no_plan' })).toEqual({ kind: 'text', text: 'home.noPlanNote' });
-    expect(buildStatusNote({ ...base, badgeStatus: 'expired' })).toEqual({ kind: 'text', text: 'home.expiredNote' });
-    const days = buildStatusNote({ ...base, badgeStatus: 'expiring_soon', expiryDate: '2099-01-01' });
-    expect(days).toEqual({ kind: 'days', count: expect.any(Number), text: expect.stringContaining('home.expiresInDays|') });
-    expect(buildStatusNote({ ...base, badgeStatus: 'expiring_soon', expiryDate: '2000-01-01' })).toEqual({ kind: 'text', text: expect.stringContaining('home.expiresOn') });
-    expect(buildStatusNote({ ...base, badgeStatus: 'grace_period', expiryDate: '2000-01-01' })).toEqual({ kind: 'text', text: expect.stringContaining('home.gracePeriodNote') });
-    expect(buildStatusNote({ ...base, badgeStatus: 'grace_period', expiryDate: null })).toBeNull();
-    expect(buildStatusNote({ ...base, badgeStatus: 'active', expiryDate: null })).toBeNull();
-    expect(buildStatusNote({ ...base, badgeStatus: 'active' })).toEqual({ kind: 'text', text: expect.stringContaining('home.expiresOn') });
-  });
-
   it('the sessions text is absent for expired and no plan, and the lapse caption needs usable sessions without cover', () => {
     const ready: SessionsLine = { tone: 'neutral', usableCount: 2, soonestUsableUntil: '2026-11-25T10:00:00Z', coveredToday: false };
     expect(buildSessionsText({ badgeStatus: 'expired', sessionsLine: ready, locale: 'en', t })).toBeNull();
@@ -271,5 +264,72 @@ describe('frontDeskDetails', () => {
     expect(frontDeskDetails(null, null)).toBeNull();
     expect(frontDeskDetails('  ', undefined)).toBeNull();
     expect(Object.keys(frontDeskDetails('G', 'M')!).sort()).toEqual(['gymName', 'memberName']);
+  });
+});
+
+// Story 34.6.
+describe('the occupancy meter', () => {
+  it('fills one segment for low, two for medium, three for busy, out of three', () => {
+    expect(OCCUPANCY_SEGMENT_COUNT).toBe(3);
+    expect(occupancySegments('low')).toBe(1);
+    expect(occupancySegments('medium')).toBe(2);
+    expect(occupancySegments('busy')).toBe(3);
+  });
+});
+
+describe('homeSectionPresence', () => {
+  it('shows the workout row only when the plan name is not null', () => {
+    expect(homeSectionPresence({ workoutPlanName: 'Push Pull', upcomingCount: 0, activityCount: 0 }).workoutRow).toBe(true);
+    expect(homeSectionPresence({ workoutPlanName: null, upcomingCount: 0, activityCount: 0 }).workoutRow).toBe(false);
+  });
+
+  it('shows the upcoming classes only when there are rows, and says whether the activity has rows', () => {
+    expect(homeSectionPresence({ workoutPlanName: null, upcomingCount: 2, activityCount: 3 })).toEqual({ workoutRow: false, upcomingClasses: true, activityRows: true });
+    expect(homeSectionPresence({ workoutPlanName: null, upcomingCount: 0, activityCount: 0 })).toEqual({ workoutRow: false, upcomingClasses: false, activityRows: false });
+  });
+});
+
+describe('loyaltyShape', () => {
+  it('is one segment per step up to twelve: 5 of 8 is eight segments with five filled', () => {
+    expect(loyaltyShape(5, 8)).toEqual({ kind: 'segments', total: 8, done: 5 });
+    expect(loyaltyShape(12, 12)).toEqual({ kind: 'segments', total: 12, done: 12 });
+  });
+
+  it('is a continuous bar above twelve: 14 of 20 fills 70 percent', () => {
+    expect(loyaltyShape(14, 20)).toEqual({ kind: 'bar', fraction: 0.7 });
+    expect(loyaltyShape(0, 13)).toEqual({ kind: 'bar', fraction: 0 });
+  });
+
+  it('clamps a count that is past the total, negative or not a number', () => {
+    expect(loyaltyShape(9, 8)).toEqual({ kind: 'segments', total: 8, done: 8 });
+    expect(loyaltyShape(-1, 8)).toEqual({ kind: 'segments', total: 8, done: 0 });
+    expect(loyaltyShape(Number.NaN, 8)).toEqual({ kind: 'segments', total: 8, done: 0 });
+    expect(loyaltyShape(30, 20)).toEqual({ kind: 'bar', fraction: 1 });
+  });
+});
+
+describe('the moments Home shows go through the localeFormat patterns', () => {
+  const t = (key: string) => (key === 'common.dateToday' ? 'Today' : key === 'common.dateYesterday' ? 'Yesterday' : key);
+
+  it('words a moment as the relative day and the time, in both languages', () => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 14).toISOString();
+    expect(formatCheckInTimestamp(today, 'en', t)).toMatch(/^Today, 8:14\sAM$/);
+    expect(formatCheckInTimestamp(today, 'fr', (key) => (key === 'common.dateToday' ? "Aujourd'hui" : key))).toBe("Aujourd'hui, 08:14");
+    expect(formatCheckInTimestamp('not a date', 'en', t)).toBe('');
+  });
+
+  it('words a past day with the short date, and the session date as the short date', () => {
+    expect(formatCheckInTimestamp('2020-03-09T10:00:00Z', 'en', t)).toMatch(/^9 Mar 2020, /);
+    expect(formatSessionUsableDate('2020-03-09T10:00:00Z', 'fr')).toBe('9 mars 2020');
+  });
+
+  it('builds the class rows from the bookings, display only', () => {
+    const rows = buildClassRows(
+      [{ bookingId: 'b1', className: 'Yoga', scheduledAt: '2020-03-09T10:00:00Z', canCancel: true, classCancelled: false }],
+      'en',
+      t,
+    );
+    expect(rows).toEqual([{ id: 'b1', title: 'Yoga', meta: expect.stringMatching(/^9 Mar 2020, /) }]);
   });
 });

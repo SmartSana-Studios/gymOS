@@ -13,6 +13,7 @@
     "save": "Enregistrer",
     "tryAgain": "Réessayer",
     "gotIt": "Compris",
+    "loading": "Chargement",
     "refresh": "Actualiser",
     "seeAll": "Voir tout",
     "ok": "OK",
@@ -207,15 +208,17 @@
     "seeFrontDeskBody": "Le paiement mobile money de votre salle n'est pas disponible actuellement. Voir l'accueil pour renouveler en espèces.",
     "viewPlan": "Voir le forfait",
     "recentActivity": "Activité récente",
-    "recentActivityEmpty": "Aucune activité pour le moment — enregistrez-vous pour la première fois !",
+    "recentActivityEmpty": "Aucune activité récente",
     "checkedIn": "Enregistré",
-    "paymentRecorded": "Paiement : {{amount}} {{currency}}",
+    "paymentRecorded": "Paiement : {{amount}}",
     "occupancy": {
       "low": "Peu fréquenté",
       "medium": "Moyennement fréquenté",
       "busy": "Fréquenté"
     },
-    "errorLoadFailed": "Impossible de charger vos données. Vérifiez votre connexion et réessayez.",
+    "errorLoadFailed": "Impossible de charger vos données",
+    "errorLoadBody": "Réessayez dans un instant.",
+    "errorOffline": "Vous êtes hors ligne. L'enregistrement fonctionne toujours.",
     "offlineSyncPending": "Enregistrement hors ligne en attente de synchronisation…",
     "renew": "Renouveler",
     "upcomingClasses": "Cours à venir",
@@ -229,10 +232,11 @@
       "ready_one": "{{count}} séance payante · à utiliser avant le {{date}}",
       "ready_other": "{{count}} séances payantes · à utiliser avant le {{date}}",
       "none": "Aucune séance payante — payez avant de scanner.",
-      "lapseCaption": "Une séance payante non utilisée expire après {{days}} jours."
+      "lapseCaption": "Une séance payante non utilisée expire après {{days}} jours.",
+      "free": "Gratuite"
     },
     "paySession": "Payer une séance",
-    "sessionPaymentRecorded": "Paiement de séance : {{amount}} {{currency}}",
+    "sessionPaymentRecorded": "Paiement de séance : {{amount}}",
     "rewards": {
       "title": "Récompenses",
       "headline_one": "Séance gratuite gagnée — valable {{count}} jour",

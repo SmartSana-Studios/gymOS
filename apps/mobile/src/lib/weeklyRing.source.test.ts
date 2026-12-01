@@ -94,7 +94,6 @@ const SCREEN_FILES = [
   'components/home/HomeHeader.tsx',
   'components/home/HomeOfflineBanner.tsx',
   'components/home/HomeDenialNotice.tsx',
-  'components/home/HomeOccupancyPill.tsx',
   'components/home/HomeWorkoutSection.tsx',
   'components/home/HomeUpcomingClasses.tsx',
   'components/home/HomeRecentActivity.tsx',
@@ -111,6 +110,14 @@ const SCREEN_FILES = [
   // foreground rule. Same rules: no sentence, no date construction. (lib/toastTiming.ts is not scanned: its one sentence is a developer message for the error report.)
   'components/home/BellBadge.tsx',
   'components/home/FrontDeskSheet.tsx',
+  // Story 34.6: the stack below the hero (the occupancy meter and row, the session chip, the loyalty progress, the skeleton) and its pure rules and looks. Same rules:
+  // no sentence, no date construction. (lib/homeView.ts is still not scanned; its one remaining raw locale call is in the table of localeFormat.source.test.ts.)
+  'components/home/HomeOccupancy.tsx',
+  'components/home/OccupancyMeter.tsx',
+  'components/home/SessionChip.tsx',
+  'components/home/LoyaltyProgress.tsx',
+  'components/home/HomeSkeleton.tsx',
+  'lib/homeStackSpec.ts',
   'lib/gymAccentCache.ts',
   'lib/appForeground.ts',
 ];
@@ -858,10 +865,13 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
     expect(stripped('lib/weeklyRing.ts')).not.toContain('engageHome.v1');
   });
 
-  it('the stamp segments are shared by the Rewards card and the comeback card', () => {
-    expect(stripped('components/RewardsCard.tsx')).toContain('<StampSegments');
+  // Story 34.6: the Rewards block draws its counter through LoyaltyProgress, which keeps the one shared segment row.
+  it('the stamp segments are shared by the Rewards block (through LoyaltyProgress) and the comeback card', () => {
+    expect(stripped('components/RewardsCard.tsx')).toContain('<LoyaltyProgress');
+    expect(stripped('components/home/LoyaltyProgress.tsx')).toContain('<StampSegments');
     expect(stripped('components/ComebackCard.tsx')).toContain('<StampSegments');
     expect(stripped('components/RewardsCard.tsx')).not.toMatch(/segment:/);
+    expect(stripped('components/home/LoyaltyProgress.tsx')).not.toMatch(/segment:/);
   });
 
   it('the comeback card never draws a "0 / 3" numeral: the numeral exists only when the view gives one', () => {

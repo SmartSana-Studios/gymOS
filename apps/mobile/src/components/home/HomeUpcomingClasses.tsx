@@ -1,52 +1,20 @@
-import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
-import { Card } from '@/components/ui/Card';
-import { Icon } from '@/components/ui/Icon';
-import { ListItem } from '@/components/ui/ListItem';
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ListRow } from '@/components/ui/ListRow';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import type { HomeClassRow } from '@/lib/homeView';
 
-export interface HomeClassRow {
-  id: string;
-  title: string;
-  /** The time, already formatted. */
-  meta: string;
-}
-
-/** Story 34.3: the nearest booked classes (the screen has already dropped cancelled ones and applied the limit). */
+/** Story 34.3, rebuilt in Story 34.6: the nearest booked classes (the screen has already dropped cancelled ones and applied the limit) as plain divided rows under a
+ * section header whose "See all" opens the bookings. The rows are display only, as they were: the section's "See all" is the one target. Class names ellipsise at two lines. */
 export function HomeUpcomingClasses({ rows, onPress }: { rows: readonly HomeClassRow[]; onPress: () => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
   return (
-    <View style={styles.activitySection}>
-      <Pressable accessibilityRole="button" onPress={onPress} style={styles.sectionHeader}>
-        <ThemedText type="smallBold">{t('home.upcomingClasses')}</ThemedText>
-        <Icon name="caret-right" size="sm" color="text-secondary" />
-      </Pressable>
-      <Card variant="flat">
-        {rows.map((row, index) => (
-          <View key={row.id} style={index > 0 ? [styles.rowDivider, { borderTopColor: theme.border }] : undefined}>
-            <ListItem icon="calendar-blank" tint="primary" title={row.title} meta={row.meta} />
-          </View>
-        ))}
-      </Card>
+    <View>
+      <SectionHeader title={t('home.upcomingClasses')} onSeeAll={onPress} />
+      {rows.map((row, index) => (
+        <ListRow key={row.id} icon="calendar-blank" title={row.title} meta={row.meta} truncateTitle divider={index < rows.length - 1} />
+      ))}
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  activitySection: {
-    gap: Spacing.two,
-  },
-  sectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  rowDivider: {
-    borderTopWidth: 1,
-    paddingTop: Spacing.two,
-  },
-});

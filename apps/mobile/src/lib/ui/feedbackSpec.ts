@@ -353,5 +353,6 @@ export const SKELETON_PLAN = Object.freeze({
   low: PULSES.skeleton.low,
 });
 
-/** The `interpolate` arguments of the group's one animated value, which runs 0 to `SKELETON_PLAN.cycles`. */
-export const SKELETON_KEYFRAMES = Object.freeze(pulseKeyframes(SKELETON_PLAN.cycles, SKELETON_PLAN.low));
+/** The `interpolate` arguments of the group's one animated value, which runs 0 to `SKELETON_PLAN.cycles`. `clamp` is the stated state of a load that outlasts
+ * the pulses (Story 34.6, Epic 32 closure item 2): the value can never leave the range, so the blocks hold at the last keyframe, full opacity. */
+export const SKELETON_KEYFRAMES = Object.freeze({ ...pulseKeyframes(SKELETON_PLAN.cycles, SKELETON_PLAN.low), extrapolate: 'clamp' as const });

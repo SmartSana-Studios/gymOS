@@ -35,7 +35,7 @@ const FIRST_DAY_READ = /\b(?:weekInfo|getWeekInfo|firstDay)\b/;
 const CEILINGS: Record<string, { calls: number; story: string }> = {
   'lib/weeklyGoalSheet.ts': { calls: 1, story: '35.8' },
   'lib/calendarGrid.ts': { calls: 1, story: '35.3 (also updates the pin in weeklyRing.source.test.ts)' },
-  'lib/homeView.ts': { calls: 3, story: '34.4 and 34.6 (34.3 moved all three here from app/(tabs)/index.tsx)' },
+  'lib/homeView.ts': { calls: 1, story: '34.4 (the hero\'s "expires" date, formatDateOnly; 34.3 moved three here, 34.6 converted the other two)' },
   'app/(tabs)/classes/index.tsx': { calls: 1, story: '35.2' },
   'app/(tabs)/history/index.tsx': { calls: 2, story: '36.9' },
   'app/(tabs)/history/payment/[id].tsx': { calls: 1, story: '36.8' },
@@ -50,8 +50,8 @@ const ALLOWED_WHOLE_FILES = new Set(['lib/localeFormat.ts', 'lib/sessionState.ts
 const files = sourceFiles(SRC);
 
 describe('no raw date or number call outside the formatting module', () => {
-  it('the table holds exactly the thirteen calls the story leaves', () => {
-    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(13);
+  it('the table holds exactly the eleven calls the story leaves', () => {
+    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(11);
   });
 
   it('every file is within its ceiling, and a file not in the table has none', () => {

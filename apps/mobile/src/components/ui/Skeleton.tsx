@@ -1,4 +1,5 @@
 import { createContext, memo, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Animated, Easing, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
@@ -19,8 +20,15 @@ import { SKELETON_KEYFRAMES, SKELETON_PLAN, skeletonSpec, type SkeletonParent, t
  * One animated value per GROUP, not per block: the group owns a single
  * native-driver timing read through one interpolation, and every block in it
  * reads that same value from context. A `Skeleton` outside a group is static.
- * A group is one "loading" element for assistive technology (give it `label`);
- * the blocks inside are hidden from it.
+ * A group is one "loading" element for assistive technology, labelled "Loading"
+ * from the catalogue (`common.loading`) unless the caller passes its own `label`
+ * (Story 34.6, Epic 32 closure item 2); `label=""` hides the group instead. The
+ * blocks inside are always hidden from it.
+ *
+ * A load that outlasts the three pulses has one stated state: the blocks hold at
+ * full opacity (the keyframes clamp, `SKELETON_KEYFRAMES.extrapolate`) and the group
+ * stays `busy`. Nothing else changes and nothing is added: the screen's own request
+ * ends the skeleton, by content or by its error face.
  */
 
 interface GroupContext {
@@ -37,13 +45,14 @@ export interface SkeletonGroupProps {
   children: ReactNode;
   /** The surface the blocks sit on: `surface` makes them `surface-raised` so they still show. */
   parent?: SkeletonParent;
-  /** What a screen reader says for the whole group ("Loading"). Without it the group is hidden from assistive technology. */
+  /** What a screen reader says for the whole group. Defaults to the catalogue's "Loading" (`common.loading`); an empty string hides the group from assistive technology. */
   label?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 export function SkeletonGroup({ children, parent = 'background', label, style }: SkeletonGroupProps) {
   const reduceMotion = useReduceMotion();
+  const { t } = useTranslation();
   const [progress] = useState(() => new Animated.Value(0));
   const [opacity] = useState(() => progress.interpolate(SKELETON_KEYFRAMES));
 
@@ -65,13 +74,14 @@ export function SkeletonGroup({ children, parent = 'background', label, style }:
 
   const context = useMemo<GroupContext>(() => ({ opacity, parent }), [opacity, parent]);
   const groupStyle = useMemo(() => [groupStyles.group, style], [style]);
-  const labelled = label !== undefined && label !== '';
+  const text = label ?? t('common.loading');
+  const labelled = text !== '';
   return (
     <SkeletonContext.Provider value={context}>
       <View
         style={groupStyle}
         accessible={labelled || undefined}
-        accessibilityLabel={labelled ? label : undefined}
+        accessibilityLabel={labelled ? text : undefined}
         accessibilityState={labelled ? BUSY : undefined}
         accessibilityElementsHidden={!labelled}
         importantForAccessibility={labelled ? 'yes' : 'no-hide-descendants'}>

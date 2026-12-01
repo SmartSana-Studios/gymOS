@@ -1,35 +1,12 @@
-import { Pressable, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { ErrorFace } from '@/components/ui/ErrorFace';
 
-/** Story 34.3: the blocking error shown when Home could not load (first load, or a failed subscription read at any time). */
-export function HomeLoadError({ onRetry }: { onRetry: () => void }) {
+/** Story 34.3 / 34.6: the blocking error shown when Home could not load (first load, or a failed subscription read at any time): the shared `ErrorFace` (warning tone,
+ * never red), the title `home.errorLoadFailed` and one sentence, "Try again" calling the screen's `loadHome`. With nothing ever loaded and the phone offline the
+ * sentence is "You're offline. Check-in still works." (the tab bar stays). It never says "check your connection" and never uses billing words, so it is also what a member
+ * sees on a suspended gym until the guard moves them. `retrying` shows the button's spinner while the retry runs. */
+export function HomeLoadError({ offline, retrying, onRetry }: { offline: boolean; retrying: boolean; onRetry: () => void }) {
   const { t } = useTranslation();
-  const theme = useTheme();
-  return (
-    <View style={[styles.card, { borderColor: theme.border }]}>
-      <ThemedText type="small" style={styles.error}>
-        {t('home.errorLoadFailed')}
-      </ThemedText>
-      <Pressable accessibilityRole="button" onPress={onRetry}>
-        <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-      </Pressable>
-    </View>
-  );
+  return <ErrorFace title={t('home.errorLoadFailed')} body={offline ? t('home.errorOffline') : t('home.errorLoadBody')} retrying={retrying} onRetry={onRetry} />;
 }
-
-const styles = StyleSheet.create({
-  card: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    gap: Spacing.one,
-  },
-  error: {
-    color: '#F87171',
-  },
-});

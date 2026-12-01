@@ -4,6 +4,7 @@ import { Icon } from '@/components/ui/Icon';
 import { ThemedText } from '@/components/themed-text';
 import { IconChip } from '@/components/ui/IconChip';
 import { Spacing } from '@/constants/theme';
+import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
 import type { HomeStreakLineView } from '@/lib/homeStreakLine';
 
@@ -34,6 +35,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: Spacing.two,
     minHeight: 44,
+    // Story 34.6: the stack below the hero runs edge to edge, so the row insets itself by the screen margin and sits a section gap under what is above it.
+    marginHorizontal: spacingTokens['screen-margin'],
+    marginTop: spacingTokens['section-gap'],
     // Story 34.4: a plain divided row under the hero (a hairline above it, no card).
     borderTopWidth: StyleSheet.hairlineWidth,
   },

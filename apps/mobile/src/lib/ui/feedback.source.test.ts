@@ -198,6 +198,16 @@ describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
     expect(block).not.toContain('useEffect');
   });
 
+  // Story 34.6, Epic 32 closure item 2.
+  it('the group takes its accessibility label from the catalogue unless given one, and an empty label hides it', () => {
+    expect(skeleton).toContain("t('common.loading')");
+    expect(skeleton).toContain('label ?? t(');
+    expect(skeleton).toContain("const labelled = text !== '';");
+    expect(skeleton).toContain('accessibilityElementsHidden={!labelled}');
+    expect(JSON.parse(read('locales/en.json')).common.loading).toBe('Loading');
+    expect(JSON.parse(read('locales/fr.json')).common.loading).toBe('Chargement');
+  });
+
   it('a pulse, not a travelling shimmer: no translate, no gradient, opacity only', () => {
     expect(skeleton).not.toMatch(/translate|LinearGradient|shimmer/i);
     expect(skeleton).toContain('opacity');
@@ -223,7 +233,16 @@ describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
 
 describe('no screen adopts the new components in this story (AC 2, AC 4)', () => {
   // Story 34.4: Home's hero is the first screen piece to adopt one (StatusChip). Story 34.5: the two Home notices adopt Banner. Each later screen story that adopts one adds its file here, so the list stays exact.
-  const ADOPTERS = ['components/home/HomeDenialNotice.tsx', 'components/home/HomeHero.tsx', 'components/home/HomeOfflineBanner.tsx'];
+  // Story 34.6: the screen (RefreshRow) and four pieces under it (ErrorFace, Skeleton, Toast) adopt the rest.
+  const ADOPTERS = [
+    'app/(tabs)/index.tsx',
+    'components/home/HomeDenialNotice.tsx',
+    'components/home/HomeHero.tsx',
+    'components/home/HomeLoadError.tsx',
+    'components/home/HomeOfflineBanner.tsx',
+    'components/home/HomeSkeleton.tsx',
+    'components/home/HomeToast.tsx',
+  ];
 
   it('nothing outside components/ui and the design check page imports them, except the screen pieces listed', () => {
     const adopters = sourceFiles(SRC)
@@ -233,12 +252,12 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     expect(adopters).toEqual(ADOPTERS);
   });
 
-  it('the screen-state rule is called by no screen yet either', () => {
+  it('the screen-state rule is called by Home only (Story 34.6); each later screen story adds its screen here', () => {
     const adopters = sourceFiles(SRC)
       .filter((file) => !file.endsWith('lib/screenState.ts'))
       .filter((file) => /from '@\/lib\/screenState'/.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(SRC.length));
-    expect(adopters).toEqual([]);
+    expect(adopters).toEqual(['app/(tabs)/index.tsx']);
   });
 });
 

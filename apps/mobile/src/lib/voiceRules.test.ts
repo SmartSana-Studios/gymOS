@@ -53,8 +53,6 @@ export function voiceViolations(key: string, value: string): Rule[] {
 
 /** Today's offenders, the shrinking allowlist. A trailing `*` matches every key that starts with what comes before it. */
 export const VOICE_ALLOWLIST: readonly string[] = [
-  // Story 34.6
-  'home.recentActivityEmpty',
   // Story 36.11
   'renew.success.title',
   // Story 36.8
@@ -117,7 +115,6 @@ describe('the rule itself (UX-DR153)', () => {
 
   it('the allowlist is exactly the story list and each entry still offends today', () => {
     expect(VOICE_ALLOWLIST).toEqual([
-      'home.recentActivityEmpty',
       'renew.success.title',
       'plan.billingLabel',
       'engage.badges.grantsNothing',

@@ -13,6 +13,7 @@
     "save": "Save",
     "tryAgain": "Try again",
     "gotIt": "Got it",
+    "loading": "Loading",
     "refresh": "Refresh",
     "seeAll": "See all",
     "ok": "OK",
@@ -207,15 +208,17 @@
     "seeFrontDeskBody": "Your gym's mobile money payment isn't available right now. See front desk to renew with cash.",
     "viewPlan": "View Plan",
     "recentActivity": "Recent Activity",
-    "recentActivityEmpty": "No activity yet — check in for the first time!",
+    "recentActivityEmpty": "No recent activity",
     "checkedIn": "Checked in",
-    "paymentRecorded": "Payment: {{amount}} {{currency}}",
+    "paymentRecorded": "Payment: {{amount}}",
     "occupancy": {
       "low": "Not busy",
       "medium": "Moderately busy",
       "busy": "Busy"
     },
-    "errorLoadFailed": "Couldn't load your data. Check your connection and try again.",
+    "errorLoadFailed": "Couldn't load your data",
+    "errorLoadBody": "Try again in a moment.",
+    "errorOffline": "You're offline. Check-in still works.",
     "offlineSyncPending": "Offline check-in pending sync…",
     "renew": "Renew",
     "upcomingClasses": "Upcoming Classes",
@@ -229,10 +232,11 @@
       "ready_one": "{{count}} paid session · use by {{date}}",
       "ready_other": "{{count}} paid sessions · use by {{date}}",
       "none": "No paid session — pay before you scan.",
-      "lapseCaption": "An unused paid session lapses after {{days}} days."
+      "lapseCaption": "An unused paid session lapses after {{days}} days.",
+      "free": "Free"
     },
     "paySession": "Buy a paid session",
-    "sessionPaymentRecorded": "Paid session: {{amount}} {{currency}}",
+    "sessionPaymentRecorded": "Paid session: {{amount}}",
     "rewards": {
       "title": "Rewards",
       "headline_one": "Free session earned — valid for {{count}} day",

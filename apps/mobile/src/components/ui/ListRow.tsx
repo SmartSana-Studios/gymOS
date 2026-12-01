@@ -41,6 +41,8 @@ export interface ListRowProps {
   /** False on the last row of a list. */
   divider?: boolean;
   onPress?: () => void;
+  /** Story 34.6: a gym-authored name (a class, a plan) ellipsises at two lines instead of growing the row. Default: the title wraps in full. */
+  truncateTitle?: boolean;
   /** The spoken label when the visible words are not enough. */
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
@@ -95,9 +97,10 @@ interface RowBodyProps {
   trailing?: ReactNode;
   showCaret: boolean;
   divider: boolean;
+  truncateTitle: boolean;
 }
 
-function RowBody({ title, meta, icon, value, trailing, showCaret, divider }: RowBodyProps) {
+function RowBody({ title, meta, icon, value, trailing, showCaret, divider, truncateTitle }: RowBodyProps) {
   const spec = listRowSpec(useTheme().colors);
   const shared = rowStyles(spec);
   const hasTrailing = trailing !== undefined && trailing !== null;
@@ -109,7 +112,9 @@ function RowBody({ title, meta, icon, value, trailing, showCaret, divider }: Row
         </View>
       ) : null}
       <View style={styles.text}>
-        <Text variant={spec.titleType}>{title}</Text>
+        <Text variant={spec.titleType} truncate={truncateTitle ? 'two-lines' : 'none'}>
+          {title}
+        </Text>
         {meta ? (
           <Text variant={spec.metaType} themeColor="textSecondary">
             {meta}
@@ -159,7 +164,7 @@ function StaticRow({ accessibilityLabel, accessibilityRole, testID, ...body }: R
   );
 }
 
-function ListRowBase({ title, meta, icon, value, trailing, caret, divider = true, onPress, accessibilityLabel, accessibilityRole, testID }: ListRowProps) {
+function ListRowBase({ title, meta, icon, value, trailing, caret, divider = true, truncateTitle = false, onPress, accessibilityLabel, accessibilityRole, testID }: ListRowProps) {
   const hasTrailing = trailing !== undefined && trailing !== null;
   const body: RowBodyProps = {
     title,
@@ -169,6 +174,7 @@ function ListRowBase({ title, meta, icon, value, trailing, caret, divider = true
     trailing,
     showCaret: caret ?? (onPress !== undefined && !hasTrailing && !value),
     divider,
+    truncateTitle,
   };
   return onPress ? (
     <PressableRow {...body} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} testID={testID} />

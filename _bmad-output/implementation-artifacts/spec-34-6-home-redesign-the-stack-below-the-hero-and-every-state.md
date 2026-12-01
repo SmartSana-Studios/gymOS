@@ -2,9 +2,10 @@
 title: '34-6 Home redesign: the stack below the hero and every state (MA-09)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '5f49938ec1a4b90343299092c31d8c3396a4f476'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-34-context.md'

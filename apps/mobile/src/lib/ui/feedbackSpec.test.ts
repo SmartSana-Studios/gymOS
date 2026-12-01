@@ -270,4 +270,9 @@ describe('skeleton (AC 4, UX-DR78)', () => {
     expect(Math.min(...outputRange)).toBe(0.5);
     expect(Math.max(...outputRange)).toBe(1);
   });
+
+  // Story 34.6, Epic 32 closure item 2: the stated state of a load that outlasts the three pulses.
+  it('a load that outlasts the pulses holds at full opacity: the interpolation clamps instead of extending past the last keyframe', () => {
+    expect(SKELETON_KEYFRAMES.extrapolate).toBe('clamp');
+  });
 });

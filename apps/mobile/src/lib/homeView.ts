@@ -1,4 +1,6 @@
 import type { BadgeStatus, SubscriptionStatus } from '@/constants/subscription-status';
+import { formatFcfa, formatRelativeDay, formatShortDate, formatTime } from '@/lib/localeFormat';
+import { MAX_STAMP_SEGMENTS } from '@/lib/rewards';
 import type { TFn } from '@/lib/weeklyGoalSheet';
 import {
   homeSessionsOrFilter,
@@ -12,6 +14,7 @@ import {
   type SessionsLineTone,
 } from '@/lib/sessionState';
 import type { RecentCheckIn } from '@/services/checkin';
+import type { MyClassBooking } from '@/services/classes';
 import type { OccupancyBand } from '@/services/occupancy';
 import type { RecentPayment } from '@/services/payments';
 
@@ -47,13 +50,17 @@ export function formatDateOnly(value: string, locale: string): string {
   return parseDateOnly(value).toLocaleDateString(locale);
 }
 
-export function formatCheckInTimestamp(value: string, locale: string): string {
-  return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+/** A moment as the feed and the notices show it (Story 34.6): the relative day ("Today", "Yesterday", then the short date) and the time of day, from the
+ * patterns of `lib/localeFormat.ts` ("Today, 8:14 AM" / "Aujourd'hui, 08:14"). A value that is not a date reads as empty text. */
+export function formatCheckInTimestamp(value: string, language: string, t: TFn): string {
+  const day = formatRelativeDay(value, language, t);
+  const time = formatTime(value, language);
+  return day && time ? `${day}, ${time}` : day || time;
 }
 
-/** The date on the sessions line ("N sessions ready, use by <date>"): an instant printed as a locale date, exactly as the screen printed it inline. */
-export function formatSessionUsableDate(value: string, locale: string): string {
-  return new Date(value).toLocaleDateString(locale);
+/** The date on the sessions line ("N sessions ready, use by <date>"): the short date pattern (the year only when it is not this year). */
+export function formatSessionUsableDate(value: string, language: string): string {
+  return formatShortDate(value, language);
 }
 
 // Epic 15 (Story 15.3): same local-midnight date construction as
@@ -142,30 +149,6 @@ export function mergeRecentActivity(
 // Built strings for the components (they take text, never dates or statuses)
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
-/** The line under the plan name: plain text, or the "expires in N days" sentence (one plural message, Story 34.4) with its count. */
-export type HomeStatusNote =
-  | { kind: 'text'; text: string }
-  | { kind: 'days'; count: number; text: string };
-
-export function buildStatusNote(input: {
-  badgeStatus: BadgeStatus;
-  expiryDate: string | null;
-  locale: string;
-  t: TFn;
-}): HomeStatusNote | null {
-  const { badgeStatus, expiryDate, locale, t } = input;
-  const expiryLabel = expiryDate ? formatDateOnly(expiryDate, locale) : null;
-  const dayCount = expiryDate ? daysUntil(expiryDate) : null;
-  const eligible = eligibleDayCount(badgeStatus, dayCount);
-  if (badgeStatus === 'no_plan') return { kind: 'text', text: t('home.noPlanNote') };
-  if (badgeStatus === 'expired') return { kind: 'text', text: t('home.expiredNote') };
-  if (eligible !== null) {
-    return { kind: 'days', count: eligible, text: t('home.expiresInDays', { count: eligible }) };
-  }
-  if (badgeStatus === 'grace_period') return expiryLabel ? { kind: 'text', text: t('home.gracePeriodNote', { date: expiryLabel }) } : null;
-  return expiryLabel ? { kind: 'text', text: t('home.expiresOn', { date: expiryLabel }) } : null;
-}
-
 export interface HomeSessionsText {
   tone: SessionsLineTone;
   text: string;
@@ -200,7 +183,7 @@ export function buildSessionsText(input: {
 /** The one denial notice: the latest refused scan, and "+N more" when there are others. */
 export function buildDenialText(denials: CollapsedDenials, locale: string, t: TFn): string {
   return (
-    t('home.sessionDenied', { when: formatCheckInTimestamp(denials.latest.scannedAt, locale) }) +
+    t('home.sessionDenied', { when: formatCheckInTimestamp(denials.latest.scannedAt, locale, t) }) +
     (denials.more > 0 ? ` ${t('home.sessionDeniedMore', { count: denials.more })}` : '')
   );
 }
@@ -221,17 +204,18 @@ export function buildActivityRows(items: readonly ActivityItem[], locale: string
           kind: 'checkin' as const,
           id: item.id,
           title: t('home.checkedIn'),
-          meta: formatCheckInTimestamp(item.checkedInAt, locale),
+          meta: formatCheckInTimestamp(item.checkedInAt, locale, t),
         }
       : {
           key: `payment-${item.id}`,
           kind: 'payment' as const,
           id: item.id,
+          // Story 34.6: amounts go through `formatFcfa` ("25,000 FCFA" / "25 000 FCFA"), which carries the currency word, so the strings take the amount alone.
           title:
             item.purpose === 'session'
-              ? t('home.sessionPaymentRecorded', { amount: item.amount, currency: item.currency })
-              : t('home.paymentRecorded', { amount: item.amount, currency: item.currency }),
-          meta: formatCheckInTimestamp(item.createdAt, locale),
+              ? t('home.sessionPaymentRecorded', { amount: formatFcfa(item.amount, locale) })
+              : t('home.paymentRecorded', { amount: formatFcfa(item.amount, locale) }),
+          meta: formatCheckInTimestamp(item.createdAt, locale, t),
         },
   );
 }
@@ -276,4 +260,51 @@ export function frontDeskDetails(gymName: string | null | undefined, memberName:
   const gym = gymName?.trim() || null;
   const member = memberName?.trim() || null;
   return gym === null && member === null ? null : { gymName: gym, memberName: member };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// Story 34.6: the stack below the hero
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+/** The occupancy meter has three segments, filled from the start: `low` one, `medium` two, `busy` three (UX-DR63). */
+export const OCCUPANCY_SEGMENT_COUNT = 3;
+
+export function occupancySegments(band: HomeOccupancyBand): number {
+  return band === 'low' ? 1 : band === 'medium' ? 2 : 3;
+}
+
+export interface HomeSectionPresence {
+  /** "My workout plan": one row, only when the plan has a name (not null). */
+  readonly workoutRow: boolean;
+  /** "Upcoming classes": only when there are rows. */
+  readonly upcomingClasses: boolean;
+  /** "Recent activity" has rows; otherwise the section says "No recent activity". The section itself is always present. */
+  readonly activityRows: boolean;
+}
+
+/** Which optional blocks of Home's stack have data (each is absent otherwise, UX-DR118). */
+export function homeSectionPresence(input: { workoutPlanName: string | null; upcomingCount: number; activityCount: number }): HomeSectionPresence {
+  return { workoutRow: input.workoutPlanName !== null, upcomingClasses: input.upcomingCount > 0, activityRows: input.activityCount > 0 };
+}
+
+export interface HomeClassRow {
+  id: string;
+  title: string;
+  /** The time, already formatted. */
+  meta: string;
+}
+
+/** The upcoming class rows: the booking's name and its moment as the feed words it. Display only; the section's "See all" is the one target. */
+export function buildClassRows(bookings: readonly MyClassBooking[], language: string, t: TFn): HomeClassRow[] {
+  return bookings.map((booking) => ({ id: booking.bookingId, title: booking.className, meta: formatCheckInTimestamp(booking.scheduledAt, language, t) }));
+}
+
+/** Loyalty progress is one segment per step up to `MAX_STAMP_SEGMENTS` (12), a continuous bar above (UX-DR68). The filled part is clamped to the total. */
+export type LoyaltyShape = { kind: 'segments'; total: number; done: number } | { kind: 'bar'; fraction: number };
+
+export function loyaltyShape(current: number, total: number): LoyaltyShape {
+  const safeTotal = Number.isFinite(total) && total > 0 ? Math.floor(total) : 0;
+  const done = Number.isFinite(current) ? Math.min(safeTotal, Math.max(0, Math.floor(current))) : 0;
+  if (safeTotal > MAX_STAMP_SEGMENTS) return { kind: 'bar', fraction: done / safeTotal };
+  return { kind: 'segments', total: safeTotal, done };
 }

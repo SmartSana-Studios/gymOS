@@ -23,10 +23,6 @@
     "src/app/workout-plan.tsx",
     "src/components/BadgeDetailSheet.tsx",
     "src/components/LogEntrySheet.tsx",
-    "src/components/RewardsCard.tsx",
-    "src/components/ShieldExplainerSheet.tsx",
-    "src/components/home/HomeLoadError.tsx",
-    "src/components/home/HomeOccupancyPill.tsx",
-    "src/components/home/HomeToast.tsx"
+    "src/components/ShieldExplainerSheet.tsx"
   ]
 }

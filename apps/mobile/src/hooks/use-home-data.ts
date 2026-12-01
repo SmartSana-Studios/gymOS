@@ -47,6 +47,9 @@ export function useHomeData() {
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  // Story 34.6 (UX-DR163): when the last load of everything Home reads completed without a failure, in epoch milliseconds, for the inline "Updated {time}. Refresh" row.
+  // In memory only (never stored, like `hasLoadedOnce`); null until the first successful load. Setting it adds no request.
+  const [lastUpdatedAt, setLastUpdatedAt] = useState<number | null>(null);
   // See loadHome()'s own comment below -- gates the blocking spinner/error
   // screen to first-load-only, so a background refresh never discards data
   // already on screen. Mirrored into a ref (read inside loadHome) so
@@ -332,7 +335,10 @@ export function useHomeData() {
       // (services/notificationHistory.ts's own contract), same pattern as
       // taraMoneyConnected above.
       const unreadCount = await getUnreadNotificationCount(memberResult.data.id);
-      if (isCurrent()) setUnreadNotificationCount(unreadCount);
+      if (isCurrent()) {
+        setUnreadNotificationCount(unreadCount);
+        setLastUpdatedAt(Date.now());
+      }
     } catch {
       if (isCurrent() && !hasLoadedOnceRef.current) setLoadError(true);
     } finally {
@@ -373,6 +379,9 @@ export function useHomeData() {
     loading,
     loadError,
     hasLoadedOnce,
+    lastUpdatedAt,
+    // The connectivity flag the offline sync provider already holds (Home shows "You're offline" when nothing ever loaded).
+    isConnected,
     refreshing,
     loadHome,
     handleRefresh,
