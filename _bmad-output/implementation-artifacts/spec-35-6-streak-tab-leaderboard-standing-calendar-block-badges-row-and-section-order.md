@@ -2,7 +2,7 @@
 title: '35-6 Streak tab: leaderboard standing, calendar block, badges row and section order (MA-24 lower half)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2a50cab32b41413a3c9fb79f7bd2c6e2ea6a352a'
@@ -64,6 +64,8 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 25c6adf5); spec written by one subagent and built by a fresh one. For the owner: the Streak scroll container lost its 24 pt side padding (hero edge 24 -> 20, rows full width, 33 pt calendar cells at 290 wide); the standing row is a ListRow with a rank numeral (rankNumeral on HomeCardView), skeleton and ErrorFace states; the badges row keeps the Badges, 2 of 5 label and shows plain Badges while rows are null (the hook cannot tell loading from none); no Updated-time on the Refresh row (no hook holds a load time); the standing error wording stays Couldn't load. Tap to retry. with a Try again button (owner wording call). Small shared additions: ListRow leadingNumeral, calendarCellSize inset argument, CalendarPanel inset prop, badgesRowTitle. French badge sentences need a native read. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1.
 
 ## Spec Change Log
 
