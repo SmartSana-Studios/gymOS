@@ -770,8 +770,10 @@
       },
       "offline": {
         "banner": "You're offline. Showing your last saved calendar.",
+        "noneTitle": "This month isn't saved yet",
         "none": "This month isn't saved on your phone yet. Connect to see it."
       },
+      "errorTitle": "Couldn't load your calendar",
       "error": "Couldn't load your calendar. Pull down to refresh.",
       "cell": {
         "hours_one": "{{count}} h",

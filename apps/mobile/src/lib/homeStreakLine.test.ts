@@ -292,7 +292,7 @@ describe('the Streak screen (Story 31.4)', () => {
 
   it('the calendar body is one shared panel: the full screen and the hub both render it, and /calendar keeps its header, back and refresh', () => {
     const full = read('app/calendar.tsx');
-    expect(full).toContain('<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} />');
+    expect(full).toContain('<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero />');
     expect(full).toContain('router.back()');
     expect(full).toContain('<RefreshControl');
     expect(full).not.toMatch(/PanResponder|CalendarGrid|LegendEntry/);

@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 const SRC = fileURLToPath(new URL('../..', import.meta.url));
 const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 
+/** Screens that have adopted `BackControl`, relative to `src`. */
+const BACK_CONTROL_ADOPTERS = ['app/calendar.tsx'];
 const COMPONENTS = ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet', 'SheetHeader'] as const;
 const source = (name: (typeof COMPONENTS)[number]) => read(`components/ui/${name}.tsx`);
 
@@ -206,7 +208,11 @@ describe('BackControl (AC 4)', () => {
     for (const path of sourceFiles(join(SRC, 'app'))) {
       if (path.includes('/dev/')) continue;
       const text = readFileSync(path, 'utf8');
-      for (const name of COMPONENTS) expect(text, `${path} imports ${name}`).not.toMatch(new RegExp(`components/ui/${name}['"]`));
+      for (const name of COMPONENTS) {
+        // Story 35.3: Calendar is the first screen to adopt the back control (UX-DR81); each later screen story adds its file here.
+        if (name === 'BackControl' && BACK_CONTROL_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
+        expect(text, `${path} imports ${name}`).not.toMatch(new RegExp(`components/ui/${name}['"]`));
+      }
     }
   });
 });

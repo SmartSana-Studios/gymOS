@@ -1,19 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { AccessibilityInfo, PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { AtRiskHint } from '@/components/AtRiskHint';
 import { CalendarGrid, CalendarSkeleton } from '@/components/CalendarGrid';
+import { MonthBar } from '@/components/MonthBar';
+import { Banner } from '@/components/ui/Banner';
+import { ErrorFace } from '@/components/ui/ErrorFace';
 import { Icon } from '@/components/ui/Icon';
-import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Spacing } from '@/constants/theme';
-import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
+import { ListRow } from '@/components/ui/ListRow';
+import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
+import { radiusTokens, spacingTokens } from '@/constants/tokens';
+import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
-import { getContrastTextColor } from '@/lib/color-contrast';
+import { calendarCellSize, calendarShowsList, CALENDAR_INSET, swipeToShift, visitDayList } from '@/lib/calendarLayout';
 import type { CalendarView, LegendItem } from '@/lib/calendarView';
-
-const SWIPE_DISTANCE = 50;
 
 export interface CalendarPanelProps {
   view: CalendarView;
@@ -23,13 +25,43 @@ export interface CalendarPanelProps {
   /** Story 31.4: the Streak tab already shows the at-risk hint in its ring section, so it asks the panel to leave its own copy out (one announcement per
    * screen). The full screen leaves it on. */
   hideAtRiskHint?: boolean;
+  /** Story 35.3: the full screen (`app/calendar.tsx`) passes it. It draws the month's visit-day count as the `hero-numeral` above the month bar and insets each block
+   * 16 from the screen edge itself. Left off (the Streak tab, whose block Story 35.6 owns) the panel keeps its small summary sentence and takes the inset of whatever
+   * holds it. */
+  showHero?: boolean;
 }
 
-/** Story 31.4: the attendance calendar body (month bar, summary, grid, at-risk hint, legend, selected-day line), extracted unchanged from app/calendar.tsx so
- * the full screen (`/calendar`, still reachable from Profile) and the Streak tab render the same thing. Layout only: the hook (hooks/use-calendar.ts) loads
- * and sequences and the view model (lib/calendarView.ts) decides every state and every word; the caller owns the hook, the header and the pull to refresh. */
-export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint = false }: CalendarPanelProps) {
-  // Swiping the grid moves a month; it is a convenience, so it is switched off while a screen reader is running (the chevrons are the control).
+/** The month bar's carets are 24 pt glyphs in a 44 pt hit area: the bar sits this much closer to the edge so the glyph lines up with the grid. */
+const CARET_SLACK = (44 - 24) / 2;
+const HERO_SKELETON = { width: 120, height: 72 } as const;
+const SWATCH = 20;
+
+const styles = StyleSheet.create({
+  panel: { gap: spacingTokens['4'] },
+  inset: { paddingHorizontal: CALENDAR_INSET },
+  barInset: { paddingHorizontal: CALENDAR_INSET - CARET_SLACK },
+  hidden: { display: 'none' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacingTokens['3'] },
+  legendEntry: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['2'] },
+  swatch: { width: SWATCH, height: SWATCH, borderRadius: radiusTokens.chip, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  todaySwatch: { borderWidth: 2 },
+  legendText: { flexShrink: 1 },
+});
+
+/** Story 31.4 / 35.3: the attendance calendar body (hero, month bar, banner, grid or list, at-risk hint, legend, selected-day row), shared by the full screen
+ * (`/calendar`, still reachable from Profile) and the Streak tab. Layout only: the hook (hooks/use-calendar.ts) loads and sequences and the view model
+ * (lib/calendarView.ts) decides every state and every word; `lib/calendarLayout.ts` decides the cell size, the list fallback and the swipe. The caller owns the hook,
+ * the header, the pull to refresh and the Refresh row.
+ *
+ * Faces: loading is one `SkeletonGroup` holding the hero block and the 35 cell blocks (one shared pulse); an error or an unsaved month is the `ErrorFace` with the
+ * existing `refresh`; a cached month adds the warning banner. Above 130% font scale the grid becomes one divided `ListRow` per lit day. */
+export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint = false, showHero = false }: CalendarPanelProps) {
+  const { t } = useTranslation();
+  const { width, fontScale } = useWindowDimensions();
+  const size = calendarCellSize(width);
+  const asList = calendarShowsList(fontScale);
+
+  // Swiping the grid moves a month; it is a convenience, so it is switched off while a screen reader is running (the carets are the control).
   const [screenReader, setScreenReader] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -50,162 +82,147 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
       PanResponder.create({
         onMoveShouldSetPanResponder: (_event, gesture) => !screenReader && Math.abs(gesture.dx) > 16 && Math.abs(gesture.dx) > Math.abs(gesture.dy) * 2,
         onPanResponderRelease: (_event, gesture) => {
-          if (gesture.dx <= -SWIPE_DISTANCE) shift(1);
-          else if (gesture.dx >= SWIPE_DISTANCE) shift(-1);
+          const by = swipeToShift(gesture.dx);
+          if (by !== 0) shift(by);
         },
       }),
     [screenReader, shift],
   );
 
   const { monthBar, heading, summary } = view;
+  const loading = view.face === 'loading';
+  const inset = showHero ? styles.inset : null;
+  const barInset = showHero ? styles.barInset : null;
+  const days = useMemo(() => (view.face === 'grid' && asList ? visitDayList(view.weeks) : []), [view.face, view.weeks, asList]);
+
+  const hero = !showHero ? null : loading ? (
+    <View style={inset}>
+      <Skeleton shape="block" width={HERO_SKELETON.width} height={HERO_SKELETON.height} />
+    </View>
+  ) : view.face === 'grid' && summary ? (
+    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={inset}>
+      {summary.numeral ? (
+        <>
+          <Text variant="hero-numeral">{summary.numeral}</Text>
+          <Text variant="body" themeColor="textSecondary">
+            {summary.after.trim()}
+          </Text>
+        </>
+      ) : (
+        <Text variant="body">{summary.text}</Text>
+      )}
+    </View>
+  ) : null;
+
+  const sentence =
+    showHero || !summary ? null : (
+      <Text variant="body-small" themeColor={summary.numeral ? 'textPrimary' : 'textSecondary'} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        {summary.before}
+        {summary.numeral ? <Text variant="body-small-strong">{summary.numeral}</Text> : null}
+        {summary.after}
+      </Text>
+    );
+
+  const slot = loading ? (
+    <View style={inset}>
+      <CalendarSkeleton size={size} />
+    </View>
+  ) : view.face === 'grid' ? (
+    <View {...swipe.panHandlers}>
+      {asList ? (
+        <View>
+          {days.map((day, index) => (
+            <ListRow key={day.date} title={day.label} divider={index < days.length - 1} />
+          ))}
+        </View>
+      ) : (
+        <View style={inset}>
+          <CalendarGrid weekdays={view.weekdays} weeks={view.weeks} size={size} onPressDay={selectDay} />
+        </View>
+      )}
+    </View>
+  ) : (
+    <View style={inset}>
+      <ErrorFace
+        title={t(view.face === 'error' ? 'engage.calendar.errorTitle' : 'engage.calendar.offline.noneTitle')}
+        body={view.message ?? ''}
+        onRetry={() => void refresh()}
+      />
+    </View>
+  );
+
+  const top = (
+    <>
+      {hero}
+      <View style={barInset}>
+        <MonthBar
+          label={monthBar.label}
+          headingLabel={heading.accessibilityLabel}
+          prevLabel={monthBar.prevLabel}
+          nextLabel={monthBar.nextLabel}
+          canPrev={monthBar.canPrev}
+          canNext={monthBar.canNext}
+          onPrev={() => shift(-1)}
+          onNext={() => shift(1)}
+        />
+      </View>
+      {sentence}
+      {view.banner ? (
+        <View style={inset}>
+          <Banner tone="warning" message={view.banner} />
+        </View>
+      ) : null}
+      {slot}
+    </>
+  );
 
   return (
     <View style={styles.panel}>
-      <View style={styles.monthBar}>
-        <ChevronButton name="caret-left" label={monthBar.prevLabel} enabled={monthBar.canPrev} onPress={() => shift(-1)} />
-        <ThemedText type="smallBold" accessibilityRole="header" accessibilityLabel={heading.accessibilityLabel} style={styles.monthLabel}>
-          {monthBar.label}
-        </ThemedText>
-        <ChevronButton name="caret-right" label={monthBar.nextLabel} enabled={monthBar.canNext} onPress={() => shift(1)} />
-      </View>
-
-      {summary && (
-        <ThemedText type="small" themeColor={summary.numeral ? 'text' : 'textSecondary'} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {summary.before}
-          {summary.numeral ? <ThemedText type="statNumeral">{summary.numeral}</ThemedText> : null}
-          {summary.after}
-        </ThemedText>
-      )}
-
-      <View {...(view.face === 'grid' ? swipe.panHandlers : {})}>
-        <Card variant="flat" style={styles.gridCard}>
-          {view.banner && (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.banner}>
-              {view.banner}
-            </ThemedText>
-          )}
-          {view.face === 'loading' && <CalendarSkeleton />}
-          {view.face === 'grid' && <CalendarGrid weekdays={view.weekdays} weeks={view.weeks} onPressDay={selectDay} />}
-          {(view.face === 'error' || view.face === 'offlineNone') && (
-            <View style={styles.message}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {view.message}
-              </ThemedText>
-              {view.retryLabel && <Button label={view.retryLabel} variant="secondary" onPress={() => void refresh()} />}
-            </View>
-          )}
-        </Card>
-      </View>
+      {loading ? <SkeletonGroup style={styles.panel}>{top}</SkeletonGroup> : top}
 
       {/* Mounted whenever today is at risk, hidden off the current month: its announcement and pulse run once per screen focus, not on every
           return from another month. */}
       {!hideAtRiskHint && view.atRiskHint && (
-        <View style={view.atRiskLine ? undefined : styles.hidden}>
+        <View style={view.atRiskLine ? inset : styles.hidden}>
           <AtRiskHint hint={view.atRiskHint} />
         </View>
       )}
 
-      <View style={styles.legend}>
+      <View style={[styles.legend, inset]}>
         {view.legend.map((item) => (
           <LegendEntry key={item.kind} item={item} />
         ))}
       </View>
 
-      {view.detail && <ThemedText type="small">{view.detail}</ThemedText>}
+      {view.detail ? <ListRow title={view.detail} divider={false} /> : null}
     </View>
   );
 }
 
-function ChevronButton({ name, label, enabled, onPress }: { name: 'caret-left' | 'caret-right'; label: string; enabled: boolean; onPress: () => void }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ disabled: !enabled }}
-      disabled={!enabled}
-      onPress={onPress}
-      hitSlop={Spacing.one}
-      style={[styles.chevron, !enabled && styles.disabled]}>
-      <Icon name={name} size="md" color="text-primary" />
-    </Pressable>
-  );
-}
-
-/** A legend sample: the shape beside its word. The samples repeat the cell shapes (filled with a check, outlined), never colour alone. */
+/** A legend sample: the cell's own shape beside its word, never colour alone (lit and milestone are the accent fill with the check and the star, today the 2 pt
+ * outline, the Shield a `surface` fill with the shield). */
 function LegendEntry({ item }: { item: LegendItem }) {
-  const accent = useGymAccentColor();
+  const accent = useAccent();
   const theme = useTheme();
   const lit = item.kind === 'visit' || item.kind === 'milestone';
   const shield = item.kind === 'shield';
+  const swatchStyle = [
+    styles.swatch,
+    lit
+      ? { backgroundColor: accent.fill, borderColor: accent.fill }
+      : shield
+        ? { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }
+        : [styles.todaySwatch, { borderColor: theme.colors.textPrimary }],
+  ];
   return (
     <View accessible accessibilityLabel={item.label} style={styles.legendEntry}>
-      <View
-        style={[
-          styles.legendSwatch,
-          lit ? { backgroundColor: accent, borderColor: accent } : shield ? { borderColor: theme.border } : { borderColor: accent, borderWidth: 2 },
-        ]}>
-        {lit && <Icon name={item.kind === 'milestone' ? 'star' : 'check'} size="xs" tint={getContrastTextColor(accent)} />}
-        {shield && <Icon name="shield" size="xs" tint={accent} />}
+      <View style={swatchStyle}>
+        {lit && <Icon name={item.kind === 'milestone' ? 'star' : 'check'} size="xs" tint={accent.onAccent} />}
+        {shield && <Icon name="shield" size="xs" tint={theme.colors.textSecondary} />}
       </View>
-      <ThemedText type="small" themeColor="textSecondary">
+      <Text variant="body-small" themeColor="textSecondary" style={styles.legendText}>
         {item.label}
-      </ThemedText>
+      </Text>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  panel: {
-    gap: Spacing.three,
-  },
-  monthBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  monthLabel: {
-    flex: 1,
-    textAlign: 'center',
-  },
-  chevron: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  disabled: {
-    opacity: 0.4,
-  },
-  hidden: {
-    display: 'none',
-  },
-  gridCard: {
-    padding: Spacing.two,
-    gap: Spacing.two,
-  },
-  banner: {
-    paddingHorizontal: Spacing.one,
-  },
-  message: {
-    gap: Spacing.three,
-    padding: Spacing.two,
-  },
-  legend: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.three,
-  },
-  legendEntry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  legendSwatch: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});

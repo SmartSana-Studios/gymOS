@@ -34,6 +34,9 @@ const SCREEN_FILES = [
   'components/AtRiskHint.tsx',
   'components/CalendarGrid.tsx',
   'components/CalendarDayCell.tsx',
+  // Story 35.3: the month bar and the calendar's pure layout rules. Same rules: no sentence, no date construction.
+  'components/MonthBar.tsx',
+  'lib/calendarLayout.ts',
   'hooks/use-calendar.ts',
   'hooks/use-at-risk-pulse.ts',
   'lib/calendarView.ts',
@@ -756,11 +759,12 @@ describe('the celebration screen (MA-20)', () => {
   });
 
   it('the calendar marker is the star, hidden from a screen reader, and the legend has a third entry', () => {
+    // Story 35.3: the star is a 14 pt corner glyph at the start-top, drawn by CornerGlyph (hidden from a screen reader) at the box lib/calendarLayout.ts gives it.
     const cell = stripped('components/CalendarDayCell.tsx');
     expect(cell).toMatch(/name="star"/);
-    expect(cell).toMatch(/\{cell\.milestone !== null && \(\s*<View style={styles\.star}/);
-    expect(cell).toMatch(/<Icon name="star" size="xs"/);
-    expect(cell).toMatch(/star: \{\s*position: 'absolute',\s*top: 1,\s*left: 1/);
+    expect(cell).toMatch(/boxes && cell\.milestone !== null && <CornerGlyph name="star" points=\{MARK_SIZE\.star\} box=\{boxes\.star\}/);
+    expect(cell).toMatch(/accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants"/);
+    expect(stripped('lib/calendarLayout.ts')).toMatch(/star: \{ start: MARK_INSET, top: MARK_INSET, width: MARK_SIZE\.star/);
     expect(stripped('components/CalendarPanel.tsx')).toMatch(/'star'/);
   });
 });
@@ -894,9 +898,11 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
 
 describe('the calendar saved-week glyph (Story 31.1, MA-18)', () => {
   it('the glyph is hidden from a screen reader, sits in the bottom-right corner (not the star, check or hours slots), and the row has a hairline', () => {
+    // Story 35.3: the Shield is a 12 pt corner glyph at the end-bottom on a `surface` fill, drawn by CornerGlyph (hidden from a screen reader); the box is calendarLayout's.
     const cell = stripped('components/CalendarDayCell.tsx');
-    expect(cell).toMatch(/\{cell\.shield && \(\s*<View style=\{styles\.shield\} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">\s*<Icon name="shield"/);
-    expect(cell).toMatch(/shield: \{\s*position: 'absolute',\s*bottom: 1,\s*right: 1/);
+    expect(cell).toMatch(/boxes && cell\.shield && \(\s*<CornerGlyph name="shield" points=\{MARK_SIZE\.shield\} box=\{boxes\.shield\} tint=\{theme\.colors\.textSecondary\} background=\{theme\.colors\.surface\}/);
+    expect(cell).toMatch(/importantForAccessibility="no-hide-descendants"/);
+    expect(stripped('lib/calendarLayout.ts')).toMatch(/shield: \{ start: end\(MARK_SIZE\.shield\), top: bottom\(MARK_SIZE\.shield\)/);
     expect(stripped('components/CalendarGrid.tsx')).toMatch(/week\.saved && \{ borderBottomWidth: StyleSheet\.hairlineWidth/);
   });
 

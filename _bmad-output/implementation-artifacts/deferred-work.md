@@ -2510,7 +2510,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 34.9 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 35.3
-  summary: the calendar corner glyphs (16 pt after 32.7) do not overlap each other or the day numeral in the narrowest cell: hidden or smaller below a cell width of 32 (32.7).
+  summary: CLOSED 2026-12-01 by 35-3 (`cornerMarksVisible(cellSize)` false below 32 and `cornerMarkBoxes(cellSize)` in `lib/calendarLayout.ts`; the glyphs are 12 pt, the star 14 pt; a test pins that no two marks overlap at 32 and above; docs/decisions.md 35.3; numeral clearance at 290 wide is a device check, Story 38.1). Was: the calendar corner glyphs (16 pt after 32.7) do not overlap each other or the day numeral in the narrowest cell: hidden or smaller below a cell width of 32 (32.7).
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 35.3 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 35.4
@@ -2574,3 +2574,15 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/epic-34-context.md`
   summary: Epic 34 closure review (2026-12-01), environment: the full local CI run on 2eea6ea9 was not green. static failed only on seven load-sensitive `scripts/landing-gate` removal timing tests (1 s bounds) and layout on two Chromium timeouts (600 s) and e2e on the dashboard web server start (300 s) while the host load average was above 20 (VS Code server probing in a loop, 4 cores); pgtap failed on `class_slot_editor.test.sql` test 115 ("every session of a class that was just regenerated matches its slots", have false) although this epic changed nothing under `supabase/` (probably date dependent, first seen on 2026-12-01). Rerun the full gate on a quiet machine before any merge, and look at the pgtap test.
   evidence: logs in /tmp/ci-local-logs at the time; `git diff d7e5e59e HEAD --stat -- supabase` is empty.
+
+## Deferred from: build of spec-35-3-calendar-month-grid-month-bar-and-the-visits-screen (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-3-calendar-month-grid-month-bar-and-the-visits-screen.md`
+  summary: the calendar's "Updated {time}. Refresh" row shows only the Refresh action: `hooks/use-calendar.ts` holds no load time and Story 35.3 may not change it (same as Classes in 35.2). Add a `loadedAt` to the hook's result and pass it as `updatedAt` to `RefreshRow` in `app/calendar.tsx`.
+  evidence: `app/calendar.tsx` renders `<RefreshRow onRefresh refreshing />` with no `updatedAt`; `RefreshRow` draws the time only when it is passed.
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-3-calendar-month-grid-month-bar-and-the-visits-screen.md`
+  summary: the spine's "Visited at 8:14 AM" day-detail line is not built: `services/visitDays.ts` returns days only, with no visit time, and adding one would be new data.
+  evidence: `my_visit_days` returns `visit_day` and `milestone`; the detail row shows `view.detail` (the date and the state sentence).
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-3-calendar-month-grid-month-bar-and-the-visits-screen.md`
+  summary: the calendar's list fallback threshold is the epic's 130% (`FONT_SCALE_STACK`), while `lib/a11y.ts` documents `FONT_SCALE_LIST` (1.95, UX-DR155) as "above this the calendar grid becomes the list". The two disagree; the owner picks one. To follow `a11y.ts`, change the single call in `calendarShowsList` (`lib/calendarLayout.ts`) to `fontScale > FONT_SCALE_LIST` and its test.
+  evidence: `calendarShowsList` in `lib/calendarLayout.ts`; `FONT_SCALE_LIST` in `lib/a11y.ts` line 36.

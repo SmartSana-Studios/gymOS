@@ -2,9 +2,10 @@
 title: '35-3 Calendar: month grid, month bar and the visits screen (MA-18)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '40b07347c8dbc9e2dbd24a1732ab7c23c171b7d2'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-35-context.md'
@@ -51,12 +52,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/calendarLayout.ts`, `.test.ts` -- the five functions and every matrix row (list length equals lit cells, the 50 pt boundary both ways, 31 and 32, 1.3 and 1.31); one run against a wrong threshold to show a test can fail
-- [ ] `lib/calendarGrid.ts` -- `part()` through `formatWithLocale` only
-- [ ] `CalendarDayCell`, `CalendarGrid`, `MonthBar`, `CalendarPanel`, `AtRiskHint`, `app/calendar.tsx` -- build and wire
-- [ ] `locales/en.json`, `fr.json` -- the two title keys, parity passes
-- [ ] source tests above -- retarget; extend `epic35Screens.source.test.ts`
-- [ ] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`35-3-calendar-month-grid-month-bar-and-the-visits-screen` to `review`, one `# last_updated` line), one local commit with "35-3" in the subject
+- [x] `lib/calendarLayout.ts`, `.test.ts` -- the five functions and every matrix row (list length equals lit cells, the 50 pt boundary both ways, 31 and 32, 1.3 and 1.31); one run against a wrong threshold to show a test can fail
+- [x] `lib/calendarGrid.ts` -- `part()` through `formatWithLocale` only
+- [x] `CalendarDayCell`, `CalendarGrid`, `MonthBar`, `CalendarPanel`, `AtRiskHint`, `app/calendar.tsx` -- build and wire
+- [x] `locales/en.json`, `fr.json` -- the two title keys, parity passes
+- [x] source tests above -- retarget; extend `epic35Screens.source.test.ts`
+- [x] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`35-3-calendar-month-grid-month-bar-and-the-visits-screen` to `review`, one `# last_updated` line), one local commit with "35-3" in the subject
 
 **Acceptance Criteria:**
 - Given a month with visits, when Calendar opens, then the hero, month bar, banner, grid, hint, legend, detail row and Refresh row show in that order in Light, Dark, English and French; hit areas, roles and the month heading label hold; the visit-day count, lit days, today, at-risk hours, milestones (7, 30, 100), Shield weeks and pending days equal today's.
@@ -64,6 +65,13 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+- The panel computes the cell size and the font scale itself (`useWindowDimensions` in `CalendarPanel`), so `app/calendar.tsx` does not need it; the panel's props are unchanged. On the full screen the panel insets each block 16 itself (`showHero`); on the Streak tab it takes the inset of its parent (its 24 pt padding still fits: the cell formula leaves 2.5 pt of slack per column).
+- The Icon registry's smallest size is 16 pt, so the 12 and 14 pt corner glyphs are that glyph scaled inside a box of the mark's size (`CornerGlyph`); `Icon` is unchanged.
+- `calendarLayout.test.ts` mocks `react-native` and AsyncStorage (it imports `lib/a11y.ts` for `FONT_SCALE_STACK` and the real `buildCalendarView`).
+- The hours text sits at the start-bottom, from the start edge to the Shield's edge, so it never overlaps the Shield box; the clock and the star share the start-top and never share a cell.
+- `structure.source.test.ts` ("no screen imports BackControl") and `feedback.source.test.ts` (adopters list) gained the calendar files; no rule weakened.
+- Follow-ups recorded in `deferred-work.md`: the Refresh row's "Updated {time}", the "Visited at" line, and the 130% versus 1.95 list-threshold conflict.
 
 ## Spec Change Log
 

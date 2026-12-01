@@ -236,10 +236,14 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   // Story 34.6: the screen (RefreshRow) and four pieces under it (ErrorFace, Skeleton, Toast) adopt the rest.
   // Story 34.8: Check In adopts Banner for its offline notice.
   // Story 35.2: Classes (Banner on the screen; the shared faces, chips and Refresh row in the two lists; the skeleton and the toast in their own files).
+  // Story 35.3: Calendar (the Refresh row on the screen; the banner, the error face and the skeleton in the panel; the skeleton in the grid).
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
     'app/(tabs)/classes/index.tsx',
     'app/(tabs)/index.tsx',
+    'app/calendar.tsx',
+    'components/CalendarGrid.tsx',
+    'components/CalendarPanel.tsx',
     'components/ClassesAvailableList.tsx',
     'components/ClassesBookingsList.tsx',
     'components/ClassesSkeleton.tsx',

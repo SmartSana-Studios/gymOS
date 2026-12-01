@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
-import { ThemedText } from '@/components/themed-text';
+import { Text } from '@/components/ui/Text';
 import { Spacing } from '@/constants/theme';
 import { useAtRiskPulse } from '@/hooks/use-at-risk-pulse';
 import { useTheme } from '@/hooks/use-theme';
@@ -34,7 +34,7 @@ export function AtRiskHint({ hint }: { hint: HintView }) {
   return (
     <View>
       <View accessibilityLiveRegion="polite" style={styles.liveRegion}>
-        <ThemedText type="small">{announcement}</ThemedText>
+        <Text variant="body-small">{announcement}</Text>
       </View>
       <Animated.View
         accessible
@@ -42,13 +42,13 @@ export function AtRiskHint({ hint }: { hint: HintView }) {
         style={[styles.hint, { opacity, borderColor: reduceMotion ? warning.fill : 'transparent' }]}>
         <Icon name="clock" size="sm" tint={warning.text} />
         <View style={styles.hintText}>
-          <ThemedText type="small" style={{ color: warning.text }}>
+          <Text variant="body-small" style={{ color: warning.text }}>
             {hint.text} {hint.timeLeft}
-          </ThemedText>
+          </Text>
           {hint.shieldReady && (
-            <ThemedText type="small" themeColor="textSecondary">
+            <Text variant="body-small" themeColor="textSecondary">
               {hint.shieldReady}
-            </ThemedText>
+            </Text>
           )}
         </View>
       </Animated.View>
