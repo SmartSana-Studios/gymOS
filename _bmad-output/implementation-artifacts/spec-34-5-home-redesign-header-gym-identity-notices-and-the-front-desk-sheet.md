@@ -2,7 +2,7 @@
 title: '34-5 Home redesign: header, gym identity, notices and the front-desk sheet (MA-09)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '101922fa1b072479ceaf99f5a2b858e568eab9af'
@@ -66,6 +66,8 @@ context:
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings not up.
 
 ## Implementation Notes
+
+Orchestrator read: the subagent's report checked against git (clean tree, commit 686501b6); built by a fresh subagent. For the owner: the Home header takes name and logo only from the cached gyms read, so if that read fails while the rest of Home loads, the header has no name or logo until the app returns to the foreground (the old live read would have shown them); Banner 'Got it' keeps the tone's text colour (the Button tertiary look fails 4.26:1 on light tints) and follows the tertiary rule through textActionLook; epic32Review.source.test.ts pin on the old denial box retargeted to the Banner. French strings need a native read: '+1 autre', '+3 autres', the front-desk sheet title and desk block ('Voir l'accueil' collides with the Home tab label 'Accueil'), 'Notifications, 3 non lues'. Per-story review skipped (lighter revamp cadence). Device checks move to Story 38.1.
 
 Full reasoning is in the 2026-12-01 Story 34.5 entry of `docs/decisions.md`. In short:
 
