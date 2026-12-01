@@ -27,6 +27,7 @@ const REMOVED_FILES = [
   'assets/images/logo-glow.png',
   'assets/images/expo-badge.png',
   'assets/images/expo-badge-white.png',
+  'src/components/animated-icon.tsx',
   'assets/images/tabIcons/home.png',
   'assets/images/tabIcons/home@2x.png',
   'assets/images/tabIcons/home@3x.png',
@@ -43,6 +44,8 @@ const REMOVED_NAMES: readonly (readonly [string, RegExp])[] = [
   ['external-link', /external-link|ExternalLink/],
   ['web-badge', /web-badge|WebBadge/],
   ['AnimatedIcon', /AnimatedIcon/],
+  ['AnimatedSplashOverlay', /AnimatedSplashOverlay/],
+  ['animated-icon', /animated-icon/],
   ['animated-icon.module.css', /animated-icon\.(web|module)/],
   ['reset-project', /reset-project/],
   ['Fonts.', /(?<![A-Za-z])Fonts\./],
@@ -56,12 +59,8 @@ const REMOVED_NAMES: readonly (readonly [string, RegExp])[] = [
   ['starter home icon', /tabIcons\/home/],
 ];
 
-/** What the starter set still touches and later stories remove: the launch splash with its icon (Story 34.2). */
-const UNTIL_EPIC_34 = [
-  'assets/images/splash-icon.png',
-  'src/components/animated-icon.tsx',
-  'src/components/app-tabs.web.tsx',
-] as const;
+/** What the starter set still touches and a later story removes. Story 34.2 deleted the starter launch animation (`animated-icon.tsx`); `splash-icon.png` stays because it is now the re-exported GymOS mark the launch draws. */
+const UNTIL_EPIC_34 = ['assets/images/splash-icon.png', 'src/components/app-tabs.web.tsx'] as const;
 
 const THIS_FILE = 'src/lib/starterLeftovers.test.ts';
 const SKIP_DIRS = new Set(['node_modules', '.expo', 'dist', 'ios', 'android', '.turbo', 'playwright-report']);
@@ -127,14 +126,6 @@ describe('the starter theme code is trimmed (AC 2)', () => {
     expect(text).not.toMatch(/'code'|styles\.code|Fonts/);
     expect(existsSync(join(APP, 'src/components/themed-view.tsx'))).toBe(true);
   });
-
-  it('animated-icon.tsx keeps only the splash overlay', () => {
-    const source = read('src/components/animated-icon.tsx');
-    expect(source).toMatch(/export function AnimatedSplashOverlay\b/);
-    expect(source.match(/export (function|const) \w+/g)).toEqual(['export function AnimatedSplashOverlay']);
-    expect(source).toContain("require('@/assets/images/splash-icon.png')");
-    expect(source).not.toMatch(/glowKeyframe|logoKeyframe/);
-  });
 });
 
 describe('until Epic 34: still here on purpose (AC 3)', () => {
@@ -142,8 +133,9 @@ describe('until Epic 34: still here on purpose (AC 3)', () => {
     expect(existsSync(join(APP, rel)), rel).toBe(true);
   });
 
-  it('the layout still imports the splash overlay', () => {
-    expect(read('src/app/_layout.tsx')).toContain("import { AnimatedSplashOverlay } from '@/components/animated-icon'");
+  it('the layout mounts the launch overlay, not the starter animation (Story 34.2)', () => {
+    expect(read('src/app/_layout.tsx')).toContain("import { LaunchOverlay } from '@/components/LaunchOverlay'");
+    expect(existsSync(join(APP, 'src/components/LaunchOverlay.tsx'))).toBe(true);
   });
 
   it('the tab bar draws the ten Phosphor icons and no starter icon or symbol (Story 34.1)', () => {

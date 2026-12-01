@@ -2,6 +2,11 @@
 // calls they use (Story 31.4's engagementGate.test.ts also walks the source tree with statSync and join), and nothing the app bundles imports them.
 declare module 'node:fs' {
   export function readFileSync(path: string, encoding: 'utf8'): string;
+  /** Story 34.2: the bytes of a binary file (launchOverlay.test.ts reads a PNG header). */
+  export function readFileSync(path: string): {
+    subarray(start: number, end: number): { toString(encoding: 'hex' | 'latin1'): string };
+    readUInt32BE(offset: number): number;
+  };
   export function readdirSync(path: string): string[];
   export function existsSync(path: string): boolean;
   export function statSync(path: string): { isDirectory(): boolean };

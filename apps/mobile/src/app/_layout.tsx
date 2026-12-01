@@ -17,7 +17,7 @@ import { PostHogProvider } from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import { ANALYTICS_EVENT } from '@gymos/types';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
+import { LaunchOverlay } from '@/components/LaunchOverlay';
 import { ThemeCrossFade } from '@/components/ThemeCrossFade';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
@@ -25,6 +25,7 @@ import { SessionProvider, useSession } from '@/hooks/use-session';
 import { i18n } from '@/lib/i18n';
 import { syncPreferredLanguage } from '@/lib/languageSync';
 import { defaultLanguageSyncDeps } from '@/lib/languageSyncDefaults';
+import { markLaunchResolved } from '@/lib/launchOverlay';
 import { captureEvent, posthogClient, resolveAnalyticsEnvironment } from '@/lib/analytics';
 import { OfflineSyncProvider } from '@/lib/offline-sync-context';
 import { buildNavigationThemes, statusBarStyleFor } from '@/lib/navTheme';
@@ -147,7 +148,12 @@ function RootNavigator() {
   // loads), and the gate below waits for it, success or failure, so the first frame is already in the right theme.
   const themeReady = useThemePreferenceReady();
 
-  // Keep the native splash visible (AnimatedSplashOverlay below still owns
+  // Story 34.2: tell the launch overlay (a sibling above this component) the moment the gate below opens, with the very same condition, so it fades out as the first screen appears.
+  useEffect(() => {
+    if (!(isLoading || !themeReady || (!fontsLoaded && !fontsError))) markLaunchResolved();
+  }, [isLoading, themeReady, fontsLoaded, fontsError]);
+
+  // Keep the native splash visible (LaunchOverlay below still owns
   // hiding it) until the persisted session has been read once, so a
   // returning member never sees a flash of the onboarding flow -- and until
   // Barlow has loaded (or failed), so no screen ever flashes the system font,
@@ -255,7 +261,7 @@ function RootLayout() {
               not just tolerated. */}
           <OfflineSyncProvider>
             <ThemedChrome>
-              <AnimatedSplashOverlay />
+              <LaunchOverlay />
               <RootNavigator />
               <ThemeCrossFade />
             </ThemedChrome>

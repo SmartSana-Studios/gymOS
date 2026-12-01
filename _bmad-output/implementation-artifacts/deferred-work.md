@@ -1,5 +1,10 @@
 # Deferred Work
 
+## Deferred from: build of spec-34-2-branded-launch-splash-app-icon-and-the-resolve-cross-fade (2026-12-01)
+
+- **Offline cold launch with a stored session may land on onboarding, not Home with an offline banner (UX-DR149 is unverified).** Observed in `apps/mobile/src/hooks/use-session.tsx` (read only, not edited): when the gym-status lookup or the member-state lookup returns an error, `runRefresh` returns `null` without committing state, so `isOnboarded` stays at its initial `false` and the root guard's onboarding group is the active one; an exception inside the `getSession().then` chain is caught and sets `session` to `null`. Not confirmed on a device. Owner confirms with airplane mode, force-quit and reopen in Story 38.1; if it does not land on Home, build nothing under Story 34.2 and decide a follow-up story (session, onboarding and auth logic were out of scope). Logged in decisions.md (2026-12-01, Story 34.2).
+- **No "session expired" redirect or banner exists (UX-DR99 is unverified).** `grep` finds no `session expired` string and no such redirect anywhere in `apps/mobile/src`; a refresh-token failure ends as a null session, which the guard sends to onboarding with no explanation. Not built; the owner decides whether MA-01 needs the banner after the Story 38.1 device pass.
+
 ## Deferred from: code review of spec-31-4-streak-tab-and-progress-move (2026-11-24)
 
 - **A reminder tap (N-08) lands on Home with no at-risk cue.** The at-risk hint and Shield chip moved to the Streak tab; Home keeps only the "n-week streak" or "x of y this week" line, so a member who taps the streak-at-risk reminder has to find the fourth tab. The spec keeps "N-08 still opens Home" (no push deep link). Medium, unverified on a device. Options: an at-risk variant of the Home line, or an N-08 deep link to `/streak`. Where: `apps/mobile/src/components/HomeStreakLine.tsx`, `lib/homeStreakLine.ts`.

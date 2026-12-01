@@ -25,7 +25,7 @@ function resolves(from: string, specifier: string): boolean {
   // Resolved as a URL against the importing file (the repo's Node typings have no path.resolve).
   const base = fileURLToPath(new URL(specifier, `file://${from}`));
   for (const ext of EXTENSIONS) if (existsSync(base + ext) && !statSync(base + ext).isDirectory()) return true;
-  // A platform-specific file (animated-icon.ios.tsx) or a folder with an index counts.
+  // A platform-specific file (app-tabs.ios.tsx) or a folder with an index counts.
   for (const platform of ['.ios', '.android', '.native', '.web']) for (const ext of ['.ts', '.tsx', '.js']) if (existsSync(base + platform + ext)) return true;
   return existsSync(base) && statSync(base).isDirectory() && ['index.ts', 'index.tsx', 'index.js'].some((index) => existsSync(join(base, index)));
 }
