@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { announce, focusElement, fontScaleBand, hitSlopFor, liveRegionProps } from './a11y';
@@ -7,15 +9,17 @@ import { announce, focusElement, fontScaleBand, hitSlopFor, liveRegionProps } fr
 const mocks = vi.hoisted(() => ({
   announceForAccessibility: vi.fn(),
   setAccessibilityFocus: vi.fn(),
-  findNodeHandle: vi.fn(),
+  sendAccessibilityEvent: vi.fn(),
+  platform: { OS: 'ios' as 'ios' | 'android' },
 }));
 
 vi.mock('react-native', () => ({
   AccessibilityInfo: {
     announceForAccessibility: mocks.announceForAccessibility,
     setAccessibilityFocus: mocks.setAccessibilityFocus,
+    sendAccessibilityEvent: mocks.sendAccessibilityEvent,
   },
-  findNodeHandle: mocks.findNodeHandle,
+  Platform: mocks.platform,
 }));
 
 beforeEach(() => {
@@ -91,16 +95,55 @@ describe('announce, liveRegionProps and focusElement (UX-DR158)', () => {
     expect(liveRegionProps('polite', 'ios')).toEqual({});
   });
 
-  it('focusElement moves the screen reader focus to the ref native node', () => {
-    mocks.findNodeHandle.mockReturnValue(41);
-    focusElement({ current: { fake: true } as never });
-    expect(mocks.setAccessibilityFocus).toHaveBeenCalledWith(41);
+  it('focusElement does nothing for an empty ref', () => {
+    focusElement({ current: null });
+    expect(mocks.sendAccessibilityEvent).not.toHaveBeenCalled();
+    expect(mocks.setAccessibilityFocus).not.toHaveBeenCalled();
+  });
+});
+
+// Story 34.9 (deferred from Story 32.8): announce, liveRegionProps and focusElement are proven per platform with a mocked `Platform`.
+describe.each(['ios', 'android'] as const)('announce, live regions and focus on %s (Story 34.9)', (os) => {
+  beforeEach(() => {
+    mocks.platform.OS = os;
   });
 
-  it('focusElement does nothing for an empty ref or a node with no handle', () => {
-    focusElement({ current: null });
-    mocks.findNodeHandle.mockReturnValue(null);
-    focusElement({ current: { fake: true } as never });
+  it('announce speaks through announceForAccessibility (React Native routes it to TalkBack on Android)', () => {
+    announce('Checked in, 9:41 AM, Syncing');
+    expect(mocks.announceForAccessibility).toHaveBeenCalledTimes(1);
+    expect(mocks.announceForAccessibility).toHaveBeenCalledWith('Checked in, 9:41 AM, Syncing');
+  });
+
+  it('a live region is a prop on Android only, for both politeness levels', () => {
+    const polite = liveRegionProps('polite', mocks.platform.OS);
+    const assertive = liveRegionProps('assertive', mocks.platform.OS);
+    if (os === 'android') {
+      expect(polite).toEqual({ accessibilityLiveRegion: 'polite' });
+      expect(assertive).toEqual({ accessibilityLiveRegion: 'assertive' });
+    } else {
+      expect(polite).toEqual({});
+      expect(assertive).toEqual({});
+    }
+  });
+
+  it('focusElement sends the focus event to the ref host instance, once, and never takes the deprecated path', () => {
+    const node = { host: true } as never;
+    focusElement({ current: node });
+    expect(mocks.sendAccessibilityEvent).toHaveBeenCalledTimes(1);
+    expect(mocks.sendAccessibilityEvent).toHaveBeenCalledWith(node, 'focus');
     expect(mocks.setAccessibilityFocus).not.toHaveBeenCalled();
+  });
+
+  it('focusElement with an empty ref does nothing', () => {
+    focusElement({ current: null });
+    expect(mocks.sendAccessibilityEvent).not.toHaveBeenCalled();
+  });
+});
+
+describe('focusElement is off the deprecated path (Story 34.9)', () => {
+  it('lib/a11y.ts no longer imports findNodeHandle or calls setAccessibilityFocus', () => {
+    const code = readFileSync(fileURLToPath(new URL('./a11y.ts', import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(code).not.toMatch(/findNodeHandle|setAccessibilityFocus/);
+    expect(code).toContain("AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus')");
   });
 });

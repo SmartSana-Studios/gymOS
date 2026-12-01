@@ -124,4 +124,32 @@ describe('createFlagStore: an event during the first read', () => {
     await flush();
     expect(store.getSnapshot()).toBe(true);
   });
+
+  it('refresh reads again and notifies when the value changed (Story 34.9)', async () => {
+    let value = false;
+    const fake = fakeSource({ read: () => Promise.resolve(value) });
+    const store = createFlagStore(fake.source);
+    const listener = vi.fn();
+    store.subscribe(listener);
+    await flush();
+    value = true;
+    store.refresh();
+    await flush();
+    expect(store.getSnapshot()).toBe(true);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('refresh does nothing with no subscriber or for a setting that does not exist here', async () => {
+    const fake = fakeSource();
+    const store = createFlagStore(fake.source);
+    store.refresh();
+    await flush();
+    expect(fake.read).not.toHaveBeenCalled();
+    const absent = fakeSource({ enabled: false });
+    const off = createFlagStore(absent.source);
+    off.subscribe(() => {});
+    off.refresh();
+    await flush();
+    expect(absent.read).not.toHaveBeenCalled();
+  });
 });

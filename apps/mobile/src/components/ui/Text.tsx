@@ -1,4 +1,5 @@
-import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
+import type { Ref } from 'react';
+import { Text as RNText, type HostInstance, type TextProps as RNTextProps } from 'react-native';
 
 import type { LabelUppercaseCaller, TypographyName } from '@/constants/typography';
 import { useBoldText } from '@/hooks/use-bold-text';
@@ -28,6 +29,8 @@ export type TextProps = Omit<RNTextProps, 'numberOfLines'> & {
   /** `label` only: set by section headers and stat captions to render
    * uppercase. Chips, field labels and eyebrows leave it unset. */
   uppercaseFor?: LabelUppercaseCaller;
+  /** Story 34.9: the native element, for a screen that moves the screen reader focus to it (`focusElement`). */
+  ref?: Ref<HostInstance>;
 };
 
 /**

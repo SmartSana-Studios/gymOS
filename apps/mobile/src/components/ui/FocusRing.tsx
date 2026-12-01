@@ -51,7 +51,9 @@ const styles = StyleSheet.create({
   ring: { position: 'absolute', pointerEvents: 'none' },
 });
 
-function FocusRingBase({ visible, radius }: { visible: boolean; radius: number }) {
+/** `color` is for a control on a surface that ignores the theme (Check In's scanner, Story 34.9: `scanner-text` so the ring stays visible on black); everywhere
+ * else the ring is `text-primary`. */
+function FocusRingBase({ visible, radius, color }: { visible: boolean; radius: number; color?: string }) {
   const theme = useTheme();
   if (!visible) return null;
   const { inset, borderWidth, borderRadius } = ringGeometry(radius);
@@ -59,7 +61,7 @@ function FocusRingBase({ visible, radius }: { visible: boolean; radius: number }
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={[styles.ring, { top: inset, bottom: inset, start: inset, end: inset, borderWidth, borderRadius, borderColor: ringColor(theme.colors) }]}
+      style={[styles.ring, { top: inset, bottom: inset, start: inset, end: inset, borderWidth, borderRadius, borderColor: color ?? ringColor(theme.colors) }]}
     />
   );
 }

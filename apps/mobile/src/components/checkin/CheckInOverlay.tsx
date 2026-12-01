@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { OverlayButton } from '@/components/checkin/OverlayButton';
+import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { liveRegionProps } from '@/lib/a11y';
+import { overlayPoliteness } from '@/lib/checkinAnnouncements';
 import { motionDurations, motionEasings } from '@/constants/motion';
-import { spacingTokens } from '@/constants/tokens';
+import { radiusTokens, spacingTokens } from '@/constants/tokens';
 import { BottomTabInset } from '@/constants/theme';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
@@ -29,12 +32,18 @@ interface OverlayAction {
  * the pinned `OverlayButton` 24 pt above the bottom. The glyph, text, link and button take the role's `on-fill`. It fades in over `duration-base` (a quick
  * fade under Reduce Motion). The body scrolls, so the button stays reachable at 200% font scale. `kind` (from `resolveCheckInOverlay`, never `none`) picks
  * glyph, tone and copy; `checkedInAt` feeds the success line, `price` the session-required body and `canPayInApp` whether Pay now is offered. Props only: the
- * dismiss, pay and close actions come in as callbacks, so the expired overlay can keep not calling `onDismiss`. */
+ * dismiss, pay and close actions come in as callbacks, so the expired overlay can keep not calling `onDismiss`.
+ * Story 34.9 (UX-DR158 to UX-DR161): every overlay is a modal alert (`accessibilityViewIsModal` on iOS; on Android a live region, assertive for session required and
+ * denied, polite for the rest); `titleRef` is on its first text (the title, or the one line when it has no title), the first focus target the hook moves the screen
+ * reader to. With `screenReaderOn` the success overlays are one button-role element that dismisses on a tap (`onDismiss`); with no screen reader they are exactly
+ * as before, with no tap target. Every button shows the `FocusRing` in the overlay's `on-fill`. */
 export function CheckInOverlay({
   kind,
   checkedInAt,
   price,
   canPayInApp,
+  titleRef,
+  screenReaderOn,
   onDismiss,
   onPayNow,
   onClose,
@@ -43,6 +52,8 @@ export function CheckInOverlay({
   checkedInAt: string | null;
   price: string;
   canPayInApp: boolean;
+  titleRef: RefObject<HostInstance | null>;
+  screenReaderOn: boolean;
   onDismiss: () => void;
   onPayNow: () => void;
   onClose: () => void;
@@ -78,55 +89,84 @@ export function CheckInOverlay({
     onClose,
   });
 
-  // The two overlays that already announced themselves keep exactly the roles they had (Story 34.9 owns every other one).
-  const alertProps =
-    kind === 'session-required'
-      ? ({ accessibilityRole: 'alert', accessibilityLiveRegion: 'assertive' } as const)
-      : kind === 'offline-verify'
-        ? ({ accessibilityRole: 'alert', accessibilityLiveRegion: 'polite' } as const)
-        : null;
+  const tappable = screenReaderOn && (kind === 'success' || kind === 'success-offline');
+  const content = (
+    <ScrollView
+      style={styles.scroll}
+      contentContainerStyle={styles.content}
+      alwaysBounceVertical={false}
+      showsVerticalScrollIndicator={false}>
+      <View style={styles.text}>
+        <Icon name={look.glyph} size="xl" tint={colors.foreground} />
+        {copy.title ? (
+          <Text ref={titleRef} variant="title" style={{ color: colors.foreground }}>
+            {copy.title}
+          </Text>
+        ) : null}
+        {copy.body ? (
+          <Text ref={copy.title ? undefined : titleRef} variant="body" style={{ color: colors.foreground }}>
+            {copy.body}
+          </Text>
+        ) : null}
+      </View>
+      {copy.primary ? (
+        <View style={styles.actions}>
+          <OverlayButton
+            label={copy.primary.label}
+            background={colors.buttonBackground}
+            labelColor={colors.buttonLabel}
+            ringColor={colors.foreground}
+            onPress={copy.primary.onPress}
+          />
+          {copy.secondary ? <OverlayLink label={copy.secondary.label} color={colors.foreground} onPress={copy.secondary.onPress} /> : null}
+        </View>
+      ) : null}
+    </ScrollView>
+  );
 
   return (
     <Animated.View
-      {...alertProps}
+      accessibilityRole="alert"
+      accessibilityViewIsModal
+      {...liveRegionProps(overlayPoliteness(kind), Platform.OS)}
       style={[styles.overlay, { backgroundColor: colors.background, bottom: insets.bottom + BottomTabInset, opacity }]}>
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.content}
-        alwaysBounceVertical={false}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.text}>
-          <Icon name={look.glyph} size="xl" tint={colors.foreground} />
-          {copy.title ? (
-            <Text variant="title" style={{ color: colors.foreground }}>
-              {copy.title}
-            </Text>
-          ) : null}
-          {copy.body ? (
-            <Text variant="body" style={{ color: colors.foreground }}>
-              {copy.body}
-            </Text>
-          ) : null}
-        </View>
-        {copy.primary ? (
-          <View style={styles.actions}>
-            <OverlayButton
-              label={copy.primary.label}
-              background={colors.buttonBackground}
-              labelColor={colors.buttonLabel}
-              onPress={copy.primary.onPress}
-            />
-            {copy.secondary ? (
-              <Pressable accessibilityRole="button" onPress={copy.secondary.onPress} style={styles.link}>
-                <Text variant="button" style={[styles.linkLabel, { color: colors.foreground }]}>
-                  {copy.secondary.label}
-                </Text>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
-      </ScrollView>
+      {tappable ? (
+        <TapSurface hint={t('checkin.a11y.dismissHint')} ringColor={colors.foreground} onPress={onDismiss}>
+          {content}
+        </TapSurface>
+      ) : (
+        content
+      )}
     </Animated.View>
+  );
+}
+
+/** The whole success overlay as one button, only while a screen reader is on: a tap (or a double tap) dismisses it before its 5 s. Inset so its focus ring is on screen. */
+function TapSurface({ hint, ringColor, onPress, children }: { hint: string; ringColor: string; onPress: () => void; children: ReactNode }) {
+  const focus = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={hint}
+      onPress={onPress}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      style={styles.tap}>
+      {children}
+      <FocusRing visible={focus.focused} radius={radiusTokens.control} color={ringColor} />
+    </Pressable>
+  );
+}
+
+function OverlayLink({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
+  const focus = useFocusRing();
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} onFocus={focus.onFocus} onBlur={focus.onBlur} style={styles.link}>
+      <Text variant="button" style={[styles.linkLabel, { color }]}>
+        {label}
+      </Text>
+      <FocusRing visible={focus.focused} radius={radiusTokens.control} color={color} />
+    </Pressable>
   );
 }
 
@@ -202,6 +242,10 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
+  },
+  tap: {
+    flex: 1,
+    margin: spacingTokens['2'],
   },
   scroll: {
     flex: 1,

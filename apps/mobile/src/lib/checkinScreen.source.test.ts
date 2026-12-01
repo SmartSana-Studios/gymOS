@@ -29,10 +29,12 @@ describe('the scan logic is as it was (Story 34.7)', () => {
   it('the three timing constants', () => {
     expect(logic).toContain('const NUDGE_DELAY_MS = 15000;');
     expect(logic).toContain('const FLASH_DURATION_MS = 300;');
-    expect(logic).toContain('const SUCCESS_AUTO_DISMISS_MS = 2500;');
+    // Story 34.9: the 2500 literal moved into the default branch of `successDismissMs` (lib/checkinView.ts); the pin follows it.
+    expect(stripComments(read('lib/checkinView.ts'))).toMatch(/export function successDismissMs\(screenReaderOn: boolean\): number \{\s*if \(screenReaderOn\) return 5000;\s*return 2500;\s*\}/);
+    expect(logic).not.toContain('2500');
     expect(logic).toContain('setTimeout(() => setShowNudge(true), NUDGE_DELAY_MS)');
     expect(logic).toContain('}, FLASH_DURATION_MS);');
-    expect(logic).toContain('}, SUCCESS_AUTO_DISMISS_MS);');
+    expect(logic).toContain('}, successDismissMs(screenReaderOnRef.current));');
   });
 
   it('the camera is held back by a 400 ms setTimeout inside requestIdleCallback, then the screen is marked ready', () => {
@@ -206,12 +208,13 @@ describe('Check In is restyled on tokens (Story 34.8)', () => {
     expect(logic).not.toMatch(/NetInfo|addEventListener\('(?!change)/);
   });
 
-  it('the overlay keeps its two alert roles and adds none', () => {
+  it('the overlay is one modal alert for every result, with a live region on Android and no other alert in the Check In files', () => {
     const overlay = part('CheckInOverlay');
-    expect(overlay.match(/accessibilityRole: 'alert'/g)).toHaveLength(2);
-    expect(overlay).toContain("accessibilityLiveRegion: 'assertive'");
-    expect(overlay).toContain("accessibilityLiveRegion: 'polite'");
-    expect(overlay).not.toMatch(/accessibilityLabel|accessibilityViewIsModal|announce/);
+    expect(overlay.match(/accessibilityRole="alert"/g)).toHaveLength(1);
+    expect(overlay).toContain('accessibilityViewIsModal');
+    expect(overlay).toContain('liveRegionProps(overlayPoliteness(kind), Platform.OS)');
+    for (const name of ALL_FILES.filter((n) => n !== 'CheckInOverlay')) expect(part(name), name).not.toMatch(/accessibilityRole="alert"|accessibilityRole: 'alert'/);
+    expect(screen).not.toMatch(/accessibilityRole/);
   });
 
   it('the overlay body scrolls so the button is reachable at 200% font scale, and fades in over duration-base', () => {
@@ -239,5 +242,92 @@ describe('Check In is restyled on tokens (Story 34.8)', () => {
     expect(stripComments(read('components/ui/PermissionNotice.tsx'))).toContain('void openSettingsSafely(() => Linking.openSettings());');
     expect(logic).toContain('void openSettingsSafely(() => Linking.openSettings());');
     expect(logic).not.toMatch(/void Linking\.openSettings\(\)/);
+  });
+});
+
+// Story 34.9: labels, modal overlays, announcements, focus and the screen reader timing rule. These pins may be edited by a later story, never weakened.
+describe('Check In is announced to a screen reader (Story 34.9)', () => {
+  it('the camera container is labelled from the catalogue, the decoration is hidden and the title is a header', () => {
+    const viewfinder = part('ScannerViewfinder');
+    expect(viewfinder).toContain("accessibilityLabel={t('checkin.a11y.cameraLabel')}");
+    expect(viewfinder.match(/\{\.\.\.DECORATION\}/g)).toHaveLength(2);
+    expect(viewfinder).toContain("accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants'");
+    expect(part('CheckInHeader')).toContain('accessibilityRole="header"');
+  });
+
+  it('the permission faces carry labels', () => {
+    const face = part('CheckInPermissionFace');
+    expect(face).toContain("accessibilityLabel={t('checkin.a11y.permissionPendingLabel')}");
+    expect(face).toContain("accessibilityLabel={t('checkin.a11y.permissionDeniedLabel')}");
+    expect(face).toContain("accessibilityHint={t('checkin.a11y.openSettingsHint')}");
+  });
+
+  it('the reading order is the title row, the offline banner, the camera layer, then the overlay', () => {
+    const at = (needle: string) => {
+      const index = screen.indexOf(needle);
+      expect(index, needle).toBeGreaterThan(-1);
+      return index;
+    };
+    expect(at('<CheckInHeader')).toBeLessThan(at('<Banner'));
+    expect(at('<Banner')).toBeLessThan(at('<ScannerViewfinder'));
+    expect(at('<ScannerViewfinder')).toBeLessThan(at('<CheckInOverlay'));
+    expect(screen).toContain("importantForAccessibility={overlay === 'none' ? 'auto' : 'no-hide-descendants'}");
+    expect(screen).toContain('titleRef={scanner.overlayTitleRef}');
+    expect(screen).toContain('screenReaderOn={scanner.screenReaderOn}');
+  });
+
+  it('the first text of the overlay takes the title ref, and the success overlay is a button only with a screen reader on', () => {
+    const overlay = part('CheckInOverlay');
+    expect(overlay).toContain('<Text ref={titleRef} variant="title"');
+    expect(overlay).toContain('ref={copy.title ? undefined : titleRef}');
+    expect(overlay).toContain("const tappable = screenReaderOn && (kind === 'success' || kind === 'success-offline');");
+    expect(overlay).toMatch(/\{tappable \? \(\s*<TapSurface/);
+  });
+
+  it('every focusable control shows the FocusRing: close and Open settings in scanner-text, the overlay controls in the overlay on-fill', () => {
+    expect(part('CheckInHeader')).toContain('<FocusRing visible={focus.focused} radius={radiusTokens.control} color={colors.scannerText} />');
+    expect(part('CheckInPermissionFace')).toContain('<FocusRing visible={focus.focused} radius={radiusTokens.control} color={colors.scannerText} />');
+    expect(part('OverlayButton')).toContain('<FocusRing visible={focus.focused} radius={radiusTokens.control} color={ringColor} />');
+    const overlay = part('CheckInOverlay');
+    expect(overlay.match(/<FocusRing /g)).toHaveLength(2);
+    expect(overlay).toContain('ringColor={colors.foreground}');
+    for (const name of ['CheckInHeader', 'CheckInPermissionFace', 'OverlayButton', 'CheckInOverlay']) {
+      expect(part(name).match(/<Pressable/g)?.length ?? 0, name).toBe(part(name).match(/onFocus=\{focus\.onFocus\}/g)?.length ?? 0);
+    }
+  });
+
+  it('the hook announces through announce and focusElement from lib/a11y, only with a screen reader on, and reads the dismiss delay from successDismissMs', () => {
+    expect(logic).toContain("import { announce, focusElement } from '@/lib/a11y';");
+    expect(logic).toContain('if (!screenReaderOn || !announcement) return;');
+    expect(logic).toContain("if (!overlayShowing || Platform.OS !== 'android') announce(t(announcement.key, announcement.params));");
+    expect(logic).toContain('if (overlayShowing) focusElement(overlayTitleRef);');
+    expect(logic).toContain('checkinAnnouncement(announcementEvent, lastAnnouncedRef.current)');
+    expect(logic).toContain('const screenReaderOn = useScreenReader(isFocused);');
+    expect(logic).toContain('successDismissMs(screenReaderOnRef.current)');
+  });
+
+  it('the tap-dismissed overlay clears the success timer, and the frozen timings are untouched', () => {
+    expect(logic).toMatch(/setSuccessCheckedInAt\(null\);\s*if \(successTimerRef\.current\) clearTimeout\(successTimerRef\.current\);\s*processingRef\.current = false;/);
+    expect(logic).toContain('const NUDGE_DELAY_MS = 15000;');
+    expect(logic).toContain('const FLASH_DURATION_MS = 300;');
+  });
+
+  it('the screen reader flag is a flag store read at first subscription and re-read on focus (use-screen-reader.ts)', () => {
+    const hook = stripComments(read('hooks/use-screen-reader.ts'));
+    expect(hook).toContain('createFlagStore({');
+    expect(hook).toContain('AccessibilityInfo.isScreenReaderEnabled()');
+    expect(hook).toContain("addEventListener('screenReaderChanged', listener)");
+    expect(hook).toContain('if (focused) store.refresh();');
+  });
+
+  it('haptics: the two call sites are pinned above, and no component calls Haptics at all', () => {
+    for (const name of ALL_FILES) expect(part(name), name).not.toMatch(/Haptics\./);
+    expect(screen).not.toMatch(/Haptics\./);
+    expect(logic.match(/Haptics\./g)).toHaveLength(4);
+  });
+
+  it('every new string is a catalogue key: no literal sentence in the Check In files', () => {
+    for (const name of ALL_FILES) expect(part(name), name).not.toMatch(/accessibility(Label|Hint)=["'{]['"]?[A-Z]/);
+    expect(read('locales/en.json')).toContain('"cameraLabel": "Camera. Point your phone at the QR code at the gym entrance."');
   });
 });

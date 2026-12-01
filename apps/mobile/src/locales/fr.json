@@ -144,7 +144,7 @@
   },
   "checkin": {
     "title": "Enregistrement",
-    "instruction": "Visez le QR code de votre salle",
+    "instruction": "Visez le QR code de votre salle. Pas d'appareil photo ? Voyez l'accueil.",
     "scanningTrouble": "Des difficultés ? Rapprochez-vous du QR code.",
     "permissionDeniedTitle": "Accès à l'appareil photo requis",
     "permissionDeniedBody": "GymOS a besoin d'accéder à votre appareil photo pour scanner les QR codes.",
@@ -165,7 +165,23 @@
     "offlineVerifyTitle": "Entrée enregistrée — votre séance sera vérifiée",
     "offlineVerifyBody": "Nous confirmerons votre séance payante dès que vous serez de nouveau en ligne. Si aucune n'est trouvée, nous vous le dirons sur l'écran d'accueil.",
     "sessionSeeFrontDesk": "Voir l'accueil",
-    "offlineBanner": "Vous êtes hors ligne. L'enregistrement fonctionne toujours."
+    "offlineBanner": "Vous êtes hors ligne. L'enregistrement fonctionne toujours.",
+    "a11y": {
+      "cameraLabel": "Appareil photo. Visez le QR code à l'entrée de la salle avec votre téléphone.",
+      "permissionPendingLabel": "Vérification de l'accès à l'appareil photo",
+      "permissionDeniedLabel": "L'accès à l'appareil photo est désactivé",
+      "openSettingsHint": "Ouvre les réglages du téléphone pour activer l'appareil photo",
+      "dismissHint": "Appuyez deux fois pour scanner à nouveau"
+    },
+    "announce": {
+      "scanning": "Scan en cours",
+      "moveCloser": "Rapprochez-vous",
+      "wrongQr": "Code non reconnu, réessayez",
+      "checkedIn": "Enregistré, {{time}}",
+      "checkedInNoTime": "Enregistré",
+      "checkedInSyncing": "Enregistré, {{time}}, synchronisation en cours",
+      "checkedInSyncingNoTime": "Enregistré, synchronisation en cours"
+    }
   },
   "home": {
     "welcomeBack": "Content de vous revoir, {{name}}",

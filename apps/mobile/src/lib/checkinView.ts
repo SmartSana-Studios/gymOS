@@ -111,3 +111,10 @@ export function lowOverlayContrastPairs(colors: Pick<ResolvedColors, 'status'>, 
   }
   return low;
 }
+
+/** Story 34.9 (UX-DR160, UX-DR164, MA-10): how long the success overlay stays before it dismisses itself. 2500 ms as it always was; with a screen reader on, 5000 ms
+ * (the overlay also dismisses when tapped), so the result is not lost before it has been read. The only change to the overlay timing, and only for that case. */
+export function successDismissMs(screenReaderOn: boolean): number {
+  if (screenReaderOn) return 5000;
+  return 2500;
+}

@@ -1,4 +1,4 @@
-import { AccessibilityInfo, findNodeHandle } from 'react-native';
+import { AccessibilityInfo, type HostInstance } from 'react-native';
 
 /**
  * Story 32.8 (UX-DR155, UX-DR156, UX-DR158): the shared accessibility helpers
@@ -73,8 +73,8 @@ export function liveRegionProps(
 }
 
 /** UX-DR158: move the screen reader's focus to an element (a screen title after navigation, a sheet title on open, the first invalid field). Does nothing
- * when the ref is empty or has no native node yet. */
-export function focusElement(ref: { current: Parameters<typeof findNodeHandle>[0] }): void {
-  const handle = ref.current ? findNodeHandle(ref.current) : null;
-  if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+ * when the ref is empty. Story 34.9: it sends the `focus` accessibility event straight to the host instance (`AccessibilityInfo.sendAccessibilityEvent`, React
+ * Native 0.88); the old path through `findNodeHandle` and `setAccessibilityFocus` is deprecated and is gone. The same call serves iOS and Android. */
+export function focusElement(ref: { current: HostInstance | null }): void {
+  if (ref.current) AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus');
 }

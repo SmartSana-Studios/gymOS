@@ -144,7 +144,7 @@
   },
   "checkin": {
     "title": "Check In",
-    "instruction": "Point at your gym's QR code",
+    "instruction": "Point at your gym's QR code. No camera? See the front desk.",
     "scanningTrouble": "Having trouble? Move closer to the QR code.",
     "permissionDeniedTitle": "Camera access needed",
     "permissionDeniedBody": "GymOS needs camera access to scan QR codes.",
@@ -165,7 +165,23 @@
     "offlineVerifyTitle": "Check-in saved — your paid session will be verified",
     "offlineVerifyBody": "We'll confirm your paid session once you're back online. If none is found, we'll let you know on the Home screen.",
     "sessionSeeFrontDesk": "See the front desk",
-    "offlineBanner": "You're offline. Check-in still works."
+    "offlineBanner": "You're offline. Check-in still works.",
+    "a11y": {
+      "cameraLabel": "Camera. Point your phone at the QR code at the gym entrance.",
+      "permissionPendingLabel": "Checking camera access",
+      "permissionDeniedLabel": "Camera access is off",
+      "openSettingsHint": "Opens your phone settings to turn the camera on",
+      "dismissHint": "Double tap to scan again"
+    },
+    "announce": {
+      "scanning": "Scanning",
+      "moveCloser": "Move closer",
+      "wrongQr": "Code not recognised, try again",
+      "checkedIn": "Checked in, {{time}}",
+      "checkedInNoTime": "Checked in",
+      "checkedInSyncing": "Checked in, {{time}}, Syncing",
+      "checkedInSyncingNoTime": "Checked in, Syncing"
+    }
   },
   "home": {
     "welcomeBack": "Welcome back, {{name}}",

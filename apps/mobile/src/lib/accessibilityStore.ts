@@ -25,6 +25,8 @@ export interface FlagSource {
 export interface FlagStore {
   subscribe(listener: () => void): () => void;
   getSnapshot(): boolean;
+  /** Story 34.9: reads the setting again now (a screen that takes focus asks again); a no-op for a disabled setting or while nobody is subscribed. */
+  refresh(): void;
 }
 
 export function createFlagStore(source: FlagSource): FlagStore {
@@ -70,5 +72,15 @@ export function createFlagStore(source: FlagSource): FlagStore {
       };
     },
     getSnapshot: () => value,
+    refresh() {
+      if (!source.enabled || !stop) return;
+      const mine = generation;
+      source
+        .read()
+        .then((read) => {
+          if (mine === generation && stop) set(read);
+        })
+        .catch(() => {});
+    },
   };
 }

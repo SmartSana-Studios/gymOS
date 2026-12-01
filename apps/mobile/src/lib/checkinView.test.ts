@@ -9,6 +9,7 @@ import {
   lowOverlayContrastPairs,
   OVERLAY_CONTRAST_FLOOR,
   resolveCheckInOverlay,
+  successDismissMs,
   type CheckInOverlayFlags,
   type CheckInOverlayKind,
 } from './checkinView';
@@ -175,5 +176,20 @@ describe('overlay colours', () => {
     const low = { status: { ...real.status, danger: { ...real.status.danger, onFill: '#7A0000' } } };
     const found = lowOverlayContrastPairs(low);
     expect(found).toEqual(['danger: on-fill text on fill', 'danger: fill label on on-fill button']);
+  });
+});
+
+describe('successDismissMs (Story 34.9)', () => {
+  it('is 2500 with no screen reader, as it always was', () => {
+    expect(successDismissMs(false)).toBe(2500);
+  });
+
+  it('is 5000 with a screen reader on, so the result is not lost before it is read', () => {
+    expect(successDismissMs(true)).toBe(5000);
+  });
+
+  it('the screen reader value is at least five seconds and longer than the default', () => {
+    expect(successDismissMs(true)).toBeGreaterThanOrEqual(5000);
+    expect(successDismissMs(true)).toBeGreaterThan(successDismissMs(false));
   });
 });

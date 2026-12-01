@@ -15,6 +15,8 @@ const CORNER_SIZE = 32;
 const CORNER_BORDER_WIDTH = 3;
 // Half of the stroke sits over the scrim: the clear window is the target minus the stroke, so the brackets straddle the scrim edge and stay visible on a bright wall.
 const CLEAR_WINDOW_SIZE = SCAN_TARGET_SIZE - CORNER_BORDER_WIDTH;
+// Story 34.9: the brackets, the scrim and the spinner are decoration; a screen reader skips them.
+const DECORATION = Object.freeze({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
 
 /** Story 34.7: the camera container of Check In: it measures itself (`onLayout`), draws the `CameraView` the screen passes as `children`, then the four corner
  * brackets of the scan target, the validating spinner and the instruction line (the "scanning trouble" hint once `showNudge`).
@@ -22,7 +24,9 @@ const CLEAR_WINDOW_SIZE = SCAN_TARGET_SIZE - CORNER_BORDER_WIDTH;
  * target and the brackets sit on that edge; the hint is one `body` line in `scanner-text` 16 pt above the tab bar. The brackets pulse (opacity 1 to 0.6) through
  * `useFinitePulse`: three cycles, then hold, and again each time `pulsing` turns true (a focus, or a dismissed result); never under Reduce Motion. The "QR
  * detected" `flash` holds them at full opacity and no longer recolours them. The whole frame is still decoded: the target is only a guide. Props only: the
- * camera element and its props stay in the screen. */
+ * camera element and its props stay in the screen.
+ * Story 34.9: the camera and its container are one element labelled "Camera. Point your phone at the QR code at the gym entrance."; the scrim, the validating
+ * spinner and the brackets are decoration and hidden from assistive technology; the instruction line comes after the label. */
 export function ScannerViewfinder({
   pulsing,
   flash,
@@ -47,8 +51,10 @@ export function ScannerViewfinder({
 
   return (
     <View style={[styles.container, { backgroundColor: colors.scannerGround }]} onLayout={onLayout}>
-      {children}
-      <View style={styles.scrimLayer} pointerEvents="none">
+      <View style={StyleSheet.absoluteFill} accessible accessibilityLabel={t('checkin.a11y.cameraLabel')}>
+        {children}
+      </View>
+      <View style={styles.scrimLayer} pointerEvents="none" {...DECORATION}>
         <View style={[styles.scrimFill, scrim]} />
         <View style={styles.window}>
           <View style={[styles.scrimFill, scrim]} />
@@ -57,7 +63,7 @@ export function ScannerViewfinder({
         </View>
         <View style={[styles.scrimFill, scrim]} />
       </View>
-      <Animated.View style={[styles.scanTarget, { opacity: flash ? 1 : opacity }]} pointerEvents="none">
+      <Animated.View style={[styles.scanTarget, { opacity: flash ? 1 : opacity }]} pointerEvents="none" {...DECORATION}>
         <View style={[styles.corner, styles.cornerTopLeft, bracket]} />
         <View style={[styles.corner, styles.cornerTopRight, bracket]} />
         <View style={[styles.corner, styles.cornerBottomLeft, bracket]} />

@@ -1,9 +1,14 @@
 import * as Haptics from 'expo-haptics';
 import { useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useIsFocused, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking, type LayoutChangeEvent } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { AppState, Linking, Platform, type HostInstance, type LayoutChangeEvent } from 'react-native';
 
+import { useScreenReader } from '@/hooks/use-screen-reader';
+import { announce, focusElement } from '@/lib/a11y';
+import { checkinAnnouncement, type CheckinAnnouncementEvent } from '@/lib/checkinAnnouncements';
+import { formatCheckInTime, resolveCheckInOverlay, successDismissMs } from '@/lib/checkinView';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { openSettingsSafely } from '@/lib/openSettings';
 import { markScreenReady } from '@/lib/perfMarks';
@@ -17,8 +22,7 @@ const NUDGE_DELAY_MS = 15000;
 // Brief acknowledgement for a *valid* scan (MA-10's "QR detected" flash),
 // shown before the Success overlay takes over.
 const FLASH_DURATION_MS = 300;
-// MA-10's Success overlay auto-dismisses back to scanning after 2.5s.
-const SUCCESS_AUTO_DISMISS_MS = 2500;
+// MA-10's Success overlay auto-dismisses back to scanning after `successDismissMs(...)`: 2.5s, or 5s while a screen reader is on (Story 34.9).
 
 /** Story 34.7: the scan logic of the Check In screen, moved out of `app/(tabs)/checkin.tsx` unchanged (the screen is composition only now).
  * MA-10. Story 3.3 built the camera shell and the Wrong QR result state;
@@ -29,7 +33,17 @@ const SUCCESS_AUTO_DISMISS_MS = 2500;
  * #2/#4/#5). `lib/checkinScreen.source.test.ts` pins the parts that must not move. */
 export function useCheckInScanner() {
   const router = useRouter();
+  const { t, i18n } = useTranslation();
   const isFocused = useIsFocused();
+  // Story 34.9: read when Check In takes focus, live after that. The success timer reads the ref, so the next success uses the latest value.
+  const screenReaderOn = useScreenReader(isFocused);
+  const screenReaderOnRef = useRef(screenReaderOn);
+  useEffect(() => {
+    screenReaderOnRef.current = screenReaderOn;
+  }, [screenReaderOn]);
+  // The first focus target of a result overlay (its title; its one line when it has none), set by `CheckInOverlay`.
+  const overlayTitleRef = useRef<HostInstance | null>(null);
+  const lastAnnouncedRef = useRef<CheckinAnnouncementEvent | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const { isConnected, queueOfflineCheckIn, chargingContext, refreshChargingContext } = useOfflineSync();
 
@@ -192,6 +206,8 @@ export function useCheckInScanner() {
     setSuccess(false);
     setSuccessOffline(false);
     setSuccessCheckedInAt(null);
+    // Story 34.9: a tap can dismiss the success overlay before its timer; the timer must not dismiss a later result.
+    if (successTimerRef.current) clearTimeout(successTimerRef.current);
     processingRef.current = false;
   }, []);
 
@@ -216,7 +232,7 @@ export function useCheckInScanner() {
         }
         setSuccess(false);
         processingRef.current = false;
-      }, SUCCESS_AUTO_DISMISS_MS);
+      }, successDismissMs(screenReaderOnRef.current));
     }, FLASH_DURATION_MS);
   }, []);
 
@@ -355,6 +371,43 @@ export function useCheckInScanner() {
     showSuccessOverlay(checkInResult.checkedInAt ?? null, false);
   }
 
+  // Story 34.9: what a screen reader is told. `event` is derived from the state (never from a callback), so it changes exactly when the state does; the effect
+  // below speaks it once and moves the screen reader focus to the overlay's first text. Nothing fires with no screen reader on, and `checkinAnnouncement`
+  // returns null for the event it was just given.
+  const overlay = resolveCheckInOverlay({
+    wrongQr,
+    networkError,
+    gymSuspended,
+    alreadyCheckedIn,
+    deniedExpired,
+    sessionRequired,
+    offlineVerify,
+    success,
+    successOffline,
+  });
+  const scanning = isFocused && cameraReady && Boolean(permission?.granted) && overlay === 'none';
+  const successTime = successCheckedInAt ? formatCheckInTime(successCheckedInAt, i18n.language) : null;
+  const announcementEvent = useMemo<CheckinAnnouncementEvent | null>(() => {
+    if (overlay === 'wrong-qr') return { type: 'wrong-qr' };
+    if (overlay === 'success' || overlay === 'success-offline') return { type: 'checked-in', time: successTime, offline: overlay === 'success-offline' };
+    if (overlay !== 'none') return { type: 'overlay', kind: overlay };
+    if (scanning) return showNudge ? { type: 'nudge' } : { type: 'scanning' };
+    return null;
+  }, [overlay, scanning, showNudge, successTime]);
+  const overlayShowing = overlay !== 'none';
+  useEffect(() => {
+    if (!announcementEvent) {
+      lastAnnouncedRef.current = null;
+      return;
+    }
+    const announcement = checkinAnnouncement(announcementEvent, lastAnnouncedRef.current);
+    lastAnnouncedRef.current = announcementEvent;
+    if (!screenReaderOn || !announcement) return;
+    // Android reads an overlay through its live region; every other message (scanning, the nudge) and every iOS message is an event.
+    if (!overlayShowing || Platform.OS !== 'android') announce(t(announcement.key, announcement.params));
+    if (overlayShowing) focusElement(overlayTitleRef);
+  }, [announcementEvent, overlayShowing, screenReaderOn, t]);
+
   function handleClose() {
     router.navigate('/');
   }
@@ -401,6 +454,8 @@ export function useCheckInScanner() {
     cameraReady,
     cameraSize,
     handleCameraLayout,
+    screenReaderOn,
+    overlayTitleRef,
     permissionGranted: Boolean(permission?.granted),
     permissionPending,
     permissionDenied,
