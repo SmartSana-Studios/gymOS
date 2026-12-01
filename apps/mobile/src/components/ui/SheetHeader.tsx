@@ -32,6 +32,8 @@ export interface SheetHeaderProps {
   /** Attached to the title's accessibility element, so the host can move focus there. */
   titleRef?: Ref<HostInstance>;
   grabber?: boolean;
+  /** Story 35.8: what a screen reader says for the grabber; defaults to `sheet.dragHandle` ("Drag handle"). The goal sheet passes "Close, drag handle". */
+  grabberLabel?: string;
   closeDisabled?: boolean;
   /** Responders for a swipe-down drag, spread over the header. */
   panHandlers?: GestureResponderHandlers;
@@ -44,7 +46,7 @@ const styles = StyleSheet.create({
   title: { flex: 1, paddingVertical: spacingTokens['2'] },
 });
 
-function SheetHeaderBase({ title, onClose, titleRef, grabber = true, closeDisabled, panHandlers }: SheetHeaderProps) {
+function SheetHeaderBase({ title, onClose, titleRef, grabber = true, grabberLabel, closeDisabled, panHandlers }: SheetHeaderProps) {
   const { t } = useTranslation();
   const theme = useTheme();
   const closeLabel = t('common.close');
@@ -53,7 +55,7 @@ function SheetHeaderBase({ title, onClose, titleRef, grabber = true, closeDisabl
       {grabber ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={t('sheet.dragHandle')}
+          accessibilityLabel={grabberLabel ?? t('sheet.dragHandle')}
           accessibilityActions={[{ name: 'dismiss', label: closeLabel }]}
           onAccessibilityAction={(event: NativeSyntheticEvent<{ actionName: string }>) => {
             // A screen reader's dismiss action obeys closeDisabled too (a standalone header has no BottomSheet guard around it).

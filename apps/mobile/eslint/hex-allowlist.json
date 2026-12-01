@@ -4,7 +4,6 @@
     "src/app/(tabs)/history/index.tsx",
     "src/app/(tabs)/history/payment/[id].tsx",
     "src/app/(tabs)/profile.tsx",
-    "src/app/goal.tsx",
     "src/app/notifications.tsx",
     "src/app/onboarding/body-profile.tsx",
     "src/app/onboarding/otp.tsx",

@@ -15,6 +15,8 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 const BACK_CONTROL_ADOPTERS = ['app/calendar.tsx', 'app/leaderboard.tsx'];
 // Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
+// Story 35.8: the goal sheet is the first screen to use the shared SheetHeader itself (inside its expo-router form sheet, not BottomSheet).
+const SHEET_HEADER_ADOPTERS = ['app/goal.tsx'];
 const COMPONENTS = ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet', 'SheetHeader'] as const;
 const source = (name: (typeof COMPONENTS)[number]) => read(`components/ui/${name}.tsx`);
 
@@ -271,6 +273,7 @@ describe('BackControl (AC 4)', () => {
       for (const name of COMPONENTS) {
         // Story 35.3: Calendar is the first screen to adopt the back control (UX-DR81); each later screen story adds its file here.
         if (name === 'BackControl' && BACK_CONTROL_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
+        if (name === 'SheetHeader' && SHEET_HEADER_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'ListRow' && LIST_ROW_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         expect(text, `${path} imports ${name}`).not.toMatch(new RegExp(`components/ui/${name}['"]`));
       }

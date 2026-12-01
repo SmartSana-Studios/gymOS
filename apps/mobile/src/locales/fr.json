@@ -640,7 +640,11 @@
       },
       "saved": "Objectif enregistré. Commence le {{date}}.",
       "error": "Impossible d'enregistrer votre objectif. Réessayez.",
-      "offline": "Vous êtes hors ligne. Connectez-vous pour changer d'objectif."
+      "offline": "Vous êtes hors ligne. Connectez-vous pour changer d'objectif.",
+      "grabber": "Fermer, poignée de déplacement",
+      "loadError": {
+        "title": "Chargement impossible"
+      }
     },
     "shield": {
       "chip_one": "{{count}} bouclier",

@@ -640,7 +640,11 @@
       },
       "saved": "Goal saved. Starts {{date}}.",
       "error": "Couldn't save your goal. Try again.",
-      "offline": "You're offline. Connect to change your goal."
+      "offline": "You're offline. Connect to change your goal.",
+      "grabber": "Close, drag handle",
+      "loadError": {
+        "title": "Couldn't load"
+      }
     },
     "shield": {
       "chip_one": "{{count}} Shield",

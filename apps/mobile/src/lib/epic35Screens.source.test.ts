@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -87,6 +88,10 @@ const EPIC_35_FILES = [
   'components/LeaderboardNotice.tsx',
   'components/LeaderboardRow.tsx',
   'components/OwnRankBlock.tsx',
+  // Story 35.8: the goal sheet, its pill and the pure rule that wraps the pills at a large font.
+  'app/goal.tsx',
+  'components/GoalOption.tsx',
+  'lib/goalSheetLayout.ts',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -744,5 +749,125 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(screen).not.toMatch(/leaderboardView|use-leaderboard-notice|use-home-leaderboard|@\/services\//);
     expect(rowFile).toMatch(/import type \{ GapView, RowView \} from '@\/lib\/leaderboardView'/);
     expect(notice).toMatch(/import type \{ NoticeChoice, NoticeView \} from '@\/lib\/leaderboardView'/);
+  });
+});
+
+describe('the goal sheet keeps its structure (Story 35.8)', () => {
+  const screen = stripComments(source('app/goal.tsx'));
+  const option = stripComments(source('components/GoalOption.tsx'));
+  const layout = stripComments(source('lib/goalSheetLayout.ts'));
+  const header = stripComments(source('components/ui/SheetHeader.tsx'));
+  const rootLayout = stripComments(source('app/_layout.tsx'));
+
+  it('goal.tsx and GoalOption.tsx use no legacy part', () => {
+    for (const code of [screen, option]) {
+      expect(code).not.toMatch(/ThemedText|ThemedView|ActivityIndicator|MaterialIcons|BottomSheet|getContrastTextColor/);
+    }
+  });
+
+  it('the logic the screen keeps: provider, load, view model inputs, markGoalHintSeen, the one haptic, the save order, the offline read', () => {
+    expect(screen).toContain('<GymAccentColorProvider>');
+    expect(screen).toContain('getMyWeeklyGoal()');
+    expect(screen).toContain('buildSheetViewModel({ goal, choice, isConnected, saving, saveFailed, screenWidth: width, t, language })');
+    expect(screen).toMatch(/markGoalHintSeen\(userId\)/);
+    expect(screen).toContain('const { isConnected } = useOfflineSync();');
+    expect(screen.match(/Haptics\.impactAsync\(Haptics\.ImpactFeedbackStyle\.Light\)/g)).toHaveLength(1);
+    const save = screen.slice(screen.indexOf('async function handleSave'), screen.indexOf('const select = '));
+    expect(save.indexOf('await setWeeklyGoal(choice)')).toBeGreaterThan(0);
+    expect(save.indexOf('Haptics.impactAsync')).toBeGreaterThan(save.indexOf('await setWeeklyGoal(choice)'));
+    expect(save.indexOf('setPendingToast(savedToastMessage(result.outcome, t, language))')).toBeGreaterThan(save.indexOf('Haptics.impactAsync'));
+    expect(save.indexOf('router.back()')).toBeGreaterThan(save.indexOf('setPendingToast('));
+    expect(save).toContain('setSaveFailed(true);');
+    expect(screen).not.toMatch(/enqueue|queue/i);
+  });
+
+  it('the header: SheetHeader pinned above the scroll, Close inert while saving, router.back, the labelled grabber, focus on the title on open', () => {
+    expect(screen.match(/<SheetHeader/g)).toHaveLength(1);
+    expect(screen.indexOf('<SheetHeader')).toBeLessThan(screen.indexOf('<ScrollView'));
+    expect(screen).toContain("title={vm?.title ?? t('engage.goal.title')}");
+    expect(screen).toContain('onClose={router.back}');
+    expect(screen).toContain('titleRef={titleRef}');
+    expect(screen).toContain('closeDisabled={saving}');
+    expect(screen).toContain("grabberLabel={t('engage.goal.grabber')}");
+    expect(screen).toContain('focusElement(titleRef)');
+    expect(screen).toContain('backgroundColor: theme.colors.surfaceRaised');
+    expect(screen).toContain('paddingHorizontal: SHEET_HORIZONTAL_PADDING');
+  });
+
+  it('SheetHeader gains only the optional grabberLabel, defaulting to sheet.dragHandle; the goal route hides the native grabber and keeps the rest', () => {
+    expect(header).toContain('grabberLabel?: string;');
+    expect(header).toContain("accessibilityLabel={grabberLabel ?? t('sheet.dragHandle')}");
+    expect(rootLayout).toContain("options={{ presentation: 'formSheet', headerShown: false, sheetAllowedDetents: [0.6], sheetGrabberVisible: false }}");
+  });
+
+  it('the body order: prompt, hint, pills, effect line (polite live region), why, warning line (alert), offline line, Save', () => {
+    const body = screen.slice(screen.indexOf('<ScrollView'));
+    const order = ['{vm.prompt}', '{vm.hint}', 'radiogroup', '{vm.effectLine}', '{vm.why}', '{vm.errorLine}', '{vm.offlineLine}', '<Button label={vm.saveLabel}'];
+    const at = order.map((piece) => body.indexOf(piece));
+    expect(at.every((index) => index > 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+    expect(body).toContain('<Text variant="body" accessibilityLiveRegion="polite">');
+    expect(body).not.toContain('announce(');
+    expect(body).toContain('accessibilityRole="alert" style={{ color: theme.colors.status.warning.text }}');
+    expect(body).not.toMatch(/danger|F87171/i);
+    expect(body).toContain('disabled={!vm.saveEnabled} loading={saving}');
+  });
+
+  it('the pills are a radiogroup labelled by the question, rows from goalPillRows, one GoalOption per pill', () => {
+    expect(screen).toContain('<View accessibilityRole="radiogroup" accessibilityLabel={vm.prompt}');
+    expect(screen).toContain('goalPillRows(vm, fontScale)');
+    expect(screen).toContain('const { width, fontScale } = useWindowDimensions();');
+    expect(screen).toContain('<GoalOption key={pill.value} pill={pill} onSelect={select} />');
+    expect(screen).toContain('gap: PILL_GAP');
+  });
+
+  it('GoalOption: a prop-only radio with the existing label, checked and selected state, a 44 floor, full radius, 48 on Android, flat colours', () => {
+    expect(option).toContain('accessibilityRole="radio"');
+    expect(option).toContain('accessibilityLabel={pill.accessibilityLabel}');
+    expect(option).toContain('accessibilityState={{ selected: pill.selected, checked: pill.selected }}');
+    expect(option).toContain('hitSlop={hitSlopFor(PILL_SIZE, PILL_SIZE, Platform.OS)}');
+    expect(option).toContain('const PILL_SIZE = 44;');
+    expect(option).toContain('borderRadius: radiusTokens.full');
+    expect(option).toContain('flex: 1,');
+    expect(option).toContain('{ backgroundColor: accent.muted, borderColor: accent.fill, borderWidth: 2 }');
+    expect(option).toContain('{ backgroundColor: theme.colors.surface, borderColor: theme.colors.borderStrong, borderWidth: 1 }');
+    expect(option).toContain('<Text variant="body-strong" maxFontSizeMultiplier={MAX_FONT_SCALE}>');
+    expect(option).toContain('const MAX_FONT_SCALE = 1.3;');
+    expect(option).toContain('{pill.showCheck ? <Icon name="check" size={CHECK_SIZE} color="text-primary" /> : null}');
+    expect(option).not.toMatch(/accent\.(text|onAccent)|themeColor="accent|@\/services\/|expo-router|@\/lib\/supabase/);
+    expect(option).toContain('export const GoalOption = memo(GoalOptionBase);');
+  });
+
+  it('loading is one SkeletonGroup of a line, seven 44 blocks, a line and a 48 block; no spinner', () => {
+    expect(screen.match(/<SkeletonGroup/g)).toHaveLength(1);
+    expect(screen).toContain('const SKELETON_PILLS = [0, 1, 2, 3, 4, 5, 6];');
+    expect(screen).toContain('<Skeleton shape="block" height={PILL_MIN_TARGET} />');
+    expect(screen).toContain("<Skeleton shape=\"block\" height={spacingTokens['9']} />");
+    expect(screen).toContain("load.status === 'loading' && <GoalSkeleton />");
+  });
+
+  it('a failed load is the shared ErrorFace in an alert wrapper with the existing loader and the copy as today', () => {
+    expect(screen).toMatch(/<View accessibilityRole="alert">\s*<ErrorFace title=\{t\('engage\.goal\.loadError\.title'\)\} body=\{t\('profile\.errorLoadFailed'\)\} onRetry=\{\(\) => void loadGoal\(\)\} \/>\s*<\/View>/);
+  });
+
+  it('the pure rule imports no react, no react-native and no service, builds no date and wraps only above FONT_SCALE_STACK', () => {
+    expect(layout).not.toMatch(/from 'react|from 'expo|@\/services|@\/hooks|new Date|Date\./);
+    expect(layout).toContain('if (fontScale <= FONT_SCALE_STACK) return vm.pillRows;');
+    expect(layout).toContain('[vm.pills.slice(0, 4), vm.pills.slice(4)].filter((row) => row.length > 0)');
+  });
+
+  it('the frozen goal logic is byte-identical to HEAD', () => {
+    const files = ['lib/weeklyGoalSheet.ts', 'services/weeklyGoal.ts', 'lib/weeklyGoalSheet.test.ts', 'services/weeklyGoal.test.ts'].map((rel) => `src/${rel}`);
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
+    expect(result.status).toBe(0);
+  });
+
+  it('the new strings are in both catalogues', () => {
+    const en = JSON.parse(source('locales/en.json')) as { engage: { goal: { grabber: string; loadError: { title: string } } } };
+    const fr = JSON.parse(source('locales/fr.json')) as { engage: { goal: { grabber: string; loadError: { title: string } } } };
+    expect(en.engage.goal.grabber).toBe('Close, drag handle');
+    expect(en.engage.goal.loadError.title).toBe("Couldn't load");
+    expect(fr.engage.goal.grabber).toBeTruthy();
+    expect(fr.engage.goal.loadError.title).toBeTruthy();
   });
 });

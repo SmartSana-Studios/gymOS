@@ -54,6 +54,10 @@ const SCREEN_FILES = [
   'hooks/use-leaderboard-notice.ts',
   'hooks/use-home-leaderboard.ts',
   'lib/leaderboardView.ts',
+  // Story 35.8: the goal sheet's pill and its pure font-scale rule (the sheet itself, app/goal.tsx, builds no date and holds no sentence either). Same rules.
+  'app/goal.tsx',
+  'components/GoalOption.tsx',
+  'lib/goalSheetLayout.ts',
   // Story 30.7: the milestone celebration, its mini month, its Home hook and view model. Same rules: no sentence in a screen file, no date construction
   // (the mini month goes through lib/calendarGrid.ts).
   'app/celebration/[milestoneId].tsx',

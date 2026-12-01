@@ -177,7 +177,7 @@ function RootNavigator() {
           {/* Story 30.1 (MA-23): the weekly goal bottom sheet, up to 60% of the screen. Swipe down or Android back dismisses without saving. */}
           <Stack.Screen
             name="goal"
-            options={{ presentation: 'formSheet', headerShown: false, sheetAllowedDetents: [0.6], sheetGrabberVisible: true }}
+            options={{ presentation: 'formSheet', headerShown: false, sheetAllowedDetents: [0.6], sheetGrabberVisible: false }}
           />
           {/* Review finding: was never registered here despite being reachable
               via router.push('/workout-plan') from Home -- an unregistered

@@ -2628,3 +2628,8 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: Story 38.1
   summary: The badges row has no loading or error face: `useBadgeRows` is silent (null for loading, none and failed alike), so while the rows are unknown the row reads "Badges" and `/badges` owns the loading, empty and error states. French for `engage.streak.badgesRow.some` ("{{n}} badges sur {{total}}") and `.none` ("Votre premier badge est à une visite") needs a native read.
   evidence: `badgesRowTitle(null, t)` returns `engage.profile.badges.row`; `lib/badgesView.test.ts`.
+
+## Deferred from: build of spec-35-8-weekly-goal-the-goal-sheet (2026-12-01)
+
+- **The goal sheet's failed-load body names the wrong noun (owner copy call).** The face reuses `profile.errorLoadFailed` ("Couldn't load your profile. Check your connection and try again."), the copy as today, though the sheet loads a goal. A new `engage.goal.loadError.body` key in en and fr is the whole fix; not added here because the story keeps the copy as is.
+- **Goal sheet device checks (Story 38.1):** the JS grabber over the native sheet (position, and swipe down still dismisses); focus on the title on open and back on the opener after close (the platform's return, no ref crosses routes); Save reachable at the 60% detent with French copy and two rows; one row at 412 wide and two at 360; 200% font; the selected pill on a pale and a dark gym colour; offline and failed-save states. French for `engage.goal.grabber` and `engage.goal.loadError.title` needs a native read.

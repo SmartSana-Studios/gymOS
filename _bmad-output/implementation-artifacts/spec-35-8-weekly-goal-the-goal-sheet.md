@@ -5,6 +5,7 @@ created: '2026-12-01'
 status: 'in-progress'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: 'd699e7648755a3c4f5a08727a1b532d46cbb1492'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-35-context.md'

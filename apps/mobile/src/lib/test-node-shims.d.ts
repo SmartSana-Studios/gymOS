@@ -17,3 +17,7 @@ declare module 'node:url' {
 declare module 'node:path' {
   export function join(...parts: string[]): string;
 }
+declare module 'node:child_process' {
+  /** Story 35.8: epic35Screens.source.test.ts asks git whether the frozen goal logic files differ from HEAD (`git diff --quiet`, exit status 0 when identical). */
+  export function spawnSync(command: string, args: string[], options: { cwd: string }): { status: number | null };
+}
