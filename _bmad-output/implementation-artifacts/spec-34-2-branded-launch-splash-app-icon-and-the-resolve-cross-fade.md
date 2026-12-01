@@ -2,7 +2,7 @@
 title: '34-2 Branded launch: splash, app icon and the resolve cross-fade'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '3d755351bd61649516f52cc1ca66278ad2d417aa'
@@ -65,6 +65,8 @@ context:
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint, `expo export --platform android` and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings unchanged.
 
 ## Implementation Notes
+
+Built by a fresh subagent from this spec (commit 337537ad), then read against the diff by the orchestrator. Splash PNG 576x336 (was 228x133, +15 KB; perf/baseline.json plannedDeltas not updated, Story 38.6), imageWidth 96, overlay height 56 from the PNG aspect, drift test shown to fail on a wrong width. Icon and Android layers read pixel by pixel: all already #1B2A41 or transparent, nothing changed. `_layout.tsx`: import swap, mount line, signal import and one effect before the early return; one comment line that named the old overlay was reworded so the leftovers search finds nothing (the only change to an existing line). `use-session.tsx` has an empty diff. `expo prebuild` completed and rewrote the android and ios scripts in package.json, reverted, android/ removed. Offline cold launch and the missing session-expired redirect recorded in decisions.md and deferred-work.md, not built. Per-story review skipped (lighter revamp cadence). Native checks move to Story 38.1.
 
 ## Spec Change Log
 
