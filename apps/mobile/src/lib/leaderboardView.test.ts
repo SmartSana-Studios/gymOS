@@ -352,6 +352,35 @@ describe.each(LANGS)('the Home card (%s)', (lang) => {
     expect(view.kind === 'card' && view.headline).toBe(t('engage.home.rank', { n: 9, total: 43 }));
   });
 
+  // Story 35.6 (UX-DR40): the rank as the row's stat-numeral, taken from the same standing as the headline, never a second source.
+  it('rankNumeral is String(rank) and sits inside the rank headline for the same standing', () => {
+    for (const rank of [1, 9, 43]) {
+      const view = card({ kind: 'ready', standing: standing({ rank, visitsBehind: rank === 1 ? null : 2 }), fromCache: false, updatedAtMs: null });
+      expect(view.kind).toBe('card');
+      if (view.kind !== 'card') return;
+      expect(view.rankNumeral).toBe(String(rank));
+      expect(view.headline).toContain(view.rankNumeral ?? '\u0000');
+      expect(view.headline).toBe(t('engage.home.rank', { n: rank, total: 43 }));
+    }
+  });
+
+  it('rankNumeral is null for the unranked line, for fewer than 3 ranked and when the card is a device copy of no rank', () => {
+    const unranked = card({ kind: 'ready', standing: standing({ selfRanked: false, rank: null, visitsBehind: null }), fromCache: false, updatedAtMs: null });
+    expect(unranked).toMatchObject({ kind: 'card', rankNumeral: null });
+    const few = card({ kind: 'ready', standing: standing({ rankedTotal: 2, rank: 2, visitsBehind: null }), fromCache: false, updatedAtMs: null });
+    expect(few).toMatchObject({ kind: 'card', rankNumeral: null, headline: t('engage.leaderboard.notEnough.title') });
+  });
+
+  it('rankNumeral is unchanged by a device copy, and the other fields keep their values', () => {
+    const view = card({ kind: 'ready', standing: standing(), fromCache: true, updatedAtMs: Date.UTC(2026, 10, 25, 9, 5) });
+    expect(view).toMatchObject({ kind: 'card', rankNumeral: '9', isRank: true, headline: t('engage.home.rank', { n: 9, total: 43 }) });
+    expect(view.kind === 'card' && view.accessibilityLabel).toContain(t('engage.home.rank', { n: 9, total: 43 }));
+  });
+
+  it('the skeleton, error and hidden kinds carry no numeral', () => {
+    for (const load of [{ kind: 'hidden' }, { kind: 'loading' }, { kind: 'error' }] as const) expect(card(load)).not.toHaveProperty('rankNumeral');
+  });
+
   it('hidden, skeleton and error', () => {
     expect(card({ kind: 'hidden' })).toEqual({ kind: 'hidden' });
     expect(card({ kind: 'loading' })).toEqual({ kind: 'skeleton' });

@@ -80,6 +80,8 @@ const EPIC_35_FILES = [
   'components/ShieldExplainerSheet.tsx',
   'components/ShieldNoticeRow.tsx',
   'components/StampSegments.tsx',
+  // Story 35.6: the standing row (the Streak tab's own file for it keeps its old name) and the shared ListRow gains nothing that is scanned here.
+  'components/LeaderboardHomeCard.tsx',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -233,7 +235,8 @@ describe('the Calendar screen keeps its structure (Story 35.3)', () => {
 
   it('the panel keeps its props, gains showHero off by default, and only the screen passes it', () => {
     expect(panel).toContain('showHero?: boolean;');
-    expect(panel).toContain('hideAtRiskHint = false, showHero = false');
+    expect(panel).toContain('hideAtRiskHint = false, showHero = false, inset: insetProp');
+    expect(panel).toContain('inset?: number;');
     expect(stripComments(source('app/(tabs)/streak/index.tsx'))).not.toContain('showHero');
   });
 
@@ -268,7 +271,7 @@ describe('the Calendar screen keeps its structure (Story 35.3)', () => {
     expect(panel).toContain('visitDayList(view.weeks)');
     expect(panel).toContain('swipeToShift(gesture.dx)');
     expect(panel).toContain('useWindowDimensions()');
-    expect(panel).toContain('calendarCellSize(width)');
+    expect(panel).toContain('calendarCellSize(width, margin > 0 ? margin : CALENDAR_INSET)'); // Story 35.6: the second argument is the inset
     expect(panel).not.toMatch(/SWIPE_DISTANCE/);
   });
 
@@ -501,5 +504,73 @@ describe('the Streak tab Shield row, sheet, notice and comeback card (Story 35.5
   it('the Shield row stays chip first, the line beside it as body-small text-secondary, and no red or loss wording', () => {
     expect(section).toMatch(/<Text variant="body-small" themeColor="textSecondary" style=\{styles\.shieldLine\}>/);
     for (const code of [chip, sheet, notice, comeback, segments]) expect(code).not.toMatch(/danger|textDanger|statusDanger/i);
+  });
+});
+
+describe('the Streak tab standing, calendar block, badges row and section order (Story 35.6)', () => {
+  const screen = stripComments(source('app/(tabs)/streak/index.tsx'));
+  const standing = stripComments(source('components/LeaderboardHomeCard.tsx'));
+  const panel = stripComments(source('components/CalendarPanel.tsx'));
+  const row = stripComments(source('components/ui/ListRow.tsx'));
+
+  it('the sections come in order: hero block, standing row, calendar block, badges row, Refresh row', () => {
+    const order = ['<WeeklyRingSection', '<LeaderboardHomeCard', '<CalendarPanel', '<ListRow title={badgesRowTitle(badgeRows, t)}', '<RefreshRow'];
+    const at = order.map((piece) => screen.indexOf(piece));
+    expect(at.every((index) => index > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    // Each section sits behind the gate (the Refresh row inside a wrapper).
+    for (const piece of order.slice(1, 4)) expect(screen).toContain(`{gate === 'on' && ${piece}`);
+    expect(screen).toMatch(/\{gate === 'on' && \(\s*<View style=\{styles\.margin\}>\s*<RefreshRow/);
+  });
+
+  it('no Card, ThemedText, IconChip, Pressable or SectionHeader on the screen or in the standing file, so the comeback card is the only card', () => {
+    for (const code of [screen, standing]) expect(code).not.toMatch(/\bCard\b|ThemedText|themed-text|IconChip|Pressable|SectionHeader/);
+    expect(screen).not.toContain('Spacing.four');
+  });
+
+  it('the Refresh row carries no updatedAt and runs the one handleRefresh the pull runs; the control and the row share one refreshing state', () => {
+    expect(screen).toContain('<RefreshRow onRefresh={() => void handleRefresh()} refreshing={refreshing} />');
+    expect(screen).not.toMatch(/<RefreshRow[^>]*updatedAt/);
+    expect(screen).toContain('<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />');
+    expect(screen).toContain('await Promise.all([loadRing(), calendar.refresh()]);');
+  });
+
+  it('the calendar block passes the screen margin as its inset and never showHero', () => {
+    expect(screen).toContain("inset={spacingTokens['screen-margin']}");
+    expect(screen).not.toContain('showHero');
+    expect(screen).toContain('hideAtRiskHint={ringShowsHint}');
+  });
+
+  it('the margins: no side padding on the scroll content, a 20 wrapper for the title, ring section and Refresh row, 32 between sections', () => {
+    expect(screen).toMatch(/scrollContent: \{\s*gap: spacingTokens\['section-gap'\],\s*\}/);
+    expect(screen.match(/paddingHorizontal: spacingTokens\['screen-margin'\]/g)).toHaveLength(2);
+    expect(screen).toContain('gap: Spacing.three');
+  });
+
+  it('the badges row is a ListRow with a caret that opens /badges and keeps today\'s "Badges, 2 of 5" label', () => {
+    expect(screen).toContain('caret onPress={() => router.push(\'/badges\')} accessibilityLabel={badgesLabel}');
+    expect(screen).toContain("`${t('engage.profile.badges.row')}, ${badgesValue}`");
+  });
+
+  it('the standing row is one ListRow: the numeral, the headline, the behind line, the updated time, one label, the skeleton and the error face', () => {
+    expect(standing).toContain('leadingNumeral={view.rankNumeral ?? undefined}');
+    expect(standing).toContain('title={view.headline}');
+    expect(standing).toContain('meta={view.line ?? undefined}');
+    expect(standing).toContain('detail={view.updated ?? undefined}');
+    expect(standing).toContain('accessibilityLabel={view.accessibilityLabel}');
+    expect(standing).toContain('onPress={onPress}');
+    expect(standing).toContain('<SkeletonGroup');
+    expect(standing).toContain('<ErrorFace title={view.title} body={view.text} onRetry={onRetry} />');
+    expect(standing).toContain("if (view.kind === 'hidden') return null;");
+    expect(standing).not.toMatch(/@\/services\/|expo-router|@\/lib\/supabase/);
+  });
+
+  it('ListRow gains leadingNumeral in stat-numeral, additive, before leading; the panel gains inset with the Calendar screen unchanged', () => {
+    expect(row).toContain('leadingNumeral?: string;');
+    expect(row).toContain('<Text variant="stat-numeral" style={styles.leading}>');
+    expect(row.indexOf('{leadingNumeral ? (')).toBeLessThan(row.indexOf('{leading ? ('));
+    expect(panel).toContain('const margin = insetProp ?? (showHero ? CALENDAR_INSET : 0);');
+    expect(panel).toContain('calendarCellSize(width, margin > 0 ? margin : CALENDAR_INSET)');
+    expect(stripComments(source('app/calendar.tsx'))).toContain('<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero />');
   });
 });

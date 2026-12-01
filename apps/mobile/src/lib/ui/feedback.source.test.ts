@@ -249,10 +249,12 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   // Story 35.2: Classes (Banner on the screen; the shared faces, chips and Refresh row in the two lists; the skeleton and the toast in their own files).
   // Story 35.3: Calendar (the Refresh row on the screen; the banner, the error face and the skeleton in the panel; the skeleton in the grid).
   // Story 35.4: Streak (the skeleton in the hero file, the toast in its own file, the error face in the ring section).
+  // Story 35.6: Streak (the Refresh row on the screen; the skeleton and the error face in the standing row).
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
     'app/(tabs)/classes/index.tsx',
     'app/(tabs)/index.tsx',
+    'app/(tabs)/streak/index.tsx',
     'app/calendar.tsx',
     'components/CalendarGrid.tsx',
     'components/CalendarPanel.tsx',
@@ -261,6 +263,7 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/ClassesSkeleton.tsx',
     'components/ClassesToast.tsx',
     'components/ComebackCard.tsx',
+    'components/LeaderboardHomeCard.tsx',
     'components/ShieldNoticeRow.tsx',
     'components/StreakHero.tsx',
     'components/StreakToast.tsx',

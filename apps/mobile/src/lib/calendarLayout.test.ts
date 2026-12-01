@@ -5,6 +5,7 @@ import en from '@/locales/en.json';
 import type { Engagement } from '@/services/engagement';
 
 import {
+  CALENDAR_INSET,
   calendarCellSize,
   calendarShowsList,
   cornerMarkBoxes,
@@ -39,6 +40,17 @@ describe('calendarCellSize', () => {
     expect(calendarCellSize(330)).toBe(40);
     expect(calendarCellSize(329)).toBe(39);
     expect(calendarCellSize(600)).toBe(40);
+  });
+
+  // Story 35.6: the second argument is the inset on each side (the Streak tab's screen margin is 20); the default is the 16 above.
+  it('takes the inset as a second argument: 33 at 290 with 20, 34 by default, the same as 16 passed explicitly', () => {
+    expect(calendarCellSize(290, 20)).toBe(33);
+    expect(calendarCellSize(290)).toBe(34);
+    expect(calendarCellSize(290, CALENDAR_INSET)).toBe(calendarCellSize(290));
+    expect(calendarCellSize(360, 20)).toBe(40);
+    expect(calendarCellSize(150, 20)).toBe(24);
+    expect(calendarCellSize(290, 0)).toBe(38);
+    for (const width of [290, 320, 360, 390]) expect(calendarCellSize(width, 20) * 7 + 6 * 3).toBeLessThanOrEqual(width - 40);
   });
 
   it('never goes below 24, and a size always fits its seven columns', () => {

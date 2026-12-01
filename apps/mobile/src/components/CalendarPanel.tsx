@@ -29,6 +29,9 @@ export interface CalendarPanelProps {
    * 16 from the screen edge itself. Left off (the Streak tab, whose block Story 35.6 owns) the panel keeps its small summary sentence and takes the inset of whatever
    * holds it. */
   showHero?: boolean;
+  /** Story 35.6: the margin on each side of the bar, the grid, the banner and the legend, in points. Default: `CALENDAR_INSET` (16) when `showHero`, else 0 (the caller's own
+   * margin, so the full screen is unchanged). The Streak tab passes `screen-margin` (20), which also feeds the cell size. The list rows bring their own 20. */
+  inset?: number;
 }
 
 /** The month bar's carets are 24 pt glyphs in a 44 pt hit area: the bar sits this much closer to the edge so the glyph lines up with the grid. */
@@ -38,8 +41,6 @@ const SWATCH = 20;
 
 const styles = StyleSheet.create({
   panel: { gap: spacingTokens['4'] },
-  inset: { paddingHorizontal: CALENDAR_INSET },
-  barInset: { paddingHorizontal: CALENDAR_INSET - CARET_SLACK },
   hidden: { display: 'none' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacingTokens['3'] },
   legendEntry: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['2'] },
@@ -55,10 +56,11 @@ const styles = StyleSheet.create({
  *
  * Faces: loading is one `SkeletonGroup` holding the hero block and the 35 cell blocks (one shared pulse); an error or an unsaved month is the `ErrorFace` with the
  * existing `refresh`; a cached month adds the warning banner. Above 130% font scale the grid becomes one divided `ListRow` per lit day. */
-export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint = false, showHero = false }: CalendarPanelProps) {
+export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint = false, showHero = false, inset: insetProp }: CalendarPanelProps) {
   const { t } = useTranslation();
   const { width, fontScale } = useWindowDimensions();
-  const size = calendarCellSize(width);
+  const margin = insetProp ?? (showHero ? CALENDAR_INSET : 0);
+  const size = calendarCellSize(width, margin > 0 ? margin : CALENDAR_INSET);
   const asList = calendarShowsList(fontScale);
 
   // Swiping the grid moves a month; it is a convenience, so it is switched off while a screen reader is running (the carets are the control).
@@ -91,8 +93,9 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
 
   const { monthBar, heading, summary } = view;
   const loading = view.face === 'loading';
-  const inset = showHero ? styles.inset : null;
-  const barInset = showHero ? styles.barInset : null;
+  // One style object per margin, built when the margin changes (the bar sits 10 closer to the edge: its carets are 24 pt glyphs in a 44 pt hit area).
+  const inset = useMemo(() => (margin > 0 ? { paddingHorizontal: margin } : null), [margin]);
+  const barInset = useMemo(() => (margin > 0 ? { paddingHorizontal: Math.max(0, margin - CARET_SLACK) } : null), [margin]);
   const days = useMemo(() => (view.face === 'grid' && asList ? visitDayList(view.weeks) : []), [view.face, view.weeks, asList]);
 
   const hero = !showHero ? null : loading ? (

@@ -186,6 +186,15 @@ export function profileBadgesValue(rows: readonly BadgeRow[] | null, t: TFn): st
   return rows ? t('engage.profile.badges.value', { n: earnedCount(rows), total: rows.length }) : null;
 }
 
+/** Story 35.6 (UX-DR40): the Streak tab's badges row, one catalogue sentence: "2 of 5 badges" once one is earned, "Your first badge is one visit away" before, and the
+ * plain "Badges" while the rows are unknown (the hook is silent, so loading and none cannot be told apart; `/badges` owns those states). The count and the total are
+ * `earnedCount` and `rows.length`, the same two numbers `profileBadgesValue` reads. */
+export function badgesRowTitle(rows: readonly BadgeRow[] | null, t: TFn): string {
+  if (!rows) return t('engage.profile.badges.row');
+  const earned = earnedCount(rows);
+  return earned > 0 ? t('engage.streak.badgesRow.some', { n: earned, total: rows.length }) : t('engage.streak.badgesRow.none');
+}
+
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // The device copy (`gymos.badges.v1.<userId>.<gymId>`): the last good load, shown offline. Versioned and fail-safe: anything unreadable is "no copy".
 // ---------------------------------------------------------------------------------------------------------------------------------------------

@@ -12,6 +12,8 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 
 /** Screens that have adopted `BackControl`, relative to `src`. */
 const BACK_CONTROL_ADOPTERS = ['app/calendar.tsx'];
+// Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
+const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
 const COMPONENTS = ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet', 'SheetHeader'] as const;
 const source = (name: (typeof COMPONENTS)[number]) => read(`components/ui/${name}.tsx`);
 
@@ -94,6 +96,15 @@ describe('ListRow (AC 1)', () => {
     expect(row).toContain('buildRowStyles(spec, spec.minHeight)');
     expect(row).toContain('if (minHeight === undefined || !(minHeight > spec.minHeight)) return cached.standard;');
     expect(row).toContain('cached.taller.set(minHeight, taller)');
+  });
+
+  it('Story 35.6: leadingNumeral is one more optional prop, a stat-numeral before the text column, and a row that omits it is unchanged', () => {
+    expect(row).toContain('leadingNumeral?: string;');
+    expect(row).toContain('{leadingNumeral ? (');
+    expect(row).toContain('<Text variant="stat-numeral" style={styles.leading}>');
+    expect(row).toContain('leading: { flexShrink: 0 }');
+    expect(row.indexOf('{leadingNumeral ? (')).toBeLessThan(row.indexOf('{leading ? ('));
+    expect(row.indexOf('{leading ? (')).toBeLessThan(row.indexOf('{bodyPress ? ('));
   });
 
   it('Story 35.2: bodyPress makes the text column its own button with an expanded state and leaves trailing a separate control', () => {
@@ -259,6 +270,7 @@ describe('BackControl (AC 4)', () => {
       for (const name of COMPONENTS) {
         // Story 35.3: Calendar is the first screen to adopt the back control (UX-DR81); each later screen story adds its file here.
         if (name === 'BackControl' && BACK_CONTROL_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
+        if (name === 'ListRow' && LIST_ROW_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         expect(text, `${path} imports ${name}`).not.toMatch(new RegExp(`components/ui/${name}['"]`));
       }
     }

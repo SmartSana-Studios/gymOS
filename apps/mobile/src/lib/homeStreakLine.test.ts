@@ -308,7 +308,7 @@ describe('the Streak screen (Story 31.4)', () => {
     // The loaders are not behind the gate: the first read is what turns it on.
     expect(hub).toMatch(/useFocusEffect\(\s*useCallback\(\(\) => \{\s*void loadRing\(\);/);
     expect(hub).toMatch(/\{gate === 'on' && <CalendarPanel/);
-    expect(hub).toMatch(/\{gate === 'on' && \(\s*<Card variant="flat">/);
+    expect(hub).toMatch(/\{gate === 'on' && <ListRow title=\{badgesRowTitle\(badgeRows, t\)\}/); // Story 35.6: the Badges row is a divided ListRow, no longer a flat Card
     expect(read('app/(tabs)/streak/index.tsx')).toContain('export default function StreakScreen');
     expect(read('app/_layout.tsx')).not.toMatch(/name="streak"/);
   });

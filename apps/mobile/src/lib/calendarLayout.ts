@@ -18,9 +18,9 @@ export const CORNER_MARKS_MIN_CELL = 32;
 export const SWIPE_DISTANCE = 50;
 
 /** The visual size of a day cell: the smaller of 40 and what seven cells with six 3 pt gaps leave inside a 16 pt inset on each side, never below 24
- * (40 at 360 wide, 38 at 320, 34 at 290, 24 at 150). The hit area is separate: every cell gets a 44 pt (48 on Android) hit through `hitSlopFor`. */
-export function calendarCellSize(windowWidth: number): number {
-  const fit = Math.floor((windowWidth - 2 * CALENDAR_INSET - (DAYS - 1) * CELL_GAP) / DAYS);
+ * (40 at 360 wide, 38 at 320, 34 at 290, 24 at 150). Story 35.6: `inset` is the margin on each side, default 16; the Streak tab passes its 20 pt screen margin (33 at 290). The hit area is separate: every cell gets a 44 pt (48 on Android) hit through `hitSlopFor`. */
+export function calendarCellSize(windowWidth: number, inset: number = CALENDAR_INSET): number {
+  const fit = Math.floor((windowWidth - 2 * inset - (DAYS - 1) * CELL_GAP) / DAYS);
   return Math.max(CELL_MIN, Math.min(CELL_MAX, fit));
 }
 

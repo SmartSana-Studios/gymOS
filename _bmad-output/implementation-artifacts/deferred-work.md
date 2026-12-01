@@ -2602,3 +2602,22 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: Story 38.1
   summary: The Shield row has no skeleton of its own (while the ring is loading or has failed the section draws nothing, so a line flashing for members who hold no Shield is avoided), and the 32 pt shield glyph sits first in the sheet body, below the shared title row, not in the title row as the spine's picture suggests (the shared `BottomSheet` owns the header). The owner decides on the device whether either should change.
   evidence: `ShieldArea` in `components/WeeklyRingCard.tsx` (drawn only for `view.kind === 'card'`) and `components/ShieldExplainerSheet.tsx`.
+
+## Deferred from: build of spec-35-6-streak-tab-leaderboard-standing-calendar-block-badges-row-and-section-order (2026-12-01)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-6-streak-tab-leaderboard-standing-calendar-block-badges-row-and-section-order.md`
+  closes_in: Story 38.1
+  summary: The Streak tab's Refresh row shows only the "Refresh" action, not "Updated {time}": `useHomeEngagement`, `useHomeLeaderboard`, `useCalendar` and `useBadgeRows` hold no load time and Story 35.6 may not change them (same as Classes in 35.2, Calendar in 35.3 and the Streak hero in 35.4). Add a `loadedAt` to the hooks' results (or one on the screen set in `handleRefresh` and `loadRing`) and pass it as `updatedAt` to `RefreshRow`.
+  evidence: `app/(tabs)/streak/index.tsx` renders `<RefreshRow onRefresh refreshing />` with no `updatedAt`; `lib/epic35Screens.source.test.ts` pins it.
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-6-streak-tab-leaderboard-standing-calendar-block-badges-row-and-section-order.md`
+  closes_in: Story 38.1
+  summary: Owner wording call: the standing row's error face reads the existing `engage.leaderboard.title` ("Leaderboard") as its title and `engage.leaderboard.error.short` ("Couldn't load. Tap to retry.") as its body beside the shared "Try again" button, so the body still says "Tap to retry" next to a button. Changing the sentence is one key in each catalogue and a retarget of the `leaderboardView.test.ts` value, so it was left.
+  evidence: `buildHomeCardView` error kind; `components/LeaderboardHomeCard.tsx` renders `<ErrorFace title={view.title} body={view.text} onRetry={onRetry} />`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-6-streak-tab-leaderboard-standing-calendar-block-badges-row-and-section-order.md`
+  closes_in: Story 38.1
+  summary: The Streak tab's side margin moved from 24 pt (`Spacing.four`) to the 20 pt `screen-margin` for the title, the hero block and the Refresh row, so the shared `ListRow` (which insets its own 20) lines up with them; the calendar's cells are 33 pt at 290 wide (34 with the old 16 pt inset). Check on a device at 360 and 290 wide that the 24 to 20 change and the 33 pt cells look right.
+  evidence: `app/(tabs)/streak/index.tsx` styles (`top`, `margin`); `calendarCellSize(290, 20)` in `lib/calendarLayout.test.ts`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-6-streak-tab-leaderboard-standing-calendar-block-badges-row-and-section-order.md`
+  closes_in: Story 38.1
+  summary: The badges row has no loading or error face: `useBadgeRows` is silent (null for loading, none and failed alike), so while the rows are unknown the row reads "Badges" and `/badges` owns the loading, empty and error states. French for `engage.streak.badgesRow.some` ("{{n}} badges sur {{total}}") and `.none` ("Votre premier badge est à une visite") needs a native read.
+  evidence: `badgesRowTitle(null, t)` returns `engage.profile.badges.row`; `lib/badgesView.test.ts`.

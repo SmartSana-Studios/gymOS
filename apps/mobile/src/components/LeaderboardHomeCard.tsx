@@ -1,92 +1,53 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
-import { Icon } from '@/components/ui/Icon';
-import { ThemedText } from '@/components/themed-text';
-import { Card } from '@/components/ui/Card';
-import { IconChip } from '@/components/ui/IconChip';
-import { Spacing } from '@/constants/theme';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { ListRow } from '@/components/ui/ListRow';
+import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
+import { spacingTokens } from '@/constants/tokens';
 import type { HomeCardView } from '@/lib/leaderboardView';
 
-/** Story 30.6 (MA-09 N3): the Home Leaderboard card. The member's OWN standing only: no names on Home. The card opens /leaderboard; the error face is a
- * retry, not a link. Layout only: `view` holds every word, and the rank and total in it are the server's. */
+/** Story 30.6 (MA-09 N3), redrawn in Story 35.6 (UX-DR40, MA-24 lower half): the member's OWN standing on the Streak tab, one divided `ListRow`: the rank as the
+ * `stat-numeral` at the start, "Rank 9 of 43 this month" as the title, the behind line as the meta, "Updated 9:05" under it when a device copy is shown, a caret and a
+ * tap that opens /leaderboard. The unranked and "Not enough members yet" sentences have no numeral and the same tap. Loading is one skeleton row, an error the shared
+ * `ErrorFace` with the screen's retry. Never another member's name (NFR-027). Layout only: `view` holds every word, and the rank and total in it are the server's.
+ * The row is one element with `view.accessibilityLabel` (title, rank sentence, behind line, updated time), so the numeral is not read a second time. */
 export function LeaderboardHomeCard({ view, onPress, onRetry }: { view: HomeCardView; onPress: () => void; onRetry: () => void }) {
   if (view.kind === 'hidden') return null;
 
-  return (
-    <View style={styles.section}>
-      {view.kind === 'skeleton' ? (
-        <Card variant="flat" style={styles.skeleton} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View />
-        </Card>
-      ) : view.kind === 'error' ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`${view.title}. ${view.text}`} onPress={onRetry}>
-          <Header title={view.title} chevron={false} />
-          <Card variant="flat">
-            <ThemedText type="small" themeColor="textSecondary">
-              {view.text}
-            </ThemedText>
-          </Card>
-        </Pressable>
-      ) : (
-        <Pressable accessibilityRole="button" accessibilityLabel={view.accessibilityLabel} onPress={onPress}>
-          <Header title={view.title} chevron />
-          <Card variant="flat" style={styles.card}>
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <IconChip icon="ranking" tint="accent" />
-            </View>
-            <View style={styles.text}>
-              <ThemedText type={view.isRank ? 'statNumeral' : 'smallBold'}>{view.headline}</ThemedText>
-              {view.line && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {view.line}
-                </ThemedText>
-              )}
-              {view.updated && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {view.updated}
-                </ThemedText>
-              )}
-            </View>
-            <Icon name="caret-right" size="sm" color="text-secondary" />
-          </Card>
-        </Pressable>
-      )}
-    </View>
-  );
+  if (view.kind === 'skeleton') {
+    return (
+      <SkeletonGroup style={styles.skeleton}>
+        <Skeleton shape="block" height={SKELETON_HEIGHT} />
+      </SkeletonGroup>
+    );
+  }
 
-}
+  if (view.kind === 'error') {
+    return (
+      <View style={styles.error}>
+        <ErrorFace title={view.title} body={view.text} onRetry={onRetry} />
+      </View>
+    );
+  }
 
-function Header({ title, chevron }: { title: string; chevron: boolean }) {
   return (
-    <View style={styles.header}>
-      <ThemedText type="smallBold" accessibilityRole="header">
-        {title}
-      </ThemedText>
-      {chevron && <Icon name="caret-right" size="sm" color="text-secondary" />}
-    </View>
+    <ListRow
+      leadingNumeral={view.rankNumeral ?? undefined}
+      title={view.headline}
+      meta={view.line ?? undefined}
+      detail={view.updated ?? undefined}
+      caret
+      divider
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={view.accessibilityLabel}
+    />
   );
 }
+
+const SKELETON_HEIGHT = 56;
 
 const styles = StyleSheet.create({
-  section: {
-    gap: Spacing.two,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: Spacing.two,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  text: {
-    flex: 1,
-    gap: Spacing.half,
-  },
-  skeleton: {
-    height: 72,
-  },
+  skeleton: { paddingHorizontal: spacingTokens['screen-margin'] },
+  error: { paddingHorizontal: spacingTokens['screen-margin'] },
 });

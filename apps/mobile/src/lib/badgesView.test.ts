@@ -30,6 +30,7 @@ import {
   buildShelfView,
   buildSheetView,
   clearBadgesCache,
+  badgesRowTitle,
   earnedCount,
   lockedLine,
   parseStoredBadges,
@@ -305,6 +306,30 @@ describe('the Profile row value', () => {
     expect(profileBadgesValue(SHELF, makeT('en'))).toBe('2 of 5');
     expect(profileBadgesValue(SHELF, makeT('fr'))).toBe('2 sur 5');
     expect(profileBadgesValue(null, makeT('en'))).toBeNull();
+  });
+});
+
+describe('the Streak badges row title (Story 35.6)', () => {
+  it.each(['en', 'fr'] as const)('2 of 5 earned, none earned and nothing known (%s)', (lng) => {
+    const t = makeT(lng);
+    expect(badgesRowTitle(SHELF, t)).toBe(t('engage.streak.badgesRow.some', { n: 2, total: 5 }));
+    expect(badgesRowTitle(NEW_MEMBER, t)).toBe(t('engage.streak.badgesRow.none'));
+    expect(badgesRowTitle(null, t)).toBe(t('engage.profile.badges.row'));
+  });
+
+  it('reads as the story words in English and keeps the earned count and total of profileBadgesValue', () => {
+    const t = makeT('en');
+    expect(badgesRowTitle(SHELF, t)).toBe('2 of 5 badges');
+    expect(badgesRowTitle(NEW_MEMBER, t)).toBe('Your first badge is one visit away');
+    expect(badgesRowTitle(null, t)).toBe('Badges');
+    expect(badgesRowTitle(SHELF, t)).toContain(profileBadgesValue(SHELF, t) ?? '');
+  });
+
+  it('the accessibility label is still "Badges, 2 of 5" built from the Profile value', () => {
+    const t = makeT('en');
+    const value = profileBadgesValue(SHELF, t);
+    expect(`${t('engage.profile.badges.row')}, ${value}`).toBe('Badges, 2 of 5');
+    expect(profileBadgesValue(null, t)).toBeNull();
   });
 });
 

@@ -33,6 +33,9 @@ import { listRowSpec, type ListRowSpec } from '@/lib/ui/structureSpec';
  * `minHeight` (a taller minimum than 56) and `bodyPress` (the text column becomes
  * its own button with an expanded state, while `trailing` stays a separate control
  * beside it; the whole row is then not one tap target).
+ *
+ * Story 35.6 added one more, `leadingNumeral` (a start-edge figure in `stat-numeral`, which the Text component caps at 130% font scale, such as the member's own
+ * rank on the Streak tab). It sits before `leading` and the text column, never shrinks, and a row that does not pass it is unchanged.
  */
 export interface BodyPress {
   onPress: () => void;
@@ -46,6 +49,8 @@ export interface ListRowProps {
   meta?: string;
   /** Story 35.2: a start-edge figure in `heading`, such as a class's start time, before the text column. */
   leading?: string;
+  /** Story 35.6: a start-edge figure in `stat-numeral` (the Streak tab's own rank), before the text column. Not read on its own: the row's `accessibilityLabel` carries it. */
+  leadingNumeral?: string;
   /** Story 35.2: a third line in `body-small`, `text-secondary`, two lines then an ellipsis (a gym-authored description). */
   detail?: string;
   /** Story 35.2: a minimum height above the default 56 (Classes rows are 72). Anything lower is the default. */
@@ -137,6 +142,7 @@ interface RowBodyProps {
   title: string;
   meta?: string;
   leading?: string;
+  leadingNumeral?: string;
   detail?: string;
   minHeight?: number;
   bodyPress?: BodyPress;
@@ -165,7 +171,7 @@ function BodyPressable({ press, shared, children }: { press: BodyPress; shared: 
   );
 }
 
-function RowBody({ title, meta, leading, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle }: RowBodyProps) {
+function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle }: RowBodyProps) {
   const spec = listRowSpec(useTheme().colors);
   const shared = rowStyles(spec, minHeight);
   const hasTrailing = trailing !== undefined && trailing !== null;
@@ -192,6 +198,11 @@ function RowBody({ title, meta, leading, detail, minHeight, bodyPress, icon, val
         <View style={styles.glyph}>
           <Icon name={icon} size={spec.icon} color="text-secondary" />
         </View>
+      ) : null}
+      {leadingNumeral ? (
+        <Text variant="stat-numeral" style={styles.leading}>
+          {leadingNumeral}
+        </Text>
       ) : null}
       {leading ? (
         <Text variant="heading" style={styles.leading}>
@@ -253,6 +264,7 @@ function ListRowBase({
   title,
   meta,
   leading,
+  leadingNumeral,
   detail,
   minHeight,
   bodyPress,
@@ -272,6 +284,7 @@ function ListRowBase({
     title,
     meta,
     leading,
+    leadingNumeral,
     detail,
     minHeight,
     bodyPress,

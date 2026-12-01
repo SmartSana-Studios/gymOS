@@ -617,7 +617,11 @@
       "weeksCaption_other": "semaines d'affilée",
       "ringOf": "sur {{goal}}",
       "errorTitle": "Impossible de charger votre série",
-      "title": "Série"
+      "title": "Série",
+      "badgesRow": {
+        "some": "{{n}} badges sur {{total}}",
+        "none": "Votre premier badge est à une visite"
+      }
     },
     "goal": {
       "title": "Objectif hebdomadaire",

@@ -291,7 +291,7 @@ describe('ringReveal', () => {
 describe('the words come from the catalogue', () => {
   it('the new keys exist in both catalogues', () => {
     for (const catalogue of [en, fr]) {
-      const streak = (catalogue as { engage: { streak: Record<string, string> } }).engage.streak;
+      const streak = (catalogue as { engage: { streak: Record<string, string | Record<string, string>> } }).engage.streak;
       for (const key of ['weeksCaption_one', 'weeksCaption_other', 'ringOf', 'errorTitle']) expect(streak[key], key).toBeTruthy();
     }
   });

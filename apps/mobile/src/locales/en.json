@@ -617,7 +617,11 @@
       "weeksCaption_other": "weeks in a row",
       "ringOf": "of {{goal}}",
       "errorTitle": "Couldn't load your streak",
-      "title": "Streak"
+      "title": "Streak",
+      "badgesRow": {
+        "some": "{{n}} of {{total}} badges",
+        "none": "Your first badge is one visit away"
+      }
     },
     "goal": {
       "title": "Weekly goal",
