@@ -88,7 +88,8 @@ describe('closure review pins (2026-11-30)', () => {
   });
 
   it('the Home denial notice has a visible border (the info fill on the info tint), not the tint twice', () => {
-    expect(read('app/(tabs)/index.tsx')).toContain('{ backgroundColor: info.tint, borderColor: info.fill }');
+    // Story 34.3: the notice is its own component now.
+    expect(read('components/home/HomeDenialNotice.tsx')).toContain('{ backgroundColor: info.tint, borderColor: info.fill }');
   });
 
   it('the sheet grabber reaches the hit area and its dismiss action obeys closeDisabled', () => {

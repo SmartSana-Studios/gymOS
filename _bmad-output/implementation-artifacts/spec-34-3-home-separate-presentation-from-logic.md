@@ -2,9 +2,10 @@
 title: '34-3 Home: separate presentation from logic'
 type: 'refactor'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '6e7ca704009d020cfc21aed1e409375a94fdc080'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-34-context.md'
@@ -50,20 +51,24 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/homeView.ts`, `lib/homeView.test.ts` -- FIRST move the inline pure functions verbatim (no edit of their bodies) and write the characterisation test against them: every status times Tara connected or not, `daysUntil` across a DST change, `eligibleDayCount` null at 0 and below, `mergeRecentActivity` ordering, cap and exclusion; run the suite green before touching anything else
-- [ ] `hooks/use-home-data.ts` -- move the state and loading as above
-- [ ] `components/home/*.tsx` -- split the JSX; move styles with their component
-- [ ] `app/(tabs)/index.tsx` -- composition only
-- [ ] `lib/weeklyRing.source.test.ts`, `lib/localeFormat.source.test.ts` -- the edits above and no others
-- [ ] `lib/homeView.source.test.ts` or the existing source test -- a scan that the new component files import none of `supabase`, `services/`, `useOfflineSync`, `useFocusEffect` and contain no `new Date` or `toLocale` (gates reach their consumers: it enumerates `components/home/*.tsx`, so a twelfth component is covered); show it fails when a component imports `supabase`
-- [ ] Story notes: file sizes before and after, and the number of components
-- [ ] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`34-3` to `review`, one `last_updated` line), one local commit with "34-3" in the subject
+- [x] `lib/homeView.ts`, `lib/homeView.test.ts` -- FIRST move the inline pure functions verbatim (no edit of their bodies) and write the characterisation test against them: every status times Tara connected or not, `daysUntil` across a DST change, `eligibleDayCount` null at 0 and below, `mergeRecentActivity` ordering, cap and exclusion; run the suite green before touching anything else
+- [x] `hooks/use-home-data.ts` -- move the state and loading as above
+- [x] `components/home/*.tsx` -- split the JSX; move styles with their component
+- [x] `app/(tabs)/index.tsx` -- composition only
+- [x] `lib/weeklyRing.source.test.ts`, `lib/localeFormat.source.test.ts` -- the edits above and no others
+- [x] `lib/homeView.source.test.ts` or the existing source test -- a scan that the new component files import none of `supabase`, `services/`, `useOfflineSync`, `useFocusEffect` and contain no `new Date` or `toLocale` (gates reach their consumers: it enumerates `components/home/*.tsx`, so a twelfth component is covered); show it fails when a component imports `supabase`
+- [x] Story notes: file sizes before and after, and the number of components
+- [x] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`34-3` to `review`, one `last_updated` line), one local commit with "34-3" in the subject
 
 **Acceptance Criteria:**
 - Given Home for an Active, Expiring, Grace, Expired, No-plan and Guest member, when it renders, then it looks and behaves as before (device check by the owner in Story 38.1: pull to refresh, refetch on tab return, the bell, the offline banner after an airplane-mode check-in, the celebration about 600 ms after Home paints).
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings unchanged.
 
 ## Implementation Notes
+
+Built by a fresh subagent from this spec. Sizes (lines), before then after: `app/(tabs)/index.tsx` 986 then 169; new `hooks/use-home-data.ts` 399, `lib/homeView.ts` 247, `lib/homeView.test.ts` 219, `lib/homeView.source.test.ts` 80; eleven components in `components/home/` (`HomeHeader` 122, `HomeStatusCard` 119, `HomeQuickActions` 66, `HomeUpcomingClasses` 52, `HomeDenialNotice` 48, `HomeRecentActivity` 47, `HomeWorkoutSection` 36, `HomeLoadError` 35, `HomeOccupancyPill` 35, `HomeToast` 31, `HomeOfflineBanner` 29). Mobile suite 99 files / 2506 tests (was 97 / 2419 after 34-2 plus the two new files), typecheck, `check:i18n`, mobile lint (75 warnings before and after) and `ci-local --only static` and `--only unit` pass.
+
+Beside the spec's list, all forced by the move and recorded in the `docs/decisions.md` 34.3 entry: (1) `homeStreakLine.test.ts`, `perfMarks.test.ts` and `epic32Review.source.test.ts` read `index.tsx` for text that moved; each now reads the file that holds it (the spec's "unchanged" list contradicts its own rule that `useHomeEngagement(` lives only in the hook). `weeklyRing.source.test.ts` also retargets the celebration pins near its end, not only the two the spec names. (2) `eslint/hex-allowlist.json`: `index.tsx` out, five component files in (net +4, removed again by 34.4 and 34.6). (3) `localeFormat.source.test.ts`: all three raw calls moved to `lib/homeView.ts`, so its entry replaces the `index.tsx` one (total 13). (4) `homeSessionsFilterNow` in `lib/homeView.ts` wraps the one inline `new Date()` of the guest-session filter, so `use-home-data.ts` passes the date-construction scan. `index.tsx` keeps the date-arithmetic exemption in `weeklyRing.source.test.ts` untouched (it no longer builds dates, so it could go, but the spec says no other edits).
 
 ## Spec Change Log
 

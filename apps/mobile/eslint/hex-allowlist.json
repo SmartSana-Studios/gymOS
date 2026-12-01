@@ -5,7 +5,6 @@
     "src/app/(tabs)/classes/index.tsx",
     "src/app/(tabs)/history/index.tsx",
     "src/app/(tabs)/history/payment/[id].tsx",
-    "src/app/(tabs)/index.tsx",
     "src/app/(tabs)/profile.tsx",
     "src/app/(tabs)/streak/index.tsx",
     "src/app/goal.tsx",
@@ -25,6 +24,11 @@
     "src/components/BadgeDetailSheet.tsx",
     "src/components/LogEntrySheet.tsx",
     "src/components/RewardsCard.tsx",
-    "src/components/ShieldExplainerSheet.tsx"
+    "src/components/ShieldExplainerSheet.tsx",
+    "src/components/home/HomeHeader.tsx",
+    "src/components/home/HomeLoadError.tsx",
+    "src/components/home/HomeOccupancyPill.tsx",
+    "src/components/home/HomeOfflineBanner.tsx",
+    "src/components/home/HomeToast.tsx"
   ]
 }

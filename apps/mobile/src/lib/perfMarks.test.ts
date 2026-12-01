@@ -75,7 +75,8 @@ describe('the two screens the baseline measures call markScreenReady', () => {
   const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 
   it('Home marks home, once it has loaded', () => {
-    const home = read('app/(tabs)/index.tsx');
+    // Story 34.3: the call moved with the loading into Home's data hook.
+    const home = read('hooks/use-home-data.ts');
     expect(home).toContain("markScreenReady('home')");
     expect(home).toMatch(/import \{ markScreenReady \} from '@\/lib\/perfMarks';/);
   });

@@ -150,11 +150,12 @@ describe('Home and the dark path (Story 31.4)', () => {
     const home = read('app/(tabs)/index.tsx');
     expect(home).toMatch(/const streakLine = engagementGate === 'on' \? buildHomeStreakLine\(engagementView, engagementRow, t\) : null;/);
     expect(home).toMatch(/\{streakLine && <HomeStreakLine line=\{streakLine\} onPress=\{\(\) => router\.push\('\/streak'\)\} \/>\}/);
-    // The one engagement read, the celebration and the settle stay on Home exactly as before.
+    // The one engagement read, the celebration and the settle stay on Home exactly as before (Story 34.3: in Home's data hook, which the screen composes).
     // Home reads the row but draws no comeback card, so it must NOT record the one-time "you are back" card as shown (QA 2026-11-24: Home consumed it).
-    expect(home).toContain('useHomeEngagement(isConnected, pendingCheckInCount, { recordRestoredCard: false })');
-    expect(home).toContain('useHomeCelebration(');
-    expect(home).toMatch(/loadCelebrationForHome\(userId, memberResult\.data\.gym_id, isCurrent, engagementRead\)/);
+    const data = read('hooks/use-home-data.ts');
+    expect(data).toContain('useHomeEngagement(isConnected, pendingCheckInCount, { recordRestoredCard: false })');
+    expect(data).toContain('useHomeCelebration(');
+    expect(data).toMatch(/loadCelebrationForHome\(userId, memberResult\.data\.gym_id, isCurrent, engagementRead\)/);
   });
 
   it('only the Streak screen records the restored card as shown', () => {

@@ -35,7 +35,7 @@ const FIRST_DAY_READ = /\b(?:weekInfo|getWeekInfo|firstDay)\b/;
 const CEILINGS: Record<string, { calls: number; story: string }> = {
   'lib/weeklyGoalSheet.ts': { calls: 1, story: '35.8' },
   'lib/calendarGrid.ts': { calls: 1, story: '35.3 (also updates the pin in weeklyRing.source.test.ts)' },
-  'app/(tabs)/index.tsx': { calls: 3, story: '34.4 and 34.6 (34.3 moves two of them into lib/homeView.ts)' },
+  'lib/homeView.ts': { calls: 3, story: '34.4 and 34.6 (34.3 moved all three here from app/(tabs)/index.tsx)' },
   'app/(tabs)/classes/index.tsx': { calls: 1, story: '35.2' },
   'app/(tabs)/history/index.tsx': { calls: 2, story: '36.9' },
   'app/(tabs)/history/payment/[id].tsx': { calls: 1, story: '36.8' },

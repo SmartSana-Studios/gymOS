@@ -1,0 +1,247 @@
+import type { BadgeStatus, SubscriptionStatus } from '@/constants/subscription-status';
+import type { TFn } from '@/lib/weeklyGoalSheet';
+import {
+  homeSessionsOrFilter,
+  isChargedMember,
+  isHomeActivityPayment,
+  resolveRefusal,
+  SESSION_LAPSE_DAYS,
+  type ChargingContext,
+  type CollapsedDenials,
+  type SessionsLine,
+  type SessionsLineTone,
+} from '@/lib/sessionState';
+import type { RecentCheckIn } from '@/services/checkin';
+import type { OccupancyBand } from '@/services/occupancy';
+import type { RecentPayment } from '@/services/payments';
+
+// Story 34.3: the rules Home decides with, moved out of app/(tabs)/index.tsx without a change of behaviour. Pure: the screen's hook (hooks/use-home-data.ts)
+// loads, this module decides and words, and the components under components/home/ draw what they are handed.
+
+// Bounds the merged check-in + payment feed (Story 4.9 AC #3) -- renamed
+// from RECENT_CHECK_INS_LIMIT now that it no longer bounds check-ins alone.
+export const RECENT_ACTIVITY_LIMIT = 3;
+// AC #1: "up to 2 nearest sessions," a smaller bound than the general
+// activity feed above -- this is a schedule preview, not a feed.
+export const UPCOMING_CLASSES_LIMIT = 2;
+
+/** The occupancy bands Home draws (the pill takes the band from here, not from the service). */
+export type HomeOccupancyBand = OccupancyBand;
+
+// Tagged union so the render can distinguish a check-in row (existing
+// appearance/behavior, unchanged) from a payment row (new, Story 4.9 AC #3)
+// after the two feeds are merged and sorted together.
+export type ActivityItem =
+  | ({ kind: 'checkin' } & RecentCheckIn)
+  | ({ kind: 'payment' } & RecentPayment);
+
+// Date-only string ("YYYY-MM-DD") -- same local-Y/M/D construction as
+// onboarding/plan.tsx's `formatDateOnly`, duplicated rather than imported
+// since no shared date-utils module exists in this app yet.
+export function parseDateOnly(value: string): Date {
+  const [year, month, day] = value.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function formatDateOnly(value: string, locale: string): string {
+  return parseDateOnly(value).toLocaleDateString(locale);
+}
+
+export function formatCheckInTimestamp(value: string, locale: string): string {
+  return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+/** The date on the sessions line ("N sessions ready, use by <date>"): an instant printed as a locale date, exactly as the screen printed it inline. */
+export function formatSessionUsableDate(value: string, locale: string): string {
+  return new Date(value).toLocaleDateString(locale);
+}
+
+// Epic 15 (Story 15.3): same local-midnight date construction as
+// formatDateOnly above -- both operands are local midnight, so the diff is
+// normally a whole number of days. `Math.round` isn't a formality: a DST
+// transition between `today` and `target` makes the raw ms diff land a few
+// minutes off a full day (23h/25h), and rounding is what keeps that an exact
+// day count.
+export function daysUntil(value: string): number {
+  const target = parseDateOnly(value);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target.getTime() - today.getTime()) / 86400000);
+}
+
+/** The PostgREST `or` filter for Home's own guest-session rows, for the moment it is asked (the hook has no date arithmetic of its own). */
+export function homeSessionsFilterNow(timezone: string | null): string {
+  return homeSessionsOrFilter(new Date(), timezone);
+}
+
+/** No active plan, then the row's status, else `no_plan`. */
+export function resolveBadgeStatus(input: { noActivePlan: boolean; subscriptionStatus: SubscriptionStatus | null }): BadgeStatus {
+  return input.noActivePlan ? 'no_plan' : (input.subscriptionStatus ?? 'no_plan');
+}
+
+export interface HomeActions {
+  /** Story 4.15 (AC #1): all three renewal-eligible statuses. */
+  showRenewCta: boolean;
+  /** Only `expired` actually blocks gym access: an `expiring_soon` / `grace_period` member keeps the Check In shortcut alongside Renew. */
+  showCheckInAction: boolean;
+  /** Story 19.11: a charged member, Tara connected, refused for want of a session, with no cover and no usable session. */
+  showSessionPay: boolean;
+}
+
+export function deriveHomeActions(input: {
+  badgeStatus: BadgeStatus;
+  chargingCtx: ChargingContext | null;
+  taraMoneyConnected: boolean;
+  sessionsLine: SessionsLine | null;
+}): HomeActions {
+  const { badgeStatus, chargingCtx, taraMoneyConnected, sessionsLine } = input;
+  const showRenewCta =
+    badgeStatus === 'expiring_soon' || badgeStatus === 'grace_period' || badgeStatus === 'expired';
+  const showCheckInAction = badgeStatus !== 'expired';
+  const charged = isChargedMember(chargingCtx);
+  const showSessionPay =
+    charged &&
+    taraMoneyConnected &&
+    resolveRefusal(chargingCtx) === 'session_required' &&
+    !!sessionsLine &&
+    !sessionsLine.coveredToday &&
+    sessionsLine.usableCount === 0;
+  return { showRenewCta, showCheckInAction, showSessionPay };
+}
+
+/** Epic 15 (Story 15.3): expiring_soon/grace_period get a "days until expiry" framing instead of a plain date -- active is unaffected. A <= 0 day count
+ * (expiry lands today, or a data race before status flips to expired) is null, which falls back to the plain-date phrasing. */
+export function eligibleDayCount(badgeStatus: BadgeStatus, dayCount: number | null): number | null {
+  return (badgeStatus === 'expiring_soon' || badgeStatus === 'grace_period') && dayCount !== null && dayCount > 0
+    ? dayCount
+    : null;
+}
+
+/** Check-ins plus payments (an unconfirmed or flagged session payment is not a payment event on Home), newest first, capped. */
+export function mergeRecentActivity(
+  checkIns: readonly RecentCheckIn[],
+  payments: readonly RecentPayment[],
+  limit: number = RECENT_ACTIVITY_LIMIT,
+): ActivityItem[] {
+  const merged: ActivityItem[] = [
+    ...checkIns.map((event) => ({ kind: 'checkin' as const, ...event })),
+    // Story 19.11: an unconfirmed/flagged session payment is not a
+    // payment event on Home (history shows it as Failed/Processing).
+    ...payments
+      .filter(isHomeActivityPayment)
+      .map((payment) => ({ kind: 'payment' as const, ...payment })),
+  ].sort((a, b) => {
+    const aTime = a.kind === 'checkin' ? a.checkedInAt : a.createdAt;
+    const bTime = b.kind === 'checkin' ? b.checkedInAt : b.createdAt;
+    return new Date(bTime).getTime() - new Date(aTime).getTime();
+  });
+  return merged.slice(0, limit);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// Built strings for the components (they take text, never dates or statuses)
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+/** The line under the plan name: plain text, or the "expires in N days" sentence whose number is drawn in the stat numeral. */
+export type HomeStatusNote =
+  | { kind: 'text'; text: string }
+  | { kind: 'days'; prefix: string; count: number; suffix: string };
+
+export function buildStatusNote(input: {
+  badgeStatus: BadgeStatus;
+  expiryDate: string | null;
+  locale: string;
+  t: TFn;
+}): HomeStatusNote | null {
+  const { badgeStatus, expiryDate, locale, t } = input;
+  const expiryLabel = expiryDate ? formatDateOnly(expiryDate, locale) : null;
+  const dayCount = expiryDate ? daysUntil(expiryDate) : null;
+  const eligible = eligibleDayCount(badgeStatus, dayCount);
+  if (badgeStatus === 'no_plan') return { kind: 'text', text: t('home.noPlanNote') };
+  if (badgeStatus === 'expired') return { kind: 'text', text: t('home.expiredNote') };
+  if (eligible !== null) {
+    return {
+      kind: 'days',
+      prefix: t('home.expiresInDaysPrefix'),
+      count: eligible,
+      suffix: t(badgeStatus === 'grace_period' ? 'home.gracePeriodDaysSuffix' : 'home.expiresInDaysSuffix', { count: eligible }),
+    };
+  }
+  if (badgeStatus === 'grace_period') return expiryLabel ? { kind: 'text', text: t('home.gracePeriodNote', { date: expiryLabel }) } : null;
+  return expiryLabel ? { kind: 'text', text: t('home.expiresOn', { date: expiryLabel }) } : null;
+}
+
+export interface HomeSessionsText {
+  tone: SessionsLineTone;
+  text: string;
+  /** The "unused sessions lapse in N days" caption, only while sessions are usable and today is not already covered. */
+  lapseCaption: string | null;
+}
+
+/** The sessions line of the status card; none for an expired or plan-less member. */
+export function buildSessionsText(input: {
+  badgeStatus: BadgeStatus;
+  sessionsLine: SessionsLine | null;
+  locale: string;
+  t: TFn;
+}): HomeSessionsText | null {
+  const { badgeStatus, sessionsLine, locale, t } = input;
+  if (!sessionsLine || badgeStatus === 'expired' || badgeStatus === 'no_plan') return null;
+  const text = sessionsLine.coveredToday
+    ? t('home.sessions.coveredToday')
+    : sessionsLine.usableCount > 0 && sessionsLine.soonestUsableUntil
+      ? t('home.sessions.ready', {
+          count: sessionsLine.usableCount,
+          date: formatSessionUsableDate(sessionsLine.soonestUsableUntil, locale),
+        })
+      : t('home.sessions.none');
+  const lapseCaption =
+    sessionsLine.usableCount > 0 && !sessionsLine.coveredToday
+      ? t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })
+      : null;
+  return { tone: sessionsLine.tone, text, lapseCaption };
+}
+
+/** The one denial notice: the latest refused scan, and "+N more" when there are others. */
+export function buildDenialText(denials: CollapsedDenials, locale: string, t: TFn): string {
+  return (
+    t('home.sessionDenied', { when: formatCheckInTimestamp(denials.latest.scannedAt, locale) }) +
+    (denials.more > 0 ? ` ${t('home.sessionDeniedMore', { count: denials.more })}` : '')
+  );
+}
+
+export interface HomeActivityRow {
+  key: string;
+  kind: 'checkin' | 'payment';
+  id: string;
+  title: string;
+  meta: string;
+}
+
+export function buildActivityRows(items: readonly ActivityItem[], locale: string, t: TFn): HomeActivityRow[] {
+  return items.map((item) =>
+    item.kind === 'checkin'
+      ? {
+          key: `checkin-${item.id}`,
+          kind: 'checkin' as const,
+          id: item.id,
+          title: t('home.checkedIn'),
+          meta: formatCheckInTimestamp(item.checkedInAt, locale),
+        }
+      : {
+          key: `payment-${item.id}`,
+          kind: 'payment' as const,
+          id: item.id,
+          title:
+            item.purpose === 'session'
+              ? t('home.sessionPaymentRecorded', { amount: item.amount, currency: item.currency })
+              : t('home.paymentRecorded', { amount: item.amount, currency: item.currency }),
+          meta: formatCheckInTimestamp(item.createdAt, locale),
+        },
+  );
+}
+
+/** The first word of the display name, or null. */
+export function firstNameOf(displayName: string | null): string | null {
+  return displayName?.trim().split(/\s+/)[0] ?? null;
+}

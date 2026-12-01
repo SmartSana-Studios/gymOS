@@ -88,6 +88,20 @@ const SCREEN_FILES = [
   'components/HomeStreakLine.tsx',
   'lib/homeStreakLine.ts',
   'lib/engagementGate.ts',
+  // Story 34.3: Home's loading hook and its eleven prop-only pieces. Same rules (no sentence, no date construction). lib/homeView.ts is not scanned: it
+  // legitimately builds dates (its three raw locale calls are in the table of localeFormat.source.test.ts).
+  'hooks/use-home-data.ts',
+  'components/home/HomeHeader.tsx',
+  'components/home/HomeOfflineBanner.tsx',
+  'components/home/HomeDenialNotice.tsx',
+  'components/home/HomeStatusCard.tsx',
+  'components/home/HomeOccupancyPill.tsx',
+  'components/home/HomeQuickActions.tsx',
+  'components/home/HomeWorkoutSection.tsx',
+  'components/home/HomeUpcomingClasses.tsx',
+  'components/home/HomeRecentActivity.tsx',
+  'components/home/HomeLoadError.tsx',
+  'components/home/HomeToast.tsx',
 ];
 
 describe('no literal sentence (FR-232)', () => {
@@ -117,7 +131,8 @@ describe('no date library, no week or day arithmetic (NFR-028)', () => {
   it('the screen file does not touch the engagement dates (it hands the member and gym ids to the hook and renders its view)', () => {
     const screen = stripComments(source('app/(tabs)/index.tsx'));
     expect(screen).not.toMatch(/weekStart|weekEnd|dayStartsAt|dayEndsAt|serverNow|gymToday/);
-    expect(screen).toContain('useHomeEngagement(');
+    // Story 34.3: the one call of the hook is in Home's data hook, which the screen composes.
+    expect(stripComments(source('hooks/use-home-data.ts'))).toContain('useHomeEngagement(');
   });
 
   it('only the view model reads the instants, and only to subtract them', () => {
@@ -155,7 +170,9 @@ describe('one settle per focus (closes the 30.3 deferral)', () => {
     expect(hook.match(/loadEngagement\(/g)).toHaveLength(1);
     const screen = stripComments(source('app/(tabs)/index.tsx'));
     expect(screen).not.toMatch(/openEngagement|getMyEngagement/);
-    expect(screen.match(/loadEngagementForHome\(/g)).toHaveLength(1);
+    // Story 34.3: the one load per loadHome is in Home's data hook.
+    expect(stripComments(source('hooks/use-home-data.ts')).match(/loadEngagementForHome\(/g)).toHaveLength(1);
+    expect(screen).not.toMatch(/useHomeEngagement\(|loadEngagementForHome\(/);
   });
 });
 
@@ -685,11 +702,13 @@ describe('the celebration screen (MA-20)', () => {
     expect(hook).toContain('if (plan.retry) void retryAcknowledge(DEPS, userId, gymId, shown)');
     expect(hook).toMatch(/PUSH_DELAY_MS = 600/);
     expect(hook).toMatch(/return \(\) => clearTimeout\(timer\)/);
-    const home = stripped('app/(tabs)/index.tsx');
+    // Story 34.3: both hooks are mounted, and both loads started, in Home's data hook (once each); the screen file holds none of them.
+    const home = stripped('hooks/use-home-data.ts');
     expect(home.match(/loadEngagementForHome\(/g)).toHaveLength(1);
     expect(home.match(/loadCelebrationForHome\(/g)).toHaveLength(1);
     expect(home).not.toMatch(/services\/visitDays|services\/milestones|acknowledgeMilestone/);
     expect(home).toContain('homeReadyForCelebration({ loading, loadError, subscriptionStatus })');
+    expect(stripped('app/(tabs)/index.tsx')).not.toMatch(/useHomeCelebration\(|loadCelebrationForHome\(|loadEngagementForHome\(|useHomeEngagement\(/);
     expect(hook).toContain('celebrationDue({ milestone, today, ready, focused })');
   });
 
