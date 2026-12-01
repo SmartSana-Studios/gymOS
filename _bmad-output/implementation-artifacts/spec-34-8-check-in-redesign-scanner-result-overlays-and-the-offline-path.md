@@ -2,9 +2,10 @@
 title: '34-8 Check In redesign: scanner, result overlays and the offline path (MA-10)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '590f8b8245436f9fd440958c52a22319e9cb742b'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-34-context.md'
@@ -63,6 +64,8 @@ context:
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings not up (the static stage may fail only on the known load-sensitive `scripts/landing-gate` timing tests; say so if it does).
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 9e1d7001); built by a fresh subagent. For the owner: the scrim window is 217 pt (the 220 pt target minus the 3 pt stroke) so the brackets sit on the scrim edge, my subagent's reading of 'straddles'; network error and gym suspended have one sentence of copy and no title; the denied permission screen shows both permissionDeniedTitle and permissionDeniedBody; a success-offline overlay kind was added for the Syncing success; handleOpenSettings in the frozen scanner hook now calls openSettingsSafely (one existing line and one checkinScreen.source.test regex changed, needed to catch a rejection); the gym accent is gone from Check In. Lowest overlay contrast pair is 4.5608 (neutral, dark), above the 4.56 floor, no token edited. ci-local static again failed only on load-sensitive scripts/landing-gate timing tests (4 of them, host load high), mobile parts pass. Per-story review skipped (lighter revamp cadence). Device checks and the tab-press-to-camera time move to Stories 38.1 and 38.6.
 
 The device-only item "time from tab press to a live camera, measured with the 32.1 script" moves to Story 38.6.
 
