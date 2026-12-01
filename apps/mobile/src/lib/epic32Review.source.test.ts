@@ -65,7 +65,7 @@ describe('the bottom sheet releases its slot as soon as it is hidden', () => {
 // Epic 32 closure review (2026-11-30).
 describe('the Check In info overlay reads its label colour from the info role, not a fixed white', () => {
   it('title, body, link and glyphs use the role on-fill colour (white on #3B82F6 in dark was 3.68:1; the role pairs it with black)', () => {
-    const checkin = read('app/(tabs)/checkin.tsx');
+    const checkin = read('components/checkin/CheckInOverlay.tsx');
     expect(checkin).toContain('const { fill: infoFill, onFill: infoOnFill } = useTheme().colors.status[INFO_STATUS];');
     expect(checkin).toContain('tint={infoOnFill}');
     expect(checkin).toContain('{ color: infoOnFill }');

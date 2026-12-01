@@ -91,7 +91,7 @@ describe('provider wiring', () => {
   it('Check In keeps a light status bar while it is focused, in both themes (UX-DR16)', () => {
     const checkin = read('app/(tabs)/checkin.tsx');
     expect(checkin.match(/<StatusBar style="light" \/>/g)).toHaveLength(1);
-    expect(checkin).toContain('{isFocused ? <StatusBar style="light" /> : null}');
+    expect(checkin).toContain('{scanner.isFocused ? <StatusBar style="light" /> : null}');
   });
 });
 

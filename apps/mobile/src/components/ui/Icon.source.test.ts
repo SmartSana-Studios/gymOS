@@ -88,6 +88,6 @@ describe('the swap', () => {
 
   it('the tab bar and the Check In text glyphs are left for Stories 34.1 and 34.8', () => {
     expect(read('components/app-tabs.tsx')).toContain('NativeTabs.Trigger.Icon');
-    expect(read('app/(tabs)/checkin.tsx')).toContain('⚠');
+    expect(read('components/checkin/CheckInOverlay.tsx')).toContain('⚠');
   });
 });

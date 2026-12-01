@@ -85,7 +85,7 @@ describe('no raw date or number call outside the formatting module', () => {
 
   it('the six converted calls, in five files (RewardsCard has two), route through formatWithLocale', () => {
     let calls = 0;
-    for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'app/workout-plan.tsx', 'app/(tabs)/checkin.tsx', 'app/notifications.tsx']) {
+    for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'app/workout-plan.tsx', 'lib/checkinView.ts', 'app/notifications.tsx']) {
       const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
       expect(code, name).toContain('formatWithLocale(');
       expect(code.match(RAW_CALL), name).toBeNull();

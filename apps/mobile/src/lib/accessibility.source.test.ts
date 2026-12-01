@@ -107,9 +107,9 @@ describe('system settings and Increase Contrast (AC 4)', () => {
 describe('haptics are today\'s and none is in a shared component (AC 4, UX-DR105)', () => {
   const files = sourceFiles(SRC).filter((file) => readFileSync(file, 'utf8').includes('expo-haptics'));
 
-  it('exactly the four screens that use them today', () => {
+  it('exactly the four screens that use them today (Check In through its scanner hook, Story 34.7)', () => {
     expect(files.map(rel).sort()).toEqual(
-      ['app/(tabs)/checkin.tsx', 'app/celebration/[milestoneId].tsx', 'app/goal.tsx', 'app/pay-session.tsx'].sort(),
+      ['hooks/use-checkin-scanner.ts', 'app/celebration/[milestoneId].tsx', 'app/goal.tsx', 'app/pay-session.tsx'].sort(),
     );
   });
 
@@ -123,16 +123,17 @@ describe('haptics are today\'s and none is in a shared component (AC 4, UX-DR105
       ]),
     );
     expect(calls).toEqual({
-      'app/(tabs)/checkin.tsx': ['notificationAsync:Warning', 'notificationAsync:Error'],
+      'hooks/use-checkin-scanner.ts': ['notificationAsync:Warning', 'notificationAsync:Error'],
       'app/celebration/[milestoneId].tsx': ['notificationAsync:Success'],
       'app/goal.tsx': ['impactAsync:Light'],
       'app/pay-session.tsx': ['notificationAsync:Success', 'notificationAsync:Error'],
     });
   });
 
-  it('no shared component, hook or lib module touches expo-haptics', () => {
+  it('no shared component or lib module touches expo-haptics, and the one hook that does is the Check In scanner (Story 34.7)', () => {
     for (const file of files.map(rel)) {
-      expect(file.startsWith('components/') || file.startsWith('hooks/') || file.startsWith('lib/'), file).toBe(false);
+      expect(file.startsWith('components/') || file.startsWith('lib/'), file).toBe(false);
+      if (file.startsWith('hooks/')) expect(file).toBe('hooks/use-checkin-scanner.ts');
     }
   });
 });

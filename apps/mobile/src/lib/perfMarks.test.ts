@@ -82,7 +82,7 @@ describe('the two screens the baseline measures call markScreenReady', () => {
   });
 
   it('Check In marks checkIn, once the camera is ready', () => {
-    const checkin = read('app/(tabs)/checkin.tsx');
+    const checkin = read('hooks/use-checkin-scanner.ts');
     expect(checkin).toContain("markScreenReady('checkIn')");
     expect(checkin).toMatch(/import \{ markScreenReady \} from '@\/lib\/perfMarks';/);
   });
