@@ -554,7 +554,7 @@ development_status:
 
   epic-34: in-progress
   34-1-native-tab-bar-with-its-own-icons: review
-  34-2-branded-launch-splash-app-icon-and-the-resolve-cross-fade: backlog
+  34-2-branded-launch-splash-app-icon-and-the-resolve-cross-fade: in-progress
   34-3-home-separate-presentation-from-logic: backlog
   34-4-home-redesign-the-hero-module-and-its-states-ma-09: backlog
   34-5-home-redesign-header-gym-identity-notices-and-the-front-desk: backlog
@@ -2444,3 +2444,4 @@ last_updated: 11-15-2026 12:00
 # last_updated: 2026-12-01 (bmad-build, Epic 34 start, story 34-1 native tab bar with its own icons: epic-34 backlog -> in-progress, 34-1 backlog -> in-progress. Epic 34 context compiled (epic-34-context.md); spec approved by the owner (spec-34-1-native-tab-bar-with-its-own-icons.md); implementation dispatched to a subagent from the spec alone. Committed on feat/mobile-revamp, NOT pushed.)
 # last_updated: 2026-12-01 (bmad-build subagent, story 34-1 native tab bar with its own icons: 34-1 in-progress -> review, epic-34 stays in-progress. Pure resolveTabBarStyle plus contrast test (68 tests), ten Phosphor PNG pairs replace home/explore, five triggers with tabs.* keys in en/fr, web bar on the same keys, decisions.md entry (Epic 32 closure: Reduce Motion tab fade declined, no API; Fill glyphs used), starterLeftovers and engagementGate source tests updated. typecheck, mobile tests, check:i18n, lint (75 warnings, unchanged), expo export android, ci-local static and unit PASS (dirty-tree run, no stamp). Device checks move to 38.1. Committed on feat/mobile-revamp, NOT pushed.)
 # last_updated: 2026-12-01 (bmad-build subagent, story 34-1 native tab bar with its own icons: 34-1 in-progress -> review, epic-34 stays in-progress. New lib/tabBarStyle.ts (resolveTabBarStyle, tabBarColor) with 68 tests incl. the contrast matrix over the ten accent fixtures in both themes and platforms; ten Phosphor PNG template pairs replace the starter home and explore PNGs; app-tabs.tsx and app-tabs.web.tsx take labels from new tabs.* keys (French Accueil, Check-in, Cours, Profil) and colours from the resolver; Reduce Motion tab fade declined (no option in the library); decisions.md entry; mobile tests, typecheck, check:i18n, ci-local static and unit green. iOS 26 bar background not controllable, device checks to Story 38.1, perf baseline plannedDeltas to Story 38.6. Committed on feat/mobile-revamp, NOT pushed.)
+# last_updated: 2026-12-01 (bmad-build, story 34-2 branded launch: 34-2 backlog -> in-progress, epic-34 stays in-progress. Spec approved by the owner (spec-34-2-branded-launch-splash-app-icon-and-the-resolve-cross-fade.md); implementation dispatched to a subagent from the spec alone. Committed on feat/mobile-revamp, NOT pushed.)
