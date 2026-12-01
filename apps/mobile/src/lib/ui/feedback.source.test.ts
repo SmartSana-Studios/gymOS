@@ -234,7 +234,9 @@ describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
 describe('no screen adopts the new components in this story (AC 2, AC 4)', () => {
   // Story 34.4: Home's hero is the first screen piece to adopt one (StatusChip). Story 34.5: the two Home notices adopt Banner. Each later screen story that adopts one adds its file here, so the list stays exact.
   // Story 34.6: the screen (RefreshRow) and four pieces under it (ErrorFace, Skeleton, Toast) adopt the rest.
+  // Story 34.8: Check In adopts Banner for its offline notice.
   const ADOPTERS = [
+    'app/(tabs)/checkin.tsx',
     'app/(tabs)/index.tsx',
     'components/home/HomeDenialNotice.tsx',
     'components/home/HomeHero.tsx',

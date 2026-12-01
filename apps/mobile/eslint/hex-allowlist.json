@@ -22,8 +22,6 @@
     "src/app/workout-plan.tsx",
     "src/components/BadgeDetailSheet.tsx",
     "src/components/LogEntrySheet.tsx",
-    "src/components/ShieldExplainerSheet.tsx",
-    "src/components/checkin/CheckInOverlay.tsx",
-    "src/components/checkin/ScannerViewfinder.tsx"
+    "src/components/ShieldExplainerSheet.tsx"
   ]
 }

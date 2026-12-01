@@ -1,9 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { checkInOverlayTone, formatCheckInTime, resolveCheckInOverlay, type CheckInOverlayFlags, type CheckInOverlayKind } from './checkinView';
+import { contrastRatio } from './color-contrast';
+import {
+  CHECKIN_OVERLAY_LOOK,
+  checkInOverlayColors,
+  checkInOverlayTone,
+  formatCheckInTime,
+  lowOverlayContrastPairs,
+  OVERLAY_CONTRAST_FLOOR,
+  resolveCheckInOverlay,
+  type CheckInOverlayFlags,
+  type CheckInOverlayKind,
+} from './checkinView';
 import { formatWithLocale } from './localeFormat';
+import { ICON_NAMES } from '@/constants/icons';
+import { resolveColors, STATUS_ROLES, type Scheme } from './themeResolve';
 
-// Story 34.7: characterisation. These pin what Check In drew before its view rules moved out of the screen; they must pass unchanged after the redesign (34.8).
+// Story 34.7: characterisation of the precedence and the time format, unchanged by the redesign (34.8). The tone map and the overlay look are Story 34.8's.
 
 const NONE: CheckInOverlayFlags = {
   wrongQr: false,
@@ -74,14 +87,93 @@ describe('formatCheckInTime', () => {
   });
 });
 
+describe('the offline success kind (Story 34.8)', () => {
+  it('a success with the offline flag draws success-offline, and without it success', () => {
+    expect(resolveCheckInOverlay(flags('success'))).toBe('success');
+    expect(resolveCheckInOverlay({ ...flags('success'), successOffline: true })).toBe('success-offline');
+  });
+
+  it('the offline flag alone draws nothing, and does not change the precedence of the other overlays', () => {
+    expect(resolveCheckInOverlay({ ...NONE, successOffline: true })).toBe('none');
+    expect(resolveCheckInOverlay({ ...flags('success', 'wrongQr'), successOffline: true })).toBe('wrong-qr');
+    expect(resolveCheckInOverlay({ ...flags('success', 'alreadyCheckedIn'), successOffline: true })).toBe('already-checked-in');
+  });
+});
+
 describe('checkInOverlayTone', () => {
-  it('is green for success, red for expired only, the info status for the two recoverable steps and amber for the rest', () => {
+  it('maps every overlay kind to its status role', () => {
     expect(checkInOverlayTone('success')).toBe('success');
-    expect(checkInOverlayTone('denied-expired')).toBe('denied');
-    expect(checkInOverlayTone('session-required')).toBe('info');
+    expect(checkInOverlayTone('success-offline')).toBe('success');
+    expect(checkInOverlayTone('already-checked-in')).toBe('warning');
+    expect(checkInOverlayTone('wrong-qr')).toBe('warning');
+    expect(checkInOverlayTone('network-error')).toBe('warning');
+    expect(checkInOverlayTone('denied-expired')).toBe('danger');
+    expect(checkInOverlayTone('session-required')).toBe('action');
     expect(checkInOverlayTone('offline-verify')).toBe('info');
-    for (const kind of ['wrong-qr', 'network-error', 'gym-suspended', 'already-checked-in'] as const) {
-      expect(checkInOverlayTone(kind)).toBe('warning');
+    expect(checkInOverlayTone('gym-suspended')).toBe('neutral');
+  });
+
+  it('red is the denied or expired overlay only, and never the session-required or offline overlays', () => {
+    const red = Object.entries(CHECKIN_OVERLAY_LOOK).filter(([, look]) => look.tone === 'danger');
+    expect(red.map(([kind]) => kind)).toEqual(['denied-expired']);
+  });
+
+  it('the offline success is green and the offline guest overlay is info, never green', () => {
+    expect(CHECKIN_OVERLAY_LOOK['success-offline'].tone).toBe('success');
+    expect(CHECKIN_OVERLAY_LOOK['offline-verify'].tone).toBe('info');
+  });
+});
+
+describe('the overlay glyphs', () => {
+  it('are the mapped Phosphor glyphs, each one in the icon registry', () => {
+    const glyphs = Object.fromEntries(Object.entries(CHECKIN_OVERLAY_LOOK).map(([kind, look]) => [kind, look.glyph]));
+    expect(glyphs).toEqual({
+      success: 'check-circle',
+      'success-offline': 'check-circle',
+      'already-checked-in': 'warning',
+      'wrong-qr': 'warning',
+      'network-error': 'warning',
+      'denied-expired': 'x-circle',
+      'session-required': 'ticket',
+      'offline-verify': 'hourglass',
+      'gym-suspended': 'pause',
+    });
+    for (const glyph of Object.values(glyphs)) expect(ICON_NAMES).toContain(glyph);
+  });
+});
+
+describe('overlay colours', () => {
+  const SCHEMES: Scheme[] = ['dark', 'light'];
+
+  it('the fill is the background, the on-fill the text, and the button swaps the two', () => {
+    for (const scheme of SCHEMES) {
+      const colors = resolveColors(scheme);
+      const look = checkInOverlayColors('action', colors);
+      expect(look.background).toBe(colors.status.action.fill);
+      expect(look.foreground).toBe(colors.status.action.onFill);
+      expect(look.buttonBackground).toBe(colors.status.action.onFill);
+      expect(look.buttonLabel).toBe(colors.status.action.fill);
     }
+  });
+
+  for (const scheme of SCHEMES) {
+    for (const role of STATUS_ROLES) {
+      it(`${scheme} ${role}: on-fill on fill, and the button's fill label on its on-fill background, are at least ${OVERLAY_CONTRAST_FLOOR}:1`, () => {
+        const look = checkInOverlayColors(role, resolveColors(scheme));
+        expect(contrastRatio(look.foreground, look.background), `${scheme} ${role} text`).toBeGreaterThanOrEqual(OVERLAY_CONTRAST_FLOOR);
+        expect(contrastRatio(look.buttonLabel, look.buttonBackground), `${scheme} ${role} button`).toBeGreaterThanOrEqual(OVERLAY_CONTRAST_FLOOR);
+      });
+    }
+
+    it(`${scheme}: no overlay pair is below the floor`, () => {
+      expect(lowOverlayContrastPairs(resolveColors(scheme))).toEqual([]);
+    });
+  }
+
+  it('the check can fail: a deliberately low pair is reported by name', () => {
+    const real = resolveColors('dark');
+    const low = { status: { ...real.status, danger: { ...real.status.danger, onFill: '#7A0000' } } };
+    const found = lowOverlayContrastPairs(low);
+    expect(found).toEqual(['danger: on-fill text on fill', 'danger: fill label on on-fill button']);
   });
 });

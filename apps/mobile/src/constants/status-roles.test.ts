@@ -1,9 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
-import { INFO_STATUS } from '@/constants/info-status';
 import { PAYMENT_STATUS_COLORS, PAYMENT_STATUSES } from '@/constants/payment-status';
 import {
   badgeColors,
@@ -117,12 +116,12 @@ describe('the existing lookup tables hold roles, not hex', () => {
     expect(Object.keys(PAYMENT_STATUS_COLORS).sort()).toEqual([...PAYMENT_STATUSES].sort());
   });
 
-  it('info status is the info role', () => {
-    expect(INFO_STATUS).toBe('info');
+  it('the info status constant is gone (Story 34.8): the info role is read as colors.status.info', () => {
+    expect(existsSync(fileURLToPath(new URL('./info-status.ts', import.meta.url)))).toBe(false);
   });
 
-  it('the three files and the consumers hold no hex literal', () => {
-    for (const rel of ['constants/subscription-status.ts', 'constants/payment-status.ts', 'constants/info-status.ts']) {
+  it('the two files hold no hex literal', () => {
+    for (const rel of ['constants/subscription-status.ts', 'constants/payment-status.ts']) {
       const source = readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
       expect(source, rel).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     }

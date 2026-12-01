@@ -1,61 +1,65 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { radiusTokens, spacingTokens } from '@/constants/tokens';
+import { useTheme } from '@/hooks/use-theme';
 
 /** Story 34.7: what Check In shows instead of the camera until the camera permission is settled: a spinner while it is pending, and the denied face with an
- * Open settings button (`onOpenSettings`) once it is refused. `accent` is the gym accent the spinner is drawn in. Props only. */
-export function CheckInPermissionFace({
-  pending,
-  accent,
-  onOpenSettings,
-}: {
-  pending: boolean;
-  accent: string;
-  onOpenSettings: () => void;
-}) {
+ * Open settings button (`onOpenSettings`) once it is refused. Story 34.8 (UX-DR148): both are on `scanner-ground` in the theme-invariant scanner colours: the
+ * spinner in `scanner-text`; the denied face a 48-point `lock-simple`, the existing title and sentence in `scanner-text`, and "Open settings" as an outline
+ * button in `scanner-frame`. Props only. */
+export function CheckInPermissionFace({ pending, onOpenSettings }: { pending: boolean; onOpenSettings: () => void }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   if (pending) {
     return (
-      <View style={styles.centeredContent}>
-        <ActivityIndicator color={accent} />
+      <View style={[styles.face, { backgroundColor: colors.scannerGround }]}>
+        <ActivityIndicator color={colors.scannerText} />
       </View>
     );
   }
   return (
-    <View style={styles.centeredContent}>
-      <ThemedText style={styles.lockIcon}>🔒</ThemedText>
-      <ThemedText type="subtitle" style={styles.centeredText}>
+    <View style={[styles.face, { backgroundColor: colors.scannerGround }]}>
+      <Icon name="lock-simple" size="xl" tint={colors.scannerText} />
+      <Text variant="body-strong" style={[styles.centeredText, { color: colors.scannerText }]}>
         {t('checkin.permissionDeniedTitle')}
-      </ThemedText>
-      <ThemedText type="default" themeColor="textSecondary" style={styles.centeredText}>
+      </Text>
+      <Text variant="body" style={[styles.centeredText, { color: colors.scannerText }]}>
         {t('checkin.permissionDeniedBody')}
-      </ThemedText>
-      <View style={styles.primaryButton}>
-        <Button label={t('checkin.openSettings')} onPress={onOpenSettings} />
-      </View>
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onOpenSettings}
+        style={[styles.outlineButton, { borderColor: colors.scannerFrame }]}>
+        <Text variant="button" style={[styles.centeredText, { color: colors.scannerFrame }]}>
+          {t('checkin.openSettings')}
+        </Text>
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  centeredContent: {
-    flex: 1,
+  face: {
+    ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: Spacing.five,
-    gap: Spacing.two,
+    paddingHorizontal: spacingTokens['screen-margin'],
+    gap: spacingTokens['3'],
   },
   centeredText: {
     textAlign: 'center',
   },
-  lockIcon: {
-    fontSize: 40,
-  },
-  primaryButton: {
-    marginTop: Spacing.three,
-    width: '100%',
+  outlineButton: {
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: spacingTokens['control-height'],
+    marginTop: spacingTokens['3'],
+    borderWidth: 2,
+    borderRadius: radiusTokens.control,
+    paddingHorizontal: spacingTokens['5'],
   },
 });

@@ -85,7 +85,8 @@ describe('the scan logic is as it was (Story 34.7)', () => {
   it('the handlers keep their effects, and the expired overlay does not call resetScanning', () => {
     expect(logic).toMatch(/function handleClose\(\) \{\s*router\.navigate\('\/'\);/);
     expect(logic).toMatch(/function handlePayNow\(\) \{\s*resetScanning\(\);\s*router\.push\('\/pay-session'\);/);
-    expect(logic).toMatch(/function handleOpenSettings\(\) \{\s*void Linking\.openSettings\(\);/);
+    // Story 34.8 extends this one: a rejected openSettings() is handled (the effect, opening the settings, is the same).
+    expect(logic).toMatch(/function handleOpenSettings\(\) \{\s*void openSettingsSafely\(\(\) => Linking\.openSettings\(\)\);/);
   });
 });
 
@@ -118,8 +119,8 @@ function violations(code: string): string[] {
 const components = () => readdirSync(COMPONENTS_DIR).filter((name) => /\.tsx$/.test(name)).sort();
 
 describe('the Check In components take props only (Story 34.7)', () => {
-  it('there are the four the story names, and no other kind of file beside them', () => {
-    expect(components()).toEqual(['CheckInHeader.tsx', 'CheckInOverlay.tsx', 'CheckInPermissionFace.tsx', 'ScannerViewfinder.tsx']);
+  it('there are the four the story names plus the overlay button (Story 34.8), and no other kind of file beside them', () => {
+    expect(components()).toEqual(['CheckInHeader.tsx', 'CheckInOverlay.tsx', 'CheckInPermissionFace.tsx', 'OverlayButton.tsx', 'ScannerViewfinder.tsx']);
     expect(readdirSync(COMPONENTS_DIR).filter((name) => !/\.tsx$/.test(name))).toEqual([]);
   });
 
@@ -148,5 +149,95 @@ describe('Check In is composed from its pieces (Story 34.7)', () => {
 
   it('the hook holds the scan logic and no JSX', () => {
     expect(logic).not.toMatch(/<\/\w|\/>|StyleSheet/);
+  });
+});
+
+// Story 34.8: the redesign's source rules. Unlike the pins above these may be edited by a later story, but never weakened.
+const part = (name: string) => stripComments(read(`components/checkin/${name}.tsx`));
+const ALL_FILES = ['CheckInHeader', 'CheckInOverlay', 'CheckInPermissionFace', 'OverlayButton', 'ScannerViewfinder'];
+
+describe('Check In is restyled on tokens (Story 34.8)', () => {
+  it.each(ALL_FILES)('%s holds no hex literal, no rgba and no emoji or text glyph used as an icon', (name) => {
+    const code = part(name);
+    expect(code).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(code).not.toMatch(/[✓✕⚠🔒]/u);
+    expect(code).not.toMatch(/\bINFO_STATUS\b|info-status/);
+  });
+
+  it('the screen holds no hex literal and no gym accent: the scanner colours do not follow the gym', () => {
+    expect(screen).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
+    expect(screen).not.toMatch(/useGymAccentColor|useAccent/);
+    for (const name of ALL_FILES) expect(part(name), name).not.toMatch(/useGymAccentColor|useAccent|accentFill/);
+  });
+
+  it('the brackets pulse through useFinitePulse and the infinite loop is gone', () => {
+    const viewfinder = part('ScannerViewfinder');
+    expect(viewfinder).toContain("useFinitePulse({ low: PULSES.brackets.low, runKey: 0, active: pulsing })");
+    expect(viewfinder).not.toMatch(/Animated\.loop|PULSE_DURATION_MS/);
+    expect(viewfinder).toContain('opacity: flash ? 1 : opacity');
+    expect(viewfinder).not.toMatch(/flash && \{ borderColor/);
+  });
+
+  it('the scan target is 220 with 32 arms, a 3 stroke and the lg radius, and the camera is still decoded in full (no scan-area prop)', () => {
+    const viewfinder = part('ScannerViewfinder');
+    expect(viewfinder).toContain('const SCAN_TARGET_SIZE = 220;');
+    expect(viewfinder).toContain('const CORNER_SIZE = 32;');
+    expect(viewfinder).toContain('const CORNER_BORDER_WIDTH = 3;');
+    expect(viewfinder).toContain('radiusTokens.lg');
+    expect(screen).not.toMatch(/scanArea|rectOfInterest|cropRect/);
+  });
+
+  it('the close glyph is the Phosphor x and the title row sits on the scanner scrim in scanner-text', () => {
+    const header = part('CheckInHeader');
+    expect(header).toContain('<Icon name="x" size="md" color="scanner-text" />');
+    expect(header).toContain('colors.scannerScrim');
+    expect(header).toContain('colors.scannerText');
+    expect(header).toContain('onPress={onClose}');
+  });
+
+  it('the offline Banner is a warning under the title row, shown while isConnected is false, with the new key', () => {
+    expect(screen).toMatch(/!scanner\.isConnected && \(\s*<View style=\{styles\.banner\}>\s*<Banner tone="warning" message=\{t\('checkin\.offlineBanner'\)\} \/>/);
+    expect(screen.indexOf('<CheckInHeader')).toBeLessThan(screen.indexOf('<Banner'));
+    expect(logic).toContain('    isConnected,\n');
+  });
+
+  it('the scan hook still reads isConnected from the offline sync context and adds no connectivity logic', () => {
+    expect(logic.match(/useOfflineSync\(\)/g)).toHaveLength(1);
+    expect(logic).not.toMatch(/NetInfo|addEventListener\('(?!change)/);
+  });
+
+  it('the overlay keeps its two alert roles and adds none', () => {
+    const overlay = part('CheckInOverlay');
+    expect(overlay.match(/accessibilityRole: 'alert'/g)).toHaveLength(2);
+    expect(overlay).toContain("accessibilityLiveRegion: 'assertive'");
+    expect(overlay).toContain("accessibilityLiveRegion: 'polite'");
+    expect(overlay).not.toMatch(/accessibilityLabel|accessibilityViewIsModal|announce/);
+  });
+
+  it('the overlay body scrolls so the button is reachable at 200% font scale, and fades in over duration-base', () => {
+    const overlay = part('CheckInOverlay');
+    expect(overlay).toContain('<ScrollView');
+    expect(overlay).toContain('motionDurations.base');
+    expect(overlay).toContain("paddingTop: spacingTokens['hero-top']");
+  });
+
+  it('the denied face calls openSettings from an outline button in scanner-frame', () => {
+    const face = part('CheckInPermissionFace');
+    expect(face).toContain('onPress={onOpenSettings}');
+    expect(face).toContain('borderColor: colors.scannerFrame');
+    expect(face).toContain('name="lock-simple" size="xl"');
+  });
+
+  it('the overlay button is on-fill over fill at least 52 high with the control radius', () => {
+    const button = part('OverlayButton');
+    expect(button).toContain("minHeight: spacingTokens['control-height']");
+    expect(button).toContain('borderRadius: radiusTokens.control');
+    expect(button).toContain('variant="button"');
+  });
+
+  it('PermissionNotice and Check In open the settings through the handler that swallows a rejection', () => {
+    expect(stripComments(read('components/ui/PermissionNotice.tsx'))).toContain('void openSettingsSafely(() => Linking.openSettings());');
+    expect(logic).toContain('void openSettingsSafely(() => Linking.openSettings());');
+    expect(logic).not.toMatch(/void Linking\.openSettings\(\)/);
   });
 });

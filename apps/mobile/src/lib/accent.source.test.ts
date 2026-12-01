@@ -85,7 +85,6 @@ describe('the three roles only (AC 5)', () => {
     'constants/status-roles.ts',
     'constants/subscription-status.ts',
     'constants/payment-status.ts',
-    'constants/info-status.ts',
     'lib/themeResolve.ts',
     'lib/navTheme.ts',
     'components/ui/StatusChip.tsx',

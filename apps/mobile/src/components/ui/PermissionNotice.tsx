@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
+import { openSettingsSafely } from '@/lib/openSettings';
 
 /**
  * Story 32.10 (UX-DR148; EXPERIENCE "Permission denied"): the inline line a
@@ -31,7 +32,8 @@ const styles = StyleSheet.create({
 });
 
 function openSystemSettings(): void {
-  void Linking.openSettings();
+  // Story 34.8: a rejected openSettings() is swallowed (Epic 32 closure item 2), not left unhandled.
+  void openSettingsSafely(() => Linking.openSettings());
 }
 
 function PermissionNoticeBase({ message, onOpenSettings }: PermissionNoticeProps) {

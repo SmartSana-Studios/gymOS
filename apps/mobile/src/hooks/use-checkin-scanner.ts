@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, type LayoutChangeEvent } from 'react-native';
 
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { openSettingsSafely } from '@/lib/openSettings';
 import { markScreenReady } from '@/lib/perfMarks';
 import { shouldShowOfflineVerify, type ChargingContext } from '@/lib/sessionState';
 import { recordCheckIn, validateGymToken } from '@/services/checkin';
@@ -364,7 +365,7 @@ export function useCheckInScanner() {
   }
 
   function handleOpenSettings() {
-    void Linking.openSettings();
+    void openSettingsSafely(() => Linking.openSettings());
   }
 
   // The camera container's layout handler: the measured size the keyed CameraView remounts on.
@@ -392,6 +393,7 @@ export function useCheckInScanner() {
     success,
     successOffline,
     successCheckedInAt,
+    isConnected,
     resultShowing,
     validating,
     flash,

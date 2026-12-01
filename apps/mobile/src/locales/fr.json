@@ -164,7 +164,8 @@
     "payNow": "Payer maintenant",
     "offlineVerifyTitle": "Entrée enregistrée — votre séance sera vérifiée",
     "offlineVerifyBody": "Nous confirmerons votre séance payante dès que vous serez de nouveau en ligne. Si aucune n'est trouvée, nous vous le dirons sur l'écran d'accueil.",
-    "sessionSeeFrontDesk": "Voir l'accueil"
+    "sessionSeeFrontDesk": "Voir l'accueil",
+    "offlineBanner": "Vous êtes hors ligne. L'enregistrement fonctionne toujours."
   },
   "home": {
     "welcomeBack": "Content de vous revoir, {{name}}",

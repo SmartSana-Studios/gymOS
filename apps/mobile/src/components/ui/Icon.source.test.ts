@@ -86,8 +86,10 @@ describe('the swap', () => {
     expect(pkg.slice(pkg.indexOf('"devDependencies"'))).toContain('"@phosphor-icons/core": "2.1.1"');
   });
 
-  it('the tab bar and the Check In text glyphs are left for Stories 34.1 and 34.8', () => {
+  it('the tab bar is left for Story 34.1, and the Check In text glyphs became Phosphor icons in Story 34.8', () => {
     expect(read('components/app-tabs.tsx')).toContain('NativeTabs.Trigger.Icon');
-    expect(read('components/checkin/CheckInOverlay.tsx')).toContain('⚠');
+    for (const file of ['CheckInOverlay', 'CheckInHeader', 'CheckInPermissionFace', 'ScannerViewfinder']) {
+      expect(read(`components/checkin/${file}.tsx`), file).not.toMatch(/[✓⚠✕🔒]/u);
+    }
   });
 });

@@ -164,7 +164,8 @@
     "payNow": "Pay now",
     "offlineVerifyTitle": "Check-in saved — your paid session will be verified",
     "offlineVerifyBody": "We'll confirm your paid session once you're back online. If none is found, we'll let you know on the Home screen.",
-    "sessionSeeFrontDesk": "See the front desk"
+    "sessionSeeFrontDesk": "See the front desk",
+    "offlineBanner": "You're offline. Check-in still works."
   },
   "home": {
     "welcomeBack": "Welcome back, {{name}}",

@@ -1,13 +1,17 @@
+import type { IconName } from '@/constants/icons';
+import { contrastRatio } from '@/lib/color-contrast';
 import { formatWithLocale } from '@/lib/localeFormat';
+import { STATUS_ROLES, type ResolvedColors, type StatusRole } from '@/lib/themeResolve';
 
 // Story 34.7: the view-only rules of the Check In screen, moved out of `app/(tabs)/checkin.tsx` unchanged. Pure; no scan logic and no service import.
+// Story 34.8: the overlay look (tone, glyph, colours) lives here too, and wrong QR, network error and gym suspended each have their own kind and tone.
 
 /** The check-in time goes through the shared cached formatter (Story 33.1); the tag is the language the screen already passed. */
 export function formatCheckInTime(isoString: string, locale: string): string {
   return formatWithLocale(isoString, locale, { hour: 'numeric', minute: '2-digit' });
 }
 
-/** The eight result flags the scanner raises; at most one overlay is drawn from them. */
+/** The result flags the scanner raises; at most one overlay is drawn from them. `successOffline` only says which success it is (queued offline, "Syncing"). */
 export interface CheckInOverlayFlags {
   wrongQr: boolean;
   networkError: boolean;
@@ -17,9 +21,10 @@ export interface CheckInOverlayFlags {
   sessionRequired: boolean;
   offlineVerify: boolean;
   success: boolean;
+  successOffline?: boolean;
 }
 
-/** The overlay to draw. `wrong-qr`, `network-error` and `gym-suspended` are one warning overlay (one frame, one "Try again" button) that differs only in its text. */
+/** The overlay to draw. Each state is its own kind; `success-offline` is the success of a scan queued offline (shown with "Syncing"). */
 export type CheckInOverlayKind =
   | 'wrong-qr'
   | 'network-error'
@@ -29,6 +34,7 @@ export type CheckInOverlayKind =
   | 'session-required'
   | 'already-checked-in'
   | 'success'
+  | 'success-offline'
   | 'none';
 
 /** The one overlay to draw, by the precedence the screen's paint order gave (the overlay later in the JSX covered the earlier ones): wrong QR, network error or
@@ -41,24 +47,67 @@ export function resolveCheckInOverlay(flags: CheckInOverlayFlags): CheckInOverla
   if (flags.offlineVerify) return 'offline-verify';
   if (flags.sessionRequired) return 'session-required';
   if (flags.alreadyCheckedIn) return 'already-checked-in';
-  if (flags.success) return 'success';
+  if (flags.success) return flags.successOffline ? 'success-offline' : 'success';
   return 'none';
 }
 
-/** The colour family of an overlay: `success` green, `warning` amber (wrong QR, network error, gym suspended, already checked in), `denied` red (expired only) and
- * the platform `info` status (session required, offline verify). */
-export type CheckInOverlayTone = 'success' | 'warning' | 'denied' | 'info';
+/** The colour family of an overlay: one of the platform status roles (UX-DR9). Success green, warning amber (already checked in, wrong QR, network error),
+ * danger red (denied or expired only), action (session required, never danger), info (offline guest, saved and to be verified) and neutral (gym suspended). */
+export type CheckInOverlayTone = StatusRole;
 
-export function checkInOverlayTone(kind: Exclude<CheckInOverlayKind, 'none'>): CheckInOverlayTone {
-  switch (kind) {
-    case 'success':
-      return 'success';
-    case 'denied-expired':
-      return 'denied';
-    case 'session-required':
-    case 'offline-verify':
-      return 'info';
-    default:
-      return 'warning';
+export type CheckInOverlayShown = Exclude<CheckInOverlayKind, 'none'>;
+
+/** What an overlay looks like besides its words: the status role its fill comes from and its 48-point Phosphor glyph. */
+export interface CheckInOverlayLook {
+  readonly tone: CheckInOverlayTone;
+  readonly glyph: IconName;
+}
+
+export const CHECKIN_OVERLAY_LOOK: Readonly<Record<CheckInOverlayShown, CheckInOverlayLook>> = Object.freeze({
+  success: { tone: 'success', glyph: 'check-circle' },
+  'success-offline': { tone: 'success', glyph: 'check-circle' },
+  'already-checked-in': { tone: 'warning', glyph: 'warning' },
+  'wrong-qr': { tone: 'warning', glyph: 'warning' },
+  'network-error': { tone: 'warning', glyph: 'warning' },
+  'denied-expired': { tone: 'danger', glyph: 'x-circle' },
+  'session-required': { tone: 'action', glyph: 'ticket' },
+  'offline-verify': { tone: 'info', glyph: 'hourglass' },
+  'gym-suspended': { tone: 'neutral', glyph: 'pause' },
+});
+
+export function checkInOverlayTone(kind: CheckInOverlayShown): CheckInOverlayTone {
+  return CHECKIN_OVERLAY_LOOK[kind].tone;
+}
+
+/** The four colours of an overlay, from the active theme's role: the `fill` is the background, the `on-fill` is the glyph, title, body and link; the button
+ * swaps them (UX-DR91), so the button is the overlay's `on-fill` with the `fill` as its label. */
+export interface CheckInOverlayColors {
+  readonly background: string;
+  readonly foreground: string;
+  readonly buttonBackground: string;
+  readonly buttonLabel: string;
+}
+
+export function checkInOverlayColors(tone: CheckInOverlayTone, colors: Pick<ResolvedColors, 'status'>): CheckInOverlayColors {
+  const { fill, onFill } = colors.status[tone];
+  return { background: fill, foreground: onFill, buttonBackground: onFill, buttonLabel: fill };
+}
+
+/** The floor for every overlay colour pair (the lowest pair in the token table is 4.56 in dark). */
+export const OVERLAY_CONTRAST_FLOOR = 4.56;
+
+/** The overlay colour pairs, over all six roles, that read below `floor`, each named `role: what on what`; empty when every pair holds. */
+export function lowOverlayContrastPairs(colors: Pick<ResolvedColors, 'status'>, floor: number = OVERLAY_CONTRAST_FLOOR): string[] {
+  const low: string[] = [];
+  for (const role of STATUS_ROLES) {
+    const look = checkInOverlayColors(role, colors);
+    const pairs: [string, string, string][] = [
+      [`${role}: on-fill text on fill`, look.foreground, look.background],
+      [`${role}: fill label on on-fill button`, look.buttonLabel, look.buttonBackground],
+    ];
+    for (const [name, foreground, background] of pairs) {
+      if (contrastRatio(foreground, background) < floor) low.push(name);
+    }
   }
+  return low;
 }
