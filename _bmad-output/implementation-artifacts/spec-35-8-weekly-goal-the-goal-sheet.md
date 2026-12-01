@@ -2,7 +2,7 @@
 title: '35-8 Weekly goal: the goal sheet (MA-23)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'd699e7648755a3c4f5a08727a1b532d46cbb1492'
@@ -69,6 +69,8 @@ States: loading is one `SkeletonGroup` (one shared pulse) of a prompt line, a ro
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit f1a2eeb3); spec written by one subagent and built by a fresh one; lib/weeklyGoalSheet.ts and services/weeklyGoal.ts are untouched (empty git diff since the baseline), so the goal logic stays frozen. For the owner: the goal sheet is the expo-router form sheet with SheetHeader reused inside it and the native grabber hidden (sheetGrabberVisible false for goal) in favour of the labelled JS grabber, so the grabber position and swipe-down dismissal need the device pass; goalPillRows gives two rows (4 and 3) above font scale 1.3; GoalOption is a radio pill in a radiogroup labelled by the prompt; no title skeleton (the title never loads); the failed-load body is profile.errorLoadFailed, which names the wrong noun (owner copy call); SheetHeader gained an optional grabberLabel; test-node-shims.d.ts gained a child_process declaration for the byte-identical pin. French strings need a native read. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1.
 
 ## Spec Change Log
 
