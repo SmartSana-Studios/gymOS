@@ -2,9 +2,10 @@
 title: '35-2 Classes: day strip, divided rows, bookings and states (MA-16)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '0d1240597a3b909fcaa3392a350ca353e4dc54c6'
 baseline_commit: 'd0cac452b1075050d74075d098bec8b66f04b304'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
@@ -65,6 +66,16 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+- `lib/classDayStrip.ts` also exports `addDays` and `todayKeyOf`. `todayKeyOf` holds the one clock read (a default argument): `react-hooks/purity` rejects `Date.now()` in a component, and the Classes files may not build dates.
+- The jump is not animated (`animated: false`): an animated scroll makes the viewability callback move the selected day and the strip week through every section on the way. `onScrollToIndexFailed` moves to `averageItemLength * index` and retries up to three times.
+- The lists cannot tell "not started" from "loaded, empty" (the hook returns no `hasLoadedOnce` and may not change), so `screenStateOf` gets `hasLoadedOnce: false`; a retry from the error face passes `retrying` so the face keeps its spinner. The empty state can therefore show for the first frame of a first open (old behaviour: the empty sentence did the same).
+- `ListRow.bodyPress` is only passed for a class with a description (an expand control with nothing to expand would lie); its `label` is `classes.available.rowLabel` (name, time, meta) because the text column no longer reads as the row.
+- Chips go in a plain `View` in the row's `trailing`: `StatusChip` pins itself to `alignSelf: flex-start`, which would put it at the top of a 72 pt row.
+- The drawn strip cell is taller than 48 (weekday line over the 36 pt pill); 48 is its minimum and its hit height.
+- Copy: because the error face and empty state have a title, the existing `errorLoadFailed` and `empty` bodies were reworded (en and fr) and the error bodies no longer say "check your connection". French is a first draft for a native read.
+- The safe-area `edges={['top', 'left', 'right']}` stays: they are device inset names, so `epic35Screens.source.test.ts` ignores the `edges` list for the physical-side scan.
+- `SegmentedControl` reused as is (role `tab`, "1 of 2", stacks above 130% are in its own tests; not re-verified on a device).
 
 ## Spec Change Log
 

@@ -1,106 +1,47 @@
 import { StyleSheet } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { spacingTokens } from '@/constants/tokens';
 
-/** Story 35.1: the styles of the Classes screen and its two list components, moved out of app/(tabs)/classes/index.tsx without a change of value. They sit in one
- * file so the screen's hex literals keep one entry in eslint/hex-allowlist.json (Story 35.2 restyles them onto tokens and deletes this file's colours). */
+/** Story 35.2: the layout of the Classes screen and its list components, on spacing tokens only (no colour: every colour comes from the shared components). The
+ * lists run edge to edge because `ListRow` and `SectionHeader` inset themselves; the title, the segmented control and the banner take the screen margin. */
 export const classesStyles = StyleSheet.create({
   container: {
     flex: 1,
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.four,
+  },
+  padded: {
+    paddingHorizontal: spacingTokens['screen-margin'],
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: Spacing.two,
+    marginTop: spacingTokens['2'],
   },
   segmentedControl: {
-    marginTop: Spacing.three,
+    marginTop: spacingTokens['3'],
   },
-  offlineBanner: {
-    marginTop: Spacing.three,
-    backgroundColor: '#3A2A12',
-    borderWidth: 1,
-    borderColor: '#5C4420',
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
+  banner: {
+    marginTop: spacingTokens['3'],
   },
-  offlineBannerText: {
-    color: '#FBBF24',
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  card: {
-    marginTop: Spacing.three,
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    gap: Spacing.one,
-  },
-  error: {
-    color: '#F87171',
+  list: {
+    flex: 1,
+    marginTop: spacingTokens['2'],
   },
   listContent: {
-    marginTop: Spacing.three,
-    gap: Spacing.two,
     flexGrow: 1,
   },
-  emptyState: {
-    marginTop: Spacing.six,
-    alignItems: 'center',
-    gap: Spacing.two,
+  state: {
+    paddingHorizontal: spacingTokens['screen-margin'],
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
+  stateTop: {
+    paddingTop: spacingTokens['hero-top'],
   },
-  rowInfo: {
-    flex: 1,
-    gap: Spacing.half,
+  // "Cancellation closed" sits at the end of the row like the controls beside it, and wraps instead of growing the row.
+  closed: {
+    flexShrink: 1,
   },
-  rowAction: {
-    marginLeft: Spacing.two,
-  },
-  description: {
-    marginTop: Spacing.half,
-  },
-  disabledText: {
-    opacity: 0.5,
-  },
-  pillButton: {
-    borderRadius: 999,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.one,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillButtonDanger: {
-    borderWidth: 1,
-    borderColor: '#5C1F1F',
-    backgroundColor: '#3A1414',
-  },
-  pillButtonDangerText: {
-    color: '#F87171',
-  },
-  toast: {
-    position: 'absolute',
-    left: Spacing.four,
-    right: Spacing.four,
-    backgroundColor: '#1F2937',
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    alignItems: 'center',
-  },
-  toastText: {
-    color: '#F9FAFB',
+  refresh: {
+    paddingHorizontal: spacingTokens['screen-margin'],
+    marginTop: spacingTokens['section-gap'],
   },
 });

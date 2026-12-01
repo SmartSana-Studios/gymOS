@@ -21,7 +21,6 @@
     "src/app/workout-plan.tsx",
     "src/components/BadgeDetailSheet.tsx",
     "src/components/LogEntrySheet.tsx",
-    "src/components/ShieldExplainerSheet.tsx",
-    "src/components/classesStyles.ts"
+    "src/components/ShieldExplainerSheet.tsx"
   ]
 }

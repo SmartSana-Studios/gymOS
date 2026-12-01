@@ -1,17 +1,24 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { RefreshControl, SectionList, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ClassesDayHeader } from '@/components/ClassesDayHeader';
+import { ClassesSkeleton } from '@/components/ClassesSkeleton';
 import { classesStyles as styles } from '@/components/classesStyles';
-import { Badge } from '@/components/ui/Badge';
-import { Card } from '@/components/ui/Card';
-import { IconChip } from '@/components/ui/IconChip';
-import { ThemedText } from '@/components/themed-text';
-import { BottomTabInset, Spacing } from '@/constants/theme';
-import { badgeColors } from '@/constants/status-roles';
-import { STATUS_COLORS } from '@/constants/subscription-status';
-import { useTheme } from '@/hooks/use-theme';
-import { bookingRowState, formatSessionTimestamp, type BookingRow } from '@/lib/classBookings';
+import { Button } from '@/components/ui/Button';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { ListRow } from '@/components/ui/ListRow';
+import { RefreshRow } from '@/components/ui/RefreshRow';
+import { StatusChip } from '@/components/ui/StatusChip';
+import { Text } from '@/components/ui/Text';
+import { BottomTabInset } from '@/constants/theme';
+import { spacingTokens } from '@/constants/tokens';
+import { bookingRowState, type BookingRow } from '@/lib/classBookings';
+import { groupByDay, todayKeyOf } from '@/lib/classDayStrip';
+import { formatTime } from '@/lib/localeFormat';
+import { screenStateOf } from '@/lib/screenState';
 
 type Props = {
   rows: readonly BookingRow[];
@@ -26,8 +33,16 @@ type Props = {
   onBrowseAvailable: () => void;
 };
 
-/** Story 35.1: the "My Bookings" sub-tab of Classes (loading spinner, load-error card, the list with its empty state), moved out of app/(tabs)/classes/index.tsx
- * without a change of look. It takes rows, flags and callbacks as props: no fetching, no cancel rule (lib/classBookings.ts), no service import. */
+interface DaySection {
+  dayKey: string;
+  data: readonly BookingRow[];
+}
+
+const ROW_MIN_HEIGHT = 72;
+
+/** Story 35.1 / 35.2 (MA-16): the "My bookings" sub-tab of Classes. The same divided rows under the same day headers as Available, without the strip. A row ends in the state of
+ * the booking: Cancel (destructive, compact) while the server allows it, "Cancellation closed" once it does not, and a neutral Cancelled chip for a class that was cancelled.
+ * It takes rows, flags and callbacks as props: no fetching, no cancel rule (`lib/classBookings.ts`), no service import. */
 export function ClassesBookingsList({
   rows,
   loading,
@@ -42,75 +57,90 @@ export function ClassesBookingsList({
 }: Props) {
   const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
+
+  const sections = useMemo<DaySection[]>(() => groupByDay(rows).map((group) => ({ dayKey: group.dayKey, data: group.rows })), [rows]);
+  const todayKey = useMemo(() => todayKeyOf(), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const { state } = screenStateOf({
+    loading,
+    hasLoadedOnce: false,
+    hasData: rows.length > 0,
+    error: loadError,
+    offline: !isConnected,
+    retrying: loading && loadError && rows.length === 0,
+  });
+
+  function renderRow(item: BookingRow, divider: boolean) {
+    const rowState = bookingRowState(item);
+    const trailing =
+      rowState === 'cancelled' ? (
+        <View>
+          <StatusChip role="neutral" label={t('classes.bookings.cancelled')} />
+        </View>
+      ) : rowState === 'cancellable' ? (
+        <Button
+          label={t('classes.bookings.cancel')}
+          variant="destructive"
+          size="compact"
+          loading={cancelBusyId === item.bookingId}
+          disabled={!isConnected}
+          accessibilityHint={isConnected ? undefined : t('classes.offlineBanner')}
+          onPress={() => onCancelPress(item)}
+        />
+      ) : (
+        <Text variant="body-small" themeColor="textSecondary" style={styles.closed}>
+          {t('classes.bookings.cancellationClosed')}
+        </Text>
+      );
+    return (
+      <ListRow
+        title={item.className}
+        leading={formatTime(item.scheduledAt, i18n.language)}
+        minHeight={ROW_MIN_HEIGHT}
+        truncateTitle
+        divider={divider}
+        trailing={trailing}
+      />
+    );
+  }
+
+  const stateBlock =
+    state === 'skeleton' ? (
+      <ClassesSkeleton withStrip={false} />
+    ) : state === 'error' ? (
+      <View style={[styles.state, styles.stateTop]}>
+        <ErrorFace title={t('classes.bookings.errorTitle')} body={t('classes.bookings.errorLoadFailed')} retrying={loading} onRetry={onRetry} />
+      </View>
+    ) : (
+      <View style={styles.state}>
+        <EmptyState
+          title={t('classes.bookings.emptyTitle')}
+          body={t('classes.bookings.empty')}
+          icon="calendar-blank"
+          action={{ label: t('classes.bookings.browseAvailable'), onPress: onBrowseAvailable }}
+        />
+      </View>
+    );
 
   return (
-    <>
-      {loading && <ActivityIndicator style={styles.loadingIndicator} />}
-
-      {!loading && loadError && rows.length === 0 && (
-        <View style={[styles.card, { borderColor: theme.border }]}>
-          <ThemedText type="small" style={styles.error}>
-            {t('classes.bookings.errorLoadFailed')}
-          </ThemedText>
-          <Pressable accessibilityRole="button" onPress={onRetry}>
-            <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-          </Pressable>
-        </View>
-      )}
-
-      {!loading && (!loadError || rows.length > 0) && (
-        <FlatList
-          data={rows}
-          keyExtractor={(item) => item.bookingId}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + BottomTabInset + Spacing.three }]}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('classes.bookings.empty')}
-              </ThemedText>
-              <Pressable accessibilityRole="button" onPress={onBrowseAvailable}>
-                <ThemedText type="link">{t('classes.bookings.browseAvailable')}</ThemedText>
-              </Pressable>
-            </View>
-          }
-          renderItem={({ item }) => (
-            <Card variant="flat">
-              <View style={styles.row}>
-                <IconChip icon="calendar-blank" tint="primary" />
-                <View style={styles.rowInfo}>
-                  <ThemedText type="smallBold">{item.className}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {formatSessionTimestamp(item.scheduledAt, i18n.language)}
-                  </ThemedText>
-                </View>
-                <View style={styles.rowAction}>
-                  {bookingRowState(item) === 'cancelled' ? (
-                    <Badge label={t('classes.bookings.cancelled')} colors={badgeColors(STATUS_COLORS.no_plan, theme.colors)} />
-                  ) : cancelBusyId === item.bookingId ? (
-                    <ActivityIndicator size="small" color={theme.textSecondary} />
-                  ) : bookingRowState(item) === 'cancellable' ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      disabled={!isConnected}
-                      onPress={() => onCancelPress(item)}
-                      style={[styles.pillButton, styles.pillButtonDanger, !isConnected && styles.disabledText]}>
-                      <ThemedText type="small" style={styles.pillButtonDangerText}>
-                        {t('classes.bookings.cancel')}
-                      </ThemedText>
-                    </Pressable>
-                  ) : (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {t('classes.bookings.cancellationClosed')}
-                    </ThemedText>
-                  )}
-                </View>
-              </View>
-            </Card>
-          )}
-        />
-      )}
-    </>
+    <SectionList
+      style={styles.list}
+      sections={state === 'content' ? sections : []}
+      keyExtractor={(item) => item.bookingId}
+      stickySectionHeadersEnabled={false}
+      extraData={`${cancelBusyId ?? ''}|${isConnected}`}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}
+      renderSectionHeader={({ section }) => <ClassesDayHeader dayKey={section.dayKey} todayKey={todayKey} />}
+      renderItem={({ item, index, section }) => renderRow(item, index < section.data.length - 1)}
+      ListEmptyComponent={stateBlock}
+      ListFooterComponent={
+        state === 'content' || state === 'empty' ? (
+          <View style={styles.refresh}>
+            <RefreshRow onRefresh={onRefresh} refreshing={refreshing} />
+          </View>
+        ) : undefined
+      }
+    />
   );
 }

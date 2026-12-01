@@ -21,10 +21,6 @@ export function upcomingClassesForHome<T extends Pick<MyClassBooking, 'classCanc
  * mistakes a session id for a real booking id. */
 export type AvailableRow = BookableClassSession & { optimisticBooked?: boolean };
 
-export function formatSessionTimestamp(value: string, locale: string): string {
-  return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
-}
-
 export function bookRowState(session: AvailableRow): 'booked' | 'full' | 'book' {
   if (session.myBookingId !== null || session.optimisticBooked) return 'booked';
   if (session.bookedCount >= session.capacity) return 'full';
@@ -33,3 +29,9 @@ export function bookRowState(session: AvailableRow): 'booked' | 'full' | 'book' 
 
 /** A row of "My Bookings", re-exported here so the presentation files take their types from this module and not from `@/services/*`. */
 export type BookingRow = MyClassBooking;
+
+/** Story 35.2: "N spots left" on a row, `capacity` minus `bookedCount` of the same row and never below 0 (a full class reads "0 spots left"). A row is full exactly when
+ * `bookRowState` says so (`bookedCount` at or above `capacity`). */
+export function spotsLeft(session: Pick<BookableClassSession, 'capacity' | 'bookedCount'>): number {
+  return Math.max(0, session.capacity - session.bookedCount);
+}

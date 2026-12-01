@@ -235,9 +235,15 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   // Story 34.4: Home's hero is the first screen piece to adopt one (StatusChip). Story 34.5: the two Home notices adopt Banner. Each later screen story that adopts one adds its file here, so the list stays exact.
   // Story 34.6: the screen (RefreshRow) and four pieces under it (ErrorFace, Skeleton, Toast) adopt the rest.
   // Story 34.8: Check In adopts Banner for its offline notice.
+  // Story 35.2: Classes (Banner on the screen; the shared faces, chips and Refresh row in the two lists; the skeleton and the toast in their own files).
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
+    'app/(tabs)/classes/index.tsx',
     'app/(tabs)/index.tsx',
+    'components/ClassesAvailableList.tsx',
+    'components/ClassesBookingsList.tsx',
+    'components/ClassesSkeleton.tsx',
+    'components/ClassesToast.tsx',
     'components/home/HomeDenialNotice.tsx',
     'components/home/HomeHero.tsx',
     'components/home/HomeLoadError.tsx',
@@ -254,12 +260,12 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     expect(adopters).toEqual(ADOPTERS);
   });
 
-  it('the screen-state rule is called by Home only (Story 34.6); each later screen story adds its screen here', () => {
+  it('the screen-state rule is called by Home (Story 34.6) and the two Classes lists (Story 35.2); each later screen story adds its screen here', () => {
     const adopters = sourceFiles(SRC)
       .filter((file) => !file.endsWith('lib/screenState.ts'))
       .filter((file) => /from '@\/lib\/screenState'/.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(SRC.length));
-    expect(adopters).toEqual(['app/(tabs)/index.tsx']);
+    expect(adopters).toEqual(['app/(tabs)/index.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
   });
 });
 

@@ -154,6 +154,11 @@ export function formatShortDate(value: DateInput, language: string, now: Date = 
   return pattern(value, language, showYear ? { day: 'numeric', month: monthStyle(language), year: 'numeric' } : { day: 'numeric', month: monthStyle(language) });
 }
 
+/** "Mon" / "lun.": the short weekday of a day, the name above a day-strip cell. */
+export function formatWeekdayShort(value: DateInput, language: string): string {
+  return pattern(value, language, { weekday: 'short' });
+}
+
 /** "Mon 12 Oct" / "lun. 12 octobre". */
 export function formatWeekdayShortDate(value: DateInput, language: string): string {
   return pattern(value, language, { weekday: 'short', day: 'numeric', month: monthStyle(language) });

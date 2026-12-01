@@ -27,7 +27,17 @@ function violations(code: string): string[] {
   return found;
 }
 
-const COMPONENTS = ['components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx'] as const;
+// Story 35.2: the new presentation files are prop-only too (the day strip, the day header, the skeleton, the toast, the empty-image slot and the styles).
+const COMPONENTS = [
+  'components/ClassesAvailableList.tsx',
+  'components/ClassesBookingsList.tsx',
+  'components/DayStrip.tsx',
+  'components/ClassesDayHeader.tsx',
+  'components/ClassesSkeleton.tsx',
+  'components/ClassesToast.tsx',
+  'components/classesEmptyImage.ts',
+  'components/classesStyles.ts',
+] as const;
 
 describe('the Classes list components are prop-only (Story 35.1)', () => {
   it.each(COMPONENTS)('%s exists and imports no service, supabase or router, and fetches nothing', (path) => {
@@ -47,6 +57,13 @@ describe('the Classes list components are prop-only (Story 35.1)', () => {
   it('the row types come through lib/classBookings.ts', () => {
     expect(source('components/ClassesAvailableList.tsx')).toContain("from '@/lib/classBookings'");
     expect(source('components/ClassesBookingsList.tsx')).toContain("from '@/lib/classBookings'");
+  });
+
+  it('Story 35.2: the date work (grouping, week, jump, which section is at the top) comes through lib/classDayStrip.ts', () => {
+    expect(source('components/ClassesAvailableList.tsx')).toContain("from '@/lib/classDayStrip'");
+    expect(source('components/ClassesBookingsList.tsx')).toContain("from '@/lib/classDayStrip'");
+    expect(source('components/DayStrip.tsx')).toContain("from '@/lib/classDayStrip'");
+    expect(source('components/ClassesDayHeader.tsx')).toContain("from '@/lib/classDayStrip'");
   });
 });
 
@@ -69,7 +86,7 @@ describe('the logic lives in the hook, the screen only composes (Story 35.1)', (
     expect(screen).not.toMatch(/\bAlert\b|bookRowState|bookingRowState/);
   });
 
-  it('no presentation file holds a toLocale call (the date format lives in lib/classBookings.ts)', () => {
+  it('no presentation file holds a toLocale call (the date formats live in lib/localeFormat.ts)', () => {
     for (const path of [...COMPONENTS, 'app/(tabs)/classes/index.tsx']) {
       expect(stripComments(source(path)), path).not.toMatch(/toLocale\w*\(/);
     }

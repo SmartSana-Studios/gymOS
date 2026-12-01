@@ -120,6 +120,17 @@ const SCREEN_FILES = [
   'lib/homeStackSpec.ts',
   'lib/gymAccentCache.ts',
   'lib/appForeground.ts',
+  // Story 35.2: Classes. The screen, its two lists, the day strip, the day header, the skeleton, the toast, the empty-image slot and the styles. Same rules: no sentence,
+  // no date construction (every date step is in lib/classDayStrip.ts, which is not scanned here: it is the one place that builds the days).
+  'app/(tabs)/classes/index.tsx',
+  'components/ClassesAvailableList.tsx',
+  'components/ClassesBookingsList.tsx',
+  'components/ClassesDayHeader.tsx',
+  'components/ClassesSkeleton.tsx',
+  'components/ClassesToast.tsx',
+  'components/DayStrip.tsx',
+  'components/classesEmptyImage.ts',
+  'components/classesStyles.ts',
 ];
 
 describe('no literal sentence (FR-232)', () => {

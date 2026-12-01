@@ -36,7 +36,6 @@ const CEILINGS: Record<string, { calls: number; story: string }> = {
   'lib/weeklyGoalSheet.ts': { calls: 1, story: '35.8' },
   'lib/calendarGrid.ts': { calls: 1, story: '35.3 (also updates the pin in weeklyRing.source.test.ts)' },
   'lib/homeView.ts': { calls: 1, story: '34.4 (the hero\'s "expires" date, formatDateOnly; 34.3 moved three here, 34.6 converted the other two)' },
-  'lib/classBookings.ts': { calls: 1, story: '35.2 (35.1 moved it here from the Classes screen)' },
   'app/(tabs)/history/index.tsx': { calls: 2, story: '36.9' },
   'app/(tabs)/history/payment/[id].tsx': { calls: 1, story: '36.8' },
   'app/plan.tsx': { calls: 1, story: '36.8' },
@@ -50,8 +49,8 @@ const ALLOWED_WHOLE_FILES = new Set(['lib/localeFormat.ts', 'lib/sessionState.ts
 const files = sourceFiles(SRC);
 
 describe('no raw date or number call outside the formatting module', () => {
-  it('the table holds exactly the eleven calls the story leaves', () => {
-    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(11);
+  it('the table holds exactly the ten calls the story leaves', () => {
+    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(10);
   });
 
   it('every file is within its ceiling, and a file not in the table has none', () => {

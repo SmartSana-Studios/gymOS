@@ -4,15 +4,21 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ClassesAvailableList } from '@/components/ClassesAvailableList';
 import { ClassesBookingsList } from '@/components/ClassesBookingsList';
+import { ClassesToast } from '@/components/ClassesToast';
 import { classesStyles as styles } from '@/components/classesStyles';
+import { Banner } from '@/components/ui/Banner';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { ThemedText } from '@/components/themed-text';
+import { Text } from '@/components/ui/Text';
 import { ThemedView } from '@/components/themed-view';
-import { BottomTabInset, Spacing } from '@/constants/theme';
+import { BottomTabInset } from '@/constants/theme';
+import { spacingTokens } from '@/constants/tokens';
 import { useClasses } from '@/hooks/use-classes';
 
 /** MA-16. Story 35.1: the screen only composes. Loading, booking, cancelling, the `tab` route param and the toast timer are in `hooks/use-classes.ts`; the two
- * sub-tab bodies are `components/ClassesAvailableList.tsx` and `components/ClassesBookingsList.tsx`; the row rules are in `lib/classBookings.ts`. */
+ * sub-tab bodies are `components/ClassesAvailableList.tsx` and `components/ClassesBookingsList.tsx`; the row rules are in `lib/classBookings.ts`.
+ *
+ * Story 35.2: top to bottom, the title in `headline`, the segmented control, the offline banner (the one reason line for the disabled Book and Cancel), then the list of the
+ * active sub-tab, which brings its own day strip, divided rows, states and Refresh row. The toast is `components/ClassesToast.tsx`. */
 export default function ClassesScreen() {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
@@ -21,11 +27,13 @@ export default function ClassesScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
-          <ThemedText type="subtitle">{t('classes.title')}</ThemedText>
+        <View style={[styles.padded, styles.header]}>
+          <Text variant="headline" accessibilityRole="header">
+            {t('classes.title')}
+          </Text>
         </View>
 
-        <View style={styles.segmentedControl}>
+        <View style={[styles.padded, styles.segmentedControl]}>
           <SegmentedControl
             options={[
               { value: 'available' as const, label: t('classes.tabAvailable') },
@@ -37,10 +45,8 @@ export default function ClassesScreen() {
         </View>
 
         {!classes.isConnected && (
-          <View style={styles.offlineBanner}>
-            <ThemedText type="small" style={styles.offlineBannerText}>
-              {t('classes.offlineBanner')}
-            </ThemedText>
+          <View style={[styles.padded, styles.banner]}>
+            <Banner tone="warning" message={t('classes.offlineBanner')} />
           </View>
         )}
 
@@ -75,13 +81,7 @@ export default function ClassesScreen() {
           />
         )}
 
-        {classes.toast && (
-          <View style={[styles.toast, { bottom: insets.bottom + BottomTabInset + Spacing.three }]}>
-            <ThemedText type="small" style={styles.toastText}>
-              {classes.toast}
-            </ThemedText>
-          </View>
-        )}
+        {classes.toast && <ClassesToast text={classes.toast} bottom={insets.bottom + BottomTabInset + spacingTokens['4']} />}
       </SafeAreaView>
     </ThemedView>
   );

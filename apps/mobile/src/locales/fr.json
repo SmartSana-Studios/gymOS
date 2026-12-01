@@ -20,7 +20,8 @@
     "gymSuspended": "GymOS est temporairement indisponible pour cette salle. Veuillez réessayer plus tard.",
     "permissionDenied": "Vous n'avez pas la permission de faire cela.",
     "dateToday": "Aujourd'hui",
-    "dateYesterday": "Hier"
+    "dateYesterday": "Hier",
+    "dateTomorrow": "Demain"
   },
   "sheet": {
     "dragHandle": "Poignée de déplacement"
@@ -281,10 +282,23 @@
     "tabAvailable": "Disponibles",
     "tabMyBookings": "Mes réservations",
     "offlineBanner": "Vous êtes hors ligne — impossible de réserver un cours pour le moment",
+    "dayHeader": "{{day}}, {{date}}",
+    "strip": {
+      "label": "Choisir un jour",
+      "cell": "{{date}}",
+      "cellToday": "{{date}}, aujourd'hui",
+      "cellSelected": "{{date}}, sélectionné",
+      "cellTodaySelected": "{{date}}, aujourd'hui, sélectionné"
+    },
     "available": {
-      "empty": "Aucun cours programmé à venir. Revenez bientôt.",
-      "errorLoadFailed": "Impossible de charger les cours. Vérifiez votre connexion et réessayez.",
-      "capacityFormat": "{{booked}}/{{capacity}}",
+      "emptyTitle": "Rien de programmé pour l'instant",
+      "empty": "Quand votre salle programme des cours, ils apparaissent ici. Revenez bientôt.",
+      "errorTitle": "Impossible de charger les cours",
+      "errorLoadFailed": "Le programme ne s'est pas chargé. Réessayez dans un instant.",
+      "spotsLeft_one": "{{count}} place restante",
+      "spotsLeft_other": "{{count}} places restantes",
+      "meta": "{{coach}} · {{spots}}",
+      "rowLabel": "{{name}}, {{time}}, {{meta}}",
       "book": "Réserver",
       "full": "Complet",
       "booked": "Réservé",
@@ -294,9 +308,11 @@
       "refreshError": "Impossible d'actualiser les cours. Affichage de la dernière liste chargée."
     },
     "bookings": {
-      "empty": "Vous n'avez encore réservé aucun cours.",
-      "browseAvailable": "Voir les cours disponibles",
-      "errorLoadFailed": "Impossible de charger vos réservations. Vérifiez votre connexion et réessayez.",
+      "emptyTitle": "Aucune réservation",
+      "empty": "Les cours que vous réservez apparaissent ici.",
+      "browseAvailable": "Voir les disponibles",
+      "errorTitle": "Impossible de charger vos réservations",
+      "errorLoadFailed": "Vos réservations ne se sont pas chargées. Réessayez dans un instant.",
       "cancel": "Annuler",
       "cancellationClosed": "Annulation fermée",
       "cancelled": "Annulé",

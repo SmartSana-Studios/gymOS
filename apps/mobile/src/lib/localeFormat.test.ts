@@ -18,6 +18,7 @@ import {
   formatRelativeDay,
   formatShortDate,
   formatTime,
+  formatWeekdayShort,
   formatWeekdayShortDate,
   formatWithLocale,
   formatterCacheSizes,
@@ -121,6 +122,10 @@ describe('the date and time patterns, English', () => {
   it('weekday and short date', () => {
     expect(formatWeekdayShortDate(MONDAY_MORNING, 'en')).toBe('Mon 12 Oct');
   });
+  it('short weekday alone', () => {
+    expect(formatWeekdayShort(MONDAY_MORNING, 'en')).toBe('Mon');
+    expect(formatWeekdayShort('2026-10-18', 'en')).toBe('Sun');
+  });
   it('month and year', () => {
     expect(formatMonthYear(MONDAY_MORNING, 'en')).toBe('October 2026');
   });
@@ -140,6 +145,10 @@ describe('the date and time patterns, French', () => {
   });
   it('weekday and short date', () => {
     expect(formatWeekdayShortDate(MONDAY_MORNING, 'fr')).toBe('lun. 12 octobre');
+  });
+  it('short weekday alone', () => {
+    expect(formatWeekdayShort(MONDAY_MORNING, 'fr')).toBe('lun.');
+    expect(formatWeekdayShort('2026-10-18', 'fr')).toBe('dim.');
   });
   it('month and year', () => {
     expect(formatMonthYear(MONDAY_MORNING, 'fr')).toBe('octobre 2026');

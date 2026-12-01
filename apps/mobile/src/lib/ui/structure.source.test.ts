@@ -72,9 +72,36 @@ describe('ListRow (AC 1)', () => {
     expect(row).toContain('WeakMap');
     expect(row).not.toMatch(/Animated|useNativeDriver|useRef|useEffect|useMemo|useCallback/);
     expect(row).not.toMatch(/style=\{\[/);
-    expect((row.match(/useState|useFocusRing\(/g) ?? []).length).toBe(1);
+    // Story 35.2: two, the whole-row button and the text-column button (`bodyPress`); a plain row has no state at all.
+    expect((row.match(/useState|useFocusRing\(/g) ?? []).length).toBe(2);
     expect(row).toMatch(/function PressableRow[\s\S]*useFocusRing\(\)/);
+    expect(row).toMatch(/function BodyPressable[\s\S]*useFocusRing\(\)/);
     expect(row).not.toMatch(/function (StaticRow|RowBody)[\s\S]{0,400}useFocusRing/);
+  });
+
+  it('Story 35.2: four optional props, drawn only when passed, with no change to a row that passes none', () => {
+    expect(row).toContain('leading?: string;');
+    expect(row).toContain('detail?: string;');
+    expect(row).toContain('minHeight?: number;');
+    expect(row).toContain('bodyPress?: BodyPress;');
+    expect(row).toContain('{leading ? (');
+    expect(row).toContain('{detail ? (');
+    expect(row).toContain('<Text variant="heading" style={styles.leading}>');
+    expect(row).toContain('truncate="two-lines"');
+    // The default minimum is still the spec's 56, and a taller one comes from a cached set, never a per-row object.
+    expect(row).toContain('buildRowStyles(spec, spec.minHeight)');
+    expect(row).toContain('if (minHeight === undefined || !(minHeight > spec.minHeight)) return cached.standard;');
+    expect(row).toContain('cached.taller.set(minHeight, taller)');
+  });
+
+  it('Story 35.2: bodyPress makes the text column its own button with an expanded state and leaves trailing a separate control', () => {
+    expect(row).toContain('accessibilityState={press.expanded ? EXPANDED : COLLAPSED}');
+    expect(row).toContain('accessibilityLabel={press.label}');
+    expect(row).toMatch(/<BodyPressable press=\{bodyPress\} shared=\{shared\}>/);
+    expect(row).toContain('onPress && !bodyPress ? (');
+    expect(row).toContain('&& !body.bodyPress');
+    expect(row).toMatch(/const EXPANDED = Object\.freeze\(\{ expanded: true \}\)/);
+    expect(row).toMatch(/const COLLAPSED = Object\.freeze\(\{ expanded: false \}\)/);
   });
 
   it('draws the story anatomy: a divider that starts at the content edge, an icon only when passed, a caret, a pressed surface', () => {

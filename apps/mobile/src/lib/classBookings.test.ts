@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { bookingRowState, bookRowState, upcomingClassesForHome, type AvailableRow } from './classBookings';
+import { bookingRowState, bookRowState, spotsLeft, upcomingClassesForHome, type AvailableRow } from './classBookings';
 
 const b = (id: string, classCancelled: boolean, canCancel = true) => ({ bookingId: id, classCancelled, canCancel });
 
@@ -56,5 +56,24 @@ describe('bookRowState', () => {
 
   it('is book while bookedCount is below capacity and the member is not booked', () => {
     expect(bookRowState(available({ bookedCount: 9, capacity: 10 }))).toBe('book');
+  });
+});
+
+describe('spotsLeft (Story 35.2)', () => {
+  it('is capacity minus bookedCount of the same row', () => {
+    expect(spotsLeft(available({ capacity: 10, bookedCount: 3 }))).toBe(7);
+    expect(spotsLeft(available({ capacity: 10, bookedCount: 0 }))).toBe(10);
+  });
+
+  it('is 0 for a full class and never negative for an overbooked one', () => {
+    expect(spotsLeft(available({ capacity: 10, bookedCount: 10 }))).toBe(0);
+    expect(spotsLeft(available({ capacity: 10, bookedCount: 12 }))).toBe(0);
+  });
+
+  it('is 0 exactly when the row is full for a member who is not booked', () => {
+    for (const bookedCount of [0, 5, 9, 10, 11]) {
+      const row = available({ capacity: 10, bookedCount });
+      expect(spotsLeft(row) === 0).toBe(bookRowState(row) === 'full');
+    }
   });
 });

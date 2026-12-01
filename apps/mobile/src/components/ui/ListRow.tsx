@@ -26,11 +26,33 @@ import { listRowSpec, type ListRowSpec } from '@/lib/ui/structureSpec';
  *
  * `ListItem` (the icon chip and the string-sniffed `'→'` and `'×'` meta) stays
  * for the screens that still use it; Story 38.3 removes it.
+ *
+ * Story 35.2 (Classes) added four optional props, none of which changes a row that
+ * does not pass them: `leading` (a start-edge time or figure in `heading`),
+ * `detail` (a second `body-small` line under `meta`, two lines at most),
+ * `minHeight` (a taller minimum than 56) and `bodyPress` (the text column becomes
+ * its own button with an expanded state, while `trailing` stays a separate control
+ * beside it; the whole row is then not one tap target).
  */
+export interface BodyPress {
+  onPress: () => void;
+  expanded: boolean;
+  label: string;
+}
+
 export interface ListRowProps {
   title: string;
   /** A second line in `body-small`, `text-secondary`. */
   meta?: string;
+  /** Story 35.2: a start-edge figure in `heading`, such as a class's start time, before the text column. */
+  leading?: string;
+  /** Story 35.2: a third line in `body-small`, `text-secondary`, two lines then an ellipsis (a gym-authored description). */
+  detail?: string;
+  /** Story 35.2: a minimum height above the default 56 (Classes rows are 72). Anything lower is the default. */
+  minHeight?: number;
+  /** Story 35.2: makes the text column its own button that toggles something inline (a description). `label` is what a screen reader says for it, `expanded` its
+   * state. `trailing` stays a separate control. Takes the place of `onPress`: a row has one or the other. */
+  bodyPress?: BodyPress;
   icon?: IconName;
   /** A trailing value in `body`, `text-secondary` ("English", "12 members"). */
   value?: string;
@@ -55,43 +77,69 @@ const styles = StyleSheet.create({
   noDivider: { borderBottomWidth: 0 },
   glyph: { alignSelf: 'center' },
   text: { flex: 1 },
+  leading: { flexShrink: 0 },
   end: { flexShrink: 1, maxWidth: '50%' },
 });
+
+const EXPANDED = Object.freeze({ expanded: true });
+const COLLAPSED = Object.freeze({ expanded: false });
 
 interface RowStyles {
   readonly rest: readonly [ViewStyle, ViewStyle];
   readonly pressed: readonly [ViewStyle, ViewStyle];
   readonly content: readonly [ViewStyle, ViewStyle];
   readonly contentLast: readonly [ViewStyle, ViewStyle, ViewStyle];
+  readonly bodyPressed: readonly [ViewStyle, ViewStyle];
 }
 
-const rowStyleCache = new WeakMap<ListRowSpec, RowStyles>();
+interface RowStyleSet {
+  readonly standard: RowStyles;
+  /** Story 35.2: the same styles with a taller minimum, one set per height ever asked for (Classes asks for one). */
+  readonly taller: Map<number, RowStyles>;
+}
 
-/** Built once per colour set and shared by every row, so a long list allocates no style per row. */
-function rowStyles(spec: ListRowSpec): RowStyles {
+const rowStyleCache = new WeakMap<ListRowSpec, RowStyleSet>();
+
+function buildRowStyles(spec: ListRowSpec, minHeight: number): RowStyles {
+  const content: ViewStyle = {
+    minHeight,
+    paddingVertical: spec.paddingVertical,
+    paddingEnd: spec.insetEnd,
+    gap: spec.gap,
+    borderBottomColor: spec.divider,
+  };
+  return Object.freeze({
+    rest: [styles.outer, { paddingStart: spec.insetStart, backgroundColor: spec.background }] as const,
+    pressed: [styles.outer, { paddingStart: spec.insetStart, backgroundColor: spec.pressedBackground }] as const,
+    content: [styles.content, content] as const,
+    contentLast: [styles.content, content, styles.noDivider] as const,
+    bodyPressed: [styles.text, { backgroundColor: spec.pressedBackground }] as const,
+  });
+}
+
+/** Built once per colour set (and once per extra minimum height) and shared by every row, so a long list allocates no style per row. */
+function rowStyles(spec: ListRowSpec, minHeight?: number): RowStyles {
   let cached = rowStyleCache.get(spec);
   if (!cached) {
-    const content: ViewStyle = {
-      minHeight: spec.minHeight,
-      paddingVertical: spec.paddingVertical,
-      paddingEnd: spec.insetEnd,
-      gap: spec.gap,
-      borderBottomColor: spec.divider,
-    };
-    cached = Object.freeze({
-      rest: [styles.outer, { paddingStart: spec.insetStart, backgroundColor: spec.background }] as const,
-      pressed: [styles.outer, { paddingStart: spec.insetStart, backgroundColor: spec.pressedBackground }] as const,
-      content: [styles.content, content] as const,
-      contentLast: [styles.content, content, styles.noDivider] as const,
-    });
+    cached = Object.freeze({ standard: buildRowStyles(spec, spec.minHeight), taller: new Map<number, RowStyles>() });
     rowStyleCache.set(spec, cached);
   }
-  return cached;
+  if (minHeight === undefined || !(minHeight > spec.minHeight)) return cached.standard;
+  let taller = cached.taller.get(minHeight);
+  if (!taller) {
+    taller = buildRowStyles(spec, minHeight);
+    cached.taller.set(minHeight, taller);
+  }
+  return taller;
 }
 
 interface RowBodyProps {
   title: string;
   meta?: string;
+  leading?: string;
+  detail?: string;
+  minHeight?: number;
+  bodyPress?: BodyPress;
   icon?: IconName;
   value?: string;
   trailing?: ReactNode;
@@ -100,10 +148,44 @@ interface RowBodyProps {
   truncateTitle: boolean;
 }
 
-function RowBody({ title, meta, icon, value, trailing, showCaret, divider, truncateTitle }: RowBodyProps) {
+function BodyPressable({ press, shared, children }: { press: BodyPress; shared: RowStyles; children: ReactNode }) {
+  const focus = useFocusRing();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={press.label}
+      accessibilityState={press.expanded ? EXPANDED : COLLAPSED}
+      onPress={press.onPress}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      style={({ pressed }) => (pressed ? shared.bodyPressed : styles.text)}>
+      {children}
+      <FocusRing visible={focus.focused} radius={0} />
+    </Pressable>
+  );
+}
+
+function RowBody({ title, meta, leading, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle }: RowBodyProps) {
   const spec = listRowSpec(useTheme().colors);
-  const shared = rowStyles(spec);
+  const shared = rowStyles(spec, minHeight);
   const hasTrailing = trailing !== undefined && trailing !== null;
+  const lines = (
+    <>
+      <Text variant={spec.titleType} truncate={truncateTitle ? 'two-lines' : 'none'}>
+        {title}
+      </Text>
+      {meta ? (
+        <Text variant={spec.metaType} themeColor="textSecondary">
+          {meta}
+        </Text>
+      ) : null}
+      {detail ? (
+        <Text variant={spec.metaType} themeColor="textSecondary" truncate="two-lines">
+          {detail}
+        </Text>
+      ) : null}
+    </>
+  );
   return (
     <View style={divider ? shared.content : shared.contentLast}>
       {icon ? (
@@ -111,16 +193,18 @@ function RowBody({ title, meta, icon, value, trailing, showCaret, divider, trunc
           <Icon name={icon} size={spec.icon} color="text-secondary" />
         </View>
       ) : null}
-      <View style={styles.text}>
-        <Text variant={spec.titleType} truncate={truncateTitle ? 'two-lines' : 'none'}>
-          {title}
+      {leading ? (
+        <Text variant="heading" style={styles.leading}>
+          {leading}
         </Text>
-        {meta ? (
-          <Text variant={spec.metaType} themeColor="textSecondary">
-            {meta}
-          </Text>
-        ) : null}
-      </View>
+      ) : null}
+      {bodyPress ? (
+        <BodyPressable press={bodyPress} shared={shared}>
+          {lines}
+        </BodyPressable>
+      ) : (
+        <View style={styles.text}>{lines}</View>
+      )}
       {hasTrailing ? (
         trailing
       ) : value ? (
@@ -156,7 +240,8 @@ function PressableRow({ onPress, accessibilityLabel, accessibilityRole, testID, 
 function StaticRow({ accessibilityLabel, accessibilityRole, testID, ...body }: RowBodyProps & OuterProps) {
   const shared = rowStyles(listRowSpec(useTheme().colors));
   // A row with no control of its own is read as one element (title, meta, value); one that holds a control keeps its parts separate.
-  const grouped = body.trailing === undefined || body.trailing === null;
+  // A row whose text is its own button (Story 35.2) keeps its parts separate too.
+  const grouped = (body.trailing === undefined || body.trailing === null) && !body.bodyPress;
   return (
     <View style={shared.rest} accessible={grouped} accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} testID={testID}>
       <RowBody {...body} />
@@ -164,11 +249,32 @@ function StaticRow({ accessibilityLabel, accessibilityRole, testID, ...body }: R
   );
 }
 
-function ListRowBase({ title, meta, icon, value, trailing, caret, divider = true, truncateTitle = false, onPress, accessibilityLabel, accessibilityRole, testID }: ListRowProps) {
+function ListRowBase({
+  title,
+  meta,
+  leading,
+  detail,
+  minHeight,
+  bodyPress,
+  icon,
+  value,
+  trailing,
+  caret,
+  divider = true,
+  truncateTitle = false,
+  onPress,
+  accessibilityLabel,
+  accessibilityRole,
+  testID,
+}: ListRowProps) {
   const hasTrailing = trailing !== undefined && trailing !== null;
   const body: RowBodyProps = {
     title,
     meta,
+    leading,
+    detail,
+    minHeight,
+    bodyPress,
     icon,
     value,
     trailing,
@@ -176,7 +282,7 @@ function ListRowBase({ title, meta, icon, value, trailing, caret, divider = true
     divider,
     truncateTitle,
   };
-  return onPress ? (
+  return onPress && !bodyPress ? (
     <PressableRow {...body} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} testID={testID} />
   ) : (
     <StaticRow {...body} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} testID={testID} />
