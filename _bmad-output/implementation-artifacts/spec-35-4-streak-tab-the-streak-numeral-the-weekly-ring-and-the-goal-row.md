@@ -2,7 +2,7 @@
 title: '35-4 Streak tab: the streak numeral, the weekly ring and the goal row (MA-24 upper half)'
 type: 'feature'
 created: '2026-12-01'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '7ea21d15925d18ff1ab2ba9efbe08c9224f9d3b0'
@@ -69,6 +69,8 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 495ecdf0); spec written by one subagent and built by a fresh one. For the owner: the goal row keeps the existing 'Goal: 3 days' label, not the epic's 'Weekly goal: 3 days' (no new key); the 'This week' heading row is dropped (the tab title replaces it); weeks equal to 1 now shows the numeral 1 with the first-week sentence in StreakChip; CountUpNumeral gained an optional variant prop (Home unchanged); GoalRing redrawn with a UI-thread sweep that does not replay on a cached-to-fresh swap; the Shield area and the Badges row keep one ThemedText each for 35.5 and 35.6; no Updated-time row. The StatNumeral spoken-form deferral is closed by a source test. French strings need a native read. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1, ring sweep smoothness to 38.6.
 
 - Built as specified. Two judgement calls inside the spec's latitude: the ring-only block lays out as a start-aligned column (ring, the Home sentence, then the first-week chip or the best line), and the goal row's 44 pt (48 Android) target is its `minHeight` from `TOUCH_MIN`, not a hit slop, because the row is already that tall.
 - `amountFit` lets the numeral shrink to 60%, so the "does not fit beside the ring" branch of `streakHeroLayout` only fires for a count of eight digits or more at 360 wide; the window and font-scale rules do the real work (recorded in docs/decisions.md 35.4).
