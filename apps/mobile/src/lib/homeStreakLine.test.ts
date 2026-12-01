@@ -301,7 +301,7 @@ describe('the Streak screen (Story 31.4)', () => {
 
   it('is registered as a tab folder, not as a root route, and while the gate is off or unknown shows one calm line and none of the four sections', () => {
     const hub = read('app/(tabs)/streak/index.tsx');
-    expect(hub).toMatch(/\{gate !== 'on' && \(\s*<ThemedText type="small" themeColor="textSecondary">\s*\{t\('engage\.streak\.off'\)\}/);
+    expect(hub).toMatch(/\{gate !== 'on' && \(\s*<Text variant="body-small" themeColor="textSecondary">\s*\{t\('engage\.streak\.off'\)\}/);
     expect(hub).not.toMatch(/router\.replace|common\.back/);
     expect(hub).toMatch(/\{gate === 'on' && \(\s*<WeeklyRingSection/);
     expect(hub).toMatch(/\{gate === 'on' && <LeaderboardHomeCard/);

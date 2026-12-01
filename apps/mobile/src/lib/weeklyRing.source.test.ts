@@ -134,6 +134,11 @@ const SCREEN_FILES = [
   'components/DayStrip.tsx',
   'components/classesEmptyImage.ts',
   'components/classesStyles.ts',
+  // Story 35.4: the Streak tab's hero block, its first-week chip and toast, and the pure rules behind the hero (words from the catalogue, no date work).
+  'components/StreakHero.tsx',
+  'components/StreakChip.tsx',
+  'components/StreakToast.tsx',
+  'lib/streakHero.ts',
 ];
 
 describe('no literal sentence (FR-232)', () => {
@@ -332,7 +337,8 @@ describe('Streak tab ring card and Profile row open /calendar (closes the 30.4 c
 
 describe('the at-risk hint is shared, not copied (Story 30.5)', () => {
   it('Home and the calendar import AtRiskHint, and the pulse and the reduce-motion check live in one hook', () => {
-    const card = stripComments(source('components/WeeklyRingCard.tsx'));
+    // Story 35.4: the import moved with the hero body from WeeklyRingCard.tsx to StreakHero.tsx.
+    const card = stripComments(source('components/StreakHero.tsx'));
     expect(card).toContain("from '@/components/AtRiskHint'");
     expect(card).not.toMatch(/function AtRiskHint|Animated\.|reduceMotion|isReduceMotionEnabled/);
     expect(stripComments(source('components/CalendarPanel.tsx'))).toContain("from '@/components/AtRiskHint'");

@@ -155,6 +155,54 @@ describe('StatNumeral (AC 2)', () => {
   });
 });
 
+/** The `<StatNumeral ...>` opening tags in `text` that carry no `spoken=` prop. Scans each tag to its closing `>` outside braces and quotes, so an arrow function or a
+ * comparison inside an attribute does not end it early. */
+export function statNumeralTagsWithoutSpoken(text: string): string[] {
+  const missing: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = text.indexOf('<StatNumeral', from);
+    if (start === -1) return missing;
+    let depth = 0;
+    let quote: string | null = null;
+    let end = text.length;
+    for (let i = start + '<StatNumeral'.length; i < text.length; i++) {
+      const ch = text[i];
+      if (quote) {
+        if (ch === quote) quote = null;
+      } else if (ch === '"' || ch === "'" || (depth > 0 && ch === '`')) quote = ch;
+      else if (ch === '{') depth++;
+      else if (ch === '}') depth--;
+      else if (ch === '>' && depth === 0) {
+        end = i + 1;
+        break;
+      }
+    }
+    const tag = text.slice(start, end);
+    if (!/\sspoken=/.test(tag)) missing.push(tag);
+    from = end;
+  }
+}
+
+describe('every StatNumeral caller passes a spoken form (closes the Epic 32 closure-review deferral, Story 35.4)', () => {
+  // The component itself is unchanged: `spoken` stays optional for the design check page, which shows the bare digits on purpose. No screen uses it today (the Streak
+  // tab's numeral is the count-up of Story 34.4), so the list below is empty; the first screen to use one must pass `spoken` or this fails.
+  it('every <StatNumeral outside components/ui and dev/DesignCheck.tsx has a spoken= prop', () => {
+    const offenders = sourceFiles(SRC)
+      .filter((file) => !file.includes(`${join(SRC, 'components/ui')}/`) && !file.endsWith('dev/DesignCheck.tsx'))
+      .flatMap((file) => statNumeralTagsWithoutSpoken(readFileSync(file, 'utf8')).map((tag) => `${file.slice(SRC.length)}: ${tag}`));
+    expect(offenders).toEqual([]);
+  });
+
+  it('the scanner can see a call without spoken, and one with it (positive control)', () => {
+    expect(statNumeralTagsWithoutSpoken('<StatNumeral value={weeks} caption={c} />')).toHaveLength(1);
+    expect(statNumeralTagsWithoutSpoken('<StatNumeral\n  value={rows.filter((r) => r.n > 1).length}\n  caption="x"\n/>')).toHaveLength(1);
+    expect(statNumeralTagsWithoutSpoken('<StatNumeral value={weeks} caption={c} spoken={t("a.b", { count: weeks })} />')).toEqual([]);
+    expect(statNumeralTagsWithoutSpoken('<StatNumeral\n  value={3}\n  spoken="3 weeks in a row"\n/>')).toEqual([]);
+    expect(statNumeralTagsWithoutSpoken('<Other value={3} />')).toEqual([]);
+  });
+});
+
 describe('Avatar and GymLogo (AC 2, AC 3)', () => {
   const avatar = code(source('Avatar'));
   const logo = code(source('GymLogo'));

@@ -237,6 +237,7 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   // Story 34.8: Check In adopts Banner for its offline notice.
   // Story 35.2: Classes (Banner on the screen; the shared faces, chips and Refresh row in the two lists; the skeleton and the toast in their own files).
   // Story 35.3: Calendar (the Refresh row on the screen; the banner, the error face and the skeleton in the panel; the skeleton in the grid).
+  // Story 35.4: Streak (the skeleton in the hero file, the toast in its own file, the error face in the ring section).
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
     'app/(tabs)/classes/index.tsx',
@@ -248,6 +249,9 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/ClassesBookingsList.tsx',
     'components/ClassesSkeleton.tsx',
     'components/ClassesToast.tsx',
+    'components/StreakHero.tsx',
+    'components/StreakToast.tsx',
+    'components/WeeklyRingCard.tsx',
     'components/home/HomeDenialNotice.tsx',
     'components/home/HomeHero.tsx',
     'components/home/HomeLoadError.tsx',

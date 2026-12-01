@@ -2514,7 +2514,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 35.3 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 35.4
-  summary: `StatNumeral` applies the Story 32.8 spoken form itself, or a test proves every caller passes it (32.11).
+  summary: CLOSED 2026-12-01 by 35-4 (the component is unchanged; `lib/ui/structure.source.test.ts` proves every `<StatNumeral` outside `components/ui` and `dev/DesignCheck.tsx` passes `spoken=`, with a positive control, and was run once against a call without it. Today there is no caller: the Streak numeral is the count-up of Story 34.4, not `StatNumeral`; docs/decisions.md 35.4). Was: `StatNumeral` applies the Story 32.8 spoken form itself, or a test proves every caller passes it (32.11).
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 35.4 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 36.2
@@ -2586,3 +2586,15 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-35-3-calendar-month-grid-month-bar-and-the-visits-screen.md`
   summary: the calendar's list fallback threshold is the epic's 130% (`FONT_SCALE_STACK`), while `lib/a11y.ts` documents `FONT_SCALE_LIST` (1.95, UX-DR155) as "above this the calendar grid becomes the list". The two disagree; the owner picks one. To follow `a11y.ts`, change the single call in `calendarShowsList` (`lib/calendarLayout.ts`) to `fontScale > FONT_SCALE_LIST` and its test.
   evidence: `calendarShowsList` in `lib/calendarLayout.ts`; `FONT_SCALE_LIST` in `lib/a11y.ts` line 36.
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-4-streak-tab-the-streak-numeral-the-weekly-ring-and-the-goal-row.md`
+  closes_in: Story 38.1
+  summary: Streak tab (35.4) has no "Updated {time}. Refresh" row and the streak numeral does not count up again on a pull to refresh: `useHomeEngagement` holds no load time (frozen) and the count-up runs once per mount (`runKey` default). Decide on the device whether either is wanted; a load time would need a hook change, the replay a `runKey` from the screen.
+  evidence: left deliberately by Story 35.4 (presentation only; `hooks/use-home-engagement.ts` is not edited).
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-4-streak-tab-the-streak-numeral-the-weekly-ring-and-the-goal-row.md`
+  closes_in: Story 38.1
+  summary: The Streak goal row reads "Goal: 3 days" (the existing `engage.ring.goalLabel` through `view.goalButton.label`), not the epic's example "Weekly goal: 3 days". No new key and no wording change were made in a presentation story; the owner decides on the device whether to change the wording (one key in both catalogues, and `weeklyRing.test.ts` pins it).
+  evidence: Story 35.4 acceptance criteria example text versus `lib/weeklyRing.ts` `goalButton.label`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-4-streak-tab-the-streak-numeral-the-weekly-ring-and-the-goal-row.md`
+  closes_in: Story 35.5
+  summary: `WeeklyRingCard.tsx` `ShieldArea` still draws its next-Shield line with `ThemedText` (Story 35.4 left the Shield area untouched on purpose); Story 35.5 restyles it and removes the last `ThemedText` from that file.
+  evidence: Story 35.4 file scan.

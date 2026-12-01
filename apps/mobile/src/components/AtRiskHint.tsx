@@ -9,12 +9,13 @@ import { useAtRiskPulse } from '@/hooks/use-at-risk-pulse';
 import { useTheme } from '@/hooks/use-theme';
 import type { HintView } from '@/lib/weeklyRing';
 
-/** The at-risk line: glyph `schedule`, the line, the hours left. It pulses three times on each focus, then stays still; with reduce-motion on it never
- * animates and a static 2pt warning outline carries the emphasis. It is announced once per focus through a polite live region (Android) or an
+/** The at-risk line: the `clock` glyph and the sentence with the hours left, in `status-warning-text` (never red), as a plain line with no box (Story 35.4: the border
+ * box and the reduce-motion outline are gone, the glyph and the colour carry it). It pulses three times on each focus, then stays still; with reduce-motion on it
+ * never animates. It is announced once per focus through a polite live region (Android) or an
  * announcement (iOS), never as an alert, and the announced text is frozen at focus time so the minutes ticking do not announce again. Used by Home's
  * "This week" card (Story 30.4) and under the calendar grid (Story 30.5). */
 export function AtRiskHint({ hint }: { hint: HintView }) {
-  const { opacity, reduceMotion } = useAtRiskPulse();
+  const { opacity } = useAtRiskPulse();
   const warning = useTheme().colors.status.warning;
   const [announcement, setAnnouncement] = useState('');
   const labelRef = useRef(hint.label);
@@ -39,7 +40,7 @@ export function AtRiskHint({ hint }: { hint: HintView }) {
       <Animated.View
         accessible
         accessibilityLabel={hint.label}
-        style={[styles.hint, { opacity, borderColor: reduceMotion ? warning.fill : 'transparent' }]}>
+        style={[styles.hint, { opacity }]}>
         <Icon name="clock" size="sm" tint={warning.text} />
         <View style={styles.hintText}>
           <Text variant="body-small" style={{ color: warning.text }}>
@@ -61,9 +62,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    borderWidth: 2,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.one,
   },
   hintText: {

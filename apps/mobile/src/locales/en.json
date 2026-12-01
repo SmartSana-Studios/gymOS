@@ -613,6 +613,10 @@
       "best_other": "Best: {{count}} weeks",
       "tab": "Streak",
       "off": "Your weekly streak is coming soon.",
+      "weeksCaption_one": "week in a row",
+      "weeksCaption_other": "weeks in a row",
+      "ringOf": "of {{goal}}",
+      "errorTitle": "Couldn't load your streak",
       "title": "Streak"
     },
     "goal": {

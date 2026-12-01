@@ -66,6 +66,14 @@ const EPIC_35_FILES = [
   'components/CalendarPanel.tsx',
   'components/MonthBar.tsx',
   'lib/calendarLayout.ts',
+  // Story 35.4: Streak (the section keeps its file name, WeeklyRingCard.tsx; the hero body, the chip and the toast are new).
+  'app/(tabs)/streak/index.tsx',
+  'components/GoalRing.tsx',
+  'components/StreakChip.tsx',
+  'components/StreakHero.tsx',
+  'components/StreakToast.tsx',
+  'components/WeeklyRingCard.tsx',
+  'lib/streakHero.ts',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -316,5 +324,119 @@ describe('the Calendar screen keeps its structure (Story 35.3)', () => {
   it('the pure layout module imports no react, no react-native and no service', () => {
     const layout = stripComments(source('lib/calendarLayout.ts'));
     expect(layout).not.toMatch(/from 'react|from 'expo|@\/services|@\/hooks|new Date|Date\./);
+  });
+});
+
+describe('the Streak tab keeps its structure (Story 35.4)', () => {
+  const screen = stripComments(source('app/(tabs)/streak/index.tsx'));
+  const section = stripComments(source('components/WeeklyRingCard.tsx'));
+  const hero = stripComments(source('components/StreakHero.tsx'));
+  const ring = stripComments(source('components/GoalRing.tsx'));
+  const chip = stripComments(source('components/StreakChip.tsx'));
+  const toast = stripComments(source('components/StreakToast.tsx'));
+  const lib = stripComments(source('lib/streakHero.ts'));
+  const numeral = stripComments(source('components/CountUpNumeral.tsx'));
+  const hint = stripComments(source('components/AtRiskHint.tsx'));
+  const NEW_FILES = [hero, chip, toast, ring, lib];
+
+  it('the screen: the title is a title-style header, the gate-off line is body-small, the hero comes from buildStreakHero and the retry is loadRing', () => {
+    expect(screen).toContain('<Text variant="title" accessibilityRole="header"');
+    expect(screen).toContain('<Text variant="body-small" themeColor="textSecondary">');
+    expect(screen).toContain('hero={buildStreakHero(engagementView, engagement, t)}');
+    expect(screen).toContain('onRetry={loadRing}');
+    expect(screen).toMatch(/const \{ view: engagementView, engagement, loadForHome: loadEngagement/);
+    expect(screen).not.toMatch(/ThemedText type="subtitle"|#[0-9A-Fa-f]{3,8}\b/);
+  });
+
+  it('the toast is the shared Toast through StreakToast: the screen imports no ui/Toast and draws no colour of its own', () => {
+    expect(screen).toContain("from '@/components/StreakToast'");
+    expect(screen).toContain('<StreakToast text={toast}');
+    expect(screen).not.toContain('@/components/ui/Toast');
+    expect(toast).toContain('<Toast message={text} />');
+    expect(toast).toContain('accessibilityLiveRegion="polite"');
+  });
+
+  it('the screen adds no request, route or state: the loaders, the guard and the one settle are as they were', () => {
+    expect(screen.match(/useState\(/g)).toHaveLength(2);
+    expect(screen).toContain('const seq = ++loadSeq.current;');
+    expect(screen).not.toMatch(/@\/services\/|getMyEngagement|openEngagement/);
+  });
+
+  it('the numeral is the one from buildStreakHero, counted up by the CountUpNumeral of Story 34.4 and no second count-up', () => {
+    expect(hero).toContain('<CountUpNumeral value={hero.numeral} label={hero.spoken} variant="display-numeral" />');
+    expect(hero).not.toMatch(/useCountUp|AnimatedCountInput|withTiming|Animated\./);
+    expect(ring).not.toMatch(/useCountUp|AnimatedCountInput|countUpValue/);
+    expect(lib).toContain("from '@/lib/homeStreakLine'");
+    expect(lib).toContain('homeStreakNumeral(view, engagement)');
+    expect(lib).not.toMatch(/streakWeeks/);
+    expect(numeral).toContain("variant?: 'hero-numeral' | 'display-numeral';");
+    expect(numeral).toContain("variant = 'hero-numeral'");
+    expect(numeral).toContain('typographyBehaviour(variant)');
+    expect(numeral).toContain('resolveTypography(variant, bold)');
+  });
+
+  it('the presentation files import no service and no router, and the hero draws no "days in a row" key', () => {
+    for (const code of [hero, chip, toast, ring, section]) expect(code).not.toMatch(/@\/services\/|from 'expo-router'|@\/lib\/supabase/);
+    for (const code of NEW_FILES) expect(code).not.toMatch(/streak\.daily|days in a row|daysInARow/);
+    expect(hero).not.toMatch(/Card\b|variant="raised"|variant="flat"/);
+  });
+
+  it('the block is stacked by streakHeroLayout, the ring is one progressbar and the accent is the flame and the ring fill only', () => {
+    expect(hero).toContain("streakHeroLayout(width, fontScale, hero.numeral) === 'stacked'");
+    expect(ring).toContain('accessibilityRole="progressbar"');
+    expect(ring).toContain('accessibilityValue={ring.accessibilityValue}');
+    expect(ring).toContain('theme.colors.status.success.fill');
+    expect(ring).toContain('name="check" size="xs" color="status-success-text"');
+    expect(ring).toContain('motionDurations.slow');
+    expect(ring).toContain('useReduceMotion()');
+    expect(ring).toContain('cubicBezier(progress.value');
+    expect(ring).toContain('ringReveal(');
+    expect(hero.match(/useAccent\(\)/g)).toHaveLength(1);
+    expect(hero.match(/accent\.fill/g)).toHaveLength(1);
+    expect(chip.match(/accent\.fill/g)).toHaveLength(1);
+    expect(section).not.toMatch(/useAccent|useGymAccentColor/);
+  });
+
+  it('the section: no heading row, the goal row is one 44 (48 Android) button with the existing label, and the card button, the Shield area and the order are kept', () => {
+    expect(section).not.toMatch(/headingRow|view\.title|accessibilityRole="header"/);
+    expect(section).toContain('const TARGET = Platform.OS === \'android\' ? TOUCH_MIN.android : TOUCH_MIN.ios;');
+    expect(section).toContain('{view.goalButton.label}');
+    expect(section).toContain('name="pencil-simple" size="xs"');
+    expect(section.match(/minHeight: TARGET/g)).toHaveLength(2);
+    const order = ['onPress={onGoalPress}', 'onPress={onGoalHintPress}', '<StreakHero view={view} hero={hero} />', '<StreakHeroSkeleton />', '<ErrorFace', '<ShieldArea view={view}'];
+    const at = order.map((piece) => section.indexOf(piece, section.indexOf('export function WeeklyRingSection')));
+    expect(at.every((index) => index > 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it('the faces: one SkeletonGroup, the ErrorFace with the screen retry for this block only, and the gate-off line unchanged', () => {
+    expect(hero).toContain('<SkeletonGroup>');
+    expect(hero.match(/<SkeletonGroup/g)).toHaveLength(1);
+    expect(section).toContain("<ErrorFace title={t('engage.streak.errorTitle')} body={view.message} onRetry={onRetry} />");
+    expect(section).not.toMatch(/danger|textDanger|statusDanger/i);
+  });
+
+  it('the chip is a 36 pt pill on surface with a border and the flame; the hint is a plain line with no box, still a polite live region and never an alert', () => {
+    expect(chip).toContain("minHeight: spacingTokens['chip-height']");
+    expect(chip).toContain('theme.colors.surface');
+    expect(chip).toContain('borderColor: theme.colors.border');
+    expect(chip).toContain('name="flame"');
+    expect(hint).not.toMatch(/borderWidth|borderRadius|borderColor/);
+    expect(hint).toContain('accessibilityLiveRegion="polite"');
+    expect(hint).toContain('useAtRiskPulse()');
+    expect(hint).not.toContain('alert');
+    expect(hint).toContain('color: warning.text');
+  });
+
+  it('showHero stays absent from the Streak call of the calendar panel', () => {
+    expect(screen).not.toContain('showHero');
+  });
+
+  it('the shared pieces the story names are reused, none rebuilt: the hint, the numeral, the faces and the toast', () => {
+    expect(hero).toContain("from '@/components/AtRiskHint'");
+    expect(hero).toContain("from '@/components/CountUpNumeral'");
+    expect(hero).toContain("from '@/components/ui/Skeleton'");
+    expect(section).toContain("from '@/components/ui/ErrorFace'");
+    expect(toast).toContain("from '@/components/ui/Toast'");
   });
 });

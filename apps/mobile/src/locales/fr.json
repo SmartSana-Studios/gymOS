@@ -613,6 +613,10 @@
       "best_other": "Meilleure série : {{count}} semaines",
       "tab": "Série",
       "off": "Votre série hebdomadaire arrive bientôt.",
+      "weeksCaption_one": "semaine d'affilée",
+      "weeksCaption_other": "semaines d'affilée",
+      "ringOf": "sur {{goal}}",
+      "errorTitle": "Impossible de charger votre série",
       "title": "Série"
     },
     "goal": {

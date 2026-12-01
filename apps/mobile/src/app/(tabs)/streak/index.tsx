@@ -7,10 +7,12 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CalendarPanel } from '@/components/CalendarPanel';
 import { Icon } from '@/components/ui/Icon';
 import { LeaderboardHomeCard } from '@/components/LeaderboardHomeCard';
+import { StreakToast } from '@/components/StreakToast';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Card } from '@/components/ui/Card';
 import { IconChip } from '@/components/ui/IconChip';
+import { Text } from '@/components/ui/Text';
 import { WeeklyRingSection } from '@/components/WeeklyRingCard';
 import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useBadgeRows } from '@/hooks/use-badges';
@@ -22,6 +24,7 @@ import { useSession } from '@/hooks/use-session';
 import { profileBadgesValue } from '@/lib/badgesView';
 import { useEngagementGate } from '@/lib/engagementGate';
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { buildStreakHero } from '@/lib/streakHero';
 
 /** Story 31.4 (FR-219 to FR-224, FR-226, FR-230): the Streak tab, the hub of the engagement area. Top to bottom: the This week ring section (the card still
  * opens /calendar; goal, goal hint, Shield chip, notices and the comeback card are the section's own), the Leaderboard card (opens /leaderboard), the
@@ -39,7 +42,7 @@ export default function StreakScreen() {
   const gate = useEngagementGate();
   const toast = useFocusToast();
 
-  const { view: engagementView, loadForHome: loadEngagement, dismissGoalHint, dismissShieldNotice } = useHomeEngagement(isConnected, pendingCheckInCount, { recordRestoredCard: gate === 'on' });
+  const { view: engagementView, engagement, loadForHome: loadEngagement, dismissGoalHint, dismissShieldNotice } = useHomeEngagement(isConnected, pendingCheckInCount, { recordRestoredCard: gate === 'on' });
   const { view: leaderboardView, loadForHome: loadLeaderboard, retry: retryLeaderboard } = useHomeLeaderboard();
   const calendar = useCalendar(isConnected, pendingCheckInCount, userId, gymId);
   // The badge count reloads on focus; a pull to refresh bumps the token to read it again.
@@ -86,20 +89,22 @@ export default function StreakScreen() {
         <ScrollView
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + BottomTabInset + Spacing.three }]}>
-          <ThemedText type="subtitle" accessibilityRole="header" style={styles.title}>
+          <Text variant="title" accessibilityRole="header" style={styles.title}>
             {t('engage.streak.title')}
-          </ThemedText>
+          </Text>
 
           {/* The off face (the gate is off or still unknown): one calm line, and none of the sections below, so nothing says it twice. */}
           {gate !== 'on' && (
-            <ThemedText type="small" themeColor="textSecondary">
+            <Text variant="body-small" themeColor="textSecondary">
               {t('engage.streak.off')}
-            </ThemedText>
+            </Text>
           )}
 
           {gate === 'on' && (
             <WeeklyRingSection
               view={engagementView}
+              hero={buildStreakHero(engagementView, engagement, t)}
+              onRetry={loadRing}
               onGoalPress={() => router.push('/goal')}
               onGoalHintPress={dismissGoalHint}
               onDismissNotice={dismissShieldNotice}
@@ -131,13 +136,7 @@ export default function StreakScreen() {
           )}
         </ScrollView>
 
-        {toast && (
-          <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.toast, { bottom: insets.bottom + BottomTabInset + Spacing.three }]}>
-            <ThemedText type="small" style={styles.toastText}>
-              {toast}
-            </ThemedText>
-          </View>
-        )}
+        {toast && <StreakToast text={toast} bottom={insets.bottom + BottomTabInset + Spacing.three} />}
       </SafeAreaView>
     </ThemedView>
   );
@@ -166,18 +165,5 @@ const styles = StyleSheet.create({
   badgesText: {
     flex: 1,
     gap: Spacing.half,
-  },
-  toast: {
-    position: 'absolute',
-    left: Spacing.four,
-    right: Spacing.four,
-    backgroundColor: '#1F2937',
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    alignItems: 'center',
-  },
-  toastText: {
-    color: '#F9FAFB',
   },
 });

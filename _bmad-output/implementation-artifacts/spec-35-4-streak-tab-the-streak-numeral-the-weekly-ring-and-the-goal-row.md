@@ -2,9 +2,10 @@
 title: '35-4 Streak tab: the streak numeral, the weekly ring and the goal row (MA-24 upper half)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '7ea21d15925d18ff1ab2ba9efbe08c9224f9d3b0'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-35-context.md'
@@ -69,6 +70,9 @@ context:
 
 ## Implementation Notes
 
+- Built as specified. Two judgement calls inside the spec's latitude: the ring-only block lays out as a start-aligned column (ring, the Home sentence, then the first-week chip or the best line), and the goal row's 44 pt (48 Android) target is its `minHeight` from `TOUCH_MIN`, not a hit slop, because the row is already that tall.
+- `amountFit` lets the numeral shrink to 60%, so the "does not fit beside the ring" branch of `streakHeroLayout` only fires for a count of eight digits or more at 360 wide; the window and font-scale rules do the real work (recorded in docs/decisions.md 35.4).
+- The Shield area, comeback card and notice are untouched, so `WeeklyRingCard.tsx` keeps one `ThemedText` (the next-Shield line); recorded in deferred-work.md for Story 35.5.
 ## Spec Change Log
 
 ## Review Triage Log
