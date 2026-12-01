@@ -90,6 +90,37 @@ describe('the Shield chip', () => {
   });
 });
 
+describe('the explainer figures (Story 35.5)', () => {
+  it.each([
+    [0, 2],
+    [1, 2],
+    [2, 2],
+    [3, 3],
+  ])('held and cap equal the row (%i of %i)', (held, cap) => {
+    const explainer = build({ shieldsHeld: held, shieldCap: cap, shieldEveryWeeks: 4 }).explainer;
+    expect(explainer.held).toBe(held);
+    expect(explainer.cap).toBe(cap);
+  });
+  it('the body still carries the row\'s interval and cap, and holding both figures', () => {
+    const explainer = build({ shieldsHeld: 1, shieldCap: 3, shieldEveryWeeks: 5 }).explainer;
+    expect(explainer.body).toContain('Every 5 weeks');
+    expect(explainer.body).toContain('hold up to 3');
+    expect(explainer.holding).toBe('You hold 1 of 3.');
+    expect(build({ shieldsHeld: 2, shieldCap: 2 }, {}, 'fr').explainer.holding).toBe('Vous en détenez 2 sur 2.');
+  });
+  it('holding reads the cap, never the interval', () => {
+    const explainer = build({ shieldsHeld: 1, shieldCap: 3, shieldEveryWeeks: 5 }).explainer;
+    expect(explainer.holding).not.toContain('5');
+  });
+  it.each(LANGS)('the explainer next line is the view next line (%s)', (lang) => {
+    for (const patch of [{ shieldsHeld: 1, weeksToNextShield: 3 }, { shieldsHeld: 2, shieldCap: 2, weeksToNextShield: null }, { streakWeeks: null, weeksToNextShield: null }]) {
+      const view = build(patch, {}, lang);
+      expect(view.explainer.nextLine).toBe(view.nextLine);
+    }
+    expect(build({ streakWeeks: null, weeksToNextShield: null }, {}, lang).explainer.nextLine).toBeNull();
+  });
+});
+
 describe('the next-Shield line', () => {
   it.each(LANGS)('shows the server weeks below the cap (%s)', (lang) => {
     const line = build({ shieldsHeld: 1, weeksToNextShield: 3 }, {}, lang).nextLine;

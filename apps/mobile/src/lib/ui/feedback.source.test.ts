@@ -220,6 +220,17 @@ describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
     expect(card).toContain('noticeCardSpec(');
   });
 
+  it('the notice card (Story 35.5) takes children, an accessibility label that makes it one element, and an optional body', () => {
+    const card = code(source('NoticeCard'));
+    expect(card).toContain('body?: string;');
+    expect(card).toContain('children?: ReactNode;');
+    expect(card).toContain('accessibilityLabel?: string;');
+    expect(card).toContain('{children}');
+    expect(card).toMatch(/accessibilityLabel \? \{ accessible: true, accessibilityLabel \} : null/);
+    expect(card).toMatch(/accessibilityLabel \? HIDDEN : null/);
+    expect(card).toContain("accessibilityRole={accessibilityLabel ? undefined : 'header'}");
+  });
+
   it('the refresh row reuses engage.updatedAt and formatClockTime, and exposes a Refresh accessibility action', () => {
     const row = code(source('RefreshRow'));
     expect(row).toContain("t('engage.updatedAt', { time })");
@@ -249,6 +260,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/ClassesBookingsList.tsx',
     'components/ClassesSkeleton.tsx',
     'components/ClassesToast.tsx',
+    'components/ComebackCard.tsx',
+    'components/ShieldNoticeRow.tsx',
     'components/StreakHero.tsx',
     'components/StreakToast.tsx',
     'components/WeeklyRingCard.tsx',

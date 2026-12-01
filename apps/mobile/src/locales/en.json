@@ -650,6 +650,7 @@
       "earned": "You earned a Shield. It will keep a missed week from ending your streak.",
       "explainer": {
         "title": "Streak Shield",
+        "holding": "You hold {{held}} of {{max}}.",
         "body_one": "Every {{count}} week in a row earns a Shield. If you miss a week, a Shield keeps your streak going on its own. You can hold up to {{max}}. Shields can't be bought or given.",
         "body_other": "Every {{count}} weeks in a row earns a Shield. If you miss a week, a Shield keeps your streak going on its own. You can hold up to {{max}}. Shields can't be bought or given."
       },

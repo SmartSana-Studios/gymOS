@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { spacingTokens } from '@/constants/tokens';
 
 // Story 30.4: the mobile Vitest has no renderer (node environment), so the rules a render test would pin are pinned on the source: no literal sentence
 // in the screen or its pieces (FR-232), no date library or day arithmetic to derive a week (NFR-028), the goal hint flag written by the sheet and read
@@ -823,11 +824,13 @@ describe('the device never derives a Shield or a comeback figure (Story 31.1)', 
 });
 
 describe('the Shield pieces on Home (Story 31.1)', () => {
-  it('the chip is a 44pt Pressable BESIDE the card button, never inside it: a tap on it cannot open the calendar', () => {
+  it('the chip is a 36pt pill with a 44 hit area BESIDE the card button, never inside it: a tap on it cannot open the calendar', () => {
     const chip = stripped('components/ShieldChip.tsx');
-    expect(chip).toMatch(/<Pressable accessibilityRole="button"/);
-    expect(chip).toMatch(/minHeight: 44/);
-    expect(chip).toMatch(/minWidth: 44/);
+    expect(chip).toMatch(/<Pressable[^>]*accessibilityRole="button"/);
+    expect(chip).toContain('hitSlopFor(');
+    expect(chip).toMatch(/minHeight: spacingTokens\['chip-height'\]/);
+    expect(spacingTokens['chip-height']).toBe(36);
+    expect(chip).toMatch(/ref=\{ref\}/);
     const card = stripped('components/WeeklyRingCard.tsx');
     const start = card.indexOf('accessibilityLabel={view.cardLabel}');
     const end = card.indexOf('</Pressable>', start);
@@ -845,21 +848,25 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
     const card = stripped('components/WeeklyRingCard.tsx');
     expect(card).toMatch(/shieldRow: \{[^}]*flexWrap: 'wrap'/);
     for (const path of ['components/ShieldChip.tsx', 'components/ShieldNoticeRow.tsx']) expect(stripped(path), path).not.toMatch(/\bheight: \d/);
-    expect(stripped('components/ShieldNoticeRow.tsx')).toMatch(/text: \{\s*flex: 1/);
+    // Story 35.5: the notice is the shared Banner, whose body column takes the free width (`body: { flex: 1 }`).
+    expect(stripped('components/ShieldNoticeRow.tsx')).toContain('<Banner');
+    expect(stripped('components/ui/Banner.tsx')).toMatch(/body: \{ flex: 1 \}/);
     expect(stripped('components/ShieldChip.tsx')).toMatch(/text: \{\s*flexShrink: 1/);
   });
 
-  it('the explainer is a sliding RN Modal with a Got it button and the back-button close', () => {
+  it('the explainer is the shared BottomSheet (Story 35.5) with a Got it button; Android back, scrim, swipe and Close come from the sheet', () => {
     const sheet = stripped('components/ShieldExplainerSheet.tsx');
-    expect(sheet).toMatch(/<Modal visible=\{visible\} animationType="slide" transparent onRequestClose=\{onClose\}>/);
+    expect(sheet).toMatch(/<BottomSheet visible=\{visible\} onClose=\{onClose\} title=\{view\.title\} returnFocusRef=\{returnFocusRef\}>/);
     expect(sheet).toContain('view.gotIt');
     expect(sheet).toContain('view.body');
+    expect(sheet).toContain('onPress={onClose}');
   });
 
   it('the notice row dismisses by its own id and the chip opens the sheet', () => {
-    expect(stripped('components/ShieldNoticeRow.tsx')).toMatch(/onPress=\{\(\) => onDismiss\(notice\.id\)\}/);
+    expect(stripped('components/ShieldNoticeRow.tsx')).toMatch(/onDismiss=\{\(\) => onDismiss\(notice\.id\)\}/);
     const card = stripped('components/WeeklyRingCard.tsx');
-    expect(card).toMatch(/<ShieldChip chip=\{chip\} onPress=\{\(\) => setExplainerOpen\(true\)\} \/>/);
+    expect(card).toMatch(/<ShieldChip ref=\{chipRef\} chip=\{chip\} onPress=\{\(\) => setExplainerOpen\(true\)\} \/>/);
+    expect(card).toContain('returnFocusRef={chipRef}');
     expect(card).toMatch(/<ShieldNoticeRow notice=\{notice\} onDismiss=\{onDismissNotice\} \/>/);
   });
 

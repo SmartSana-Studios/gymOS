@@ -1,13 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View, type HostInstance } from 'react-native';
 
 import { ComebackCard } from '@/components/ComebackCard';
 import { ShieldChip } from '@/components/ShieldChip';
 import { ShieldExplainerSheet } from '@/components/ShieldExplainerSheet';
 import { ShieldNoticeRow } from '@/components/ShieldNoticeRow';
 import { StreakHero, StreakHeroSkeleton } from '@/components/StreakHero';
-import { ThemedText } from '@/components/themed-text';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
@@ -38,7 +37,7 @@ const TARGET = Platform.OS === 'android' ? TOUCH_MIN.android : TOUCH_MIN.ios;
  * (`StreakHero`: the weeks numeral beside the goal ring, or the ring alone), with no card and no heading row (the tab's own title is the heading). Layout only: `view`
  * (lib/weeklyRing.ts) and `hero` (lib/streakHero.ts) hold every decision and every word. The block is one button that opens the calendar (Story 30.5, `onPressCard`);
  * the skeleton and the error face are not. Story 31.1 adds, BESIDE that button (siblings, so their taps never open the calendar), the Shield chip with its
- * next-Shield line, one notice row and the comeback card (Story 35.5 restyles them); the daily chip stays unrendered. */
+ * next-Shield line, one notice banner and the comeback card (restyled in Story 35.5); the daily chip stays unrendered. */
 export function WeeklyRingSection({ view, hero, onGoalPress, onGoalHintPress, onPressCard, onDismissNotice, onRetry }: WeeklyRingSectionProps) {
   const { t } = useTranslation();
   if (view.kind === 'hidden') return null;
@@ -76,25 +75,28 @@ export function WeeklyRingSection({ view, hero, onGoalPress, onGoalHintPress, on
   );
 }
 
-/** Story 31.1: everything Shield and comeback under the card. The chip and the line sit in one row; the explainer sheet opens from the chip. */
+/** Story 31.1, restyled in Story 35.5 (MA-24 Shield, notice and comeback sections): everything Shield and comeback under the hero button, as its siblings (so their taps never
+ * open the calendar). The row (chip first, then the next-Shield line), one notice banner and the comeback card, in that order. The explainer sheet opens from the chip and
+ * returns focus to it. */
 function ShieldArea({ view, onDismissNotice }: { view: CardView; onDismissNotice: (id: string) => void }) {
   const [explainerOpen, setExplainerOpen] = useState(false);
+  const chipRef = useRef<HostInstance>(null);
   const { chip, nextLine, notice, explainer, comeback } = view.shield;
   return (
     <>
       {(chip || nextLine) && (
         <View style={styles.shieldRow}>
-          {chip && <ShieldChip chip={chip} onPress={() => setExplainerOpen(true)} />}
+          {chip && <ShieldChip ref={chipRef} chip={chip} onPress={() => setExplainerOpen(true)} />}
           {nextLine && (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.shieldLine}>
+            <Text variant="body-small" themeColor="textSecondary" style={styles.shieldLine}>
               {nextLine}
-            </ThemedText>
+            </Text>
           )}
         </View>
       )}
       {notice && <ShieldNoticeRow notice={notice} onDismiss={onDismissNotice} />}
       {comeback && <ComebackCard view={comeback} />}
-      {chip && <ShieldExplainerSheet visible={explainerOpen} view={explainer} onClose={() => setExplainerOpen(false)} />}
+      {chip && <ShieldExplainerSheet visible={explainerOpen} view={explainer} onClose={() => setExplainerOpen(false)} returnFocusRef={chipRef} />}
     </>
   );
 }

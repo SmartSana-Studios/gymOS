@@ -2596,5 +2596,9 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   evidence: Story 35.4 acceptance criteria example text versus `lib/weeklyRing.ts` `goalButton.label`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-35-4-streak-tab-the-streak-numeral-the-weekly-ring-and-the-goal-row.md`
   closes_in: Story 35.5
-  summary: `WeeklyRingCard.tsx` `ShieldArea` still draws its next-Shield line with `ThemedText` (Story 35.4 left the Shield area untouched on purpose); Story 35.5 restyles it and removes the last `ThemedText` from that file.
+  summary: CLOSED 2026-12-01 by 35-5 (the next-Shield line is a `Text` `body-small` in `text-secondary`; `lib/epic35Screens.source.test.ts` pins that none of `WeeklyRingCard.tsx` and the five Shield files imports `ThemedText`, and was run once with `ThemedText` restored in the comeback card to see it fail; docs/decisions.md 35.5). Was: `WeeklyRingCard.tsx` `ShieldArea` still draws its next-Shield line with `ThemedText` (Story 35.4 left the Shield area untouched on purpose); Story 35.5 restyles it and removes the last `ThemedText` from that file.
   evidence: Story 35.4 file scan.
+- source_spec: `_bmad-output/implementation-artifacts/spec-35-5-streak-tab-shield-row-and-sheet-notice-banner-and-comeback-card.md`
+  closes_in: Story 38.1
+  summary: The Shield row has no skeleton of its own (while the ring is loading or has failed the section draws nothing, so a line flashing for members who hold no Shield is avoided), and the 32 pt shield glyph sits first in the sheet body, below the shared title row, not in the title row as the spine's picture suggests (the shared `BottomSheet` owns the header). The owner decides on the device whether either should change.
+  evidence: `ShieldArea` in `components/WeeklyRingCard.tsx` (drawn only for `view.kind === 'card'`) and `components/ShieldExplainerSheet.tsx`.

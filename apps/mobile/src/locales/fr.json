@@ -650,6 +650,7 @@
       "earned": "Vous avez gagné un bouclier. Il évitera qu'une semaine manquée mette fin à votre série.",
       "explainer": {
         "title": "Bouclier de série",
+        "holding": "Vous en détenez {{held}} sur {{max}}.",
         "body_one": "Chaque tranche de {{count}} semaine d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre série tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas.",
         "body_other": "Chaque tranche de {{count}} semaines d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre série tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas."
       },

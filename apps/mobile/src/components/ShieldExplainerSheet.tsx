@@ -1,50 +1,38 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import type { RefObject } from 'react';
+import type { HostInstance } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
 import type { ShieldExplainerView } from '@/lib/shieldView';
 
-/** Story 31.1 / MA-09: the Shield explainer. A slide-up sheet (RN `Modal`, the LogEntrySheet precedent) with the title, the body and [Got it]. A tap
- * on the dimmed area, [Got it] and the Android back button all close it. Layout only: `view` (lib/shieldView.ts) holds every word. */
-export function ShieldExplainerSheet({ visible, view, onClose }: { visible: boolean; view: ShieldExplainerView; onClose: () => void }) {
-  const theme = useTheme();
+/** Story 31.1 / MA-09, rebuilt in Story 35.5 (UX-DR45, UX-DR85; MA-24 `sheet-shield`): the Shield explainer on the shared `BottomSheet` (its title is the sheet's `header`,
+ * with the Close `x`, the "Drag handle" grabber, scrim, swipe, Android back and focus-to-title all from the shared component). In the body: the `shield` glyph at 32,
+ * "You hold 1 of 2." in `body-strong`, the rule in `body`, the next-Shield or maximum line in `text-secondary` when there is one, and one primary "Got it". `returnFocusRef`
+ * is the chip's ref: the screen reader's focus goes back to it on close. Layout only: `view` (lib/shieldView.ts) holds every word and every figure. */
+export function ShieldExplainerSheet({
+  visible,
+  view,
+  onClose,
+  returnFocusRef,
+}: {
+  visible: boolean;
+  view: ShieldExplainerView;
+  onClose: () => void;
+  returnFocusRef?: RefObject<HostInstance | null>;
+}) {
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Pressable accessible={false} style={styles.backdrop} onPress={onClose} />
-        <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <View style={styles.content}>
-            <ThemedText type="subtitle" accessibilityRole="header">
-              {view.title}
-            </ThemedText>
-            <ThemedText type="default">{view.body}</ThemedText>
-            <Button label={view.gotIt} onPress={onClose} />
-          </View>
-        </SafeAreaView>
-      </View>
-    </Modal>
+    <BottomSheet visible={visible} onClose={onClose} title={view.title} returnFocusRef={returnFocusRef}>
+      <Icon name="shield" size="lg" color="text-secondary" />
+      <Text variant="body-strong">{view.holding}</Text>
+      <Text variant="body">{view.body}</Text>
+      {view.nextLine ? (
+        <Text variant="body" themeColor="textSecondary">
+          {view.nextLine}
+        </Text>
+      ) : null}
+      <Button label={view.gotIt} onPress={onClose} />
+    </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  sheet: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    borderWidth: 1,
-  },
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-  },
-});

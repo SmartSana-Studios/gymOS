@@ -319,11 +319,18 @@ describe('BottomSheet and SheetHeader (AC 5)', () => {
   });
 
   it('keeps the goal sheet and the existing Modal sheets as they are', () => {
-    for (const rel of ['components/ShieldExplainerSheet.tsx', 'components/LogEntrySheet.tsx', 'components/BadgeDetailSheet.tsx']) {
+    for (const rel of ['components/LogEntrySheet.tsx', 'components/BadgeDetailSheet.tsx']) {
       const text = read(rel);
       expect(text, rel).toContain('<Modal');
       expect(text, rel).not.toContain('BottomSheet');
     }
+  });
+
+  it('the Shield explainer (Story 35.5) is a BottomSheet, no longer a hand-rolled Modal', () => {
+    const text = read('components/ShieldExplainerSheet.tsx');
+    expect(text).toContain('<BottomSheet');
+    expect(text).toContain('title={view.title}');
+    expect(text).not.toMatch(/<Modal|SafeAreaView|rgba/);
   });
 });
 

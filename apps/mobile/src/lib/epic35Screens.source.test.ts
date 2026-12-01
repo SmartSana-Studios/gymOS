@@ -74,6 +74,12 @@ const EPIC_35_FILES = [
   'components/StreakToast.tsx',
   'components/WeeklyRingCard.tsx',
   'lib/streakHero.ts',
+  // Story 35.5: the Shield row, its sheet, the notice banner, the comeback card and the stamp segments (shared with Home's loyalty progress).
+  'components/ComebackCard.tsx',
+  'components/ShieldChip.tsx',
+  'components/ShieldExplainerSheet.tsx',
+  'components/ShieldNoticeRow.tsx',
+  'components/StampSegments.tsx',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -438,5 +444,62 @@ describe('the Streak tab keeps its structure (Story 35.4)', () => {
     expect(hero).toContain("from '@/components/ui/Skeleton'");
     expect(section).toContain("from '@/components/ui/ErrorFace'");
     expect(toast).toContain("from '@/components/ui/Toast'");
+  });
+});
+
+describe('the Streak tab Shield row, sheet, notice and comeback card (Story 35.5)', () => {
+  const FILES = ['components/ShieldChip.tsx', 'components/ShieldExplainerSheet.tsx', 'components/ShieldNoticeRow.tsx', 'components/ComebackCard.tsx', 'components/StampSegments.tsx'] as const;
+  const section = stripComments(source('components/WeeklyRingCard.tsx'));
+  const chip = stripComments(source('components/ShieldChip.tsx'));
+  const sheet = stripComments(source('components/ShieldExplainerSheet.tsx'));
+  const notice = stripComments(source('components/ShieldNoticeRow.tsx'));
+  const comeback = stripComments(source('components/ComebackCard.tsx'));
+  const segments = stripComments(source('components/StampSegments.tsx'));
+
+  it('no ThemedText, IconChip, MaterialIcons or legacy Card in the five files or in the section file', () => {
+    for (const code of [...FILES.map((file) => stripComments(source(file))), section]) {
+      expect(code).not.toMatch(/ThemedText|themed-text|IconChip|ThemedView/);
+    }
+    for (const code of [comeback, notice, sheet, chip]) expect(code).not.toMatch(/components\/ui\/Card'|useGymAccentColor|\bModal\b|rgba/);
+  });
+
+  it('the sheet is the shared BottomSheet and returns focus to the chip; the chip takes the ref', () => {
+    expect(sheet).toContain('<BottomSheet');
+    expect(sheet).toContain('returnFocusRef={returnFocusRef}');
+    expect(sheet).toContain('<Icon name="shield" size="lg" color="text-secondary" />');
+    expect(sheet).toContain('view.holding');
+    expect(sheet).toContain('view.nextLine');
+    expect(chip).toContain('ref?: Ref<HostInstance>');
+    expect(section).toContain('ref={chipRef}');
+    expect(section).toContain('returnFocusRef={chipRef}');
+  });
+
+  it('the sheet opens only for a held Shield and the section draws nothing but on a card', () => {
+    expect(section).toContain('{chip && <ShieldExplainerSheet');
+    expect(section).toContain("{view.kind === 'card' && <ShieldArea");
+  });
+
+  it('the notice is the shared info Banner with its own Got it, dismissed by id', () => {
+    expect(notice).toContain('<Banner tone="info" icon="shield" message={notice.text} onDismiss={() => onDismiss(notice.id)} />');
+  });
+
+  it('the comeback card is the shared NoticeCard, one spoken sentence, segments in the accent fill, no "0 / 3" numeral', () => {
+    expect(comeback).toContain('<NoticeCard');
+    expect(comeback).toContain('accessibilityLabel={view.accessibilityLabel}');
+    expect(comeback).toContain('useAccent()');
+    expect(comeback).toContain('color={accent.fill}');
+    expect(comeback).toContain('{view.numeral && ');
+    expect(comeback).not.toMatch(/action=/);
+  });
+
+  it('the segments sit on the border track and keep their props', () => {
+    expect(segments).toContain('theme.colors.border');
+    expect(segments).not.toContain('backgroundSelected');
+    for (const prop of ['total: number;', 'done: number;', 'dashed?: number;', 'color: string;', 'height?: number;']) expect(segments).toContain(prop);
+  });
+
+  it('the Shield row stays chip first, the line beside it as body-small text-secondary, and no red or loss wording', () => {
+    expect(section).toMatch(/<Text variant="body-small" themeColor="textSecondary" style=\{styles\.shieldLine\}>/);
+    for (const code of [chip, sheet, notice, comeback, segments]) expect(code).not.toMatch(/danger|textDanger|statusDanger/i);
   });
 });

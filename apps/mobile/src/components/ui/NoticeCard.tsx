@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -18,7 +18,12 @@ import { BANNER_ICONS, noticeCardSpec, type BannerTone } from '@/lib/ui/feedback
  */
 export interface NoticeCardProps {
   title: string;
-  body: string;
+  /** The `body` line. Optional since Story 35.5: a card whose content is `children` leaves it out. */
+  body?: string;
+  /** Story 35.5: drawn inside the body column, after the text (the comeback card's segments). */
+  children?: ReactNode;
+  /** Story 35.5: when set the card is one accessible element read as this sentence, and everything inside it is hidden from assistive technology. */
+  accessibilityLabel?: string;
   /** The tone of the leading glyph. Defaults to info. */
   tone?: BannerTone;
   /** A glyph other than the tone's default. */
@@ -34,7 +39,9 @@ const styles = StyleSheet.create({
   action: { alignSelf: 'flex-start' },
 });
 
-function NoticeCardBase({ title, body, tone = 'info', icon, action }: NoticeCardProps) {
+const HIDDEN = Object.freeze({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
+
+function NoticeCardBase({ title, body, children, accessibilityLabel, tone = 'info', icon, action }: NoticeCardProps) {
   const theme = useTheme();
   const spec = noticeCardSpec(tone, theme.colors);
   const cardStyle = useMemo(
@@ -45,15 +52,16 @@ function NoticeCardBase({ title, body, tone = 'info', icon, action }: NoticeCard
     [spec],
   );
   return (
-    <View style={cardStyle}>
+    <View style={cardStyle} {...(accessibilityLabel ? { accessible: true, accessibilityLabel } : null)}>
       <View style={styles.glyph}>
         <Icon name={icon ?? BANNER_ICONS[tone]} size={spec.glyphSize} tint={spec.glyphColor} />
       </View>
-      <View style={styles.body}>
-        <Text variant={spec.titleType} accessibilityRole="header">
+      <View style={styles.body} {...(accessibilityLabel ? HIDDEN : null)}>
+        <Text variant={spec.titleType} accessibilityRole={accessibilityLabel ? undefined : 'header'}>
           {title}
         </Text>
-        <Text variant={spec.bodyType}>{body}</Text>
+        {body ? <Text variant={spec.bodyType}>{body}</Text> : null}
+        {children}
         {action ? (
           <View style={styles.action}>
             <Button label={action.label} variant="tertiary" size="compact" onPress={action.onPress} />

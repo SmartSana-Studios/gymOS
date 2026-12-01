@@ -31,7 +31,7 @@ export function StampSegments({ total, done, dashed = 0, color, height = 10 }: S
               { height, borderRadius: height / 2 },
               queued
                 ? { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: color }
-                : { backgroundColor: filled ? color : theme.backgroundSelected },
+                : { backgroundColor: filled ? color : theme.colors.border },
             ]}
           />
         );
