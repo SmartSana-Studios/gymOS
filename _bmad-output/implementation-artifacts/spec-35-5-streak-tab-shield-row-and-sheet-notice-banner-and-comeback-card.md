@@ -2,7 +2,7 @@
 title: '35-5 Streak tab: Shield row and sheet, notice banner and comeback card (MA-24 Shield, notice and comeback sections)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'a930f548ce918656581cbea146e530be5a1de398'
@@ -67,6 +67,8 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit b4542439); spec written by one subagent and built by a fresh one. For the owner: the Shield sheet moved to the shared BottomSheet so its 32 pt glyph sits in the body below the shared title row; ShieldExplainerView gained held, cap, holding and nextLine (no arithmetic added) and one new key engage.shield.explainer.holding; NoticeCard gained three additive optional props; StampSegments' unfilled track is now the border token, which Home's LoyaltyProgress shares; no skeleton or error face was built for the Shield row (those sections have no data of their own). The ThemedText deferral from 35.4 is closed. French strings need a native read. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1.
 
 ## Spec Change Log
 
