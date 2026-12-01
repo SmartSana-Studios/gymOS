@@ -2,7 +2,7 @@
 title: '35-7 Leaderboard: own-rank block, rows and the first-open notice (MA-19)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '09734de4a8cb639a6b488f8c35a338756d1d2ac2'
@@ -87,6 +87,8 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 4a4d3f81); spec written by one subagent and built by a fresh one; leaderboardView.ts, the leaderboard hooks and services/leaderboard.ts are untouched (git diff since the baseline is empty), so privacy and counts are frozen as required. For the owner: a pure lib/leaderboardOwnRank.ts (ownRankOf) reads the existing view so the frozen view model is not edited; on Last month the own-rank block shows the visit count; the row accessibility label keeps the view model's wording (a pinned test) not the epic's Rank 4 example; the notice face has no tabs and no pull to refresh and its two buttons sit below its scroll; SwitchRow gained one optional helper prop and is adopted by a screen for the first time; Profile's notice modal margin and text back arrow are left for Story 36.2; no Updated-time on the Refresh row. French strings need a native read. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1.
 
 ## Spec Change Log
 
