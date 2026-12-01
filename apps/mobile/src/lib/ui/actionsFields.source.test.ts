@@ -184,12 +184,15 @@ describe('the new files follow the revamp rules', () => {
     }
   });
 
-  it('no screen adopts Input, SwitchRow or FormFrame yet; only the design check page and the library itself import them', () => {
+  it('no screen adopts Input or FormFrame yet, and SwitchRow only the leaderboard (Story 35.7); only the design check page and the library itself import them', () => {
+    // Story 35.7: the leaderboard's visibility row is the first screen to use SwitchRow; each later screen story adds its file here.
     const allowed = new Set(['dev/DesignCheck.tsx', 'components/ui/Input.tsx', 'components/ui/SwitchRow.tsx', 'components/ui/FormFrame.tsx']);
+    const switchRowAdopters = new Set(['app/leaderboard.tsx']);
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);
       if (allowed.has(rel)) continue;
-      expect(readFileSync(path, 'utf8'), rel).not.toMatch(/from '@\/components\/ui\/(Input|SwitchRow|FormFrame)'/);
+      const pattern = switchRowAdopters.has(rel) ? /from '@\/components\/ui\/(Input|FormFrame)'/ : /from '@\/components\/ui\/(Input|SwitchRow|FormFrame)'/;
+      expect(readFileSync(path, 'utf8'), rel).not.toMatch(pattern);
     }
   });
 });

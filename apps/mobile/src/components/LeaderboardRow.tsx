@@ -1,142 +1,120 @@
 import { StyleSheet, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
-import { ThemedText } from '@/components/themed-text';
-import { IconChip } from '@/components/ui/IconChip';
-import { Spacing } from '@/constants/theme';
-import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
+import { Text } from '@/components/ui/Text';
+import { radiusTokens, spacingTokens } from '@/constants/tokens';
+import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 import type { GapView, RowView } from '@/lib/leaderboardView';
 
-/** Story 30.6 (MA-19): one row of the board, and the separator where positions are not consecutive. Layout only: `row` (lib/leaderboardView.ts) holds
- * every word and every number, all of them the server's. Rows are not tappable (no profile exists to open, no id reaches the device), and rank 1 to 3
- * get no crown, medal or colour (FR-228). The member's own row carries a 2pt accent border and the word "You", so it never rests on colour alone. */
+/** Story 30.6 (MA-19), redrawn in Story 35.7 (UX-DR69, UX-DR19, FR-228): one row of the board, and the separator where positions are not consecutive. Layout only:
+ * `row` (lib/leaderboardView.ts) holds every word and every number, all of them the server's. Rows are not tappable (no profile exists to open, no id reaches the
+ * device). A row is one accessible element with `row.accessibilityLabel`: at least 56 high and growing with the text (labels wrap, never truncate), a rank column 40
+ * wide at the start, a 36 pt round person chip (a `user` glyph, an `eye-slash` for an anonymous row, never a photo), the label with its "You" or "Tied" tag as a bordered
+ * pill, and the visit count at the end. No crown, medal, tint, size or weight differs by rank. The member's own row has the accent wash and a 2 pt accent border, and
+ * its text stays `text-primary` (no accent-coloured text); its "You" pill carries the word and a border, so it never rests on colour alone. `row.below` is not drawn
+ * here: the own-rank block above the list shows the same sentence, and it stays inside the accessibility label. */
 export function LeaderboardRow({ row }: { row: RowView }) {
-  const accent = useGymAccentColor();
+  const accent = useAccent();
   const theme = useTheme();
+  const own = row.isSelf;
   return (
     <View
       accessible
       accessibilityLabel={row.accessibilityLabel}
-      style={[styles.row, { borderColor: row.isSelf ? accent : 'transparent', borderWidth: row.isSelf ? 2 : 0 }]}>
-      <View style={styles.main}>
-        <ThemedText type="smallBold" style={styles.rank}>
-          {row.rankText}
-        </ThemedText>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <IconChip icon={row.icon} tint="neutral" />
-        </View>
-        <View style={styles.text}>
-          <View style={styles.labelLine}>
-            <ThemedText type="smallBold" numberOfLines={1} style={styles.label}>
-              {row.label}
-            </ThemedText>
-            {row.selfTag && (
-              <View style={[styles.tag, { borderColor: accent }]}>
-                <ThemedText type="small">{row.selfTag}</ThemedText>
-              </View>
-            )}
-            {row.tied && (
-              <ThemedText type="small" themeColor="textSecondary">
-                {row.tied}
-              </ThemedText>
-            )}
-          </View>
-          {row.hiddenSelf && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {row.hiddenSelf}
-            </ThemedText>
-          )}
-        </View>
-        <ThemedText type="small" style={styles.visits}>
-          {row.visitsText}
-        </ThemedText>
+      style={[styles.row, { borderColor: own ? accent.fill : 'transparent' }, own ? { backgroundColor: accent.muted } : null]}>
+      <Text variant="body-strong" maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rankColumn}>
+        {row.rankText}
+      </Text>
+      <View style={[styles.chip, { backgroundColor: theme.colors.status.neutral.tint }]}>
+        <Icon name={row.icon} size="sm" color="text-secondary" />
       </View>
-      {row.below && (
-        <ThemedText type="small" themeColor="textSecondary" style={[styles.below, { color: theme.textSecondary }]}>
-          {row.below}
-        </ThemedText>
-      )}
+      <View style={styles.text}>
+        <View style={styles.labelLine}>
+          <Text variant="body-strong">{row.label}</Text>
+          {row.selfTag ? (
+            <View style={[styles.pill, { borderColor: theme.colors.textPrimary }]}>
+              <Text variant="body-small-strong">{row.selfTag}</Text>
+            </View>
+          ) : null}
+          {row.tied ? (
+            <View style={[styles.pill, { borderColor: theme.colors.borderStrong }]}>
+              <Text variant="body-small" themeColor="textSecondary">
+                {row.tied}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        {row.hiddenSelf ? (
+          <Text variant="body-small" themeColor="textSecondary">
+            {row.hiddenSelf}
+          </Text>
+        ) : null}
+      </View>
+      <Text variant="body">{row.visitsText}</Text>
     </View>
   );
 }
 
+/** The line between two rows whose positions are not consecutive: a glyph and the catalogue's "Rows between are not shown", one element. */
 export function LeaderboardGap({ gap }: { gap: GapView }) {
   return (
     <View accessible accessibilityLabel={gap.accessibilityLabel} style={styles.gap}>
-      <Icon name="dots-three" size="sm" color="text-secondary" />
+      <Icon name="dots-three" size="xs" color="text-secondary" />
+      <Text variant="body-small" themeColor="textSecondary">
+        {gap.accessibilityLabel}
+      </Text>
     </View>
   );
 }
 
-const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
-
-/** Six rows of 56pt while the board loads. */
-export function LeaderboardSkeleton() {
-  const theme = useTheme();
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {SKELETON_ROWS.map((i) => (
-        <View key={i} style={[styles.row, styles.skeletonRow]}>
-          <View style={[styles.skeletonBar, { backgroundColor: theme.surfaceElevated }]} />
-        </View>
-      ))}
-    </View>
-  );
-}
+const MAX_FONT_SCALE = 1.3;
+const CHIP_SIZE = 36;
+const BORDER_WIDTH = 2;
 
 const styles = StyleSheet.create({
   row: {
-    minHeight: 56,
-    justifyContent: 'center',
-    borderRadius: 12,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.one,
-  },
-  main: {
+    minHeight: spacingTokens['row-min-height'],
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
+    gap: spacingTokens['3'],
+    marginBottom: spacingTokens['1'],
+    paddingHorizontal: spacingTokens['3'],
+    paddingVertical: spacingTokens['1'],
+    borderRadius: radiusTokens.control,
+    borderWidth: BORDER_WIDTH,
   },
-  rank: {
-    width: 32,
+  rankColumn: {
+    width: spacingTokens['8'],
     fontVariant: ['tabular-nums'],
+  },
+  chip: {
+    width: CHIP_SIZE,
+    height: CHIP_SIZE,
+    borderRadius: CHIP_SIZE / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   text: {
     flex: 1,
-    gap: Spacing.half,
+    gap: spacingTokens['1'],
   },
   labelLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
     flexWrap: 'wrap',
+    columnGap: spacingTokens['2'],
   },
-  label: {
-    flexShrink: 1,
-  },
-  tag: {
+  pill: {
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: Spacing.one,
-  },
-  visits: {
-    textAlign: 'right',
-  },
-  below: {
-    paddingLeft: 32 + Spacing.two,
-    paddingTop: Spacing.one,
+    borderRadius: radiusTokens.pill,
+    paddingHorizontal: spacingTokens['2'],
   },
   gap: {
-    minHeight: 32,
+    minHeight: spacingTokens['7'],
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-  },
-  skeletonRow: {
-    justifyContent: 'center',
-  },
-  skeletonBar: {
-    height: 36,
-    borderRadius: 8,
+    gap: spacingTokens['2'],
+    paddingHorizontal: spacingTokens['3'],
   },
 });

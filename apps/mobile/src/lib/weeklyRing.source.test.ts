@@ -47,6 +47,9 @@ const SCREEN_FILES = [
   'components/LeaderboardRow.tsx',
   'components/LeaderboardNotice.tsx',
   'components/LeaderboardHomeCard.tsx',
+  // Story 35.7: the own-rank block and the pure rule behind it (the numeral and the sentence are the own row's fields). Same rules.
+  'components/OwnRankBlock.tsx',
+  'lib/leaderboardOwnRank.ts',
   'hooks/use-leaderboard.ts',
   'hooks/use-leaderboard-notice.ts',
   'hooks/use-home-leaderboard.ts',
@@ -369,6 +372,8 @@ const BOARD_FILES = [
   'components/LeaderboardRow.tsx',
   'components/LeaderboardNotice.tsx',
   'components/LeaderboardHomeCard.tsx',
+  'components/OwnRankBlock.tsx',
+  'lib/leaderboardOwnRank.ts',
   'hooks/use-leaderboard.ts',
   'hooks/use-leaderboard-notice.ts',
   'hooks/use-home-leaderboard.ts',

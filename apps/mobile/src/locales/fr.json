@@ -828,7 +828,8 @@
       },
       "footnote": "Chaque jour de visite compte une fois. Le classement repart à zéro le 1er. Pour le plaisir : le classement ne rapporte aucun prix.",
       "toggle": {
-        "label": "Apparaître comme Anonyme dans le classement de la salle"
+        "label": "Apparaître comme Anonyme dans le classement de la salle",
+        "name": "Apparaître comme Anonyme"
       },
       "visible": {
         "self": "Les autres membres vous voient sous le nom {{label}}."
@@ -853,6 +854,7 @@
         "banner": "Vous êtes hors ligne. Dernier classement enregistré affiché."
       },
       "error": {
+        "title": "Chargement impossible",
         "short": "Chargement impossible. Touchez pour réessayer.",
         "full": "Impossible de charger le classement. Tirez pour actualiser."
       }

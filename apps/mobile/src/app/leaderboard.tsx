@@ -1,25 +1,34 @@
 import { useRouter } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { LeaderboardGap, LeaderboardRow, LeaderboardSkeleton } from '@/components/LeaderboardRow';
+import { LeaderboardGap, LeaderboardRow } from '@/components/LeaderboardRow';
 import { LeaderboardNotice } from '@/components/LeaderboardNotice';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Card } from '@/components/ui/Card';
-import { IconChip } from '@/components/ui/IconChip';
+import { OwnRankBlock } from '@/components/OwnRankBlock';
+import { BackControl } from '@/components/ui/BackControl';
+import { Banner } from '@/components/ui/Banner';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { RefreshRow } from '@/components/ui/RefreshRow';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Spacing } from '@/constants/theme';
+import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
+import { SwitchRow } from '@/components/ui/SwitchRow';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useLeaderboard } from '@/hooks/use-leaderboard';
 import { useSession } from '@/hooks/use-session';
+import { useTheme } from '@/hooks/use-theme';
+import { ownRankOf } from '@/lib/leaderboardOwnRank';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 
-/** Story 30.6 (MA-19, FR-226, FR-227): the gym leaderboard, pushed from the Home card and the Profile link. Layout only: the hook
- * (hooks/use-leaderboard.ts) loads and sequences, the view model (lib/leaderboardView.ts) decides every state and every word, and every label, rank,
- * tie and total on screen is the server's. While the first-open notice is unseen the list is NOT rendered and `gym_leaderboard` is not called. Rows
- * are not tappable. No tab bar, no tab badge. */
+/** Story 30.6 (MA-19, FR-226, FR-227), redrawn in Story 35.7 (UX-DR134, UX-DR88): the gym leaderboard, pushed from the Streak tab's standing row and the Profile link.
+ * Layout only: the hook (hooks/use-leaderboard.ts) loads and sequences, the view model (lib/leaderboardView.ts) decides every state and every word, and every label,
+ * rank, tie and total on screen is the server's. While the first-open notice is unseen the list is NOT rendered and `gym_leaderboard` is not called: the screen draws
+ * exactly two bodies from `view.face`. The notice (`view.face === 'notice'`) fills the screen under the title row in a plain container with no scroll and no pull to
+ * refresh (choosing, the back control and Android back are its only ways on); every other face is one scrolling board: the own-rank block, the tabs, the offline or
+ * stale banner, the face body, the footnote, the visibility row and the Refresh row. Rows are not tappable. No tab bar, no tab badge. */
 export default function LeaderboardScreen() {
   return (
     <GymAccentColorProvider>
@@ -28,124 +37,125 @@ export default function LeaderboardScreen() {
   );
 }
 
+const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
+
+/** The loading face: the own-rank block (a numeral and one line), the tabs and six rows as one group with one shared pulse. */
+function BoardSkeleton() {
+  return (
+    <SkeletonGroup style={styles.skeleton}>
+      <View style={styles.skeletonBlock}>
+        <Skeleton shape="block" width={96} height={52} />
+        <Skeleton shape="line" width="60%" />
+      </View>
+      <Skeleton shape="block" height={48} />
+      <View>
+        {SKELETON_ROWS.map((index) => (
+          <View key={index} style={styles.skeletonRow}>
+            <Skeleton shape="block" height={56} />
+          </View>
+        ))}
+      </View>
+    </SkeletonGroup>
+  );
+}
+
 function LeaderboardScreenContent() {
   const { t } = useTranslation();
   const router = useRouter();
+  const theme = useTheme();
   const { session, gymId } = useSession();
   const { isConnected } = useOfflineSync();
   const { view, tab, refreshing, refresh, selectTab, toggleVisibility, chooseNotice } = useLeaderboard(isConnected, session?.user.id ?? null, gymId);
+  const ownRank = ownRankOf(view);
+  const canRefresh = view.face === 'list' || view.face === 'notEnough';
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.backButton}>
-            <ThemedText type="default">←</ThemedText>
-          </Pressable>
+          <BackControl kind="back" onPress={() => router.back()} />
           <View style={styles.headerText}>
-            <ThemedText type="subtitle" accessibilityRole="header">
+            <Text variant="title" accessibilityRole="header">
               {view.title}
-            </ThemedText>
-            {view.subtitle && (
-              <ThemedText type="small" themeColor="textSecondary">
+            </Text>
+            {view.subtitle ? (
+              <Text variant="body-small" themeColor="textSecondary">
                 {view.subtitle}
-              </ThemedText>
-            )}
+              </Text>
+            ) : null}
           </View>
         </View>
 
-        <ScrollView
-          contentContainerStyle={styles.content}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
-          showsVerticalScrollIndicator={false}>
-          <SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />
-
-          {view.face === 'notice' && view.notice ? (
+        {view.face === 'notice' && view.notice ? (
+          <View style={styles.noticeBody}>
             <LeaderboardNotice view={view.notice} onChoose={(choice) => void chooseNotice(choice)} />
-          ) : (
-            <>
-              {view.banner && (
-                <View style={styles.banner}>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {view.banner.text}
-                  </ThemedText>
-                  {view.banner.updated && (
-                    <ThemedText type="small" themeColor="textSecondary">
-                      {view.banner.updated}
-                    </ThemedText>
-                  )}
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {view.banner.applies}
-                  </ThemedText>
-                </View>
-              )}
+          </View>
+        ) : (
+          <ScrollView
+            contentContainerStyle={styles.content}
+            refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
+            showsVerticalScrollIndicator={false}>
+            {ownRank ? <OwnRankBlock view={ownRank} /> : null}
 
-              {view.face === 'loading' && (
-                <Card variant="flat" style={styles.listCard}>
-                  <LeaderboardSkeleton />
-                </Card>
-              )}
-              {view.face === 'list' && (
-                <Card variant="flat" style={styles.listCard}>
-                  {view.items.map((item) => (item.kind === 'gap' ? <LeaderboardGap key={item.key} gap={item} /> : <LeaderboardRow key={item.key} row={item} />))}
-                  {view.unrankedLine && (
-                    <ThemedText type="small" themeColor="textSecondary" style={styles.unranked}>
-                      {view.unrankedLine}
-                    </ThemedText>
-                  )}
-                </Card>
-              )}
-              {view.face === 'notEnough' && view.notEnough && (
-                <Card variant="flat" style={styles.message}>
-                  <ThemedText type="smallBold">{view.notEnough.title}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {view.notEnough.body}
-                  </ThemedText>
-                  {view.notEnough.support && <ThemedText type="small">{view.notEnough.support}</ThemedText>}
-                </Card>
-              )}
-              {view.face === 'error' && view.errorText && (
-                <Card variant="flat" style={styles.message}>
-                  <ThemedText type="small" themeColor="textSecondary" accessibilityRole="alert">
-                    {view.errorText}
-                  </ThemedText>
-                </Card>
-              )}
+            {view.face === 'loading' ? (
+              <BoardSkeleton />
+            ) : (
+              <SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />
+            )}
 
-              {view.footnote && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {view.footnote}
-                </ThemedText>
-              )}
+            {view.banner ? (
+              <View style={styles.banner}>
+                <Banner tone="warning" message={view.banner.text} />
+                {view.banner.updated ? (
+                  <Text variant="body-small" themeColor="textSecondary">
+                    {view.banner.updated}
+                  </Text>
+                ) : null}
+                <Text variant="body-small" themeColor="textSecondary">
+                  {view.banner.applies}
+                </Text>
+              </View>
+            ) : null}
 
-              {view.visibility && (
-                <Card variant="flat" style={styles.visibility}>
-                  <View style={styles.visibilityRow}>
-                    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                      <IconChip icon="eye-slash" tint="primary" />
-                    </View>
-                    <ThemedText type="smallBold" style={styles.visibilityLabel}>
-                      {view.visibility.label}
-                    </ThemedText>
-                    <Switch
-                      accessibilityRole="switch"
-                      accessibilityLabel={view.visibility.accessibilityLabel}
-                      accessibilityState={{ checked: view.visibility.checked, disabled: view.visibility.disabled }}
-                      disabled={view.visibility.disabled}
-                      value={view.visibility.checked}
-                      onValueChange={toggleVisibility}
-                    />
-                  </View>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {view.visibility.helper}
-                  </ThemedText>
-                </Card>
-              )}
-            </>
-          )}
-        </ScrollView>
+            {view.face === 'list' && (
+              <View>
+                {view.items.map((item) => (item.kind === 'gap' ? <LeaderboardGap key={item.key} gap={item} /> : <LeaderboardRow key={item.key} row={item} />))}
+              </View>
+            )}
+            {view.face === 'notEnough' && view.notEnough && (
+              <View style={styles.message}>
+                <EmptyState icon="users-three" title={view.notEnough.title} body={view.notEnough.body} />
+                {view.notEnough.support ? <Text variant="body">{view.notEnough.support}</Text> : null}
+              </View>
+            )}
+            {view.face === 'error' && view.errorText && (
+              <View accessibilityRole="alert" accessibilityLiveRegion="polite">
+                <ErrorFace title={t('engage.leaderboard.error.title')} body={view.errorText} onRetry={() => void refresh()} retrying={refreshing} />
+              </View>
+            )}
+
+            {view.footnote ? (
+              <Text variant="body-small" themeColor="textSecondary">
+                {view.footnote}
+              </Text>
+            ) : null}
+
+            {view.visibility ? (
+              <SwitchRow
+                label={t('engage.leaderboard.toggle.name')}
+                helper={view.visibility.helper}
+                value={view.visibility.checked}
+                onValueChange={toggleVisibility}
+                disabled={view.visibility.disabled}
+                disabledReason={isConnected ? undefined : t('engage.leaderboard.offline.notice')}
+              />
+            ) : null}
+
+            {canRefresh ? <RefreshRow onRefresh={() => void refresh()} refreshing={refreshing} /> : null}
+          </ScrollView>
+        )}
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
 
@@ -155,47 +165,39 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.three,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
-  },
-  backButton: {
-    minWidth: 44,
-    minHeight: 44,
-    justifyContent: 'center',
+    gap: spacingTokens['2'],
+    paddingHorizontal: spacingTokens['screen-margin'],
+    minHeight: spacingTokens['touch-min'],
   },
   headerText: {
     flex: 1,
   },
+  noticeBody: {
+    flex: 1,
+  },
   content: {
-    gap: Spacing.three,
-    paddingBottom: Spacing.five,
+    gap: spacingTokens['5'],
+    paddingHorizontal: spacingTokens['screen-margin'],
+    paddingTop: spacingTokens['section-gap'],
+    paddingBottom: spacingTokens['section-gap'],
   },
   banner: {
-    gap: Spacing.half,
-  },
-  listCard: {
-    padding: Spacing.two,
-  },
-  unranked: {
-    padding: Spacing.two,
+    gap: spacingTokens['1'],
   },
   message: {
-    gap: Spacing.two,
+    gap: spacingTokens['4'],
   },
-  visibility: {
-    gap: Spacing.two,
+  skeleton: {
+    gap: spacingTokens['5'],
   },
-  visibilityRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
+  skeletonBlock: {
+    gap: spacingTokens['2'],
   },
-  visibilityLabel: {
-    flex: 1,
+  skeletonRow: {
+    marginBottom: spacingTokens['1'],
   },
 });

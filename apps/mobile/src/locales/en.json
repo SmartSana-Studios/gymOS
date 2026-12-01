@@ -828,7 +828,8 @@
       },
       "footnote": "Each day you visit counts once. The board resets on the 1st. Just for fun: rank earns no prizes.",
       "toggle": {
-        "label": "Appear as Anonymous on the gym leaderboard"
+        "label": "Appear as Anonymous on the gym leaderboard",
+        "name": "Appear as Anonymous"
       },
       "visible": {
         "self": "Other members see you as {{label}}."
@@ -853,6 +854,7 @@
         "banner": "You're offline. Showing the last board saved on your phone."
       },
       "error": {
+        "title": "Couldn't load",
         "short": "Couldn't load. Tap to retry.",
         "full": "Couldn't load the leaderboard. Pull down to refresh."
       }

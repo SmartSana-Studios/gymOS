@@ -11,7 +11,8 @@ const SRC = fileURLToPath(new URL('../..', import.meta.url));
 const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 
 /** Screens that have adopted `BackControl`, relative to `src`. */
-const BACK_CONTROL_ADOPTERS = ['app/calendar.tsx'];
+// Story 35.7: the leaderboard is the second.
+const BACK_CONTROL_ADOPTERS = ['app/calendar.tsx', 'app/leaderboard.tsx'];
 // Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
 const COMPONENTS = ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet', 'SheetHeader'] as const;

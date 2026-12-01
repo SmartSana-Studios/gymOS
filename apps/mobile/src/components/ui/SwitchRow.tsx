@@ -29,6 +29,8 @@ export interface SwitchRowProps {
   disabled?: boolean;
   /** One line shown under the label while disabled. */
   disabledReason?: string;
+  /** Story 35.7: a `body-small` `text-secondary` line under the label, always shown; the accessibility hint joins it and the disabled reason. */
+  helper?: string;
 }
 
 const styles = StyleSheet.create({
@@ -36,7 +38,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, gap: spacingTokens['1'] },
 });
 
-export function SwitchRow({ label, value, onValueChange, disabled = false, disabledReason }: SwitchRowProps) {
+export function SwitchRow({ label, value, onValueChange, disabled = false, disabledReason, helper }: SwitchRowProps) {
   const theme = useTheme();
   const accent = useAccent();
   const focus = useFocusRing({ disabled });
@@ -48,12 +50,14 @@ export function SwitchRow({ label, value, onValueChange, disabled = false, disab
 
   const rowStyle = useMemo(() => [styles.row, { minHeight: spec.minRowHeight, borderRadius: spec.radius }], [spec]);
   const track = useMemo(() => ({ false: spec.track, true: spec.track }), [spec.track]);
+  const reason = disabled ? disabledReason : undefined;
+  const hint = [helper, reason].filter((part): part is string => Boolean(part)).join('. ') || undefined;
 
   return (
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityHint={disabled ? disabledReason : undefined}
+      accessibilityHint={hint}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}
       onPress={() => onValueChange(!value)}
@@ -64,6 +68,11 @@ export function SwitchRow({ label, value, onValueChange, disabled = false, disab
         <Text variant="body" style={{ color: spec.labelColor }}>
           {label}
         </Text>
+        {helper ? (
+          <Text variant="body-small" style={{ color: spec.reasonColor }}>
+            {helper}
+          </Text>
+        ) : null}
         {disabled && disabledReason ? (
           <Text variant="body-small" style={{ color: spec.reasonColor }}>
             {disabledReason}

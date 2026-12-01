@@ -82,6 +82,11 @@ const EPIC_35_FILES = [
   'components/StampSegments.tsx',
   // Story 35.6: the standing row (the Streak tab's own file for it keeps its old name) and the shared ListRow gains nothing that is scanned here.
   'components/LeaderboardHomeCard.tsx',
+  // Story 35.7: the leaderboard screen, its row, its first-open notice (shared with Profile's modal) and the own-rank block.
+  'app/leaderboard.tsx',
+  'components/LeaderboardNotice.tsx',
+  'components/LeaderboardRow.tsx',
+  'components/OwnRankBlock.tsx',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -572,5 +577,172 @@ describe('the Streak tab standing, calendar block, badges row and section order 
     expect(panel).toContain('const margin = insetProp ?? (showHero ? CALENDAR_INSET : 0);');
     expect(panel).toContain('calendarCellSize(width, margin > 0 ? margin : CALENDAR_INSET)');
     expect(stripComments(source('app/calendar.tsx'))).toContain('<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero />');
+  });
+});
+
+describe('the leaderboard keeps its structure (Story 35.7)', () => {
+  const screen = stripComments(source('app/leaderboard.tsx'));
+  const rowFile = stripComments(source('components/LeaderboardRow.tsx'));
+  const notice = stripComments(source('components/LeaderboardNotice.tsx'));
+  const block = stripComments(source('components/OwnRankBlock.tsx'));
+  const ownRank = stripComments(source('lib/leaderboardOwnRank.ts'));
+  const switchRow = stripComments(source('components/ui/SwitchRow.tsx'));
+  const FILES = [screen, rowFile, notice, block];
+
+  it('none of the five leaderboard files uses a legacy part', () => {
+    for (const code of [...FILES, ownRank]) {
+      expect(code).not.toMatch(/ThemedText|ThemedView|IconChip|components\/ui\/Card|\bPressable\b|\bSwitch\b|MaterialIcons|\bAvatar\b/);
+    }
+  });
+
+  it('the list is built only from the list face and the notice only from the notice face', () => {
+    expect(screen).toContain("view.face === 'list' && (");
+    expect(screen.match(/view\.items\.map\(/g)).toHaveLength(1);
+    expect(screen.indexOf('view.items.map(')).toBeGreaterThan(screen.indexOf("view.face === 'list' && ("));
+    expect(screen).toContain("view.face === 'notice' && view.notice ? (");
+    expect(screen.match(/<LeaderboardNotice/g)).toHaveLength(1);
+    expect(screen.indexOf('<LeaderboardNotice')).toBeGreaterThan(screen.indexOf("view.face === 'notice' && view.notice ? ("));
+    expect(screen.indexOf('<LeaderboardNotice')).toBeLessThan(screen.indexOf('<ScrollView'));
+    expect(screen).toContain("view.face === 'notEnough' && view.notEnough && (");
+    expect(screen).toContain("view.face === 'error' && view.errorText && (");
+  });
+
+  it('the notice body has no ScrollView and no pull to refresh around it; the board body has both', () => {
+    const noticeBody = screen.slice(screen.indexOf('<LeaderboardNotice'), screen.indexOf('<ScrollView'));
+    expect(noticeBody).not.toMatch(/ScrollView|RefreshControl/);
+    expect(screen.match(/<ScrollView/g)).toHaveLength(1);
+    expect(screen.match(/<RefreshControl/g)).toHaveLength(1);
+    expect(screen).toContain('refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}');
+  });
+
+  it('the notice: the two Buttons sit outside its ScrollView, pinned below it, and the root is a bounded flex column', () => {
+    const scrollEnd = notice.indexOf('</ScrollView>');
+    expect(scrollEnd).toBeGreaterThan(0);
+    expect(notice.match(/<ScrollView/g)).toHaveLength(1);
+    expect(notice.slice(0, scrollEnd)).not.toContain('<Button');
+    expect(notice.slice(scrollEnd).match(/<Button /g)).toHaveLength(2);
+    expect(notice).toMatch(/root: \{\s*flex: 1,/);
+    expect(notice).toMatch(/scroll: \{\s*flex: 1,/);
+    expect(notice).toContain('<Icon name="eye-slash" size="xl" color="text-secondary" />');
+    expect(notice).toContain('<Text variant="headline" accessibilityRole="header">');
+    expect(notice).toContain('<Banner tone="warning" message={view.error} />');
+    expect(notice).toContain("onPress={() => onChoose('show')}");
+    expect(notice).toContain("onPress={() => onChoose('hide')}");
+    expect(notice.indexOf("variant=\"primary\"")).toBeLessThan(notice.indexOf("variant=\"secondary\""));
+    expect(notice).not.toMatch(/@\/services\/|expo-router|markLeaderboardNoticeSeen/);
+  });
+
+  it('the board body order: own-rank block, tabs, banner, face bodies, footnote, switch row, Refresh row', () => {
+    const order = ['<OwnRankBlock', '<SegmentedControl', '<Banner tone="warning"', "view.face === 'list' && (", '<EmptyState', '<ErrorFace', 'view.footnote ?', '<SwitchRow', '<RefreshRow'];
+    const at = order.map((piece) => screen.indexOf(piece, screen.indexOf('<ScrollView')));
+    expect(at.every((index) => index > 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+  });
+
+  it('the screen: back control, header title, the two banner lines, no joined string, Refresh row with no time, shown on list and not-enough only', () => {
+    expect(screen).toContain('<BackControl kind="back" onPress={() => router.back()} />');
+    expect(screen).toContain('<Text variant="title" accessibilityRole="header">');
+    expect(screen).toContain('<GymAccentColorProvider>');
+    expect(screen).toContain('<Banner tone="warning" message={view.banner.text} />');
+    expect(screen).toContain('{view.banner.updated}');
+    expect(screen).toContain('{view.banner.applies}');
+    expect(screen).toContain('<RefreshRow onRefresh={() => void refresh()} refreshing={refreshing} />');
+    expect(screen).not.toContain('updatedAt');
+    expect(screen).toContain("const canRefresh = view.face === 'list' || view.face === 'notEnough';");
+    expect(screen).toContain('const ownRank = ownRankOf(view);');
+    expect(screen).toContain('{ownRank ? <OwnRankBlock view={ownRank} /> : null}');
+    expect(screen).not.toContain('←');
+  });
+
+  it('loading is one SkeletonGroup with the numeral block, the tabs block and six 56 rows; the tabs are not drawn while it shows', () => {
+    expect(screen.match(/<SkeletonGroup/g)).toHaveLength(1);
+    expect(screen).toContain('<Skeleton shape="block" width={96} height={52} />');
+    expect(screen).toContain('<Skeleton shape="block" height={48} />');
+    expect(screen).toContain('<Skeleton shape="block" height={56} />');
+    expect(screen).toContain('const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];');
+    expect(screen).toMatch(/view\.face === 'loading' \? \(\s*<BoardSkeleton \/>\s*\) : \(\s*<SegmentedControl/);
+  });
+
+  it('the error face is the shared ErrorFace inside the alert wrapper, with the existing refresh and a warning tone', () => {
+    expect(screen).toMatch(/<View accessibilityRole="alert" accessibilityLiveRegion="polite">\s*<ErrorFace title=\{t\('engage\.leaderboard\.error\.title'\)\} body=\{view\.errorText\} onRetry=\{\(\) => void refresh\(\)\} retrying=\{refreshing\} \/>\s*<\/View>/);
+    expect(screen).not.toMatch(/danger|statusDanger/i);
+  });
+
+  it('not enough members is an EmptyState with the users-three glyph and the support sentence as one body line, no action', () => {
+    expect(screen).toContain('<EmptyState icon="users-three" title={view.notEnough.title} body={view.notEnough.body} />');
+    expect(screen).toContain('<Text variant="body">{view.notEnough.support}</Text>');
+  });
+
+  it('the visibility row is the SwitchRow: the setting name, the helper, the hook handler, the offline reason only while offline', () => {
+    expect(screen).toContain("label={t('engage.leaderboard.toggle.name')}");
+    expect(screen).toContain('helper={view.visibility.helper}');
+    expect(screen).toContain('value={view.visibility.checked}');
+    expect(screen).toContain('onValueChange={toggleVisibility}');
+    expect(screen).toContain('disabled={view.visibility.disabled}');
+    expect(screen).toContain("disabledReason={isConnected ? undefined : t('engage.leaderboard.offline.notice')}");
+    expect(screen).not.toContain('view.visibility.accessibilityLabel');
+    expect(switchRow).toContain('helper?: string;');
+    expect(switchRow).toContain('const hint = [helper, reason]');
+  });
+
+  it('the own-rank block: the hero numeral, one body sentence, one accessible element, no card and no accent text', () => {
+    expect(block).toContain('<Text variant="hero-numeral">{view.numeral}</Text>');
+    expect(block).toContain('<Text variant="body">{view.sentence}</Text>');
+    expect(block).toContain('accessible accessibilityLabel={view.accessibilityLabel}');
+    expect(block).not.toMatch(/accent|Card|backgroundColor/i);
+    expect(block).not.toMatch(/@\/services\/|expo-router|@\/lib\/supabase/);
+  });
+
+  it('the pure rule imports no react, no react-native and no service, and finds the own row with find()', () => {
+    expect(ownRank).not.toMatch(/from 'react|from 'expo|@\/services|@\/hooks|new Date|Date\./);
+    expect(ownRank).toContain('view.items.find(isOwnRow)');
+    expect(ownRank).toContain("if (view.face !== 'list') return null;");
+    expect(ownRank).toContain('own.below ?? own.visitsText');
+    expect(ownRank).toContain('numeral: own.rankText');
+    expect(ownRank).not.toMatch(/\.(sort|toSorted|reduce|filter|indexOf|map)\(|\.length|\[\d\]|Math\./);
+  });
+
+  it('the row: 56 high, a 40 wide rank column capped at 130%, a 36 round chip on status-neutral-tint, 12 corners, 2 pt border, rows 4 apart', () => {
+    expect(rowFile).toContain("minHeight: spacingTokens['row-min-height']");
+    expect(rowFile).toContain("width: spacingTokens['8']");
+    expect(rowFile).toContain('maxFontSizeMultiplier={MAX_FONT_SCALE}');
+    expect(rowFile).toContain('const MAX_FONT_SCALE = 1.3;');
+    expect(rowFile).toContain('const CHIP_SIZE = 36;');
+    expect(rowFile).toContain('theme.colors.status.neutral.tint');
+    expect(rowFile).toContain('<Icon name={row.icon} size="sm" color="text-secondary" />');
+    expect(rowFile).toContain('borderRadius: radiusTokens.control');
+    expect(rowFile).toContain('const BORDER_WIDTH = 2;');
+    expect(rowFile).toContain("marginBottom: spacingTokens['1']");
+    expect(rowFile).toContain('accessibilityLabel={row.accessibilityLabel}');
+    expect(rowFile).not.toMatch(/numberOfLines|<Avatar|Photo/);
+    expect(rowFile).not.toContain('row.below');
+  });
+
+  it('the row: the own row has the accent wash and border and keeps text-primary; the You pill is bordered text-primary; Tied is a pill', () => {
+    expect(rowFile).toContain('own ? accent.fill : \'transparent\'');
+    expect(rowFile).toContain('own ? { backgroundColor: accent.muted } : null');
+    expect(rowFile).toContain('borderColor: theme.colors.textPrimary');
+    expect(rowFile).toContain('<Text variant="body-small-strong">{row.selfTag}</Text>');
+    expect(rowFile).not.toMatch(/accent\.(text|onAccent)|accentText|themeColor="accent/);
+  });
+
+  it('the gap line is the glyph and the visible sentence, one element', () => {
+    expect(rowFile).toContain('<Icon name="dots-three" size="xs" color="text-secondary" />');
+    expect(rowFile).toMatch(/<View accessible accessibilityLabel=\{gap\.accessibilityLabel\} style=\{styles\.gap\}>/);
+    expect(rowFile).toContain('{gap.accessibilityLabel}');
+  });
+
+  it('no style in the row file is keyed by rank: nothing branches on the rank, the position or a tie, and only isSelf picks a look (FR-228)', () => {
+    expect(rowFile).not.toMatch(/rankText\s*(===|!==|==|<|>|\?)|\.rankText\s*&&|rank\s*(===|!==|<|>)|position|isTied|row\.tied\s*\?\s*\{/);
+    expect(rowFile).not.toMatch(/\[(row\.)?rankText\]|styles\[/);
+    expect(rowFile).not.toMatch(/crown|medal|trophy|gold|silver|bronze/i);
+    expect(rowFile.match(/own \?/g)).toHaveLength(2);
+  });
+
+  it('the screen imports the hook and types only: no new view-model function, no hook, no service', () => {
+    expect(screen).toContain("from '@/hooks/use-leaderboard'");
+    expect(screen).not.toMatch(/leaderboardView|use-leaderboard-notice|use-home-leaderboard|@\/services\//);
+    expect(rowFile).toMatch(/import type \{ GapView, RowView \} from '@\/lib\/leaderboardView'/);
+    expect(notice).toMatch(/import type \{ NoticeChoice, NoticeView \} from '@\/lib\/leaderboardView'/);
   });
 });
