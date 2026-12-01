@@ -2,11 +2,10 @@
 title: '35-2 Classes: day strip, divided rows, bookings and states (MA-16)'
 type: 'feature'
 created: '2026-12-01'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '0d1240597a3b909fcaa3392a350ca353e4dc54c6'
-baseline_commit: 'd0cac452b1075050d74075d098bec8b66f04b304'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-35-context.md'
@@ -66,6 +65,8 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 61ea7741); spec written by one subagent and built by a fresh one. For the owner: ListRow gained four optional props (leading, detail, minHeight, bodyPress) because it could not hold a start time or a text-only expand control; the strip jump is not animated and retries scrollToLocation up to 3 times; the empty state can show for one frame on first open because the hook has no hasLoadedOnce; strip cells have a hit width of strip width over seven (46 at 360 dp) so the 44-wide and 8-apart rules cannot both hold at 360; start times are not width-aligned across rows; tapping the last short day cannot scroll it to the top. formatSessionTimestamp deleted (date-call ceiling 11 -> 10). French strings need a native read. ci-local static fails only on load-sensitive landing-gate timing tests; unit passes. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1, scroll smoothness and jump accuracy to 38.6.
 
 - `lib/classDayStrip.ts` also exports `addDays` and `todayKeyOf`. `todayKeyOf` holds the one clock read (a default argument): `react-hooks/purity` rejects `Date.now()` in a component, and the Classes files may not build dates.
 - The jump is not animated (`animated: false`): an animated scroll makes the viewability callback move the selected day and the strip week through every section on the way. `onScrollToIndexFailed` moves to `averageItemLength * index` and retries up to three times.
