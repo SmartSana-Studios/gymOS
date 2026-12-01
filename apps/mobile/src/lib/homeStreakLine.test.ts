@@ -9,7 +9,7 @@ import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
 import type { Engagement } from '@/services/engagement';
 
-import { buildHomeStreakLine } from './homeStreakLine';
+import { buildHomeStreakLine, homeStreakNumeral } from './homeStreakLine';
 import type { TFn } from './weeklyGoalSheet';
 import { buildHomeEngagementView, type HomeEngagementInput, type HomeEngagementView } from './weeklyRing';
 
@@ -143,13 +143,62 @@ describe('buildHomeStreakLine', () => {
   });
 });
 
+describe('homeStreakNumeral (Story 34.4)', () => {
+  const numeral = (row: Partial<Engagement>, over: Partial<HomeEngagementInput> = {}) => {
+    const { view, engagement } = build(row, 'en', over);
+    return homeStreakNumeral(view, engagement);
+  };
+
+  it('is the weeks when a streak is active, 1 or more', () => {
+    expect(numeral({ streakWeeks: 12 })).toBe(12);
+    expect(numeral({ streakWeeks: 1, bestStreakWeeks: 1 })).toBe(1);
+  });
+
+  it('is null at zero, with no streak, in the release week, and for every face but a card, never 0', () => {
+    expect(numeral({ streakWeeks: 0 })).toBeNull();
+    expect(numeral({ streakWeeks: null, bestStreakWeeks: 2 })).toBeNull();
+    expect(numeral({ inReleaseWeek: true, streakWeeks: 5 })).toBeNull();
+    expect(numeral({}, { dark: true })).toBeNull();
+    expect(numeral({}, { snapshot: null, busy: true, cachedEnabled: true })).toBeNull();
+    expect(numeral({}, { snapshot: null, loadFailed: true })).toBeNull();
+    const card = build({ streakWeeks: 4 });
+    expect(homeStreakNumeral(card.view, null)).toBeNull();
+  });
+
+  it('the line and the numeral never disagree: the line reads the streak exactly when there is a numeral, with that count', () => {
+    const rows: Partial<Engagement>[] = [
+      { streakWeeks: 12 },
+      { streakWeeks: 1, bestStreakWeeks: 1 },
+      { streakWeeks: 0 },
+      { streakWeeks: null, bestStreakWeeks: 3 },
+      { inReleaseWeek: true, streakWeeks: 5 },
+      { streakWeeks: 7, goalMet: true, visitsThisWeek: 3 },
+      { streakWeeks: 2, atRiskWeekly: true },
+    ];
+    const overs: Partial<HomeEngagementInput>[] = [{}, { dark: true }, { snapshot: null, busy: true, cachedEnabled: true }, { snapshot: null, loadFailed: true }];
+    for (const lng of ['en', 'fr'] as const) {
+      for (const row of rows) {
+        for (const over of overs) {
+          const { view, engagement, t } = build(row, lng, over);
+          const weeks = homeStreakNumeral(view, engagement);
+          const text = buildHomeStreakLine(view, engagement, t)?.text ?? null;
+          if (weeks !== null) expect(text).toBe(t('engage.home.line.streak', { count: weeks }));
+          else if (text !== null) expect(text).not.toBe(t('engage.home.line.streak', { count: engagement.streakWeeks ?? 0 }));
+          if (text === null) expect(weeks).toBeNull();
+        }
+      }
+    }
+  });
+});
+
 describe('Home and the dark path (Story 31.4)', () => {
   const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 
   it('Home renders the line only behind the gate being on and a card view, and it opens /streak', () => {
     const home = read('app/(tabs)/index.tsx');
     expect(home).toMatch(/const streakLine = engagementGate === 'on' \? buildHomeStreakLine\(engagementView, engagementRow, t\) : null;/);
-    expect(home).toMatch(/\{streakLine && <HomeStreakLine line=\{streakLine\} onPress=\{\(\) => router\.push\('\/streak'\)\} \/>\}/);
+    // Story 34.4: also only when the hero does not already draw the streak weeks (the line and the numeral never show the same streak twice).
+    expect(home).toMatch(/\{streakLine && !heroShowsStreak && <HomeStreakLine line=\{streakLine\} onPress=\{\(\) => router\.push\('\/streak'\)\} \/>\}/);
     // The one engagement read, the celebration and the settle stay on Home exactly as before (Story 34.3: in Home's data hook, which the screen composes).
     // Home reads the row but draws no comeback card, so it must NOT record the one-time "you are back" card as shown (QA 2026-11-24: Home consumed it).
     const data = read('hooks/use-home-data.ts');

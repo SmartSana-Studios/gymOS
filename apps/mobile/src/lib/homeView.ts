@@ -142,10 +142,10 @@ export function mergeRecentActivity(
 // Built strings for the components (they take text, never dates or statuses)
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
-/** The line under the plan name: plain text, or the "expires in N days" sentence whose number is drawn in the stat numeral. */
+/** The line under the plan name: plain text, or the "expires in N days" sentence (one plural message, Story 34.4) with its count. */
 export type HomeStatusNote =
   | { kind: 'text'; text: string }
-  | { kind: 'days'; prefix: string; count: number; suffix: string };
+  | { kind: 'days'; count: number; text: string };
 
 export function buildStatusNote(input: {
   badgeStatus: BadgeStatus;
@@ -160,12 +160,7 @@ export function buildStatusNote(input: {
   if (badgeStatus === 'no_plan') return { kind: 'text', text: t('home.noPlanNote') };
   if (badgeStatus === 'expired') return { kind: 'text', text: t('home.expiredNote') };
   if (eligible !== null) {
-    return {
-      kind: 'days',
-      prefix: t('home.expiresInDaysPrefix'),
-      count: eligible,
-      suffix: t(badgeStatus === 'grace_period' ? 'home.gracePeriodDaysSuffix' : 'home.expiresInDaysSuffix', { count: eligible }),
-    };
+    return { kind: 'days', count: eligible, text: t('home.expiresInDays', { count: eligible }) };
   }
   if (badgeStatus === 'grace_period') return expiryLabel ? { kind: 'text', text: t('home.gracePeriodNote', { date: expiryLabel }) } : null;
   return expiryLabel ? { kind: 'text', text: t('home.expiresOn', { date: expiryLabel }) } : null;

@@ -1,17 +1,17 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeStreakLine } from '@/components/HomeStreakLine';
 import { HomeDenialNotice } from '@/components/home/HomeDenialNotice';
 import { HomeHeader } from '@/components/home/HomeHeader';
+import { HomeHero } from '@/components/home/HomeHero';
 import { HomeLoadError } from '@/components/home/HomeLoadError';
 import { HomeOccupancyPill } from '@/components/home/HomeOccupancyPill';
 import { HomeOfflineBanner } from '@/components/home/HomeOfflineBanner';
-import { HomeQuickActions } from '@/components/home/HomeQuickActions';
 import { HomeRecentActivity } from '@/components/home/HomeRecentActivity';
-import { HomeStatusCard } from '@/components/home/HomeStatusCard';
+import { HomeSessionsRow } from '@/components/home/HomeSessionsRow';
 import { HomeToast } from '@/components/home/HomeToast';
 import { HomeUpcomingClasses } from '@/components/home/HomeUpcomingClasses';
 import { HomeWorkoutSection } from '@/components/home/HomeWorkoutSection';
@@ -22,20 +22,21 @@ import { BottomTabInset, Spacing } from '@/constants/theme';
 import { useFocusToast } from '@/hooks/use-focus-toast';
 import { useHomeData } from '@/hooks/use-home-data';
 import { useEngagementGate } from '@/lib/engagementGate';
-import { buildHomeStreakLine } from '@/lib/homeStreakLine';
+import { buildHomeHero, type HeroActionId } from '@/lib/homeHero';
+import { heroTopSpace } from '@/lib/homeLayout';
+import { buildHomeStreakLine, homeStreakNumeral } from '@/lib/homeStreakLine';
 import {
   buildActivityRows,
   buildDenialText,
   buildSessionsText,
-  buildStatusNote,
-  deriveHomeActions,
+  daysUntil,
   firstNameOf,
   formatCheckInTimestamp,
   resolveBadgeStatus,
 } from '@/lib/homeView';
 import { collapseDenials, isChargedMember, resolveSessionsLine } from '@/lib/sessionState';
 
-/** MA-09. Story 34.3: composition only. `useHomeData` loads (hooks/use-home-data.ts), `lib/homeView.ts` decides and words, and the pieces under
+/** MA-09. Story 34.3: composition only. Story 34.4: the hero (components/home/HomeHero.tsx, built by lib/homeHero.ts) replaces the status card and the quick actions. `useHomeData` loads (hooks/use-home-data.ts), `lib/homeView.ts` decides and words, and the pieces under
  * components/home/ draw what they are handed. */
 export default function HomeScreen() {
   const { t, i18n } = useTranslation();
@@ -50,17 +51,36 @@ export default function HomeScreen() {
   const badgeStatus = resolveBadgeStatus({ noActivePlan: home.noActivePlan, subscriptionStatus: home.subscriptionStatus });
   const charged = isChargedMember(home.chargingCtx);
   const sessionsLine = charged ? resolveSessionsLine(home.guestSessionRows, home.chargingCtx?.timezone ?? null) : null;
-  const actions = deriveHomeActions({
+  const hero = buildHomeHero({
     badgeStatus,
-    chargingCtx: home.chargingCtx,
+    planName: home.planName,
+    expiryDate: home.expiryDate,
+    dayCount: home.expiryDate ? daysUntil(home.expiryDate) : null,
     taraMoneyConnected: home.taraMoneyConnected,
+    chargingCtx: home.chargingCtx,
     sessionsLine,
+    engagementGate,
+    streakWeeks: homeStreakNumeral(engagementView, engagementRow),
+    locale: i18n.language,
+    t,
   });
+  // The hero draws the streak weeks itself; otherwise (including an active streak the hero's state does not show) the plain streak row stays under it.
+  const heroShowsStreak = hero.largest.kind === 'numeral' && hero.largest.unit === 'weeks';
+  const sessionsText = buildSessionsText({ badgeStatus, sessionsLine, locale: i18n.language, t });
+  const { height: windowHeight } = useWindowDimensions();
   const collapsedDenials = collapseDenials(home.sessionDenials);
   const firstName = firstNameOf(home.displayName);
 
   function handleSeeFrontDesk() {
     Alert.alert(t('home.seeFrontDeskTitle'), t('home.seeFrontDeskBody'), [{ text: t('common.ok') }]);
+  }
+
+  function handleHeroAction(id: HeroActionId) {
+    if (id === 'renew') router.push('/renew');
+    else if (id === 'seeFrontDesk') handleSeeFrontDesk();
+    else if (id === 'checkIn') router.push('/checkin');
+    else if (id === 'viewPlan') router.push('/plan');
+    else router.push('/pay-session');
   }
 
   return (
@@ -92,33 +112,17 @@ export default function HomeScreen() {
 
           {!home.loadError && home.hasLoadedOnce && (
             <>
+              <HomeHero hero={hero} topSpace={heroTopSpace(windowHeight)} onAction={handleHeroAction} />
+
               <ThemedText type="small" themeColor="textSecondary">
                 {firstName ? t('home.welcomeBack', { name: firstName }) : t('home.welcomeBackNoName')}
               </ThemedText>
 
-              <HomeStatusCard
-                badgeStatus={badgeStatus}
-                planName={home.planName}
-                note={buildStatusNote({ badgeStatus, expiryDate: home.expiryDate, locale: i18n.language, t })}
-                sessions={buildSessionsText({ badgeStatus, sessionsLine, locale: i18n.language, t })}
-                onPress={() => router.push('/plan')}
-              />
+              {sessionsText && <HomeSessionsRow sessions={sessionsText} />}
 
               {home.occupancyBand && <HomeOccupancyPill band={home.occupancyBand} />}
 
-              <HomeQuickActions
-                showSessionPay={actions.showSessionPay}
-                showRenew={actions.showRenewCta}
-                renewAvailable={home.taraMoneyConnected}
-                showCheckIn={actions.showCheckInAction}
-                onPaySession={() => router.push('/pay-session')}
-                onRenew={() => router.push('/renew')}
-                onSeeFrontDesk={handleSeeFrontDesk}
-                onCheckIn={() => router.push('/checkin')}
-                onViewPlan={() => router.push('/plan')}
-              />
-
-              {streakLine && <HomeStreakLine line={streakLine} onPress={() => router.push('/streak')} />}
+              {streakLine && !heroShowsStreak && <HomeStreakLine line={streakLine} onPress={() => router.push('/streak')} />}
 
               <RewardsCard data={home.rewardsData} planType={home.chargingCtx?.planType ?? null} />
 

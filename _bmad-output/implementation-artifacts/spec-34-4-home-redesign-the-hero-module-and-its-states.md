@@ -2,9 +2,10 @@
 title: '34-4 Home redesign: the hero module and its states (MA-09)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'review'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '1a385c42c2b030f720bc7a3c3c99129dc9d6a3a2'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-34-context.md'
@@ -52,18 +53,28 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/homeLayout.ts`, `homeLayout.test.ts`; `lib/homeStreakLine.ts` and test -- numeral and line agreement test first
-- [ ] `lib/homeHero.ts`, `homeHero.test.ts` -- every row of the matrix above for both Tara states, at most two quiet actions in every state, no numeral at 0, plan-name headline fallback; run once against a deliberately wrong rule to show it can fail
-- [ ] `components/CountUpNumeral.tsx`, `components/home/HomeHero.tsx`, `app/(tabs)/index.tsx` -- build and wire; delete the two old components
-- [ ] `locales/en.json`, `fr.json` -- keys as above; French strings flagged for a native read in the notes
-- [ ] `lib/weeklyRing.source.test.ts` and the other source tests that read the removed files -- retarget, never weaken
-- [ ] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`34-4` to `review`, one `last_updated` line), one local commit with "34-4" in the subject
+- [x] `lib/homeLayout.ts`, `homeLayout.test.ts`; `lib/homeStreakLine.ts` and test -- numeral and line agreement test first
+- [x] `lib/homeHero.ts`, `homeHero.test.ts` -- every row of the matrix above for both Tara states, at most two quiet actions in every state, no numeral at 0, plan-name headline fallback; run once against a deliberately wrong rule to show it can fail
+- [x] `components/CountUpNumeral.tsx`, `components/home/HomeHero.tsx`, `app/(tabs)/index.tsx` -- build and wire; delete the two old components
+- [x] `locales/en.json`, `fr.json` -- keys as above; French strings flagged for a native read in the notes
+- [x] `lib/weeklyRing.source.test.ts` and the other source tests that read the removed files -- retarget, never weaken
+- [x] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`34-4` to `review`, one `last_updated` line), one local commit with "34-4" in the subject
 
 **Acceptance Criteria:**
 - Given every member state, when Home opens, then the first block under the header is the one hero with the anatomy above, its primary action is a `button`, and every action reachable today is still reachable.
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings not up.
 
 ## Implementation Notes
+
+Built by a fresh subagent from this spec. Files: new `lib/homeLayout.ts`, `lib/homeHero.ts` (with tests), `components/CountUpNumeral.tsx`, `components/home/HomeHero.tsx`, `components/home/HomeSessionsRow.tsx`; `homeStreakLine.ts` gains `homeStreakNumeral`; `HomeStatusCard.tsx` and `HomeQuickActions.tsx` deleted; `index.tsx` composes the hero, then the welcome line, the sessions row, the occupancy pill and the streak row.
+
+Decisions inside the spec's room (full text in the `docs/decisions.md` 34.4 entry): the guest hero applies to a member with a sessions line on an `active` badge; the quiet order is Pay for a session, Renew or See front desk, Check in, View plan, cut to two (a 960-combination test proves at most two, no repeat, nothing invented, all existing actions reachable except View plan in one combination that does not occur for a pay-per-session plan); the plain streak row stays under the hero whenever the hero does not draw the weeks (a superset of the spec's "gate on, no active streak", so an expiring member with a streak keeps it; owner to confirm on a device); the header role is set on the hero headline in `HomeHero`, the shared `Text` is untouched; `buildStatusNote` is kept with its `days` note changed to `{ kind: 'days', count, text }` (the only forced change in `homeView.ts`) but the hero words its sentence itself, so the builder is now unused by app code.
+
+Forced test changes, none weakened: `weeklyRing.source.test.ts` (`SCREEN_FILES` retargeted, five files added), `homeView.source.test.ts` (component list), `homeStreakLine.test.ts` (the streak row's render condition; plus the new numeral and agreement tests), `voiceRules.test.ts` (three allowlist entries removed with their keys), `ui/feedback.source.test.ts` (the hero is the first screen piece to import `StatusChip`, so the test pins the exact adopter list instead of an empty one).
+
+French strings for a native read: `home.expiresInDays_*` ("Expire dans {{count}} jour(s)"), `home.hero.weeksCaption_*` ("semaine(s) d'affilée"), `daysCaption_*` ("jour restant", "jours restants"), `sessionsCaption_*` ("séance(s)"), `sessionsSpoken_*` ("{{count}} séance(s) payante(s) disponible(s)"), `graceHeadline` ("Vous pouvez encore vous enregistrer"), `payPerSession` and `payPerSessionHeadline` ("Paiement à la séance"). Both the chip and the headline say "Pay per session" for a guest with no numeral, as the spec lists both.
+
+Run once against a deliberately wrong rule (expiring-soon primary always Renew): `homeHero.test.ts` failed two tests (the Mobile Money not connected row and the reachability sweep), then passed again with the rule restored. The dev bundle was not requested from Metro (no `src/dev` or `__DEV__` file touched).
 
 ## Spec Change Log
 

@@ -59,10 +59,6 @@ export const VOICE_ALLOWLIST: readonly string[] = [
   'renew.success.title',
   // Story 36.8
   'plan.billingLabel',
-  // Story 34.4
-  'home.expiresInDaysPrefix',
-  'home.expiresInDaysSuffix_*',
-  'home.gracePeriodDaysSuffix_*',
   // Owner-ruled (left for the owner): the sentence says badges do not "unlock" anything.
   'engage.badges.grantsNothing',
 ];
@@ -124,9 +120,6 @@ describe('the rule itself (UX-DR153)', () => {
       'home.recentActivityEmpty',
       'renew.success.title',
       'plan.billingLabel',
-      'home.expiresInDaysPrefix',
-      'home.expiresInDaysSuffix_*',
-      'home.gracePeriodDaysSuffix_*',
       'engage.badges.grantsNothing',
     ]);
   });

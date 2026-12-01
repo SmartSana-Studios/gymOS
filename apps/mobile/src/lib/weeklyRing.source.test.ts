@@ -94,14 +94,19 @@ const SCREEN_FILES = [
   'components/home/HomeHeader.tsx',
   'components/home/HomeOfflineBanner.tsx',
   'components/home/HomeDenialNotice.tsx',
-  'components/home/HomeStatusCard.tsx',
   'components/home/HomeOccupancyPill.tsx',
-  'components/home/HomeQuickActions.tsx',
   'components/home/HomeWorkoutSection.tsx',
   'components/home/HomeUpcomingClasses.tsx',
   'components/home/HomeRecentActivity.tsx',
   'components/home/HomeLoadError.tsx',
   'components/home/HomeToast.tsx',
+  // Story 34.4: the hero replaces the status card and the quick actions; the sessions row is the plain row that took the card's sessions line. The numeral is shared
+  // with the Streak tab (Story 35.4), and its pure rules (lib/homeHero.ts, lib/homeLayout.ts) are scanned too.
+  'components/home/HomeHero.tsx',
+  'components/home/HomeSessionsRow.tsx',
+  'components/CountUpNumeral.tsx',
+  'lib/homeHero.ts',
+  'lib/homeLayout.ts',
 ];
 
 describe('no literal sentence (FR-232)', () => {
@@ -533,7 +538,7 @@ describe('placement and registration', () => {
     expect(panel).toBeGreaterThan(card);
     expect(badges).toBeGreaterThan(panel);
     expect(hub).toMatch(/onPress=\{\(\) => router\.push\('\/leaderboard'\)\}/);
-    // Home keeps neither section: one streak line between the quick actions and the Rewards card.
+    // Home keeps neither section: one streak line between the hero and the Rewards card.
     const home = stripped('app/(tabs)/index.tsx');
     expect(home).not.toMatch(/<WeeklyRingSection|<LeaderboardHomeCard/);
     expect(home.indexOf('<HomeStreakLine')).toBeGreaterThan(-1);

@@ -207,12 +207,15 @@ describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
 });
 
 describe('no screen adopts the new components in this story (AC 2, AC 4)', () => {
-  it('nothing outside components/ui and the design check page imports them', () => {
+  // Story 34.4: Home's hero is the first screen piece to adopt one (StatusChip). Each later screen story that adopts one adds its file here, so the list stays exact.
+  const ADOPTERS = ['components/home/HomeHero.tsx'];
+
+  it('nothing outside components/ui and the design check page imports them, except the screen pieces listed', () => {
     const adopters = sourceFiles(SRC)
       .filter((file) => !file.includes(`${join(SRC, 'components/ui')}/`) && !file.endsWith('dev/DesignCheck.tsx'))
       .filter((file) => /@\/components\/ui\/(Banner|Toast|StatusChip|ErrorFace|EmptyState|Skeleton|NoticeCard|PermissionNotice|RefreshRow)['"]/.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(SRC.length));
-    expect(adopters).toEqual([]);
+    expect(adopters).toEqual(ADOPTERS);
   });
 
   it('the screen-state rule is called by no screen yet either', () => {

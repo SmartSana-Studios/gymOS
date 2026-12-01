@@ -169,7 +169,7 @@ describe('the built strings', () => {
     expect(buildStatusNote({ ...base, badgeStatus: 'no_plan' })).toEqual({ kind: 'text', text: 'home.noPlanNote' });
     expect(buildStatusNote({ ...base, badgeStatus: 'expired' })).toEqual({ kind: 'text', text: 'home.expiredNote' });
     const days = buildStatusNote({ ...base, badgeStatus: 'expiring_soon', expiryDate: '2099-01-01' });
-    expect(days?.kind).toBe('days');
+    expect(days).toEqual({ kind: 'days', count: expect.any(Number), text: expect.stringContaining('home.expiresInDays|') });
     expect(buildStatusNote({ ...base, badgeStatus: 'expiring_soon', expiryDate: '2000-01-01' })).toEqual({ kind: 'text', text: expect.stringContaining('home.expiresOn') });
     expect(buildStatusNote({ ...base, badgeStatus: 'grace_period', expiryDate: '2000-01-01' })).toEqual({ kind: 'text', text: expect.stringContaining('home.gracePeriodNote') });
     expect(buildStatusNote({ ...base, badgeStatus: 'grace_period', expiryDate: null })).toBeNull();
