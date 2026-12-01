@@ -35,7 +35,8 @@ module.exports = defineConfig([
     //    the code worse, so they are deliberately left alone.
     //
     //  * THREE are genuine synchronous setStates: the lazy-load-on-tab-
-    //    activation effects in classes/index.tsx (x2) and history/index.tsx.
+    //    activation effects in hooks/use-classes.ts (x2, moved there from
+    //    classes/index.tsx by Story 35.1) and history/index.tsx.
     //    The rule's own advice -- move it to the event handler -- is right,
     //    but the active tab can also be set by a deep-link param rather than
     //    a press, so the fix has to keep a param-driven path. That needs its

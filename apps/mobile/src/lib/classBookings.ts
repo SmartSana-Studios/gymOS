@@ -1,4 +1,4 @@
-import type { MyClassBooking } from '@/services/classes';
+import type { BookableClassSession, MyClassBooking } from '@/services/classes';
 
 /** Story 29.2 (FR-246, MA-16): what a row of "My Bookings" offers. A booking on a cancelled class stays on record and shows the neutral
  * "Cancelled" badge with no cancel control; otherwise the server's `can_cancel` decides between [Cancel] and "Cancellation closed". */
@@ -14,3 +14,22 @@ export function bookingRowState(booking: Pick<MyClassBooking, 'classCancelled' |
 export function upcomingClassesForHome<T extends Pick<MyClassBooking, 'classCancelled'>>(bookings: readonly T[], limit: number): T[] {
   return bookings.filter((booking) => !booking.classCancelled).slice(0, limit);
 }
+
+/** `myBookingId` always holds either `null` or a real `class_bookings.id` --
+ * `optimisticBooked` is a local-only UI flag for the `already_booked` result
+ * (no real booking id is returned there), kept separate so nothing ever
+ * mistakes a session id for a real booking id. */
+export type AvailableRow = BookableClassSession & { optimisticBooked?: boolean };
+
+export function formatSessionTimestamp(value: string, locale: string): string {
+  return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+export function bookRowState(session: AvailableRow): 'booked' | 'full' | 'book' {
+  if (session.myBookingId !== null || session.optimisticBooked) return 'booked';
+  if (session.bookedCount >= session.capacity) return 'full';
+  return 'book';
+}
+
+/** A row of "My Bookings", re-exported here so the presentation files take their types from this module and not from `@/services/*`. */
+export type BookingRow = MyClassBooking;
