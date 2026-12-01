@@ -2,7 +2,7 @@
 title: '34-1 Native tab bar with its own icons'
 type: 'feature'
 created: '2026-11-30'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'f9907d5210b86642f0d54bdf77e6df3431c5746c'
@@ -66,6 +66,8 @@ context:
 - Given the repo, when `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit` run, then they pass, lint warnings unchanged.
 
 ## Implementation Notes
+
+Built by a fresh subagent from this spec (commit 84f909c5), then read against the diff by the orchestrator. `resolveTabBarStyle(colors, accent, platform)` returns the NativeTabs props; "returns nothing for a badge role" is the separate `tabBarColor(style, role)`. `engagementGate.test.ts` (Story 31.4 tab-bar source test) was updated to the new literals; `packages/types/src/analytics.ts` lost a stale decisions.md line citation. The Reduce Motion tab fade is declined (no transition option in expo-router 58 or react-native-screens 4.30), recorded in decisions.md. iOS 26 draws the bar background itself, so the contrast figures hold for the opaque case only. The new PNGs total about 12 KB against the six removed; `perf/baseline.json` plannedDeltas was not updated (not in the spec): Story 38.6 adds it. Per-story review skipped (lighter revamp cadence). Device checks move to Story 38.1.
 
 ## Spec Change Log
 
