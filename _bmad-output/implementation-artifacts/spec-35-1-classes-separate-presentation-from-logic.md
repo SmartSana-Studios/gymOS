@@ -2,9 +2,10 @@
 title: '35-1 Classes: separate presentation from logic'
 type: 'refactor'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '167d1559a27dd1e414691237c39ceb80cdf73081'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-35-context.md'
@@ -61,6 +62,8 @@ context:
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings not up (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; say so if it does).
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 897751d9); built by a fresh subagent; the old inline logic diffed against use-classes.ts shows only the imports, the hook wrapper and the returned names. Deviation from the spec text: all styles moved to one shared components/classesStyles.ts (not one per component) so the hex allowlist stays at one entry; 35.2 deletes its colours. A BookingRow alias was added so the components take types from lib/classBookings. ci-local static fails only on the known load-sensitive scripts/landing-gate timing tests; unit passes. Per-story review skipped (lighter revamp cadence). Device checks move to Story 38.1.
 
 ## Spec Change Log
 
