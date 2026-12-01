@@ -194,7 +194,6 @@
       "noPlan": "No active plan"
     },
     "expiresOn": "Expires {{date}}",
-    "gracePeriodNote": "Expires {{date}} — you can still check in",
     "expiresInDays_one": "Expires in {{count}} day",
     "expiresInDays_other": "Expires in {{count}} days",
     "expiredNote": "See front desk to renew",

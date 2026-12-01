@@ -18,7 +18,7 @@ import { resolveCheckInOverlay } from '@/lib/checkinView';
  * pieces are in `components/checkin/`; only the camera element and its props stay here.
  * Story 34.8: the scanner fills the screen on `scanner-ground`; the title row (on its scrim band) and, offline, the warning Banner sit over it, and the result overlay
  * fills the body below them.
- * Story 34.9: the tree runs in reading order and the camera layer is hidden from a screen reader while an overlay shows. */
+ * Story 34.9: the tree runs in reading order and the camera layer is hidden from a screen reader while an overlay shows (both flags, see below). */
 export default function CheckInScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -32,7 +32,8 @@ export default function CheckInScreen() {
       {scanner.isFocused ? <StatusBar style="light" /> : null}
 
       {/* Story 34.9: the tree is in reading order (title, offline banner, camera label, instruction, then the overlay), so the title row and the banner come first and
-          sit above the camera by `zIndex`. While an overlay shows, the camera layer is hidden from TalkBack (and VoiceOver, through the overlay's modal flag). */}
+          sit above the camera by `zIndex`. While an overlay shows, the camera layer is hidden from TalkBack (`importantForAccessibility`, Android only) and from VoiceOver (`accessibilityElementsHidden`, iOS only):
+          the overlay's `accessibilityViewIsModal` hides only the overlay's own siblings, not this layer. */}
       <View style={styles.top} onLayout={(e) => setTopHeight(e.nativeEvent.layout.height)} pointerEvents="box-none">
         <CheckInHeader onClose={scanner.handleClose} />
         {/* Mounted only while focused, so the Banner announces itself once each time the screen takes focus (and when the connection drops while it has it). */}
@@ -43,7 +44,10 @@ export default function CheckInScreen() {
         )}
       </View>
 
-      <View style={styles.camera} importantForAccessibility={overlay === 'none' ? 'auto' : 'no-hide-descendants'}>
+      <View
+        style={styles.camera}
+        importantForAccessibility={overlay === 'none' ? 'auto' : 'no-hide-descendants'}
+        accessibilityElementsHidden={overlay !== 'none'}>
         {scanner.permissionPending || scanner.permissionDenied ? (
           <CheckInPermissionFace pending={scanner.permissionPending} onOpenSettings={scanner.handleOpenSettings} />
         ) : (
@@ -56,7 +60,7 @@ export default function CheckInScreen() {
             {scanner.isFocused && scanner.cameraReady && scanner.cameraSize && (
               <CameraView
                 key={`${Math.round(scanner.cameraSize.width)}x${Math.round(scanner.cameraSize.height)}`}
-                style={{ position: 'absolute', top: 0, left: 0, width: scanner.cameraSize.width, height: scanner.cameraSize.height }}
+                style={{ position: 'absolute', top: 0, start: 0, width: scanner.cameraSize.width, height: scanner.cameraSize.height }}
                 facing="back"
                 barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
                 onBarcodeScanned={scanner.resultShowing ? undefined : scanner.handleBarcodeScanned}

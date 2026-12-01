@@ -657,7 +657,7 @@ describe('the celebration screen (MA-20)', () => {
     const route = stripped(ROUTE);
     expect(route).toMatch(/accessibilityRole="alert"/);
     expect(route).toMatch(/announceForAccessibility\(view\.a11y\)/);
-    expect(route).toContain('setAccessibilityFocus');
+    expect(route).toContain('focusElement(headlineRef)');
     expect(route).toMatch(/accessibilityRole="none"/);
     expect(stripped('components/CelebrationMiniMonth.tsx')).toMatch(/accessibilityRole="none"/);
     // The numeral changes every frame of the count-up: a screen reader must not read the intermediate values (the sentence and the headline carry it).

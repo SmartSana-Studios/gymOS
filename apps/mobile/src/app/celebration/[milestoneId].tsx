@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Animated, BackHandler, findNodeHandle, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CelebrationMiniMonth } from '@/components/CelebrationMiniMonth';
@@ -16,6 +16,7 @@ import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useReduceMotion } from '@/hooks/use-at-risk-pulse';
 import { useSession } from '@/hooks/use-session';
 import { useShareImage } from '@/hooks/use-share-image';
+import { focusElement } from '@/lib/a11y';
 import {
   buildCelebrationView,
   buildMiniMonth,
@@ -83,7 +84,7 @@ function CelebrationContent() {
   const reduceMotion = reduceMotionFrom(motionRead, hookReduceMotion);
 
   const closedRef = useRef(false);
-  const headlineRef = useRef<ViewInstance | null>(null);
+  const headlineRef = useRef<HostInstance | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,8 +221,7 @@ function CelebrationContent() {
       if (announced.current) return;
       announced.current = true;
       AccessibilityInfo.announceForAccessibility(view.a11y);
-      const handle = headlineRef.current ? findNodeHandle(headlineRef.current) : null;
-      if (handle) AccessibilityInfo.setAccessibilityFocus(handle);
+      focusElement(headlineRef);
     };
     if (branding !== null) {
       announce();

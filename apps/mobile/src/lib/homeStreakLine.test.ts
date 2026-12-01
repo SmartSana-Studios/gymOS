@@ -154,6 +154,10 @@ describe('homeStreakNumeral (Story 34.4)', () => {
     expect(numeral({ streakWeeks: 1, bestStreakWeeks: 1 })).toBe(1);
   });
 
+  it('is null for a fractional, NaN or infinite weeks count', () => {
+    for (const streakWeeks of [2.5, 0.5, Number.NaN, Number.POSITIVE_INFINITY, -3]) expect(numeral({ streakWeeks }), String(streakWeeks)).toBeNull();
+  });
+
   it('is null at zero, with no streak, in the release week, and for every face but a card, never 0', () => {
     expect(numeral({ streakWeeks: 0 })).toBeNull();
     expect(numeral({ streakWeeks: null, bestStreakWeeks: 2 })).toBeNull();

@@ -34,6 +34,8 @@ export function createFlagStore(source: FlagSource): FlagStore {
   let value = source.initial;
   let stop: (() => void) | null = null;
   let generation = 0;
+  // Counts change events: a read that started before the latest event is older than it and must not overwrite it (start() and refresh() both check).
+  let events = 0;
 
   function set(next: boolean) {
     if (next === value) return;
@@ -45,15 +47,15 @@ export function createFlagStore(source: FlagSource): FlagStore {
     if (!source.enabled) return;
     const mine = ++generation;
     // A change event that arrives while the first read is still in flight is newer than that read: the late answer must not overwrite it (Epic 32 review).
-    let eventSeen = false;
+    const eventsAtStart = events;
     stop = source.onChange((next) => {
-      eventSeen = true;
+      events += 1;
       set(next);
     });
     source
       .read()
       .then((read) => {
-        if (mine === generation && stop && !eventSeen) set(read);
+        if (mine === generation && stop && events === eventsAtStart) set(read);
       })
       .catch(() => {});
   }
@@ -75,10 +77,11 @@ export function createFlagStore(source: FlagSource): FlagStore {
     refresh() {
       if (!source.enabled || !stop) return;
       const mine = generation;
+      const eventsAtStart = events;
       source
         .read()
         .then((read) => {
-          if (mine === generation && stop) set(read);
+          if (mine === generation && stop && events === eventsAtStart) set(read);
         })
         .catch(() => {});
     },

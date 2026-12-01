@@ -117,11 +117,14 @@ export default function HomeScreen() {
   }
 
   function handleHeroAction(id: HeroActionId) {
-    if (id === 'renew') router.push('/renew');
-    else if (id === 'seeFrontDesk') handleSeeFrontDesk();
-    else if (id === 'checkIn') router.push('/checkin');
-    else if (id === 'viewPlan') router.push('/plan');
-    else router.push('/pay-session');
+    switch (id) {
+      case 'renew': router.push('/renew'); return;
+      case 'seeFrontDesk': handleSeeFrontDesk(); return;
+      case 'checkIn': router.push('/checkin'); return;
+      case 'viewPlan': router.push('/plan'); return;
+      case 'paySession': router.push('/pay-session'); return;
+      default: return id satisfies never;
+    }
   }
 
   return (

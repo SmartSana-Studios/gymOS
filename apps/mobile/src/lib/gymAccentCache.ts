@@ -29,13 +29,19 @@ function cleanText(value: unknown): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-/** A `gyms` row as a branding record: the colour normalised (`normaliseHex`), the name and logo trimmed, a blank one `null`. */
+/** A logo address: trimmed, and only an `https://` one; anything else (blank, `http://`, a relative path, a non-string) is null. */
+function httpsUrl(value: unknown): string | null {
+  const text = cleanText(value);
+  return text !== null && /^https:\/\/\S/i.test(text) ? text : null;
+}
+
+/** A `gyms` row as a branding record: the colour normalised (`normaliseHex`), the name trimmed and the logo trimmed and `https://` only, a blank one `null`. */
 export function brandingFromRow(row: { primary_color?: unknown; name?: unknown; logo_url?: unknown } | null | undefined): GymBranding {
   if (!row) return PLATFORM_BRANDING;
   return Object.freeze({
     hex: normaliseHex(typeof row.primary_color === 'string' ? row.primary_color : null),
     name: cleanText(row.name),
-    logoUrl: cleanText(row.logo_url),
+    logoUrl: httpsUrl(row.logo_url),
   });
 }
 

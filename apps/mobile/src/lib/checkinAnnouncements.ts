@@ -70,6 +70,41 @@ export function checkinAnnouncement(event: CheckinAnnouncementEvent, previous: C
   }
 }
 
+export interface CheckinAnnouncementPlan {
+  /** What to say through `announce` (key and params), or null for nothing. */
+  speak: CheckinAnnouncement | null;
+  /** Whether to move the screen reader focus to the overlay's first text. */
+  focus: boolean;
+  /** The event to remember as announced; pass it back as `previous` next time. */
+  last: CheckinAnnouncementEvent | null;
+}
+
+/** Story 34.9: the whole announce/focus decision of the Check In hook, pure. `last` advances only while a screen reader is on (a reader switched on mid-state still
+ * hears the current state), and resets to null when there is no event. `busy` (the success flash or a validating scan) suppresses the scanning event, so
+ * "Scanning" is never spoken right before "Checked in"; `last` stays put then. Android reads an overlay through its live region, so only focus moves there; every other
+ * message and every iOS message is spoken. */
+export function announcementPlan({
+  event,
+  previous,
+  screenReaderOn,
+  overlayShowing,
+  os,
+  busy = false,
+}: {
+  event: CheckinAnnouncementEvent | null;
+  previous: CheckinAnnouncementEvent | null;
+  screenReaderOn: boolean;
+  overlayShowing: boolean;
+  os: string;
+  busy?: boolean;
+}): CheckinAnnouncementPlan {
+  if (!event) return { speak: null, focus: false, last: null };
+  if (!screenReaderOn || (busy && event.type === 'scanning')) return { speak: null, focus: false, last: previous };
+  const announcement = checkinAnnouncement(event, previous);
+  if (!announcement) return { speak: null, focus: false, last: event };
+  return { speak: !overlayShowing || os !== 'android' ? announcement : null, focus: overlayShowing, last: event };
+}
+
 /** Story 34.9: how an overlay is announced on Android (its live region): assertive for the two that stop the member (session required, denied), polite for the rest. */
 export function overlayPoliteness(kind: CheckInOverlayShown): 'polite' | 'assertive' {
   return kind === 'session-required' || kind === 'denied-expired' ? 'assertive' : 'polite';

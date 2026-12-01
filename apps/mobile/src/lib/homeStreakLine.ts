@@ -12,11 +12,11 @@ export interface HomeStreakLineView {
 }
 
 /** Story 34.4 (UX-DR39): the streak weeks the hero draws as its numeral, or null. The one rule for "a streak is on show": a card view whose streak is a chip and
- * whose weeks are at least 1. Never 0, never a negative or fractional count. The caller passes null for the numeral when the engagement gate is off. */
+ * whose weeks are a whole number, at least 1. Never 0, never a negative, fractional, NaN or infinite count. The caller passes null for the numeral when the engagement gate is off. */
 export function homeStreakNumeral(view: HomeEngagementView, engagement: Engagement | null): number | null {
   if (view.kind !== 'card' || !engagement) return null;
   const weeks = engagement.streakWeeks ?? 0;
-  return view.streak.kind === 'chip' && weeks >= 1 ? weeks : null;
+  return view.streak.kind === 'chip' && Number.isInteger(weeks) && weeks >= 1 ? weeks : null;
 }
 
 export function buildHomeStreakLine(view: HomeEngagementView, engagement: Engagement | null, t: TFn): HomeStreakLineView | null {

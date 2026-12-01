@@ -11,11 +11,11 @@ export function HomeSessionsRow({ sessions }: { sessions: HomeSessionsText }) {
   return (
     <View style={styles.block}>
       <SessionChip kind="paid" label={sessions.text} />
-      {sessions.lapseCaption && (
+      {sessions.lapseCaption ? (
         <Text variant="body-small" themeColor="textSecondary">
           {sessions.lapseCaption}
         </Text>
-      )}
+      ) : null}
     </View>
   );
 }

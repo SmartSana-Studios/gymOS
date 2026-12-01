@@ -111,7 +111,7 @@ describe('the front-desk sheet (UX-DR45)', () => {
     expect(screen).not.toContain('seeFrontDeskTitle');
     expect(screen).toContain('<FrontDeskSheet');
     expect(screen.match(/handleSeeFrontDesk\(\)/g) ?? []).toHaveLength(2); // its definition and the one call
-    expect(screen).toContain("else if (id === 'seeFrontDesk') handleSeeFrontDesk();");
+    expect(screen).toContain("case 'seeFrontDesk': handleSeeFrontDesk(); return;");
     for (const lang of ['en', 'fr']) expect(JSON.parse(read(`locales/${lang}.json`)).home.seeFrontDeskTitle).toBeUndefined();
     expect(JSON.parse(read('locales/en.json')).home.frontDesk.title).toBe('See the front desk');
   });

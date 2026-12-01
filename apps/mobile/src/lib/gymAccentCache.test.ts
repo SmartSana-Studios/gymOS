@@ -148,6 +148,12 @@ describe('brandingFromRow', () => {
     expect(brandingFromRow(null)).toBe(PLATFORM_BRANDING);
     expect(brandingFromRow(undefined)).toBe(PLATFORM_BRANDING);
   });
+
+  it('accepts only an https logo address, trimmed; anything else is null', () => {
+    expect(brandingFromRow({ logo_url: '  https://cdn.example/l.png ' }).logoUrl).toBe('https://cdn.example/l.png');
+    for (const logo_url of ['http://cdn.example/l.png', '/logos/l.png', '//cdn.example/l.png', 'ftp://x/l.png', 'javascript:alert(1)', 'https://', 'https:// ', 'cdn.example/l.png', 'data:image/png;base64,AAAA'])
+      expect(brandingFromRow({ logo_url }).logoUrl, logo_url).toBeNull();
+  });
 });
 
 // Epic 32 review: the provider's guards against showing another gym's (or another session's) branding, executed.

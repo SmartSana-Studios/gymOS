@@ -272,6 +272,8 @@ describe('Check In is announced to a screen reader (Story 34.9)', () => {
     expect(at('<Banner')).toBeLessThan(at('<ScannerViewfinder'));
     expect(at('<ScannerViewfinder')).toBeLessThan(at('<CheckInOverlay'));
     expect(screen).toContain("importantForAccessibility={overlay === 'none' ? 'auto' : 'no-hide-descendants'}");
+    // iOS ignores importantForAccessibility, and the overlay's modal flag only hides the overlay's siblings, not the camera label behind it.
+    expect(screen).toContain("accessibilityElementsHidden={overlay !== 'none'}");
     expect(screen).toContain('titleRef={scanner.overlayTitleRef}');
     expect(screen).toContain('screenReaderOn={scanner.screenReaderOn}');
   });
@@ -298,10 +300,14 @@ describe('Check In is announced to a screen reader (Story 34.9)', () => {
 
   it('the hook announces through announce and focusElement from lib/a11y, only with a screen reader on, and reads the dismiss delay from successDismissMs', () => {
     expect(logic).toContain("import { announce, focusElement } from '@/lib/a11y';");
-    expect(logic).toContain('if (!screenReaderOn || !announcement) return;');
-    expect(logic).toContain("if (!overlayShowing || Platform.OS !== 'android') announce(t(announcement.key, announcement.params));");
-    expect(logic).toContain('if (overlayShowing) focusElement(overlayTitleRef);');
-    expect(logic).toContain('checkinAnnouncement(announcementEvent, lastAnnouncedRef.current)');
+    expect(logic).toContain("import { announcementPlan, type CheckinAnnouncementEvent } from '@/lib/checkinAnnouncements';");
+    expect(logic).toMatch(/announcementPlan\(\{\s*event: announcementEvent,\s*previous: lastAnnouncedRef\.current,\s*screenReaderOn,\s*overlayShowing,\s*os: Platform\.OS,\s*busy: announcementBusy,\s*\}\)/);
+    expect(logic).toContain('const announcementBusy = flash || validating;');
+    expect(logic).toContain('lastAnnouncedRef.current = plan.last;');
+    expect(logic).toContain('if (plan.speak) announce(t(plan.speak.key, plan.speak.params));');
+    expect(logic).toContain('if (plan.focus) focusElement(overlayTitleRef);');
+    // The decision itself is pure and table-tested (lib/checkinAnnouncements.test.ts); the hook no longer decides.
+    expect(logic).not.toContain('checkinAnnouncement(');
     expect(logic).toContain('const screenReaderOn = useScreenReader(isFocused);');
     expect(logic).toContain('successDismissMs(screenReaderOnRef.current)');
   });
@@ -329,5 +335,18 @@ describe('Check In is announced to a screen reader (Story 34.9)', () => {
   it('every new string is a catalogue key: no literal sentence in the Check In files', () => {
     for (const name of ALL_FILES) expect(part(name), name).not.toMatch(/accessibility(Label|Hint)=["'{]['"]?[A-Z]/);
     expect(read('locales/en.json')).toContain('"cameraLabel": "Camera. Point your phone at the QR code at the gym entrance."');
+  });
+});
+
+// Story 34 closure review (DoD-S4): the Check In files use logical (start/end) style keys, so the screen mirrors in RTL.
+describe('Check In style keys are logical (DoD-S4)', () => {
+  const PHYSICAL = /\b(left|right|marginLeft|marginRight|paddingLeft|paddingRight|borderLeftWidth|borderRightWidth|borderTopLeftRadius|borderTopRightRadius|borderBottomLeftRadius|borderBottomRightRadius|borderLeftColor|borderRightColor)\s*:/;
+  const files = readdirSync(fileURLToPath(new URL('../components/checkin/', import.meta.url)))
+    .filter((name) => name.endsWith('.tsx') && !name.includes('.test.'))
+    .map((name) => `components/checkin/${name}`);
+
+  it('no physical left/right style key in components/checkin/*.tsx or the Check In screen', () => {
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of [...files, SCREEN]) expect(stripComments(read(file)), file).not.toMatch(PHYSICAL);
   });
 });

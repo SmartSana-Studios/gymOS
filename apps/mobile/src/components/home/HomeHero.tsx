@@ -23,8 +23,8 @@ export function HomeHero({ hero, topSpace, onAction }: { hero: HomeHeroView; top
   return (
     <Card variant="raised" style={[styles.hero, { marginTop: topSpace }]}>
       <StatusChip role={hero.chip.role} icon={hero.chip.icon} label={hero.chip.label} />
-      {hero.planName && <Text variant="body-strong">{hero.planName}</Text>}
-      {hero.sentence && <Text variant="body">{hero.sentence}</Text>}
+      {hero.planName ? <Text variant="body-strong">{hero.planName}</Text> : null}
+      {hero.sentence ? <Text variant="body">{hero.sentence}</Text> : null}
       {largest.kind === 'numeral' ? (
         <View style={styles.numeralGroup}>
           <CountUpNumeral value={largest.value} label={largest.spoken} />

@@ -7,7 +7,7 @@ import { AppState, Linking, Platform, type HostInstance, type LayoutChangeEvent 
 
 import { useScreenReader } from '@/hooks/use-screen-reader';
 import { announce, focusElement } from '@/lib/a11y';
-import { checkinAnnouncement, type CheckinAnnouncementEvent } from '@/lib/checkinAnnouncements';
+import { announcementPlan, type CheckinAnnouncementEvent } from '@/lib/checkinAnnouncements';
 import { formatCheckInTime, resolveCheckInOverlay, successDismissMs } from '@/lib/checkinView';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { openSettingsSafely } from '@/lib/openSettings';
@@ -372,8 +372,8 @@ export function useCheckInScanner() {
   }
 
   // Story 34.9: what a screen reader is told. `event` is derived from the state (never from a callback), so it changes exactly when the state does; the effect
-  // below speaks it once and moves the screen reader focus to the overlay's first text. Nothing fires with no screen reader on, and `checkinAnnouncement`
-  // returns null for the event it was just given.
+  // below speaks it once and moves the screen reader focus to the overlay's first text, as `announcementPlan` (lib/checkinAnnouncements.ts) decides: nothing fires
+  // with no screen reader on (and the remembered event does not advance), the event it was just given is not repeated, and "Scanning" is not spoken while a scan flashes or validates.
   const overlay = resolveCheckInOverlay({
     wrongQr,
     networkError,
@@ -395,18 +395,20 @@ export function useCheckInScanner() {
     return null;
   }, [overlay, scanning, showNudge, successTime]);
   const overlayShowing = overlay !== 'none';
+  const announcementBusy = flash || validating;
   useEffect(() => {
-    if (!announcementEvent) {
-      lastAnnouncedRef.current = null;
-      return;
-    }
-    const announcement = checkinAnnouncement(announcementEvent, lastAnnouncedRef.current);
-    lastAnnouncedRef.current = announcementEvent;
-    if (!screenReaderOn || !announcement) return;
-    // Android reads an overlay through its live region; every other message (scanning, the nudge) and every iOS message is an event.
-    if (!overlayShowing || Platform.OS !== 'android') announce(t(announcement.key, announcement.params));
-    if (overlayShowing) focusElement(overlayTitleRef);
-  }, [announcementEvent, overlayShowing, screenReaderOn, t]);
+    const plan = announcementPlan({
+      event: announcementEvent,
+      previous: lastAnnouncedRef.current,
+      screenReaderOn,
+      overlayShowing,
+      os: Platform.OS,
+      busy: announcementBusy,
+    });
+    lastAnnouncedRef.current = plan.last;
+    if (plan.speak) announce(t(plan.speak.key, plan.speak.params));
+    if (plan.focus) focusElement(overlayTitleRef);
+  }, [announcementEvent, announcementBusy, overlayShowing, screenReaderOn, t]);
 
   function handleClose() {
     router.navigate('/');

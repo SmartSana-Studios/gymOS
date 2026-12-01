@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-import { ANNOUNCEMENT_KEYS, checkinAnnouncement, OVERLAY_ANNOUNCEMENT_KEYS, type CheckinAnnouncementEvent } from './checkinAnnouncements';
+import { ANNOUNCEMENT_KEYS, announcementPlan, checkinAnnouncement, OVERLAY_ANNOUNCEMENT_KEYS, type CheckinAnnouncementEvent } from './checkinAnnouncements';
 import { CHECKIN_OVERLAY_LOOK } from './checkinView';
 
 // Story 34.9 (UX-DR158, NFR-033): what a screen reader is told on Check In. The table is pure; the hook speaks it.
@@ -106,5 +106,66 @@ describe('checkinAnnouncement', () => {
     ];
     for (const event of events) returned.add(checkinAnnouncement(event)!.key);
     expect([...returned].sort()).toEqual([...ANNOUNCEMENT_KEYS].sort());
+  });
+});
+
+describe('announcementPlan', () => {
+  const scanning: CheckinAnnouncementEvent = { type: 'scanning' };
+  const wrong: CheckinAnnouncementEvent = { type: 'wrong-qr' };
+  const cases = [
+    { name: 'scanning, no overlay', event: scanning, other: { type: 'nudge' } as CheckinAnnouncementEvent, overlayShowing: false, key: 'checkin.announce.scanning' },
+    { name: 'wrong QR, overlay shown', event: wrong, other: scanning, overlayShowing: true, key: 'checkin.announce.wrongQr' },
+  ];
+
+  describe.each(cases)('$name', ({ event, other, overlayShowing, key }) => {
+    describe.each(['ios', 'android'])('%s', (os) => {
+      // Android reads an overlay through its live region, so it is spoken there only when no overlay shows.
+      const spoken = !overlayShowing || os !== 'android';
+
+      it('reader on, new event: speaks (where spoken), focuses only on an overlay, remembers the event', () => {
+        const plan = announcementPlan({ event, previous: other, screenReaderOn: true, overlayShowing, os });
+        expect(plan.speak).toEqual(spoken ? { key } : null);
+        expect(plan.focus).toBe(overlayShowing);
+        expect(plan.last).toBe(event);
+      });
+
+      it('reader on, repeated event: says nothing, moves nothing, still remembers it', () => {
+        const plan = announcementPlan({ event, previous: event, screenReaderOn: true, overlayShowing, os });
+        expect(plan).toEqual({ speak: null, focus: false, last: event });
+      });
+
+      it('reader off, new event: silent and the remembered event does not advance', () => {
+        const plan = announcementPlan({ event, previous: other, screenReaderOn: false, overlayShowing, os });
+        expect(plan).toEqual({ speak: null, focus: false, last: other });
+      });
+
+      it('reader off, repeated event: silent and unchanged', () => {
+        const plan = announcementPlan({ event, previous: event, screenReaderOn: false, overlayShowing, os });
+        expect(plan).toEqual({ speak: null, focus: false, last: event });
+      });
+
+      it('a reader switched on mid-state hears the current state once', () => {
+        const off = announcementPlan({ event, previous: null, screenReaderOn: false, overlayShowing, os });
+        const on = announcementPlan({ event, previous: off.last, screenReaderOn: true, overlayShowing, os });
+        expect(on.speak).toEqual(spoken ? { key } : null);
+        expect(on.focus).toBe(overlayShowing);
+        const again = announcementPlan({ event, previous: on.last, screenReaderOn: true, overlayShowing, os });
+        expect(again.speak).toBeNull();
+      });
+    });
+  });
+
+  it('no event resets the remembered event, with the reader on or off', () => {
+    for (const screenReaderOn of [true, false]) {
+      expect(announcementPlan({ event: null, previous: scanning, screenReaderOn, overlayShowing: false, os: 'ios' })).toEqual({ speak: null, focus: false, last: null });
+    }
+  });
+
+  it('scanning is suppressed while busy (flash or validating) and the remembered event stays put; other events are not', () => {
+    expect(announcementPlan({ event: scanning, previous: null, screenReaderOn: true, overlayShowing: false, os: 'ios', busy: true })).toEqual({ speak: null, focus: false, last: null });
+    const checkedIn: CheckinAnnouncementEvent = { type: 'checked-in', time: '9:41 AM', offline: false };
+    const plan = announcementPlan({ event: checkedIn, previous: scanning, screenReaderOn: true, overlayShowing: true, os: 'ios', busy: true });
+    expect(plan.speak).toEqual({ key: 'checkin.announce.checkedIn', params: { time: '9:41 AM' } });
+    expect(plan.last).toBe(checkedIn);
   });
 });

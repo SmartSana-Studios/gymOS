@@ -92,6 +92,10 @@ describe('Active', () => {
       expect(view.largest.kind).toBe('headline');
     }
   });
+
+  it('a fractional, NaN or infinite streak is not drawn as a numeral', () => {
+    for (const streakWeeks of [2.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(hero({ streakWeeks }).largest, String(streakWeeks)).toMatchObject({ unit: 'days' });
+  });
 });
 
 describe('Expiring soon', () => {

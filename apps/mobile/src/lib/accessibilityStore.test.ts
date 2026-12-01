@@ -152,4 +152,17 @@ describe('createFlagStore: an event during the first read', () => {
     await flush();
     expect(absent.read).not.toHaveBeenCalled();
   });
+
+  it('refresh: an event that arrives while the read is in flight wins over the older read', async () => {
+    let resolveRead!: (value: boolean) => void;
+    const fake = fakeSource({ read: vi.fn().mockResolvedValueOnce(false).mockImplementationOnce(() => new Promise<boolean>((resolve) => (resolveRead = resolve))) });
+    const store = createFlagStore(fake.source);
+    store.subscribe(() => {});
+    await flush();
+    store.refresh();
+    fake.emit(true);
+    resolveRead(false);
+    await flush();
+    expect(store.getSnapshot()).toBe(true);
+  });
 });

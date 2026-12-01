@@ -58,7 +58,14 @@ const listeners = new Set<() => void>();
 export function markLaunchResolved(): void {
   if (resolved) return;
   resolved = true;
-  for (const listener of [...listeners]) listener();
+  // One throwing listener must not stop the others from hearing it.
+  for (const listener of [...listeners]) {
+    try {
+      listener();
+    } catch {
+      // Swallowed: the signal fires once, so there is no later chance to tell the rest.
+    }
+  }
 }
 
 export function isLaunchResolved(): boolean {

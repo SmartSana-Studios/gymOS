@@ -194,7 +194,6 @@
       "noPlan": "Aucun forfait actif"
     },
     "expiresOn": "Expire le {{date}}",
-    "gracePeriodNote": "Expire le {{date}} — vous pouvez encore vous enregistrer",
     "expiresInDays_one": "Expire dans {{count}} jour",
     "expiresInDays_other": "Expire dans {{count}} jours",
     "expiredNote": "Voir l'accueil pour renouveler",

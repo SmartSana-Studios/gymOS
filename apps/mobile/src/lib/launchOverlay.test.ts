@@ -109,4 +109,19 @@ describe('the resolved signal notifies subscribers once', () => {
     markLaunchResolved();
     expect(late).not.toHaveBeenCalled();
   });
+
+  it('one throwing subscriber does not stop the others, and the signal still resolves', () => {
+    resetLaunchResolvedForTests();
+    const before = vi.fn();
+    const after = vi.fn();
+    subscribeLaunchResolved(before);
+    subscribeLaunchResolved(() => {
+      throw new Error('listener failed');
+    });
+    subscribeLaunchResolved(after);
+    expect(() => markLaunchResolved()).not.toThrow();
+    expect(before).toHaveBeenCalledTimes(1);
+    expect(after).toHaveBeenCalledTimes(1);
+    expect(isLaunchResolved()).toBe(true);
+  });
 });

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -145,5 +145,22 @@ describe('focusElement is off the deprecated path (Story 34.9)', () => {
     const code = readFileSync(fileURLToPath(new URL('./a11y.ts', import.meta.url)), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
     expect(code).not.toMatch(/findNodeHandle|setAccessibilityFocus/);
     expect(code).toContain("AccessibilityInfo.sendAccessibilityEvent(ref.current, 'focus')");
+  });
+
+  it('no non-test file under src calls findNodeHandle or setAccessibilityFocus (a mention in a comment is fine)', () => {
+    const root = fileURLToPath(new URL('..', import.meta.url));
+    const offenders: string[] = [];
+    const walk = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const path = `${dir}${name}`;
+        if (statSync(path).isDirectory()) walk(`${path}/`);
+        else if (/\.(ts|tsx)$/.test(name) && !/\.test\.(ts|tsx)$/.test(name)) {
+          const code = readFileSync(path, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+          if (/findNodeHandle|setAccessibilityFocus/.test(code)) offenders.push(path.slice(root.length));
+        }
+      }
+    };
+    walk(root);
+    expect(offenders).toEqual([]);
   });
 });

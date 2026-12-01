@@ -66,7 +66,7 @@ export interface HomeHeroInput {
   chargingCtx: ChargingContext | null;
   sessionsLine: SessionsLine | null;
   engagementGate: EngagementGate;
-  /** `homeStreakNumeral(view, engagement)`: weeks at least 1, or null. Ignored unless the gate is on. */
+  /** `homeStreakNumeral(view, engagement)`: a whole number of weeks, at least 1, or null. Ignored unless the gate is on. */
   streakWeeks: number | null;
   locale: string;
   t: TFn;
@@ -84,7 +84,7 @@ export const HERO_STATUS_ICON: Record<BadgeStatus, IconName> = {
 export const MAX_QUIET_ACTIONS = 2;
 
 /** A charged member on an active plan reads as a guest (covered today, sessions, or Pay per session); the sessions line exists only for a charged member. */
-function isGuestHero(badgeStatus: BadgeStatus, sessionsLine: SessionsLine | null): sessionsLine is SessionsLine {
+function isGuestHero(badgeStatus: BadgeStatus, sessionsLine: SessionsLine | null): boolean {
   return sessionsLine !== null && badgeStatus === 'active';
 }
 
@@ -150,7 +150,7 @@ function numeral(unit: HeroNumeralUnit, value: number, t: TFn): HeroLargest {
 
 export function buildHomeHero(input: HomeHeroInput): HomeHeroView {
   const { badgeStatus, planName, expiryDate, dayCount, taraMoneyConnected, chargingCtx, sessionsLine, engagementGate, streakWeeks, locale, t } = input;
-  const guestLine = isGuestHero(badgeStatus, sessionsLine) ? sessionsLine : null;
+  const guestLine = sessionsLine !== null && isGuestHero(badgeStatus, sessionsLine) ? sessionsLine : null;
   const actions = deriveHomeActions({ badgeStatus, chargingCtx, taraMoneyConnected, sessionsLine });
   const expiresOn = expiryDate ? t('home.expiresOn', { date: formatDateOnly(expiryDate, locale) }) : null;
 
@@ -176,7 +176,7 @@ export function buildHomeHero(input: HomeHeroInput): HomeHeroView {
   } else {
     // Active or expiring soon: the streak weeks (active only, gate on, at least 1), else the days left, else the plan name as a headline.
     const days = badgeStatus === 'active' ? (dayCount !== null && dayCount > 0 ? dayCount : null) : eligibleDayCount(badgeStatus, dayCount);
-    if (badgeStatus === 'active' && engagementGate === 'on' && streakWeeks !== null && streakWeeks >= 1) largest = numeral('weeks', streakWeeks, t);
+    if (badgeStatus === 'active' && engagementGate === 'on' && streakWeeks !== null && Number.isInteger(streakWeeks) && streakWeeks >= 1) largest = numeral('weeks', streakWeeks, t);
     else if (days !== null) largest = numeral('days', days, t);
     else largest = planHeadline();
     sentence = expiresOn;

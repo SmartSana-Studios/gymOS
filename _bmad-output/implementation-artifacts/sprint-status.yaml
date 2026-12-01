@@ -552,16 +552,16 @@ development_status:
   33-3-one-version-1-9-shown-in-the-mobile-app-and-the-web-apps: done
   epic-33-retrospective: optional
 
-  epic-34: in-progress
-  34-1-native-tab-bar-with-its-own-icons: review
-  34-2-branded-launch-splash-app-icon-and-the-resolve-cross-fade: review
-  34-3-home-separate-presentation-from-logic: review
-  34-4-home-redesign-the-hero-module-and-its-states-ma-09: review
-  34-5-home-redesign-header-gym-identity-notices-and-the-front-desk: review
-  34-6-home-redesign-the-stack-below-the-hero-and-every-state-ma-09: review
-  34-7-check-in-separate-presentation-from-logic: review
-  34-8-check-in-redesign-scanner-result-overlays-and-the-offline-pa: review
-  34-9-check-in-screen-reader-announcements-labels-live-regions-and: review
+  epic-34: done
+  34-1-native-tab-bar-with-its-own-icons: done
+  34-2-branded-launch-splash-app-icon-and-the-resolve-cross-fade: done
+  34-3-home-separate-presentation-from-logic: done
+  34-4-home-redesign-the-hero-module-and-its-states-ma-09: done
+  34-5-home-redesign-header-gym-identity-notices-and-the-front-desk: done
+  34-6-home-redesign-the-stack-below-the-hero-and-every-state-ma-09: done
+  34-7-check-in-separate-presentation-from-logic: done
+  34-8-check-in-redesign-scanner-result-overlays-and-the-offline-pa: done
+  34-9-check-in-screen-reader-announcements-labels-live-regions-and: done
   epic-34-retrospective: optional
 
   epic-35: backlog
@@ -2468,3 +2468,4 @@ last_updated: 11-15-2026 12:00
 # last_updated: 2026-12-01 (bmad-build, story 34-9 Check In screen reader announcements, labels, live regions and focus, the last story of Epic 34: 34-9 backlog -> in-progress, epic-34 stays in-progress. Spec written (spec-34-9-check-in-screen-reader-announcements-labels-live-regions-and-focus.md), with the deferral that names this story moved into its criteria, and recorded as approved under the owner's standing instruction to proceed without asking for now; implementation dispatched to a subagent from the spec alone. Committed on feat/mobile-revamp, NOT pushed.)
 # last_updated: 2026-12-01 (bmad-build subagent, story 34-9 Check In screen reader announcements, labels, live regions and focus: 34-9 in-progress -> review, epic-34 stays in-progress. Camera container, permission faces, header and overlays labelled; every overlay a modal alert (accessibilityViewIsModal, Android live region assertive for session required and denied); pure lib/checkinAnnouncements.ts table with repeat guard; hooks/use-screen-reader.ts on createFlagStore (new refresh() read on focus); hook announces through announce and focusElement, only with a reader on; successDismissMs(screenReaderOn) 2500/5000 with tap-to-dismiss and a cleared success timer; FocusRing color prop (scanner-text on scanner surfaces); focusElement now sends AccessibilityInfo.sendAccessibilityEvent focus (no findNodeHandle), announce/focusElement/liveRegionProps tested per platform; one retarget in checkinScreen.source.test.ts plus the superseded 34.8 alert pin; decisions.md entry added. Device checks to Story 38.1. Committed on feat/mobile-revamp, NOT pushed.)
 # last_updated: 2026-12-01 (bmad-build subagent, story 34-9 Check In screen reader announcements, labels, live regions and focus: 34-9 in-progress -> review, epic-34 stays in-progress until its closure. checkinAnnouncement pure table (scanning, Move closer, wrong QR, Checked in with time and Syncing offline, repeat returns null) with en and fr keys, successDismissMs 2500/5000 and a screen-reader hook (use-screen-reader, createFlagStore with refresh on focus), modal alert overlays with a focused title, camera label, header role, FocusRing on every control in scanner-text, success overlay a tap target only with a reader on, haptics pinned, focusElement off findNodeHandle with per-platform a11y tests; instruction line names the front desk (copy for the owner to confirm). Mobile tests 108 files / 2772, typecheck, check:i18n, lint 0 errors / 75 warnings, ci-local unit green; static fails only on load-sensitive scripts/landing-gate timing tests. Device checks (VoiceOver, TalkBack) to Story 38.1. Committed on feat/mobile-revamp, NOT pushed.)
+# last_updated: 2026-12-01 (bmad-build, Epic 34 closure: 34-1 to 34-9 review -> done and epic-34 in-progress -> done, ad-hoc work after the last story. Epic boundary per the revamp cadence: one full scripts/ci-local.sh run on 2eea6ea9 (E2E_LANDING_PORT=3240), NOT green and not for epic reasons: deno and unit PASS; static failed only on seven 1-second landing-gate removal timing tests, layout on two Chromium 600 s timeouts, e2e on the dashboard web server start (300 s), all with the host load average above 20 (VS Code server probing, 4 cores); pgtap failed on class_slot_editor.test.sql test 115 although the epic changed nothing under supabase/. One review of the combined diff by six independent reviewers (Blind Hunter and Edge Case Hunter on logic and screens, Verification Gap, Acceptance Auditor): no criterion hard-failed; fixed 12 findings (iOS camera hidden behind an overlay, a pure tested announcement plan, start/end keys in Check In, flag store refresh race, celebration focusElement, exhaustive hero action switch, empty-string guards, stray key gracePeriodNote, https-only logo, integer streak weeks, throwing launch listener, heroTopSpace for 0) and carried the rest into deferred-work.md (frozen Check In scan flow gaps, Home branding retry, hook glue without a renderer, FCFA-only payment rows, launch overlay hide timing, the environment failures). The six closes_in Story 34.x deferrals are marked CLOSED, DECLINED or PARTLY CLOSED. Proof on the fixed tree: mobile tests 108 files / 2802, typecheck, check:i18n, lint 0 errors / 75 warnings unchanged. Closure sections in the nine specs, docs/decisions.md entry. Device checks carry into Story 38.1, measurements into 38.6, French strings need a native read. A clean full CI run on a quiet machine is still owed before any merge. Committed on feat/mobile-revamp, NOT pushed.)

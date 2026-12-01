@@ -5,6 +5,8 @@ import { spacingTokens } from '@/constants/tokens';
 export const HERO_COMPACT_HEIGHT = 700;
 export const HERO_COMPACT_TOP = spacingTokens['6'];
 
+/** A height that is 0, negative or NaN is a window not measured yet: the large value, not the compact one. */
 export function heroTopSpace(windowHeight: number): number {
+  if (!(windowHeight > 0)) return spacingTokens['hero-top'];
   return windowHeight < HERO_COMPACT_HEIGHT ? HERO_COMPACT_TOP : spacingTokens['hero-top'];
 }
