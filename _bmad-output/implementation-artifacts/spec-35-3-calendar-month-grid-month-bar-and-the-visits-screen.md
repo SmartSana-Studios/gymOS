@@ -2,7 +2,7 @@
 title: '35-3 Calendar: month grid, month bar and the visits screen (MA-18)'
 type: 'feature'
 created: '2026-12-01'
-status: 'review'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '40b07347c8dbc9e2dbd24a1732ab7c23c171b7d2'
@@ -65,6 +65,8 @@ context:
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: report checked against git (commit 7e8cdc9d); spec written by one subagent and built by a fresh one. For the owner: the large-type list threshold is 130% (the epic text) while lib/a11y.ts documents FONT_SCALE_LIST 1.95 for the calendar (UX-DR155): one comparison in calendarShowsList and its test change if the owner prefers 1.95 (named in decisions.md and deferred-work.md); calendarGrid.ts part() now goes through formatWithLocale (the 33.1 ceiling table assigned that call to this story; total 10 -> 9); CalendarPanel gained showHero (default off, only calendar.tsx passes it) so the Streak tab keeps its summary line for 35.6; Updated-time on the Refresh row and a Visited-at line are not built (the hook and the service hold neither); corner glyphs of 12 and 14 pt are the 16 pt glyph scaled in a box; two source tests the spec did not name (feedback and structure) needed the calendar files added. The deferred corner-glyph item is closed. French strings need a native read. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1, pulse smoothness to 38.6.
 
 - The panel computes the cell size and the font scale itself (`useWindowDimensions` in `CalendarPanel`), so `app/calendar.tsx` does not need it; the panel's props are unchanged. On the full screen the panel insets each block 16 itself (`showHero`); on the Streak tab it takes the inset of its parent (its 24 pt padding still fits: the cell formula leaves 2.5 pt of slack per column).
 - The Icon registry's smallest size is 16 pt, so the 12 and 14 pt corner glyphs are that glyph scaled inside a box of the mark's size (`CornerGlyph`); `Icon` is unchanged.
