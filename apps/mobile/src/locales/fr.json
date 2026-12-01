@@ -1,4 +1,10 @@
 {
+  "tabs": {
+    "home": "Accueil",
+    "checkIn": "Check-in",
+    "classes": "Cours",
+    "profile": "Profil"
+  },
   "common": {
     "continue": "Continuer",
     "back": "Retour",

@@ -1,4 +1,10 @@
 {
+  "tabs": {
+    "home": "Home",
+    "checkIn": "Check In",
+    "classes": "Classes",
+    "profile": "Profile"
+  },
   "common": {
     "continue": "Continue",
     "back": "Back",

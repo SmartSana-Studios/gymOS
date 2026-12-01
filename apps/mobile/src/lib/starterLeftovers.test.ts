@@ -27,6 +27,12 @@ const REMOVED_FILES = [
   'assets/images/logo-glow.png',
   'assets/images/expo-badge.png',
   'assets/images/expo-badge-white.png',
+  'assets/images/tabIcons/home.png',
+  'assets/images/tabIcons/home@2x.png',
+  'assets/images/tabIcons/home@3x.png',
+  'assets/images/tabIcons/explore.png',
+  'assets/images/tabIcons/explore@2x.png',
+  'assets/images/tabIcons/explore@3x.png',
 ] as const;
 
 /** Names that must not appear in any source, script, config or the README. `perf/baseline.json` is history (the planned-delta record) and is not scanned. */
@@ -46,13 +52,12 @@ const REMOVED_NAMES: readonly (readonly [string, RegExp])[] = [
   ['expo-logo', /expo-logo/],
   ['logo-glow', /logo-glow/],
   ['expo-badge', /expo-badge/],
+  ['starter explore icon', /explore\.png/],
+  ['starter home icon', /tabIcons\/home/],
 ];
 
-/** What the starter set still touches and later stories remove: the Profile tab's explore icon (Story 34.1) and the launch splash with its icon (Story 34.2). */
+/** What the starter set still touches and later stories remove: the launch splash with its icon (Story 34.2). */
 const UNTIL_EPIC_34 = [
-  'assets/images/tabIcons/explore.png',
-  'assets/images/tabIcons/explore@2x.png',
-  'assets/images/tabIcons/explore@3x.png',
   'assets/images/splash-icon.png',
   'src/components/animated-icon.tsx',
   'src/components/app-tabs.web.tsx',
@@ -137,8 +142,18 @@ describe('until Epic 34: still here on purpose (AC 3)', () => {
     expect(existsSync(join(APP, rel)), rel).toBe(true);
   });
 
-  it('the layout still imports the splash overlay and the tabs still use the explore icon', () => {
+  it('the layout still imports the splash overlay', () => {
     expect(read('src/app/_layout.tsx')).toContain("import { AnimatedSplashOverlay } from '@/components/animated-icon'");
-    expect(read('src/components/app-tabs.tsx')).toContain('tabIcons/explore.png');
+  });
+
+  it('the tab bar draws the ten Phosphor icons and no starter icon or symbol (Story 34.1)', () => {
+    const source = read('src/components/app-tabs.tsx');
+    for (const name of ['house', 'scan', 'calendar-blank', 'flame', 'user']) {
+      for (const file of [name, `${name}-fill`]) {
+        expect(source, file).toContain(`tabIcons/${file}.png`);
+        for (const suffix of ['', '@2x', '@3x']) expect(existsSync(join(APP, `assets/images/tabIcons/${file}${suffix}.png`)), file + suffix).toBe(true);
+      }
+    }
+    expect(source).not.toMatch(/\bsf=|\bmd=/);
   });
 });

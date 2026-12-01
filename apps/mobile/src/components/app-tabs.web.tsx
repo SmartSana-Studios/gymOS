@@ -14,8 +14,7 @@ import { ThemedView } from './themed-view';
 
 import { MaxContentWidth, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
-import { getContrastTextColor } from '@/lib/color-contrast';
+import { useAccent } from '@/hooks/use-gym-accent-color';
 
 export default function AppTabs() {
   const { t } = useTranslation();
@@ -26,19 +25,19 @@ export default function AppTabs() {
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="home" href="/" asChild>
-            <TabButton>Home</TabButton>
+            <TabButton>{t('tabs.home')}</TabButton>
           </TabTrigger>
           <TabTrigger name="checkin" href="/checkin" asChild>
-            <TabButton>Check In</TabButton>
+            <TabButton>{t('tabs.checkIn')}</TabButton>
           </TabTrigger>
           <TabTrigger name="classes" href="/classes" asChild>
-            <TabButton>Classes</TabButton>
+            <TabButton>{t('tabs.classes')}</TabButton>
           </TabTrigger>
           <TabTrigger name="streak" href="/streak" asChild>
             <TabButton>{t('engage.streak.tab')}</TabButton>
           </TabTrigger>
           <TabTrigger name="profile" href="/profile" asChild>
-            <TabButton>Profile</TabButton>
+            <TabButton>{t('tabs.profile')}</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -51,16 +50,16 @@ export default function AppTabs() {
 // palette, and the selected tab now fills with the accent color instead of
 // a flat backgroundSelected swap.
 export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps) {
-  const accent = useGymAccentColor();
+  const accent = useAccent();
 
   return (
     // expo-router's slot props still type `ref` against the pre-0.88 View type; at runtime it is the same host element a Pressable takes.
     <Pressable {...(props as unknown as PressableProps)} style={({ pressed }) => pressed && styles.pressed}>
-      <View style={[styles.tabButtonView, isFocused && { backgroundColor: accent }]}>
+      <View style={[styles.tabButtonView, isFocused && { backgroundColor: accent.fill }]}>
         <ThemedText
           type="smallBold"
           themeColor={isFocused ? undefined : 'textSecondary'}
-          style={isFocused && { color: getContrastTextColor(accent) }}>
+          style={isFocused && { color: accent.onAccent }}>
           {children}
         </ThemedText>
       </View>

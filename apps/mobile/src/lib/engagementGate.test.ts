@@ -219,16 +219,17 @@ describe('the gate consumers (Story 31.4)', () => {
 });
 
 describe('the tab bar (Story 31.4)', () => {
-  it('the native bar has five tabs in every state: no Progress trigger, the Streak trigger fourth and never hidden, only its label localised', () => {
+  it('the native bar has five tabs in every state: no Progress trigger, the Streak trigger fourth and never hidden, every label from the catalogues', () => {
     const bar = code('components/app-tabs.tsx');
-    expect(bar).toContain('<NativeTabs.Trigger name="streak">');
+    expect(bar).toContain('<NativeTabs.Trigger name="streak" accessibilityLabel={streak}>');
     expect(bar).not.toMatch(/hidden=|streakOn/);
     expect(bar).not.toMatch(/name="progress"|>Progress</);
-    expect(bar).toContain('sf="flame" md="local_fire_department"');
-    expect(bar).toContain("{t('engage.streak.tab')}");
+    expect(bar).toContain('tabIcons/flame-fill.png');
+    expect(bar).toContain("const streak = t('engage.streak.tab');");
     expect(bar.indexOf('name="classes"')).toBeLessThan(bar.indexOf('name="streak"'));
     expect(bar.indexOf('name="streak"')).toBeLessThan(bar.indexOf('name="profile"'));
-    for (const label of ['Home', 'Check In', 'Classes', 'Profile']) expect(bar).toContain(`>${label}</NativeTabs.Trigger.Label>`);
+    for (const label of ['Home', 'Check In', 'Classes', 'Profile']) expect(bar).not.toContain(`>${label}</NativeTabs.Trigger.Label>`);
+    for (const key of ['tabs.home', 'tabs.checkIn', 'tabs.classes', 'tabs.profile']) expect(bar).toContain(`t('${key}')`);
   });
 
   it('the web bar always has the Streak tab and no Progress tab', () => {
