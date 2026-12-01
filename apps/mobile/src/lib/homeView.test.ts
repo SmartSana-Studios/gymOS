@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { BadgeStatus } from '@/constants/subscription-status';
 import {
+  BELL_BADGE_CAP,
+  bellBadgeText,
+  bellLabel,
   buildActivityRows,
   buildDenialText,
   buildSessionsText,
@@ -11,6 +14,8 @@ import {
   eligibleDayCount,
   firstNameOf,
   formatDateOnly,
+  frontDeskDetails,
+  headerTargetSize,
   mergeRecentActivity,
   parseDateOnly,
   RECENT_ACTIVITY_LIMIT,
@@ -194,6 +199,8 @@ describe('the built strings', () => {
     const latest = { scanId: 's1', scannedAt: '2026-11-05T10:00:00Z' };
     expect(buildDenialText({ latest, more: 0 }, 'en', t)).not.toContain('sessionDeniedMore');
     expect(buildDenialText({ latest, more: 2 }, 'en', t)).toContain(' home.sessionDeniedMore|{"count":2}');
+    // Story 34.5: the count is a plural count, so the catalogue's _one and _other forms are chosen by i18next ("+1 more", "+3 more"; fr "+1 autre", "+3 autres").
+    expect(buildDenialText({ latest, more: 1 }, 'en', t)).toContain(' home.sessionDeniedMore|{"count":1}');
   });
 
   it('the activity rows keep the keys and the session wording', () => {
@@ -215,5 +222,54 @@ describe('the built strings', () => {
   it('the first name is the first word, or null', () => {
     expect(firstNameOf('  Awa  Diop ')).toBe('Awa');
     expect(firstNameOf(null)).toBeNull();
+  });
+});
+
+// Story 34.5.
+describe('the bell badge', () => {
+  const t = (key: string, options?: Record<string, unknown>) => (options ? `${key}|${JSON.stringify(options)}` : key);
+
+  it('shows nothing at 0, the number at 3, and "9+" at 12 (the cap is 9)', () => {
+    expect(bellBadgeText(0)).toBeNull();
+    expect(bellBadgeText(3)).toBe('3');
+    expect(bellBadgeText(12)).toBe('9+');
+    expect(BELL_BADGE_CAP).toBe(9);
+  });
+
+  it('counts exactly 9 as "9", 10 as "9+", and ignores a negative or non-finite count', () => {
+    expect(bellBadgeText(1)).toBe('1');
+    expect(bellBadgeText(9)).toBe('9');
+    expect(bellBadgeText(10)).toBe('9+');
+    expect(bellBadgeText(250)).toBe('9+');
+    for (const bad of [-1, Number.NaN, Number.POSITIVE_INFINITY]) expect(bellBadgeText(bad)).toBeNull();
+  });
+
+  it('the label carries the real number, not the capped one, and is the plain title with nothing unread', () => {
+    expect(bellLabel(0, t)).toBe('notifications.title');
+    expect(bellLabel(3, t)).toBe('home.header.bellUnread|{"count":3}');
+    expect(bellLabel(12, t)).toBe('home.header.bellUnread|{"count":12}');
+    expect(bellLabel(-2, t)).toBe('notifications.title');
+  });
+});
+
+describe('the header hit areas', () => {
+  it('are 44 on iOS and 48 on Android', () => {
+    expect(headerTargetSize('ios')).toBe(44);
+    expect(headerTargetSize('android')).toBe(48);
+    expect(headerTargetSize('web')).toBe(44);
+  });
+});
+
+describe('frontDeskDetails', () => {
+  it('trims the gym and member names and leaves a blank one out', () => {
+    expect(frontDeskDetails(' Iron Temple ', ' Mireille K. ')).toEqual({ gymName: 'Iron Temple', memberName: 'Mireille K.' });
+    expect(frontDeskDetails('Iron Temple', '   ')).toEqual({ gymName: 'Iron Temple', memberName: null });
+    expect(frontDeskDetails(null, 'Mireille K.')).toEqual({ gymName: null, memberName: 'Mireille K.' });
+  });
+
+  it('is null when there is nothing to show, and carries no payment method or member ID', () => {
+    expect(frontDeskDetails(null, null)).toBeNull();
+    expect(frontDeskDetails('  ', undefined)).toBeNull();
+    expect(Object.keys(frontDeskDetails('G', 'M')!).sort()).toEqual(['gymName', 'memberName']);
   });
 });

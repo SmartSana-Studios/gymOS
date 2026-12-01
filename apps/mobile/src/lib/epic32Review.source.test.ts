@@ -87,9 +87,11 @@ describe('closure review pins (2026-11-30)', () => {
     expect(read('components/ui/Avatar.tsx')).toContain('recyclingKey={content.uri}');
   });
 
-  it('the Home denial notice has a visible border (the info fill on the info tint), not the tint twice', () => {
-    // Story 34.3: the notice is its own component now.
-    expect(read('components/home/HomeDenialNotice.tsx')).toContain('{ backgroundColor: info.tint, borderColor: info.fill }');
+  it('the Home denial notice is the shared info Banner (Story 34.5), no longer a hand-drawn box whose border could repeat the tint', () => {
+    // Story 34.3 pinned the hand-drawn box's border; Story 34.5 rebuilt the notice on Banner, which has no border (the tint is the background, the glyph and text carry the tone).
+    const notice = read('components/home/HomeDenialNotice.tsx');
+    expect(notice).toContain('<Banner tone="info"');
+    expect(notice).not.toMatch(/borderColor|backgroundColor|#[0-9A-Fa-f]{3,8}\b|danger/);
   });
 
   it('the sheet grabber reaches the hit area and its dismiss action obeys closeDisabled', () => {

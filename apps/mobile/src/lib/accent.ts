@@ -54,9 +54,22 @@ const CHROMA_STEP = 0.002;
 const GAMUT_TOLERANCE = 1e-4;
 const MUTED_ALPHA = 0.14;
 
-/** Upper-case six-digit hex, or null when the value is missing or malformed. */
+const HEX3_RE = /^#[0-9A-Fa-f]{3}$/;
+
+/**
+ * Upper-case six-digit hex, or null when the value is missing or malformed. The choices (Story 34.5, Epic 32 closure item 4), on purpose:
+ * - surrounding whitespace is trimmed (" #E0971F " is "#E0971F"): a pasted value is the owner's colour, not a malformed one;
+ * - `#RGB` shorthand is expanded ("#E91" is "#EE9911"): it names exactly one colour, so nothing is guessed;
+ * - alpha forms (`#RGBA`, `#RRGGBBAA`) are rejected, so the gym shows the platform accent: an accent is an opaque fill, and the colour the owner sees
+ *   depends on what it is drawn over, which this function cannot know. Dropping the alpha would show a stronger colour than the one picked.
+ * Anything else (no `#`, a colour name, `rgb(...)`) is rejected too.
+ */
 export function normaliseHex(value: string | null | undefined): string | null {
-  return typeof value === 'string' && HEX_RE.test(value) ? value.toUpperCase() : null;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (HEX_RE.test(trimmed)) return trimmed.toUpperCase();
+  if (HEX3_RE.test(trimmed)) return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`.toUpperCase();
+  return null;
 }
 
 // --- OKLab / OKLCH (Bjorn Ottosson's matrices, as in contrast.py) ----------

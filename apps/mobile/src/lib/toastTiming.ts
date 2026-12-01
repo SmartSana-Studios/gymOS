@@ -8,6 +8,17 @@
  * recommended accessibility timeout where it exists (Android
  * `AccessibilityInfo.getRecommendedTimeoutMillis`, passed in by the caller).
  * One toast at a time: a second message waits its turn.
+ *
+ * Story 34.5 (Epic 32 closure item 1): the timer state machine (arm, pause, resume, cancel) lives here too, as `createToastTimer`, over an injectable clock so
+ * a fake-timer test drives it. The host component only forwards touches to it.
+ *
+ * The rules the queue follows (UX-DR57), stated once:
+ * - one toast is on screen; a second message waits;
+ * - an identical message is dropped when it equals the one on screen, or, with others waiting, the LAST one waiting (same text and same kind), so a double
+ *   tap never stacks two copies. An equal message that is neither (an earlier waiting one) is queued: the member did something else in between;
+ * - at most `TOAST_QUEUE_MAX` (3) messages wait behind the visible one, so four are alive at most; past that the OLDEST waiting message is dropped, because
+ *   the newest is the most relevant;
+ * - an empty or blank message is ignored.
  */
 
 export const TOAST_MIN_MS = 5000;
@@ -79,3 +90,101 @@ export function toastReducer(state: ToastState, action: ToastAction): ToastState
   while (queue.length > TOAST_QUEUE_MAX) queue.shift();
   return { current: state.current, queue, nextId: state.nextId + 1 };
 }
+
+/** The clock the timer runs on. The defaults are the global ones; a test passes its own (or uses fake timers). */
+export interface ToastClock {
+  now: () => number;
+  setTimeout: (callback: () => void, ms: number) => unknown;
+  clearTimeout: (handle: unknown) => void;
+}
+
+const SYSTEM_CLOCK: ToastClock = {
+  now: () => Date.now(),
+  setTimeout: (callback, ms) => setTimeout(callback, ms),
+  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+};
+
+export interface ToastTimer {
+  /** Starts the one timer for `ms` (replacing any running one), or, while a touch is held, remembers `ms` until the touch ends. Does nothing once the timer has fired or been cancelled. */
+  arm: (ms: number) => void;
+  /** A touch began: stops the running timer and remembers what was left (never less than `TOAST_RESUME_MIN_MS`). */
+  pause: () => void;
+  /** The touch ended: re-arms with what was remembered, if anything. */
+  resume: () => void;
+  /** The toast is gone (unmounted): stops the timer for good. `onExpire` is not called. */
+  cancel: () => void;
+}
+
+/**
+ * The timer behind one toast (UX-DR57, UX-DR164). `onExpire` is called once, when the armed time runs out with no touch held. There is one timer per toast.
+ * A pause before the first `arm` (a touch while the Android recommended timeout is still being read) holds the armed value until the touch ends, so the
+ * toast never starts counting under a finger.
+ */
+export function createToastTimer(onExpire: () => void, clock: ToastClock = SYSTEM_CLOCK): ToastTimer {
+  let handle: unknown = null;
+  let startedAt = 0;
+  let durationMs = 0;
+  let touching = false;
+  let waitingMs: number | null = null;
+  let finished = false;
+
+  function stop() {
+    if (handle !== null) clock.clearTimeout(handle);
+    handle = null;
+  }
+
+  function arm(ms: number) {
+    if (finished) return;
+    if (touching) {
+      waitingMs = ms;
+      return;
+    }
+    stop();
+    startedAt = clock.now();
+    durationMs = ms;
+    handle = clock.setTimeout(() => {
+      handle = null;
+      finished = true;
+      onExpire();
+    }, ms);
+  }
+
+  return {
+    arm,
+    pause() {
+      if (finished) return;
+      touching = true;
+      if (handle !== null) {
+        stop();
+        waitingMs = remainingAfterPause(durationMs, clock.now() - startedAt);
+      }
+    },
+    resume() {
+      touching = false;
+      const ms = waitingMs;
+      waitingMs = null;
+      if (ms !== null) arm(ms);
+    },
+    cancel() {
+      finished = true;
+      waitingMs = null;
+      stop();
+    },
+  };
+}
+
+/**
+ * `useToast()` outside a `ToastHost` showed nothing and said nothing in a production build (Epic 32 closure item 1). This builds the one-time report: the first call
+ * reports through `report` (the app's error reporting), later calls do not (a screen that calls it on every render must not flood it), and the developer
+ * warning, if any, is the caller's own.
+ */
+export function createMissingHostReporter(report: (message: string) => void): () => void {
+  let reported = false;
+  return () => {
+    if (reported) return;
+    reported = true;
+    report(MISSING_HOST_MESSAGE);
+  };
+}
+
+export const MISSING_HOST_MESSAGE = 'useToast().show() was called outside a ToastHost; the message was not shown.';

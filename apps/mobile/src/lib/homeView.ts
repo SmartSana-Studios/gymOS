@@ -240,3 +240,40 @@ export function buildActivityRows(items: readonly ActivityItem[], locale: string
 export function firstNameOf(displayName: string | null): string | null {
   return displayName?.trim().split(/\s+/)[0] ?? null;
 }
+
+// Story 34.5: the header's bell badge, its label, its hit area and the front-desk sheet's "show this at the desk" block.
+
+/** The badge counts to this and then reads "9+" (UX-DR83). */
+export const BELL_BADGE_CAP = 9;
+
+/** The text in the bell badge: nothing at 0 (or a count that is not a positive whole number), the number up to the cap, "9+" above it. The text is the same in
+ * both languages, so it is not a catalogue string. */
+export function bellBadgeText(count: number): string | null {
+  if (!Number.isFinite(count) || count < 1) return null;
+  const whole = Math.floor(count);
+  return whole > BELL_BADGE_CAP ? `${BELL_BADGE_CAP}+` : String(whole);
+}
+
+/** The bell's accessibility label: the plain title with nothing unread, else the title with the real number (not the capped one: "12 unread", UX-DR83). */
+export function bellLabel(count: number, t: TFn): string {
+  return Number.isFinite(count) && count >= 1 ? t('home.header.bellUnread', { count: Math.floor(count) }) : t('notifications.title');
+}
+
+/** The side of a header control's hit area: 44 on iOS, 48 on Android (UX-DR156; the figures of `TOUCH_MIN` in lib/a11y.ts, restated here because that file imports
+ * react-native and this one stays loadable by the node tests). The two controls sit 8 apart (`TOUCH_GAP`). */
+export function headerTargetSize(platform: string): number {
+  return platform === 'android' ? 48 : 44;
+}
+
+export interface FrontDeskDetails {
+  readonly gymName: string | null;
+  readonly memberName: string | null;
+}
+
+/** What the front-desk sheet shows under "Show this at the desk": the gym name and the member's name, each trimmed, nothing for a blank one. No payment
+ * method and no member ID (UX-DR45), so nothing else is accepted. Null when there is nothing to show, so the block is left out rather than drawn empty. */
+export function frontDeskDetails(gymName: string | null | undefined, memberName: string | null | undefined): FrontDeskDetails | null {
+  const gym = gymName?.trim() || null;
+  const member = memberName?.trim() || null;
+  return gym === null && member === null ? null : { gymName: gym, memberName: member };
+}

@@ -1,29 +1,7 @@
-import { StyleSheet, View } from 'react-native';
+import { Banner } from '@/components/ui/Banner';
 
-import { ThemedText } from '@/components/themed-text';
-import { Spacing } from '@/constants/theme';
-
-/** Story 34.3: the "check-ins waiting to sync" banner. `text` is built by the screen (the session wording for a charged member). */
+/** Story 34.3 / 34.5: the "check-ins waiting to sync" notice, a warning-tone `Banner` under the title row (never red). `text` is built by the screen (the session wording for a charged member). It
+ * stays while the screen renders it, so it has no dismiss. */
 export function HomeOfflineBanner({ text }: { text: string }) {
-  return (
-    <View style={styles.offlineBanner}>
-      <ThemedText type="small" style={styles.offlineBannerText}>
-        {text}
-      </ThemedText>
-    </View>
-  );
+  return <Banner tone="warning" message={text} />;
 }
-
-const styles = StyleSheet.create({
-  offlineBanner: {
-    backgroundColor: '#3A2A12',
-    borderWidth: 1,
-    borderColor: '#5C4420',
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  offlineBannerText: {
-    color: '#FBBF24',
-  },
-});

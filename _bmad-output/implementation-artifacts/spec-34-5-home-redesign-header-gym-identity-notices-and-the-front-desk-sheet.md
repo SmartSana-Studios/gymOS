@@ -5,6 +5,7 @@ created: '2026-12-01'
 status: 'in-progress'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '101922fa1b072479ceaf99f5a2b858e568eab9af'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-34-context.md'
@@ -65,6 +66,15 @@ context:
 - Given `pnpm run typecheck`, `pnpm --filter @gymos/mobile test`, `pnpm run check:i18n`, mobile lint and `scripts/ci-local.sh --only static` and `--only unit`, then they pass, lint warnings not up.
 
 ## Implementation Notes
+
+Full reasoning is in the 2026-12-01 Story 34.5 entry of `docs/decisions.md`. In short:
+
+- **Gym identity.** `useGymBranding()` (from the one `gyms` read, now `primary_color, name, logo_url`, keyed by gym id) feeds `use-home-data.ts`; the name and logo read in `loadHome` is removed because the cache read starts before Home mounts and lands no later than the old read did. Cost: a failed branding read leaves the header without name or logo until the next foreground return.
+- **Closure 4 (accent).** A failed read is not cached and is retried on foreground; the provider's remembered result is stamped with the cache generation, so a same-gym sign-in does not show the previous session's colour; `normaliseHex` trims, expands `#RGB` and rejects alpha (tests in `accent.test.ts` name each choice). Both selection guards are shown to fail when removed (gym check and generation check).
+- **Closure 1 (Toast).** `createToastTimer` (arm, pause, resume, cancel) in `lib/toastTiming.ts` with fake-timer tests; `Toast.tsx` has no timer. Outside a host `useToast().show` reports once via Sentry and keeps the dev warning. Identical-message drop: equal to the visible message or to the last waiting one (same text and kind); at most 3 wait behind the visible one, oldest dropped first. Both tested.
+- **Closure 2 (Banner).** Not a `Button` (its accent text colour fails 4.5:1 on the light tints); follows the tertiary rule through `textActionLook` (underline only under Increase Contrast, press feedback).
+- **Closure 3 (GymLogo).** A failed address is cleared on a foreground return (`isForegroundReturn`).
+- **Beside the named files.** One review pin in `epic32Review.source.test.ts` (the hand-drawn denial box's border) is retargeted to the Banner; `home.sessionDeniedGotIt` is removed with the box; `hex-allowlist.json` loses two entries. The sheet takes no `returnFocusRef` (the hero button exposes no ref).
 
 ## Spec Change Log
 

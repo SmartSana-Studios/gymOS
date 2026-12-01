@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 
 import type { SubscriptionStatus } from '@/constants/subscription-status';
+import { useGymBranding } from '@/hooks/use-gym-accent-color';
 import { useHomeCelebration } from '@/hooks/use-home-celebration';
 import { useHomeEngagement } from '@/hooks/use-home-engagement';
 import { homeReadyForCelebration } from '@/lib/celebrationView';
@@ -29,9 +30,7 @@ import { getOwnSubscriptionWithPlan } from '@/services/subscriptions';
 /** Story 34.3: everything Home loads, moved out of app/(tabs)/index.tsx without a change of behaviour. The screen composes; the rules are in
  * lib/homeView.ts; the pieces are in components/home/.
  *
- * MA-09. On mount: resolves the caller's own `users` row, gym branding
- * (`name` + `logo_url`, live-fetched every mount -- Scope Note #6, no cache
- * layer exists), current `members` row, and that member's most-recent
+ * MA-09. On mount: resolves the caller's own `users` row, current `members` row, and that member's most-recent
  * `subscriptions` row (Scope Note #4 -- unlike onboarding/plan.tsx and
  * (tabs)/profile.tsx, this query does **not** filter `.eq('status',
  * 'active')`, since Home must show whichever status the row actually
@@ -65,8 +64,11 @@ export function useHomeData() {
 
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [gymName, setGymName] = useState<string | null>(null);
-  const [gymLogoUrl, setGymLogoUrl] = useState<string | null>(null);
+  // Story 34.5 (FR-261): the gym's name and logo come from the gym branding cache (the one `gyms` read in hooks/use-gym-accent-color.tsx, keyed by gym, so
+  // another gym never shows the previous identity), not from a read of their own here. The cache read starts in the root provider before Home mounts, so
+  // identity lands no later than this hook's own read used to deliver it, and on every later visit it is already there. (This replaces Scope Note #6's live
+  // fetch of `name` and `logo_url` on every mount.)
+  const { name: gymName, logoUrl: gymLogoUrl } = useGymBranding();
 
   const [noActivePlan, setNoActivePlan] = useState(false);
   const [subscriptionStatus, setSubscriptionStatus] = useState<SubscriptionStatus | null>(null);
@@ -147,7 +149,7 @@ export function useHomeData() {
 
       const [userResult, gymResult, memberResult] = await Promise.all([
         supabase.from('users').select('display_name, photo_url').eq('id', userId).single(),
-        supabase.from('gyms').select('name, logo_url, charge_guests_per_session, timezone').single(),
+        supabase.from('gyms').select('charge_guests_per_session, timezone').single(),
         supabase
           .from('members')
           .select('id, gym_id')
@@ -178,8 +180,6 @@ export function useHomeData() {
 
       setDisplayName(userResult.data.display_name);
       setAvatarUrl(userResult.data.photo_url);
-      setGymName(gymResult.data.name);
-      setGymLogoUrl(gymResult.data.logo_url);
       markLoadedOnce();
       const engagementRead = loadEngagementForHome(userId, memberResult.data.gym_id, isCurrent);
       engagementDone = engagementRead;

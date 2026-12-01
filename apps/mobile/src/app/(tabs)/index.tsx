@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeStreakLine } from '@/components/HomeStreakLine';
+import { FrontDeskSheet } from '@/components/home/FrontDeskSheet';
 import { HomeDenialNotice } from '@/components/home/HomeDenialNotice';
 import { HomeHeader } from '@/components/home/HomeHeader';
 import { HomeHero } from '@/components/home/HomeHero';
@@ -71,8 +73,10 @@ export default function HomeScreen() {
   const collapsedDenials = collapseDenials(home.sessionDenials);
   const firstName = firstNameOf(home.displayName);
 
+  // Story 34.5: the See front desk action opens a sheet (no request, no network), not an OS alert.
+  const [frontDeskOpen, setFrontDeskOpen] = useState(false);
   function handleSeeFrontDesk() {
-    Alert.alert(t('home.seeFrontDeskTitle'), t('home.seeFrontDeskBody'), [{ text: t('common.ok') }]);
+    setFrontDeskOpen(true);
   }
 
   function handleHeroAction(id: HeroActionId) {
@@ -92,6 +96,7 @@ export default function HomeScreen() {
           <HomeHeader
             gymLogoUrl={home.gymLogoUrl}
             gymName={home.gymName}
+            displayName={home.displayName}
             avatarUrl={home.avatarUrl}
             unreadNotificationCount={home.unreadNotificationCount}
             onBellPress={() => router.push('/notifications')}
@@ -149,6 +154,14 @@ export default function HomeScreen() {
             </>
           )}
         </ScrollView>
+
+        <FrontDeskSheet
+          visible={frontDeskOpen}
+          onClose={() => setFrontDeskOpen(false)}
+          gymName={home.gymName}
+          gymLogoUrl={home.gymLogoUrl}
+          memberName={home.displayName}
+        />
 
         {toast && <HomeToast text={toast} bottom={insets.bottom + BottomTabInset + Spacing.three} />}
       </SafeAreaView>

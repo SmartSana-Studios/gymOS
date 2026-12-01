@@ -17,6 +17,7 @@ import {
   PRESSED_SCALE,
   PRESS_MS,
   pressFeedback,
+  textActionLook,
   type ButtonSize,
   type ButtonState,
   type ButtonVariant,
@@ -270,5 +271,26 @@ describe('buttonAccessibilityState', () => {
   it("keeps the caller's own entries but never lets them override disabled or busy", () => {
     expect(buttonAccessibilityState({ selected: true }, false, false)).toEqual({ selected: true, disabled: false, busy: undefined });
     expect(buttonAccessibilityState({ disabled: false, busy: false }, true, true)).toEqual({ disabled: true, busy: true });
+  });
+});
+
+// Story 34.5 (Epic 32 closure item 2): the Banner's "Got it" follows the tertiary button's rule without being one.
+describe('textActionLook: a text action that follows the tertiary rule', () => {
+  it('underlines exactly when the tertiary button does, which is only under Increase Contrast', () => {
+    for (const highContrast of [false, true]) {
+      for (const scheme of SCHEMES) {
+        expect(textActionLook(false, highContrast, false).underline).toBe(spec('tertiary', 'default', scheme, 'regular', highContrast).underline);
+      }
+    }
+    expect(textActionLook(false, false, false).underline).toBe(false);
+    expect(textActionLook(true, true, false).underline).toBe(true);
+  });
+
+  it('is at rest at full size and opacity, and presses like a button: a 0.96 scale, or under Reduce Motion an opacity swap', () => {
+    expect(textActionLook(false, false, false)).toMatchObject({ scale: 1, opacity: 1 });
+    expect(textActionLook(false, false, true)).toMatchObject({ scale: 1, opacity: 1 });
+    expect(textActionLook(true, false, false)).toMatchObject({ scale: PRESSED_SCALE, opacity: pressFeedback(false).opacity });
+    expect(textActionLook(true, false, true)).toMatchObject({ scale: 1, opacity: pressFeedback(true).opacity });
+    expect(textActionLook(true, false, true).opacity).toBeLessThan(1);
   });
 });

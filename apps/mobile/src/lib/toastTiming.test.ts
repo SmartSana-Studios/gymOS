@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  createMissingHostReporter,
+  createToastTimer,
   EMPTY_TOAST_STATE,
+  MISSING_HOST_MESSAGE,
   remainingAfterPause,
   TOAST_MIN_MS,
   TOAST_MS_PER_WORD,
@@ -114,6 +117,22 @@ describe('toastReducer: one at a time (UX-DR57)', () => {
     expect(show(state, 'Other', 'error').queue).toHaveLength(2);
   });
 
+  it('queues an equal message that is neither the visible one nor the last waiting one (only those two are repeats)', () => {
+    let state = show(EMPTY_TOAST_STATE, 'A');
+    state = show(state, 'B');
+    state = show(state, 'A');
+    expect(state.queue.map((t) => t.message)).toEqual(['B', 'A']);
+    // Only the last waiting message counts: 'B' is not the last (that is 'A'), so it is queued again.
+    expect(show(state, 'B').queue.map((t) => t.message)).toEqual(['B', 'A', 'B']);
+  });
+
+  it('allows four alive at most: one visible and TOAST_QUEUE_MAX waiting', () => {
+    let state = show(EMPTY_TOAST_STATE, 'visible');
+    for (let i = 0; i < 10; i++) state = show(state, `m${i}`);
+    expect(1 + state.queue.length).toBe(TOAST_QUEUE_MAX + 1);
+    expect(state.current?.message).toBe('visible');
+  });
+
   it('ignores an empty message', () => {
     expect(show(EMPTY_TOAST_STATE, '   ')).toBe(EMPTY_TOAST_STATE);
   });
@@ -135,5 +154,161 @@ describe('toastReducer: one at a time (UX-DR57)', () => {
 
   it('carries the error kind', () => {
     expect(show(EMPTY_TOAST_STATE, "Couldn't save", 'error').current?.kind).toBe('error');
+  });
+});
+
+// Story 34.5 (Epic 32 closure item 1): the timer state machine, driven with fake timers.
+describe('createToastTimer', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const clock = {
+    now: () => Date.now(),
+    setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms),
+    clearTimeout: (handle: unknown) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+  };
+
+  it('expires once, after the armed time', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.arm(5000);
+    vi.advanceTimersByTime(4999);
+    expect(expire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(expire).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(60_000);
+    expect(expire).toHaveBeenCalledTimes(1);
+  });
+
+  it('works on the default clock too', () => {
+    const expire = vi.fn();
+    createToastTimer(expire).arm(1000);
+    vi.advanceTimersByTime(1000);
+    expect(expire).toHaveBeenCalledTimes(1);
+  });
+
+  it('arming again replaces the running timer (one timer per toast)', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.arm(5000);
+    vi.advanceTimersByTime(3000);
+    timer.arm(8000);
+    vi.advanceTimersByTime(7999);
+    expect(expire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(expire).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a touch stops the clock, and releasing it resumes with what was left', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.arm(5000);
+    vi.advanceTimersByTime(1000);
+    timer.pause();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(60_000);
+    expect(expire).not.toHaveBeenCalled();
+    timer.resume();
+    vi.advanceTimersByTime(3999);
+    expect(expire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(expire).toHaveBeenCalledTimes(1);
+  });
+
+  it('after a touch released late in the countdown the toast stays at least TOAST_RESUME_MIN_MS', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.arm(5000);
+    vi.advanceTimersByTime(4900);
+    timer.pause();
+    timer.resume();
+    vi.advanceTimersByTime(TOAST_RESUME_MIN_MS - 1);
+    expect(expire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(expire).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second finger (pause twice) does not shorten or lengthen what was left', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.arm(5000);
+    vi.advanceTimersByTime(1000);
+    timer.pause();
+    vi.advanceTimersByTime(10_000);
+    timer.pause();
+    timer.resume();
+    vi.advanceTimersByTime(4000);
+    expect(expire).toHaveBeenCalledTimes(1);
+  });
+
+  it('arming while a touch is held waits for the release (the recommended timeout arrived under a finger)', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.pause();
+    timer.arm(5000);
+    vi.advanceTimersByTime(60_000);
+    expect(expire).not.toHaveBeenCalled();
+    timer.resume();
+    vi.advanceTimersByTime(4999);
+    expect(expire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(expire).toHaveBeenCalledTimes(1);
+  });
+
+  it('a release with nothing remembered arms nothing', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.resume();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(expire).not.toHaveBeenCalled();
+  });
+
+  it('cancel stops the timer for good: no expiry, and later arm, pause and resume do nothing', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.arm(5000);
+    timer.cancel();
+    expect(vi.getTimerCount()).toBe(0);
+    timer.arm(5000);
+    timer.pause();
+    timer.resume();
+    vi.advanceTimersByTime(60_000);
+    expect(expire).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a touch released after the toast already expired does not bring it back', () => {
+    const expire = vi.fn();
+    const timer = createToastTimer(expire, clock);
+    timer.arm(1000);
+    vi.advanceTimersByTime(1000);
+    timer.pause();
+    timer.resume();
+    vi.advanceTimersByTime(60_000);
+    expect(expire).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('createMissingHostReporter', () => {
+  it('reports once, however many times show() is called outside a host', () => {
+    const report = vi.fn();
+    const reportMissing = createMissingHostReporter(report);
+    reportMissing();
+    reportMissing();
+    reportMissing();
+    expect(report).toHaveBeenCalledTimes(1);
+    expect(report).toHaveBeenCalledWith(MISSING_HOST_MESSAGE);
+  });
+
+  it('each reporter has its own once', () => {
+    const report = vi.fn();
+    createMissingHostReporter(report)();
+    createMissingHostReporter(report)();
+    expect(report).toHaveBeenCalledTimes(2);
   });
 });

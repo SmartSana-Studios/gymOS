@@ -1,3 +1,4 @@
+import * as Sentry from '@sentry/react-native';
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,8 +12,10 @@ import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { announce, liveRegionProps } from '@/lib/a11y';
 import {
+  createMissingHostReporter,
+  createToastTimer,
   EMPTY_TOAST_STATE,
-  remainingAfterPause,
+  MISSING_HOST_MESSAGE,
   toastDurationMs,
   toastReducer,
   type ToastItem,
@@ -50,9 +53,20 @@ export interface ToastApi {
   show: (message: string, options?: ToastOptions) => void;
 }
 
+// Story 34.5: outside a ToastHost the call is still a no-op for the member, but it is no longer silent in production: the first one is reported through the
+// app's error reporting (Sentry, which may not be initialised in local development, so a failure to report is ignored), once per app run.
+const reportMissingHost = createMissingHostReporter((message) => {
+  try {
+    Sentry.captureException(new Error(message));
+  } catch {
+    // Reporting must never be the thing that breaks a screen.
+  }
+});
+
 const MISSING_HOST: ToastApi = Object.freeze({
   show: () => {
-    if (__DEV__) console.warn('useToast().show() was called outside a ToastHost; nothing is shown.');
+    if (__DEV__) console.warn(MISSING_HOST_MESSAGE);
+    reportMissingHost();
   },
 });
 
@@ -109,32 +123,22 @@ function ActiveToast({ item, onDone }: { item: ToastItem; onDone: (id: number) =
   const spec = toastSpec(theme.colors);
   const [progress] = useState(() => new Animated.Value(0));
 
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const clock = useRef({ startedAt: 0, durationMs: 0 });
-  const touching = useRef(false);
-  const waitingMs = useRef<number | null>(null);
   const closing = useRef(false);
 
   const close = useCallback(() => {
     if (closing.current) return;
     closing.current = true;
-    timer.current = null;
     Animated.timing(progress, { toValue: 0, duration: spec.exitMs, easing: EXIT_EASING, useNativeDriver: true }).start(() => onDone(item.id));
   }, [progress, spec.exitMs, onDone, item.id]);
 
-  /** Starts the one timer for `ms`, or holds the value until the touch ends. */
-  const arm = useCallback(
-    (ms: number) => {
-      if (touching.current) {
-        waitingMs.current = ms;
-        return;
-      }
-      if (timer.current !== null) clearTimeout(timer.current);
-      clock.current = { startedAt: Date.now(), durationMs: ms };
-      timer.current = setTimeout(close, ms);
-    },
-    [close],
-  );
+  // The timer state machine is lib/toastTiming.ts (createToastTimer); this component arms it and forwards touches. It calls the latest `close`.
+  const closeRef = useRef(close);
+  useEffect(() => {
+    closeRef.current = close;
+  });
+  // Created once; the callback reads the ref only when the timer fires, never during render (the lint cannot see that through the factory).
+  // eslint-disable-next-line react-hooks/refs
+  const [timer] = useState(() => createToastTimer(() => closeRef.current()));
 
   useEffect(() => {
     let cancelled = false;
@@ -147,39 +151,26 @@ function ActiveToast({ item, onDone }: { item: ToastItem; onDone: (id: number) =
       // The platform's recommended timeout can only raise the duration (UX-DR164).
       AccessibilityInfo.getRecommendedTimeoutMillis(own).then(
         (recommended) => {
-          if (!cancelled) arm(toastDurationMs(item.message, recommended));
+          if (!cancelled) timer.arm(toastDurationMs(item.message, recommended));
         },
         () => {
-          if (!cancelled) arm(own);
+          if (!cancelled) timer.arm(own);
         },
       );
     } else {
-      arm(own);
+      timer.arm(own);
     }
     return () => {
       cancelled = true;
-      if (timer.current !== null) clearTimeout(timer.current);
-      timer.current = null;
+      timer.cancel();
       progress.stopAnimation();
     };
     // One run per toast (the component is keyed by id); reduceMotion is read once, at enter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const pause = useCallback(() => {
-    touching.current = true;
-    if (timer.current !== null) {
-      clearTimeout(timer.current);
-      timer.current = null;
-      waitingMs.current = remainingAfterPause(clock.current.durationMs, Date.now() - clock.current.startedAt);
-    }
-  }, []);
-  const resume = useCallback(() => {
-    touching.current = false;
-    const ms = waitingMs.current;
-    waitingMs.current = null;
-    if (ms !== null && !closing.current) arm(ms);
-  }, [arm]);
+  const pause = useCallback(() => timer.pause(), [timer]);
+  const resume = useCallback(() => timer.resume(), [timer]);
 
   const layerStyle = useMemo(
     () => [

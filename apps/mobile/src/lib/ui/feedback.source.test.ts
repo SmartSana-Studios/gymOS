@@ -85,13 +85,22 @@ describe('Banner (AC 1)', () => {
     expect(banner).toContain('TOUCH_MIN.ios');
     expect(banner).toContain('hitSlopFor(');
   });
+
+  it('"Got it" follows the tertiary rule: underline only under Increase Contrast, and press feedback (Story 34.5)', () => {
+    expect(banner).toContain('useHighContrast()');
+    expect(banner).toContain('highContrast && styles.underline');
+    expect(banner).not.toMatch(/\[styles\.underline,/);
+    expect(banner).toContain('textActionLook(pressed, highContrast, reduceMotion)');
+  });
 });
 
 describe('Toast (AC 2)', () => {
   const toast = code(source('Toast'));
 
-  it('uses one timer, the timing file, the Android recommended timeout and the native driver', () => {
-    expect(toast.match(/setTimeout\(/g) ?? []).toHaveLength(1);
+  it('keeps no timer of its own (Story 34.5: the state machine is createToastTimer in the timing file), reads the Android recommended timeout and uses the native driver', () => {
+    expect(toast).not.toMatch(/setTimeout\(|clearTimeout\(/);
+    expect(toast).toContain('createToastTimer(');
+    expect(toast).toContain('timer.cancel()');
     expect(toast).toContain("from '@/lib/toastTiming'");
     expect(toast).toContain('toastDurationMs(');
     expect(toast).toContain('AccessibilityInfo.getRecommendedTimeoutMillis(');
@@ -121,6 +130,12 @@ describe('Toast (AC 2)', () => {
     expect(toast).toContain('announce(item.message)');
     expect(toast).toContain('useReduceMotion()');
     expect(toast).toContain('reduceMotion ? undefined');
+  });
+
+  it('outside a ToastHost show() is reported once through Sentry in production and warns in development (Story 34.5)', () => {
+    expect(toast).toContain('createMissingHostReporter(');
+    expect(toast).toContain('Sentry.captureException(');
+    expect(toast).toContain('if (__DEV__) console.warn(MISSING_HOST_MESSAGE);');
   });
 
   it('exports a host and a hook, and the four hand-rolled toasts and use-focus-toast are left alone', () => {
@@ -207,8 +222,8 @@ describe('Skeleton, NoticeCard, RefreshRow (AC 4)', () => {
 });
 
 describe('no screen adopts the new components in this story (AC 2, AC 4)', () => {
-  // Story 34.4: Home's hero is the first screen piece to adopt one (StatusChip). Each later screen story that adopts one adds its file here, so the list stays exact.
-  const ADOPTERS = ['components/home/HomeHero.tsx'];
+  // Story 34.4: Home's hero is the first screen piece to adopt one (StatusChip). Story 34.5: the two Home notices adopt Banner. Each later screen story that adopts one adds its file here, so the list stays exact.
+  const ADOPTERS = ['components/home/HomeDenialNotice.tsx', 'components/home/HomeHero.tsx', 'components/home/HomeOfflineBanner.tsx'];
 
   it('nothing outside components/ui and the design check page imports them, except the screen pieces listed', () => {
     const adopters = sourceFiles(SRC)

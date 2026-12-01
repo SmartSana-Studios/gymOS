@@ -7,8 +7,11 @@ import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import type { IconName } from '@/constants/icons';
 import { radiusTokens, spacingTokens } from '@/constants/tokens';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { announce, hitSlopFor, liveRegionProps, TOUCH_MIN } from '@/lib/a11y';
+import { useHighContrast } from '@/lib/theme-context';
+import { textActionLook } from '@/lib/ui/buttonSpec';
 import { bannerSpec, type BannerTone } from '@/lib/ui/feedbackSpec';
 
 /**
@@ -27,7 +30,9 @@ import { bannerSpec, type BannerTone } from '@/lib/ui/feedbackSpec';
  * Announced politely: a polite live region on Android, `announce()` on iOS
  * (which has none), once when it appears or its message changes; never both.
  *
- * The "Got it" action is the tertiary look (a text action) but its label takes
+ * The "Got it" action is the tertiary look (a text action) and follows the
+ * tertiary rule (Story 34.5): underlined only under Increase Contrast, and the
+ * button's press feedback (`textActionLook`). Its label takes
  * the tone's text colour, not the gym accent: the adjusted accent text is only
  * proven against background, surface and surface-raised and drops to 4.26:1 on
  * the light info and neutral tints.
@@ -50,6 +55,17 @@ const styles = StyleSheet.create({
   action: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: TOUCH_MIN.ios, borderRadius: radiusTokens.control },
   underline: { textDecorationLine: 'underline' },
 });
+
+const PRESSED_STYLES = new Map<string, { opacity: number; transform: [{ scale: number }] }>();
+function pressedStyle(scale: number, opacity: number) {
+  const key = `${scale}/${opacity}`;
+  let style = PRESSED_STYLES.get(key);
+  if (!style) {
+    style = { opacity, transform: [{ scale }] };
+    PRESSED_STYLES.set(key, style);
+  }
+  return style;
+}
 
 const ACTION_SLOP = hitSlopFor(TOUCH_MIN.android, TOUCH_MIN.ios, Platform.OS);
 
@@ -89,7 +105,9 @@ function BannerBase({ tone, message, icon, onDismiss, announceOnShow = true }: B
 
 function DismissAction({ label, color, onPress }: { label: string; color: string; onPress: () => void }) {
   const focus = useFocusRing();
-  const labelStyle = useMemo(() => [styles.underline, { color }], [color]);
+  const highContrast = useHighContrast();
+  const reduceMotion = useReduceMotion();
+  const labelStyle = useMemo(() => [highContrast && styles.underline, { color }], [color, highContrast]);
   return (
     <Pressable
       accessibilityRole="button"
@@ -97,7 +115,10 @@ function DismissAction({ label, color, onPress }: { label: string; color: string
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
       hitSlop={ACTION_SLOP}
-      style={styles.action}>
+      style={({ pressed }) => {
+        const look = textActionLook(pressed, highContrast, reduceMotion);
+        return [styles.action, look.scale !== 1 || look.opacity !== 1 ? pressedStyle(look.scale, look.opacity) : null];
+      }}>
       <Text variant="button" style={labelStyle}>
         {label}
       </Text>

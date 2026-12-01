@@ -107,6 +107,12 @@ const SCREEN_FILES = [
   'components/CountUpNumeral.tsx',
   'lib/homeHero.ts',
   'lib/homeLayout.ts',
+  // Story 34.5: the bell badge and the front-desk sheet (the header, the two notices and the screen are listed above), and the gym branding cache and the
+  // foreground rule. Same rules: no sentence, no date construction. (lib/toastTiming.ts is not scanned: its one sentence is a developer message for the error report.)
+  'components/home/BellBadge.tsx',
+  'components/home/FrontDeskSheet.tsx',
+  'lib/gymAccentCache.ts',
+  'lib/appForeground.ts',
 ];
 
 describe('no literal sentence (FR-232)', () => {

@@ -13,8 +13,8 @@ const stripped = (rel: string) => read(rel).replace(/\/\*[\s\S]*?\*\//g, '').rep
 describe('the provider (AC 3)', () => {
   const hook = stripped('hooks/use-gym-accent-color.tsx');
 
-  it('holds the raw gym hex in context and keeps no un-keyed module variable', () => {
-    expect(hook).toContain('createContext<string | null>(null)');
+  it('holds the gym branding (raw hex, name, logo address) in context and keeps no un-keyed module variable', () => {
+    expect(hook).toContain('createContext<GymBranding>(PLATFORM_BRANDING)');
     expect(hook).not.toMatch(/let cachedAccent/);
     expect(hook).not.toMatch(/inFlightFetch/);
     expect(hook).toContain('createGymAccentCache(');
@@ -23,7 +23,7 @@ describe('the provider (AC 3)', () => {
   it('keys the cache by the session gym id and clears it when the session ends', () => {
     expect(hook).toContain('const { session, gymId } = useSession();');
     expect(hook).toMatch(/if \(signedOut\) gymAccentCache\.clear\(\);/);
-    expect(hook).toContain('selectGymHex(activeGymId, cachedHex, fetched)');
+    expect(hook).toContain('selectGymBranding(activeGymId, cached, fetched, gymAccentCache.generation())');
     expect(hook).toMatch(/gymAccentCache\.peek\(activeGymId\)/);
     expect(hook).toMatch(/gymAccentCache\.load\(activeGymId\)/);
   });
@@ -36,7 +36,15 @@ describe('the provider (AC 3)', () => {
 
   it('useGymAccentColor() still returns the string fill and useAccent() returns the four roles', () => {
     expect(hook).toMatch(/export function useGymAccentColor\(\): string \{\s*return useAccent\(\)\.fill;/);
-    expect(hook).toMatch(/export function useAccent\(\): AccentColors \{\s*return resolveAccent\(useContext\(GymAccentColorContext\), useScheme\(\)\);/);
+    expect(hook).toMatch(/export function useAccent\(\): AccentColors \{\s*return resolveAccent\(useContext\(GymBrandingContext\)\.hex, useScheme\(\)\);/);
+  });
+
+  it('reads the one gyms row for the colour, the name and the logo (Story 34.5), and retries a failed read when the app returns to the foreground', () => {
+    expect(hook).toContain(".select('primary_color, name, logo_url')");
+    expect((hook.match(/\.from\('gyms'\)/g) ?? []).length).toBe(1);
+    expect(hook).toContain('useOnForeground(');
+    expect(hook).toMatch(/\}, \[activeGymId, foregrounds\]\);/);
+    expect(hook).toContain('export function useGymBranding(): GymBranding');
   });
 
   it('adds no persisted cache and no timer (UX-DR190)', () => {

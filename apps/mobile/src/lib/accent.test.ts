@@ -123,7 +123,7 @@ describe('malformed or missing input falls back to the platform accent (AC 1)', 
   it('null, undefined, empty, short, no hash, text and a named colour', () => {
     for (const scheme of SCHEMES) {
       const platform = adjustAccent(colorTokens['platform-accent'], scheme);
-      for (const bad of [null, undefined, '', '#FFF', 'E0971F', '#GGGGGG', 'red', '#12345678', ' #E0971F']) {
+      for (const bad of [null, undefined, '', '#FF', 'E0971F', '#GGGGGG', 'red', '#12345678', '#E0971F80', '#E918', 'rgb(224,151,31)', '   ']) {
         expect(adjustAccent(bad, scheme)).toEqual(platform);
       }
     }
@@ -134,6 +134,33 @@ describe('malformed or missing input falls back to the platform accent (AC 1)', 
     expect(adjustAccent('#e0971f', 'dark').fill).toBe('#E0971F');
     expect(normaliseHex('#abcdef')).toBe('#ABCDEF');
     expect(normaliseHex('abcdef')).toBeNull();
+  });
+});
+
+// Story 34.5 (Epic 32 closure item 4): the hex inputs the dashboard or a hand edit can produce, each handled or rejected on purpose (see normaliseHex).
+describe('normaliseHex: whitespace, #RGB shorthand and alpha', () => {
+  it('trims surrounding whitespace: " #E0971F " is the owner\'s colour', () => {
+    expect(normaliseHex(' #E0971F ')).toBe('#E0971F');
+    expect(normaliseHex('\n#e0971f\t')).toBe('#E0971F');
+    expect(adjustAccent(' #E0971F ', 'dark')).toEqual(adjustAccent('#E0971F', 'dark'));
+  });
+
+  it('expands #RGB shorthand to the one colour it names: "#E91" is "#EE9911"', () => {
+    expect(normaliseHex('#E91')).toBe('#EE9911');
+    expect(normaliseHex('#abc')).toBe('#AABBCC');
+    expect(adjustAccent('#E91', 'light')).toEqual(adjustAccent('#EE9911', 'light'));
+  });
+
+  it('rejects alpha (#RGBA, #RRGGBBAA): an accent is opaque, so the gym shows the platform accent', () => {
+    expect(normaliseHex('#E0971F80')).toBeNull();
+    expect(normaliseHex('#E918')).toBeNull();
+    for (const scheme of SCHEMES) {
+      expect(adjustAccent('#E0971F80', scheme)).toEqual(adjustAccent(null, scheme));
+    }
+  });
+
+  it('shares one resolver entry between spellings of the same colour', () => {
+    expect(resolveAccent(' #e91 ', 'dark')).toBe(resolveAccent('#EE9911', 'dark'));
   });
 });
 

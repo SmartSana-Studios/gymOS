@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ICON_SIZES } from '@/constants/icons';
 import { radiusTokens, spacingTokens } from '@/constants/tokens';
+import { isForegroundReturn } from '@/lib/appForeground';
 import { contrastRatio } from '@/lib/color-contrast';
 import { resolveColors, type ResolvedColors, type Scheme } from '@/lib/themeResolve';
 import {
@@ -159,6 +160,26 @@ describe('gym logo (AC 3)', () => {
     expect(logoSource('https://cdn.example/a.png', null)).toBe('https://cdn.example/a.png');
     expect(logoSource('https://cdn.example/b.png', 'https://cdn.example/a.png')).toBe('https://cdn.example/b.png');
     expect(logoSource(' https://cdn.example/b.png ', 'https://cdn.example/a.png')).toBe('https://cdn.example/b.png');
+  });
+});
+
+// Story 34.5 (Epic 32 closure item 3): a failed logo is not latched hidden. GymLogo clears its failed address when isForegroundReturn says the app came back.
+describe('a failed logo is tried again on a foreground return (closure item 3)', () => {
+  const uri = 'https://cdn.example/a.png';
+
+  it('hidden after a failure, drawn again once the failed address is cleared by a return from the background', () => {
+    let failed: string | null = uri;
+    expect(logoSource(uri, failed)).toBeNull();
+    if (isForegroundReturn('background', 'active')) failed = null;
+    expect(logoSource(uri, failed)).toBe(uri);
+  });
+
+  it('stays hidden while the app only moves between states that are not a return', () => {
+    let failed: string | null = uri;
+    for (const [from, to] of [['active', 'inactive'], ['inactive', 'background'], ['active', 'active']] as const) {
+      if (isForegroundReturn(from, to)) failed = null;
+    }
+    expect(logoSource(uri, failed)).toBeNull();
   });
 });
 

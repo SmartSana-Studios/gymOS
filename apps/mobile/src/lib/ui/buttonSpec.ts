@@ -92,6 +92,24 @@ export function pressFeedback(reducedMotion: boolean): { readonly scale: number;
 const FULL_PRESS = Object.freeze({ scale: PRESSED_SCALE, opacity: 1 });
 const REDUCED_PRESS = Object.freeze({ scale: 1, opacity: PRESSED_OPACITY_REDUCED });
 
+/**
+ * Story 34.5 (Epic 32 closure item 2): the look of a text action that is not a `Button` because its label takes a colour the tertiary button does not (the
+ * Banner's "Got it" takes the tone's text colour). It follows the tertiary rule exactly: underlined only under Increase Contrast, and the same press feedback
+ * (a 0.96 scale, or under Reduce Motion an opacity swap), applied while pressed. The underline rule is `buttonSpec`'s tertiary one (a test pins the two together) and the press is `pressFeedback`, so it cannot drift from them.
+ */
+export interface TextActionLook {
+  readonly underline: boolean;
+  readonly scale: number;
+  readonly opacity: number;
+}
+
+const REST_LOOK = Object.freeze({ scale: 1, opacity: 1 });
+
+export function textActionLook(pressed: boolean, highContrast: boolean, reducedMotion: boolean): TextActionLook {
+  const feedback = pressed ? pressFeedback(reducedMotion) : REST_LOOK;
+  return Object.freeze({ underline: highContrast, scale: feedback.scale, opacity: feedback.opacity });
+}
+
 const TRANSPARENT = 'transparent';
 
 const REGULAR_MIN = spacingTokens['control-height'];
@@ -147,3 +165,4 @@ export function buttonSpec({ variant, size, state, colors, accent, highContrast 
     spinner: state === 'loading',
   });
 }
+

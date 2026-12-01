@@ -194,9 +194,16 @@
       "payPerSession": "Pay per session",
       "payPerSessionHeadline": "Pay per session"
     },
+    "header": {
+      "bellUnread_one": "Notifications, {{count}} unread",
+      "bellUnread_other": "Notifications, {{count}} unread"
+    },
+    "frontDesk": {
+      "title": "See the front desk",
+      "showThis": "Show this at the desk"
+    },
     "checkIn": "Check In",
     "seeFrontDesk": "See front desk",
-    "seeFrontDeskTitle": "Renew with cash",
     "seeFrontDeskBody": "Your gym's mobile money payment isn't available right now. See front desk to renew with cash.",
     "viewPlan": "View Plan",
     "recentActivity": "Recent Activity",
@@ -215,7 +222,8 @@
     "myWorkoutPlan": "My Workout Plan",
     "offlineSessionPending": "Offline check-in waiting to be verified…",
     "sessionDenied": "Your check-in on {{when}} wasn't counted — we couldn't find a paid session. See the front desk if this is wrong.",
-    "sessionDeniedMore": "+{{count}} more",
+    "sessionDeniedMore_one": "+{{count}} more",
+    "sessionDeniedMore_other": "+{{count}} more",
     "sessions": {
       "coveredToday": "Today covered",
       "ready_one": "{{count}} paid session · use by {{date}}",
@@ -225,7 +233,6 @@
     },
     "paySession": "Buy a paid session",
     "sessionPaymentRecorded": "Paid session: {{amount}} {{currency}}",
-    "sessionDeniedGotIt": "Got it",
     "rewards": {
       "title": "Rewards",
       "headline_one": "Free session earned — valid for {{count}} day",

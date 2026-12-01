@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useOnForeground } from '@/hooks/use-on-foreground';
 import { useTheme } from '@/hooks/use-theme';
 import { gymLogoSpec, logoSource } from '@/lib/ui/structureSpec';
 
@@ -12,6 +13,9 @@ import { gymLogoSpec, logoSource } from '@/lib/ui/structureSpec';
  * a placeholder box, when there is no logo address or the logo fails to load.
  * Hidden from assistive technology by default, because it sits beside the gym's
  * name; pass `accessibilityLabel` where it stands alone.
+ *
+ * A failure is not permanent (Story 34.5, Epic 32 closure item 3): a logo that failed to load (a dropped connection, a timeout) is tried again when the app
+ * returns to the foreground (`lib/appForeground.ts`), so one transient failure does not hide the gym's logo until the app is restarted.
  *
  * It holds no gym data of its own: the caller passes the active gym's logo
  * address, and the only state is which address last failed, so after a gym
@@ -38,6 +42,7 @@ const HIDDEN = Object.freeze({ accessibilityElementsHidden: true, importantForAc
 function GymLogoBase({ uri, size = 40, accessibilityLabel, testID }: GymLogoProps) {
   const spec = gymLogoSpec(useTheme().colors);
   const [failedUri, setFailedUri] = useState<string | null>(null);
+  useOnForeground(() => setFailedUri(null));
   const source = logoSource(uri, failedUri);
   if (source === null) return null;
   const a11y = accessibilityLabel ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel } : HIDDEN;

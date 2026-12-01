@@ -194,9 +194,16 @@
       "payPerSession": "Paiement à la séance",
       "payPerSessionHeadline": "Paiement à la séance"
     },
+    "header": {
+      "bellUnread_one": "Notifications, {{count}} non lue",
+      "bellUnread_other": "Notifications, {{count}} non lues"
+    },
+    "frontDesk": {
+      "title": "Voir l'accueil",
+      "showThis": "À montrer à l'accueil"
+    },
     "checkIn": "Enregistrement",
     "seeFrontDesk": "Voir l'accueil",
-    "seeFrontDeskTitle": "Renouveler en espèces",
     "seeFrontDeskBody": "Le paiement mobile money de votre salle n'est pas disponible actuellement. Voir l'accueil pour renouveler en espèces.",
     "viewPlan": "Voir le forfait",
     "recentActivity": "Activité récente",
@@ -215,7 +222,8 @@
     "myWorkoutPlan": "Mon programme d'entraînement",
     "offlineSessionPending": "Enregistrement hors ligne en attente de vérification…",
     "sessionDenied": "Votre entrée du {{when}} n'a pas été comptée — aucune séance payante n'a été trouvée. Voyez l'accueil si c'est une erreur.",
-    "sessionDeniedMore": "+{{count}} autre(s)",
+    "sessionDeniedMore_one": "+{{count}} autre",
+    "sessionDeniedMore_other": "+{{count}} autres",
     "sessions": {
       "coveredToday": "Aujourd'hui couvert",
       "ready_one": "{{count}} séance payante · à utiliser avant le {{date}}",
@@ -225,7 +233,6 @@
     },
     "paySession": "Payer une séance",
     "sessionPaymentRecorded": "Paiement de séance : {{amount}} {{currency}}",
-    "sessionDeniedGotIt": "Compris",
     "rewards": {
       "title": "Récompenses",
       "headline_one": "Séance gratuite gagnée — valable {{count}} jour",
