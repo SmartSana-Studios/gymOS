@@ -28,8 +28,9 @@
   },
   "phoneInput": {
     "selectCountry": "Select country",
-    "searchCountry": "Search country...",
-    "noCountryFound": "No country found",
+    "searchCountry": "Search country",
+    "noCountryMatches": "No country matches",
+    "countryRow": "{{name}} plus {{code}}",
     "example": "Example: {{example}}"
   },
   "onboarding": {

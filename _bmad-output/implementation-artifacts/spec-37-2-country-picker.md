@@ -2,7 +2,7 @@
 title: '37-2 Country picker (the sheet of MA-02, presentation only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '47d82783'
@@ -75,12 +75,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/countrySearch.ts` (moved logic, same expressions), `countryRowStacks` and their tests
-- [ ] locale keys in en and fr (French flagged for a native read); `BottomSheet` `listBody`; `components/ui/CountryRow.tsx`; `CountryPickerModal.tsx` rewritten; `PhoneInput` additive (ref, opener)
-- [ ] tests: the `Country picker (Story 37.2)` block in `lib/epic37Screens.source.test.ts`; stage first, then show a new pin fail against the old picker and one against a mutation (an inline `renderItem`, a `ScrollView` body for the list, `autoFocus` on the search, a raw `accessibilityLiveRegion`)
-- [ ] diff the picker's search and flag logic against HEAD (the expressions are the same text, only moved)
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-2` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-2" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/countrySearch.ts` (moved logic, same expressions), `countryRowStacks` and their tests
+- [x] locale keys in en and fr (French flagged for a native read); `BottomSheet` `listBody`; `components/ui/CountryRow.tsx`; `CountryPickerModal.tsx` rewritten; `PhoneInput` additive (ref, opener)
+- [x] tests: the `Country picker (Story 37.2)` block in `lib/epic37Screens.source.test.ts`; stage first, then show a new pin fail against the old picker and one against a mutation (an inline `renderItem`, a `ScrollView` body for the list, `autoFocus` on the search, a raw `accessibilityLiveRegion`)
+- [x] diff the picker's search and flag logic against HEAD (the expressions are the same text, only moved)
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-2` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-2" in the subject
 
 **Acceptance Criteria:**
 - Given the picker opens from the country-code button, then it is a full-height sheet on the shared `BottomSheet` with the title "Select country", a visible Close (`x`, 44 hit area, labelled "Close"), swipe-down, scrim tap and Android back dismissal, focus moved to the title on open and returned to the country-code button on close.
@@ -95,7 +95,13 @@ context:
 
 ## Implementation Notes
 
-(Filled when the story is built.)
+Built in the right order: the spec and the sprint-status line were committed (`0ef4cfab`) before any code. Baseline before any edit: 4436 tests in 141 files, green. After: 4471 tests in 142 files (35 new: `lib/countrySearch.test.ts`, `countryRowStacks` in `largeFontLayout.test.ts`, the `Country picker (Story 37.2)` block of `lib/epic37Screens.source.test.ts`). Typecheck, `check:i18n` (790 keys, parity) and lint (72 warnings, baseline 73, none in a touched file) pass. New files: `lib/countrySearch.ts`, `components/ui/CountryRow.tsx`; rewritten: `components/ui/CountryPickerModal.tsx` (195 to about 110 lines); additive: `BottomSheet.tsx` (`listBody`), `PhoneInput.tsx` (a ref on the country-code button, `returnFocusRef`, `Keyboard.dismiss()` where the picker opens), `largeFontLayout.ts` (`countryRowStacks`), the locale files.
+
+Judgment calls: see the decisions entry and the third `deferred-work.md` entry of 37.2 (no autofocus on the search, the keyboard dismissed on open, the one-line empty result instead of a compact `EmptyState`, the 8-pt gap read as the gap between a row's parts, the French first draft). Test edits beyond new tests (retargets, each equal or stricter): the byte-identical list of `epic37Screens.source.test.ts` no longer lists `CountryPickerModal.tsx` (its subject is deliberately changed, now pinned by the new block; the callers `renew.tsx`, `pay-session.tsx` and `PaymentPayerPhone.tsx` stay in it and are unedited), and the `Input` adopter allowlist of `actionsFields.source.test.ts` gains the picker. New pins shown failing (edits staged first): the old picker from HEAD fails seven of the new pins; an inline `renderItem`, an `autoFocus` on the search, a missing query clear on select, the picker without `listBody` and a flag no longer hidden from assistive technology each fail exactly their own pin; all restored. Search and flag expressions diffed against HEAD: the same text, moved.
+
+Not proved here: nothing is rendered in a test, so layout, scroll, virtualisation behaviour, the keyboard, focus movement and announcements on both platforms are device checks (Story 38.1), the weakest phone is 38.6, both in `deferred-work.md`.
+
+Verification run: the mobile suite 4471 tests in 142 files pass; `bash scripts/ci-local.sh --only static` PASS (99 s, no landing-gate flake); `--only unit` PASS (69 s); the sprint-status validator reports valid. No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed.
 
 ## Spec Change Log
 

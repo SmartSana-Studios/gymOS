@@ -61,6 +61,8 @@ export interface BottomSheetProps {
   avoidKeyboard?: boolean;
   /** Story 36.3: pinned under the scrolling body (a primary action), inset by the bottom safe area. */
   footer?: ReactNode;
+  /** Story 37.2: the body is a plain flexible `View`, not a `ScrollView`, for a sheet whose content is one long virtualised list that scrolls itself (the country picker): a list nested in a scroll view loses its virtualisation. The header, the footer and the keyboard rules are unchanged. Without it the body scrolls as before. */
+  listBody?: boolean;
   testID?: string;
 }
 
@@ -79,7 +81,7 @@ const registry = createSheetRegistry();
 const NEEDS_ELEVATION = Platform.OS === 'android' && Number(Platform.Version) < 28;
 const FOCUS_DELAY_MS = 120;
 
-export function BottomSheet({ visible, onClose, title, children, returnFocusRef, closeDisabled, fullHeight = false, avoidKeyboard = false, footer, testID }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, title, children, returnFocusRef, closeDisabled, fullHeight = false, avoidKeyboard = false, footer, listBody = false, testID }: BottomSheetProps) {
   const id = useId();
   const theme = useTheme();
   const scheme = useScheme();
@@ -237,9 +239,13 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
             latest.current.sheetHeight = event.nativeEvent.layout.height;
           }}>
           <SheetHeader title={title} onClose={requestClose} titleRef={titleRef} closeDisabled={closeDisabled} panHandlers={pan.panHandlers} />
-          <ScrollView style={fullHeight ? styles.bodyFull : styles.body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
-            {children}
-          </ScrollView>
+          {listBody ? (
+            <View style={[styles.bodyFull, contentStyle]}>{children}</View>
+          ) : (
+            <ScrollView style={fullHeight ? styles.bodyFull : styles.body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
+              {children}
+            </ScrollView>
+          )}
           {hasFooter ? <View style={footerStyle}>{footer}</View> : null}
         </Animated.View>
       </KeyboardAvoidingView>

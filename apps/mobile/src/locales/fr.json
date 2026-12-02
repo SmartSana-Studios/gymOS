@@ -28,8 +28,9 @@
   },
   "phoneInput": {
     "selectCountry": "Sélectionner le pays",
-    "searchCountry": "Rechercher un pays...",
-    "noCountryFound": "Aucun pays trouvé",
+    "searchCountry": "Rechercher un pays",
+    "noCountryMatches": "Aucun pays ne correspond",
+    "countryRow": "{{name}} plus {{code}}",
     "example": "Exemple : {{example}}"
   },
   "onboarding": {

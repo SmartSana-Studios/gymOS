@@ -60,3 +60,9 @@ export function notificationRowStacks(fontScale: number): boolean {
 export function phoneRowStacks(fontScale: number): boolean {
   return fontScale > FONT_SCALE_STACK;
 }
+
+/** The country picker's rows (Story 37.2): above 130% the dial code drops under the country name (at the start edge) instead of sharing the line, so a long name such as
+ * "Republic of the Congo" keeps the width at 200% beside the flag and the check. */
+export function countryRowStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}

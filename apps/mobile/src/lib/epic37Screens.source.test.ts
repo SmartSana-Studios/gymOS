@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -70,6 +71,10 @@ const EPIC_37_FILES = [
   'lib/phoneExample.ts',
   'lib/phoneEntry.ts',
   'lib/ui/optionRowSpec.ts',
+  // Story 37.2: the country picker (the sheet of MA-02; the shared bottom sheet, the shared input, a memoised prop-only row, and the search moved into a pure file).
+  'components/ui/CountryPickerModal.tsx',
+  'components/ui/CountryRow.tsx',
+  'lib/countrySearch.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -267,12 +272,11 @@ describe('Language and phone (Story 37.1)', () => {
     expect(input).toContain('<FocusRing visible={numberSpec.ring}');
   });
 
-  it('the other callers of PhoneInput, the language and onboarding logic and the country sheet are byte-identical to HEAD', () => {
+  it('the other callers of PhoneInput and the language and onboarding logic are byte-identical to HEAD', () => {
     const files = [
       'src/app/renew.tsx',
       'src/app/pay-session.tsx',
       'src/components/payment/PaymentPayerPhone.tsx',
-      'src/components/ui/CountryPickerModal.tsx',
       'src/lib/i18n.ts',
       'src/lib/onboarding-context.tsx',
       'src/lib/languageSync.ts',
@@ -327,5 +331,151 @@ describe('Language and phone (Story 37.1)', () => {
     const result = spawnSync('grep', ['-rqiE', 'session[ -]?expired|sessionExpired', 'src', '--include=*.ts', '--include=*.tsx', '--include=*.json', '--exclude=*.test.ts', '--exclude=*.test.tsx'], { cwd });
     // grep -q: status 1 is no match anywhere (0 is a match, 2 is an error).
     expect(result.status).toBe(1);
+  });
+});
+
+describe('Country picker (Story 37.2)', () => {
+  const picker = stripComments(source('components/ui/CountryPickerModal.tsx'));
+  const countryRow = stripComments(source('components/ui/CountryRow.tsx'));
+  const search = stripComments(source('lib/countrySearch.ts'));
+  const sheet = stripComments(source('components/ui/BottomSheet.tsx'));
+  const input = stripComments(source('components/ui/PhoneInput.tsx'));
+  type Node = { [key: string]: string | Node };
+  const en = JSON.parse(source('locales/en.json')) as { phoneInput: Node };
+  const fr = JSON.parse(source('locales/fr.json')) as { phoneInput: Node };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+  it('the picker is the shared full-height BottomSheet with the title, the opener to return focus to, the keyboard rule and a list body; no Modal, ScrollView or TextInput of its own', () => {
+    expect(picker).toContain("import { BottomSheet } from '@/components/ui/BottomSheet';");
+    expect(picker).toContain("title={t('phoneInput.selectCountry')} returnFocusRef={returnFocusRef} fullHeight avoidKeyboard listBody>");
+    expect(picker).toContain('onClose={handleClose}');
+    expect(picker).not.toMatch(/<Modal\b|\bpresentationStyle\b|<ScrollView\b|<TextInput\b|<SafeAreaView\b/);
+    expect(picker).toContain("import { Input } from '@/components/ui/Input';");
+    expect(picker).toContain("label={t('phoneInput.searchCountry')}");
+  });
+
+  it('the search field does not take focus when the sheet opens (the title does), and does not auto-correct', () => {
+    expect(picker).not.toMatch(/autoFocus/);
+    expect(picker).toContain('autoCorrect={false}');
+    expect(picker).toContain('autoCapitalize="none"');
+  });
+
+  it('the list is one virtualised FlatList: a stable renderItem and keyExtractor, taps handled while the keyboard is up, no closure built per row', () => {
+    expect(picker).toContain('<FlatList');
+    expect(picker).toContain('keyboardShouldPersistTaps="handled"');
+    expect(picker).toContain('keyboardDismissMode="on-drag"');
+    expect(picker).toContain('renderItem={renderItem}');
+    expect(picker).toContain('keyExtractor={keyExtractor}');
+    expect(picker).toMatch(/const renderItem = useCallback\(\s*\(\{ item \}: \{ item: PickerCountry \}\) => \(/);
+    expect(picker).toContain('[selectedCode, stacked, handleSelect],');
+    expect(picker).toMatch(/^const keyExtractor = \(item: PickerCountry\) => item\.code;$/m);
+    expect(picker).not.toMatch(/renderItem=\{\(/);
+    expect(picker).not.toMatch(/onSelect=\{\(/);
+    expect(picker).not.toContain('getItemLayout');
+  });
+
+  it('selecting and every way of closing clear the query, then call the same callbacks; the countries are the caller\'s, never re-sorted or re-filtered but by the query', () => {
+    expect(picker).toMatch(/const handleClose = useCallback\(\(\) => \{\s*setQuery\(''\);\s*onClose\(\);\s*\}, \[onClose\]\);/);
+    expect(picker).toMatch(/\(code: string\) => \{\s*setQuery\(''\);\s*onSelect\(code\);\s*\}/);
+    expect(picker).toContain('useMemo(() => filterCountries(countries, query), [countries, query])');
+    expect(picker).not.toMatch(/\.sort\(|localeCompare/);
+    expect(picker).toContain("from '@/lib/countrySearch'");
+    expect(picker).not.toMatch(/foldForSearch|normalize\('NFD'\)/);
+    expect(picker).toContain('export interface PickerCountry {\n  code: string;\n  name: string;\n  callingCode: string;\n}');
+  });
+
+  it('an empty result is the one announced line through LiveAlert, never a raw live region', () => {
+    expect(picker).toContain("<LiveAlert message={t('phoneInput.noCountryMatches')}");
+    expect(picker).toContain("{t('phoneInput.noCountryMatches')}");
+    expect(picker).not.toMatch(/accessibilityLiveRegion|liveRegionProps/);
+    expect(picker).toContain("import { countryRowStacks } from '@/lib/largeFontLayout';");
+    expect(picker).toContain('const stacked = countryRowStacks(fontScale);');
+  });
+
+  it('the row is memoised and prop-only, on the list-row spec, with one spoken label, the selected state, a silent flag, the name at body-strong and the dial code at body-small', () => {
+    expect(countryRow).toContain('export const CountryRow = memo(CountryRowBase);');
+    expect(countryRow).toContain("import { listRowSpec } from '@/lib/ui/structureSpec';");
+    expect(countryRow).toContain("accessibilityLabel={t('phoneInput.countryRow', { name, code: callingCode })}");
+    expect(countryRow).toContain('accessibilityState={accessibilityState}');
+    expect(countryRow).toContain('const accessibilityState = useMemo(() => ({ selected }), [selected]);');
+    expect(countryRow).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
+    expect(countryRow).toContain('allowFontScaling={false}');
+    expect(countryRow).toContain('<Text variant="body-strong">{name}</Text>');
+    expect(countryRow.match(/variant="body-small" themeColor="textSecondary"/g)).toHaveLength(2);
+    expect(countryRow).toContain('<Icon name="check" size="md" color="text-primary" />');
+    expect(countryRow).toContain('const handlePress = useCallback(() => onSelect(code), [onSelect, code]);');
+    expect(countryRow).toContain('onPress={handlePress}');
+    expect(countryRow).toContain('<FocusRing visible={focus.focused} radius={0} inside />');
+    expect(countryRow).not.toMatch(/opacity|Animated/);
+    expect(propOnlyViolations(source('components/ui/CountryRow.tsx'))).toEqual([]);
+    expect(propOnlyViolations(source('components/ui/CountryPickerModal.tsx'))).toEqual([]);
+  });
+
+  it('the dial code drops under the name when stacked, and the check slot is always reserved', () => {
+    expect(countryRow).toMatch(/\{stacked \? \(\s*<Text variant="body-small" themeColor="textSecondary">\s*\{dial\}\s*<\/Text>\s*\) : null\}/);
+    expect(countryRow).toMatch(/\{stacked \? null : \(\s*<Text variant="body-small" themeColor="textSecondary" style=\{styles\.code\}>/);
+    expect(countryRow).toContain('<View style={styles.checkSlot}>{selected ?');
+    expect(countryRow).toContain('const CHECK_SLOT = 24;');
+    expect(countryRow).toContain('const FLAG_SIZE = 24;');
+  });
+
+  it('the search and the flag moved out unchanged: the same expressions, in a pure file', () => {
+    expect(search).toContain(".normalize('NFD')");
+    expect(search).toContain(".replace(/[\\u0300-\\u036f]/g, '')");
+    expect(search).toContain('.replace(/[\\u2018\\u2019]/g, "\'")');
+    expect(search).toContain('.toLowerCase()');
+    expect(search).toContain('const normalized = foldForSearch(query.trim());');
+    expect(search).toContain('foldForSearch(country.name).includes(normalized) || country.callingCode.includes(normalized)');
+    expect(search).toContain('String.fromCodePoint(127397 + char.charCodeAt(0))');
+    expect(search).not.toMatch(/react-native/);
+  });
+
+  it('the flag emoji are drawn in one place only, the country row', () => {
+    const walk = (dir: string, out: string[] = []): string[] => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        if (statSync(full).isDirectory()) walk(full, out);
+        else if (/\.(ts|tsx)$/.test(entry) && !/\.test\.tsx?$/.test(entry)) out.push(full);
+      }
+      return out;
+    };
+    const root = fileURLToPath(new URL('../', import.meta.url));
+    const users = walk(root)
+      .filter((file) => /flagEmoji\(/.test(stripComments(readFileSync(file, 'utf8'))))
+      .map((file) => file.slice(root.length));
+    expect(users.sort()).toEqual(['components/ui/CountryRow.tsx', 'lib/countrySearch.ts']);
+  });
+
+  it('BottomSheet only gained the optional listBody prop: without it the body is the same ScrollView', () => {
+    expect(sheet).toContain('listBody?: boolean;');
+    expect(sheet).toContain('footer, listBody = false, testID }: BottomSheetProps)');
+    expect(sheet).toContain('<ScrollView style={fullHeight ? styles.bodyFull : styles.body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>');
+    expect(sheet).toContain('{listBody ? (\n            <View style={[styles.bodyFull, contentStyle]}>{children}</View>');
+  });
+
+  it('PhoneInput gave the picker its opener and a dismissed keyboard, and kept the selection and the emitted value as the same text', () => {
+    expect(input).toContain('const countryButtonRef = useRef<HostInstance>(null);');
+    expect(input).toContain('ref={countryButtonRef}');
+    expect(input).toContain('returnFocusRef={countryButtonRef}');
+    expect(input).toMatch(/function handleOpenPicker\(\) \{\s*Keyboard\.dismiss\(\);\s*setPickerVisible\(true\);\s*\}/);
+    expect(input).toContain('onPress={handleOpenPicker}');
+    expect(input).toMatch(/function handleSelectCountry\(code: string\) \{\s*const nextCountry = code as CountryCode;\s*setFieldState\(\{ country: nextCountry, nationalNumber \}\);\s*setPickerVisible\(false\);\s*emit\(nextCountry, nationalNumber\);\s*\}/);
+    expect(input).toContain('onClose={() => setPickerVisible(false)}');
+    expect(input).toContain('countries={options}');
+    expect(input).toContain('selectedCode={country}');
+    expect(input).toContain('const next = parsed?.isValid() ? parsed.number : null;');
+  });
+
+  it('the new copy is in both languages with the same placeholders, and the old "No country found" key is gone', () => {
+    expect(holes(en.phoneInput.countryRow as string)).toEqual(['code', 'name']);
+    expect(holes(fr.phoneInput.countryRow as string)).toEqual(['code', 'name']);
+    for (const key of ['searchCountry', 'noCountryMatches', 'selectCountry']) {
+      expect(typeof en.phoneInput[key]).toBe('string');
+      expect(typeof fr.phoneInput[key]).toBe('string');
+    }
+    expect(en.phoneInput.noCountryFound).toBeUndefined();
+    expect(fr.phoneInput.noCountryFound).toBeUndefined();
+    expect(en.phoneInput.noCountryMatches).toBe('No country matches');
+    expect(Object.keys(fr.phoneInput).sort()).toEqual(Object.keys(en.phoneInput).sort());
   });
 });

@@ -192,7 +192,8 @@ describe('the new files follow the revamp rules', () => {
     // Story 36.6: the Progress photo viewer's "Share with coach" row is the next.
     const switchRowAdopters = new Set(['app/leaderboard.tsx', 'app/progress/photo/[id].tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
     // Story 36.3: the Log entry sheet's seven fields are the second Input adopter.
-    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx']);
+    // Story 37.2: the country picker's search field is the third Input adopter.
+    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx', 'components/ui/CountryPickerModal.tsx']);
     // Story 36.11: Renew and Pay for session are the first FormFrame adopters (scroll, keyboard avoidance and the pinned primary action).
     const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx']);
     // Story 37.1: Phone (MA-02) is the third FormFrame adopter (Continue pinned above the keyboard).

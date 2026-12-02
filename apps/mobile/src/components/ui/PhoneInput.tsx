@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance } from 'react-native';
+import { Keyboard, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type HostInstance, type TextInputInstance } from 'react-native';
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from 'libphonenumber-js';
 import { isTargetCountry, TARAMONEY_SUPPORTED_COUNTRIES } from '@gymos/types';
 
@@ -114,6 +114,8 @@ export function PhoneInput({
   const { fontScale } = useWindowDimensions();
   const { t } = useTranslation();
   const [pickerVisible, setPickerVisible] = useState(false);
+  // Story 37.2: the country-code button, so the screen reader's focus returns to it when the picker closes.
+  const countryButtonRef = useRef<HostInstance>(null);
 
   const baseOptions = useMemo(
     () => (countries === 'tara-money' ? buildTaraMoneyCountries() : buildGlobalCountries(mobileI18n.language === 'fr' ? 'fr' : 'en')),
@@ -196,6 +198,12 @@ export function PhoneInput({
     onChange(next);
   }
 
+  // Story 37.2: a full-height sheet never opens under the number field's keyboard.
+  function handleOpenPicker() {
+    Keyboard.dismiss();
+    setPickerVisible(true);
+  }
+
   function handleSelectCountry(code: string) {
     const nextCountry = code as CountryCode;
     setFieldState({ country: nextCountry, nationalNumber });
@@ -221,11 +229,12 @@ export function PhoneInput({
     <>
       <View style={[styles.row, stacked ? styles.rowStacked : null]}>
         <Pressable
+          ref={countryButtonRef}
           accessibilityRole="button"
           accessibilityLabel={t('phoneInput.selectCountry')}
           accessibilityValue={{ text: `+${callingCode}` }}
           disabled={disabled}
-          onPress={() => setPickerVisible(true)}
+          onPress={handleOpenPicker}
           onFocus={buttonFocus.onFocus}
           onBlur={buttonFocus.onBlur}
           style={[
@@ -276,6 +285,7 @@ export function PhoneInput({
         countries={options}
         selectedCode={country}
         onSelect={handleSelectCountry}
+        returnFocusRef={countryButtonRef}
       />
     </>
   );
