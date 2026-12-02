@@ -268,17 +268,18 @@ function ProgressScreenContent() {
   const photoDisplays = useMemo<PhotoDisplay[]>(() => {
     const loggedAtByEntry = new Map(entries.map((entry) => [entry.id, entry.loggedAt]));
     return (screenData?.photos ?? []).map((photo) => {
-      const date = formatShortDate(loggedAtByEntry.get(photo.progressEntryId) ?? photo.createdAt, i18n.language);
+      const loggedAt = loggedAtByEntry.get(photo.progressEntryId) ?? photo.createdAt;
+      const date = formatShortDate(loggedAt, i18n.language);
       const failed = photoThumbState(photoSignedUrls[photo.id], failedPhotoIds.has(photo.id)) === 'failed';
       const key = photo.sharedWithCoach ? (failed ? 'photoLabelFailed' : 'photoLabel') : failed ? 'photoLabelPrivateFailed' : 'photoLabelPrivate';
-      return { id: photo.id, photoPath: photo.photoPath, sharedWithCoach: photo.sharedWithCoach, label: t(`progress.screen.${key}`, { date }) };
+      return { id: photo.id, photoPath: photo.photoPath, sharedWithCoach: photo.sharedWithCoach, loggedAt, label: t(`progress.screen.${key}`, { date }) };
     });
   }, [screenData, entries, photoSignedUrls, failedPhotoIds, t, i18n.language]);
 
   const openLog = useCallback(() => setLogEntrySheetVisible(true), []);
   const openPhoto = useCallback(
-    (id: string, photoPath: string, shared: boolean) =>
-      router.push({ pathname: '/progress/photo/[id]', params: { id, photoPath, sharedWithCoach: shared ? '1' : '0' } }),
+    (id: string, photoPath: string, shared: boolean, loggedAt: string) =>
+      router.push({ pathname: '/progress/photo/[id]', params: { id, photoPath, sharedWithCoach: shared ? '1' : '0', loggedAt } }),
     [router],
   );
   const handleImageError = useCallback((id: string) => {

@@ -2,7 +2,7 @@
 title: '36-6 Progress entries and photo viewer (MA-28 "Divided list with summary line", MA-29 "Photo viewer")'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'efca7fcc'
@@ -71,7 +71,7 @@ context:
 
 - `apps/mobile/src/app/progress/entries.tsx` (303 lines) -- loses the old JSX, the `StyleSheet`, `formatEntryDate`, `summarizeEntry` and every hex literal; keeps the load flow, the delete flow and the guards as the same text; composes the pieces; adds `retrying`, `refreshing` and `updatedAt` state.
 - `apps/mobile/src/app/progress/photo/[id].tsx` (200 lines) -- same: keeps the signed-URL effect, the reset-on-param-change, the toggle logic as the same text; composes `ProgressPhotoFrame`, `SwitchRow` and the error line.
-- `apps/mobile/src/components/progress/` -- new, props only: `ProgressEntryRow.tsx` (memoised row with the Delete action), `ProgressEntriesSkeleton.tsx`, `ProgressPhotoFrame.tsx`; `progressStyles.ts` gains the shared styles; `ProgressPhotos.tsx` passes `loggedAt` (additive, 36.5 retarget).
+- `apps/mobile/src/components/progress/` -- new, props only: `ProgressEntryListRow.tsx` (memoised row with the Delete action; not named `ProgressEntryRow`, which is the service's type), `ProgressEntriesSkeleton.tsx`, `ProgressPhotoFrame.tsx`; `progressStyles.ts` gains the shared styles; `ProgressPhotos.tsx` passes `loggedAt` (additive, 36.5 retarget).
 - `apps/mobile/src/lib/progressEntriesView.ts` and `progressEntriesView.test.ts` -- new, pure.
 - `apps/mobile/src/lib/largeFontLayout.ts` and `largeFontLayout.test.ts` -- `entryRowStacks`.
 - `apps/mobile/src/app/progress/index.tsx` -- `photoDisplays` carries `loggedAt`, `openPhoto` passes it as the fourth param (the one text change in the Progress screen).
@@ -86,10 +86,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/progressEntriesView.ts` and `lib/largeFontLayout.ts` addition, tests first (every matrix rule)
-- [ ] locale keys, `ProgressEntryRow`, `ProgressEntriesSkeleton`, `ProgressPhotoFrame`, the two screens rewritten on them, the `loggedAt` param through the grid
-- [ ] source tests (extend, retarget the 36.5 pins, tighten the allowlist pin), localeFormat ceiling, hex-allowlist; stage first, then show one new pin and one rule fail against the old behaviour
-- [ ] `docs/decisions.md`, `deferred-work.md` (device check to 38.1, weakest phone to 38.6, viewer offline banner follow-up, French read, judgment calls), `sprint-status.yaml` (`36-6` to `review`), spec closure, one local commit with "36-6" in the subject
+- [x] `lib/progressEntriesView.ts` and `lib/largeFontLayout.ts` addition, tests first (every matrix rule)
+- [x] locale keys, `ProgressEntryRow`, `ProgressEntriesSkeleton`, `ProgressPhotoFrame`, the two screens rewritten on them, the `loggedAt` param through the grid
+- [x] source tests (extend, retarget the 36.5 pins, tighten the allowlist pin), localeFormat ceiling, hex-allowlist; stage first, then show one new pin and one rule fail against the old behaviour
+- [x] `docs/decisions.md`, `deferred-work.md` (device check to 38.1, weakest phone to 38.6, viewer offline banner follow-up, French read, judgment calls), `sprint-status.yaml` (`36-6` to `review`), spec closure, one local commit with "36-6" in the subject
 
 **Acceptance Criteria:**
 - Given MA-28 loads, then the title is a `headline` header with one `body` summary line ("14 entries, newest first", plural) above plain divided rows: date at the start, field names without values, "Delete" at the end as the destructive text action with the `trash` glyph (no container, 44 high); Back is 44 pt with the same fallback.
@@ -101,6 +101,14 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass with at least 3843 tests plus the new ones (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`015dae22`) before any code. Then the pure rules and their tests first (`lib/progressEntriesView.ts`: `summarizeEntry` moved as the same text, `entriesNewestFirst`, `deleteStateOf`, `photoBoxHeight`, `photoViewerState`, `validLoggedAt`; `entryRowStacks`; 29 tests green), the locale keys, the three props-only pieces and the shared styles, the two screens, the `loggedAt` param through the grid, then the source pins. Real sizes: `app/progress/entries.tsx` 303 to about 270 lines (no `StyleSheet`, no hex), `app/progress/photo/[id].tsx` 200 to about 170, no hex, new `components/progress/ProgressEntryListRow.tsx`, `ProgressEntriesSkeleton.tsx`, `ProgressPhotoFrame.tsx`. Mobile suite 3843 to 3907 tests (127 files); typecheck, `check:i18n` (723 keys, parity) and lint (73 warnings, baseline 73, no new one) pass.
+
+Judgment calls (all in `deferred-work.md` for the owner): the optional `loggedAt` route param for the date label (the one change to 36.5's text, pins retargeted); the photo box is exactly 60% of the window height; the iOS spinner is 20 pt; the viewer has a visible `title` header; the toggle failure is a danger-text line with a glyph; no action on the empty entries state; the component is `ProgressEntryListRow` because `ProgressEntryRow` is the service's type; `extraData` on the `FlatList` is a string of `deletingId`, connectivity and stacking so rows re-render when the delete state changes. The viewer's offline banner and disabled switch were not built (it reads no connectivity: recorded as the follow-up the story asks for).
+
+Test edits beyond new tests (retargets, none weakened): `epic36Screens.source.test.ts` (the 36.5 push-text pin gains `loggedAt`; the piece list and the file list grow), `lib/ui/feedback.source.test.ts`, `structure.source.test.ts` and `actionsFields.source.test.ts` (adopter lists gain the two screens and the skeleton), `lib/localeFormat.source.test.ts` (the `app/progress/entries.tsx` ceiling removed, total seven). `engagementGate.test.ts`, `decimalInput.source.test.ts`, `accent.source.test.ts` and `homeStreakLine.test.ts` are untouched and pass. New pins shown failing once (edits staged first): the two old screens from HEAD fail 18 of the new and retargeted `epic36Screens.source.test.ts` pins, and a `deleteStateOf` that returns `enabled` for the deleting row fails two tests.
+
+No `src/dev` or `__DEV__` file was touched (no shared component was edited), so no DEV bundle request was needed. Device check to Story 38.1, weakest phone to 38.6, the other follow-ups in `deferred-work.md`.
 
 ## Spec Change Log
 

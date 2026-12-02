@@ -493,7 +493,10 @@
       "shareLabel": "Partager avec le coach",
       "shareDescription": "Votre coach assigné peut voir cette photo tant que le partage est activé.",
       "errorLoadFailed": "Impossible de charger cette photo.",
-      "errorToggleFailed": "Impossible de mettre à jour le partage. Vérifiez votre connexion et réessayez."
+      "errorToggleFailed": "Impossible de mettre à jour le partage. Vérifiez votre connexion et réessayez.",
+      "title": "Photo de progression",
+      "photoLabel": "Photo de progression, {{date}}",
+      "photoLabelUndated": "Photo de progression"
     },
     "entries": {
       "title": "Toutes les entrées",
@@ -512,7 +515,12 @@
       "deleteErrorTitle": "Suppression impossible",
       "deleteErrorBody": "Vérifiez votre connexion et réessayez.",
       "requiresConnectivity": "Vous êtes hors ligne. Reconnectez-vous pour supprimer des entrées.",
-      "errorLoadFailed": "Impossible de charger vos entrées. Vérifiez votre connexion et réessayez."
+      "errorLoadFailed": "Vérifiez votre connexion et réessayez.",
+      "summary_one": "{{count}} entrée, la plus récente d'abord",
+      "summary_other": "{{count}} entrées, les plus récentes d'abord",
+      "emptyTitle": "Rien d'enregistré pour le moment",
+      "errorLoadTitle": "Impossible de charger vos entrées",
+      "deleteLabel": "Supprimer l'entrée du {{date}}"
     }
   },
   "workoutPlan": {

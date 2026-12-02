@@ -83,9 +83,12 @@ const PROFILE_PIECES = [
   'components/profile/profileStyles.ts',
 ] as const;
 
-/** The Progress pieces (Story 36.5), all prop-only. */
+/** The Progress pieces (Story 36.5, and 36.6 for the entries list and the photo viewer), all prop-only. */
 const PROGRESS_PIECES = [
+  'components/progress/ProgressEntriesSkeleton.tsx',
+  'components/progress/ProgressEntryListRow.tsx',
   'components/progress/ProgressMeasurements.tsx',
+  'components/progress/ProgressPhotoFrame.tsx',
   'components/progress/ProgressPhotos.tsx',
   'components/progress/ProgressSkeleton.tsx',
   'components/progress/ProgressWeightBlock.tsx',
@@ -113,6 +116,10 @@ const EPIC_36_FILES = [
   'app/progress/index.tsx',
   'components/WeightChart.tsx',
   ...PROGRESS_PIECES,
+  // Story 36.6: the entries list and the photo viewer, and the pure rules they read.
+  'app/progress/entries.tsx',
+  'app/progress/photo/[id].tsx',
+  'lib/progressEntriesView.ts',
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -678,7 +685,9 @@ describe('the Progress redesign (Story 36.5)', () => {
   it('keeps the back handler, the entries route, the photo route and its params, and the accent provider as the same text', () => {
     expect(screen).toContain("onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}");
     expect(screen).toContain("router.push('/progress/entries')");
-    expect(screen).toContain("router.push({ pathname: '/progress/photo/[id]', params: { id, photoPath, sharedWithCoach: shared ? '1' : '0' } })");
+    // Story 36.6 retarget: the push gains the optional `loggedAt` param (the three original params keep their shape; the viewer's date label); pinned in 'the Progress entries
+    // and photo viewer' block below.
+    expect(screen).toContain("router.push({ pathname: '/progress/photo/[id]', params: { id, photoPath, sharedWithCoach: shared ? '1' : '0', loggedAt } })");
     expect(screen).toContain('<GymAccentColorProvider>');
     expect(screen).not.toContain('BottomTabInset');
   });
@@ -822,5 +831,233 @@ describe('the Progress redesign (Story 36.5)', () => {
     });
     expect(result.status).toBe(0);
     expect(stripComments(source('lib/progressView.ts'))).not.toMatch(/toLocale|Intl\./);
+  });
+});
+
+describe('the Progress entries and photo viewer (Story 36.6)', () => {
+  const entries = stripComments(source('app/progress/entries.tsx'));
+  const viewer = stripComments(source('app/progress/photo/[id].tsx'));
+  const row = stripComments(source('components/progress/ProgressEntryListRow.tsx'));
+  const frame = stripComments(source('components/progress/ProgressPhotoFrame.tsx'));
+  const skeleton = stripComments(source('components/progress/ProgressEntriesSkeleton.tsx'));
+  const view = stripComments(source('lib/progressEntriesView.ts'));
+  const en = JSON.parse(source('locales/en.json')) as { progress: { entries: Record<string, string>; photoDetail: Record<string, string> } };
+  const fr = JSON.parse(source('locales/fr.json')) as { progress: { entries: Record<string, string>; photoDetail: Record<string, string> } };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+  it('the pure rules are pure: one type import, no React, theme, service, Intl or raw date call', () => {
+    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual(["import type { ProgressEntryRow } from '@/services/progress';"]);
+    expect(view).not.toMatch(/react|useTheme|toLocale|Intl\./);
+  });
+
+  it.each(['app/progress/entries.tsx', 'app/progress/photo/[id].tsx'])('%s holds no old building block, emoji, hex literal or physical side', (file) => {
+    const code = stripComments(source(file));
+    expect(code).not.toMatch(/StyleSheet\.create|ThemedText|ThemedView|<Pressable|toLocaleDateString|toFixed\(/);
+    expect(source(file)).not.toMatch(/←|⚠|🔒/);
+    expect(hexLiterals(source(file))).toEqual([]);
+    expect(source(file)).not.toContain('#F87171');
+    expect(physicalSides(source(file))).toEqual([]);
+  });
+
+  it('the entries screen composes the pieces and draws nothing itself', () => {
+    for (const name of ['ProgressEntryListRow', 'ProgressEntriesSkeleton', 'EmptyState', 'ErrorFace', 'RefreshRow', 'BackControl', 'Banner']) {
+      expect(entries.match(new RegExp(`<${name}\\b`, 'g')), name).toHaveLength(1);
+    }
+    expect(entries).not.toMatch(/ActivityIndicator|function summarizeEntry|function formatEntryDate/);
+  });
+
+  it('keeps the load flow, the cache rule and the request-id guard as the same text', () => {
+    for (const line of [
+      'const requestId = ++requestIdRef.current;',
+      'const isCurrent = () => requestIdRef.current === requestId;',
+      'const { data: sessionData } = await supabase.auth.getSession();',
+      'const member = await getCurrentMember(userId);',
+      'if (!isConnected) {',
+      'const cached = getCachedProgressPayload(member.memberId);',
+      'const { data } = await loadProgressScreenData(member.memberId);',
+      'if (!isCurrent()) return;',
+    ]) {
+      expect(entries, line).toContain(line);
+    }
+    expect(entries).toContain('void loadEntries();');
+  });
+
+  it('keeps the delete flow as the same text: the guard, the destructive confirm, the soft delete, the local filter and the error alert', () => {
+    expect(entries).toContain('if (!isConnected || deletingId) return;');
+    expect(entries).toContain("Alert.alert(t('progress.entries.deleteConfirmTitle'), t('progress.entries.deleteConfirmBody'), [");
+    expect(entries).toContain("text: t('progress.entries.deleteConfirmAction'),\n          style: 'destructive',");
+    expect(entries).toContain("{ text: t('common.cancel'), style: 'cancel' },");
+    expect(entries).toContain('const { error } = await deleteProgressEntry(entryId);');
+    expect(entries).toContain("Alert.alert(t('progress.entries.deleteErrorTitle'), t('progress.entries.deleteErrorBody'));");
+    expect(entries).toContain('setEntries((prev) => prev.filter((entry) => entry.id !== entryId))');
+    expect(entries).not.toMatch(/permanent/i);
+  });
+
+  it('keeps the newest-first order, the field names and the back fallback; the dates are formatShortDate with the app language', () => {
+    expect(entries).toContain('entriesNewestFirst(entries)');
+    expect(entries).toContain('summarizeEntry(entry, t)');
+    expect(entries).toContain("onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))}");
+    expect(entries).toContain('formatShortDate(entry.loggedAt, i18n.language)');
+    expect(view).toContain('return [...entries].reverse();');
+    expect(view).toContain("if (entry.note != null) parts.push(t('progress.entries.fieldNote'));");
+    expect(entries).not.toContain('BottomTabInset');
+  });
+
+  it('every row reads its Delete state from the pure rule, so offline and another delete both disable it, and Delete is the shared danger text action', () => {
+    expect(entries).toContain('state={deleteStateOf({ isConnected, deletingId, rowId: item.id })}');
+    expect(entries).toContain('onDelete={handleDeletePress}');
+    expect(row).toContain('name="trash"');
+    expect(row).toContain("'status-danger-text'");
+    expect(row).toContain('colors.status.danger.text');
+    expect(row).toContain('minHeight: TOUCH_MIN.ios');
+    expect(row).toContain('hitSlopFor(TOUCH_MIN.android, TOUCH_MIN.ios, Platform.OS)');
+    expect(row).toContain('accessibilityLabel={label}');
+    expect(row).toContain('disabled={!enabled}');
+    expect(row).toContain("state === 'deleting' ? <ActivityIndicator");
+    expect(row).not.toMatch(/backgroundColor|borderWidth/);
+  });
+
+  it('the row is one memoised plain ListRow with a stable handler, and it stacks Delete above 130% font scale', () => {
+    expect(row).toContain('export const ProgressEntryListRow = memo(');
+    expect(row).toContain('<ListRow');
+    expect(row).toContain('stackTrailing={stacked}');
+    expect(row).not.toMatch(/ListRow[^>]*onPress=/);
+    expect(row).toContain('useCallback(() => onDelete(id), [onDelete, id])');
+    expect(entries).toContain('stacked={stacked}');
+    expect(entries).toContain('const stacked = entryRowStacks(fontScale);');
+    expect(entries).toContain('useWindowDimensions');
+  });
+
+  it('chooses its face with the shared screen-state rule; a retry keeps the error face up; later loads keep the rows', () => {
+    expect(entries).toContain("from '@/lib/screenState'");
+    expect(entries).toContain('screenStateOf({ loading, hasLoadedOnce, hasData: entries.length > 0, error: loadError, offline: !isConnected, retrying })');
+    expect(entries).toContain('retrying={retrying}');
+    expect(entries).toContain('setHasLoadedOnce(true);');
+  });
+
+  it('has pull to refresh and the visible Refresh row on the same load', () => {
+    expect(entries).toContain('<RefreshControl refreshing={refreshing} onRefresh={() => void loadEntries(true)} />');
+    expect(entries).toContain('<RefreshRow updatedAt={updatedAt} onRefresh={() => void loadEntries(true)} refreshing={refreshing} />');
+    expect(entries).toContain('setUpdatedAt(Date.now());');
+  });
+
+  it('the title row is a headline header outside the skeleton, the summary is a plural, and the connectivity line is the shared warning Banner', () => {
+    expect(entries).toContain('<Text variant="headline" accessibilityRole="header"');
+    expect(entries.indexOf('<BackControl')).toBeLessThan(entries.indexOf('<ProgressEntriesSkeleton'));
+    expect(entries.indexOf('<BackControl')).toBeLessThan(entries.indexOf('<FlatList'));
+    expect(entries).toContain("t('progress.entries.summary', { count: entries.length })");
+    expect(entries).toContain("<Banner tone=\"warning\" message={t('progress.entries.requiresConnectivity')} />");
+    expect(skeleton).not.toMatch(/BackControl|Button|Pressable|onPress|Banner/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+  });
+
+  it('the empty list is the glyph EmptyState with the existing sentence and no image', () => {
+    expect(entries).toContain('<EmptyState icon="chart-line" title={t(\'progress.entries.emptyTitle\')} body={t(\'progress.entries.empty\')} />');
+    expect(entries).not.toContain('image=');
+  });
+
+  it('the viewer composes the frame and the shared SwitchRow, reads no connectivity (follow-up recorded) and keeps the back fallback', () => {
+    expect(viewer.match(/<ProgressPhotoFrame\b/g)).toHaveLength(1);
+    expect(viewer.match(/<SwitchRow\b/g)).toHaveLength(1);
+    expect(viewer.match(/<BackControl\b/g)).toHaveLength(1);
+    expect(viewer).not.toMatch(/ActivityIndicator|<Image\b|<Switch\b|useOfflineSync/);
+    expect(viewer).toContain("onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))}");
+    expect(viewer).not.toContain('BottomTabInset');
+  });
+
+  it('the viewer keeps the sharing logic as the same text: private default, optimistic flip, pending guard, revert on failure, one write', () => {
+    for (const line of [
+      "const [shared, setShared] = useState(sharedWithCoach === '1');",
+      'if (togglePending || !id) return;',
+      'const previous = shared;',
+      'setShared(!previous);',
+      'const { error } = await setProgressPhotoSharing(id, !previous);',
+      'if (error && mountedRef.current) {',
+      'setShared(previous);',
+      'setToggleError(true);',
+    ]) {
+      expect(viewer, line).toContain(line);
+    }
+    expect(viewer.match(/setProgressPhotoSharing\(/g)).toHaveLength(1);
+    expect(viewer).toContain('disabled={togglePending}');
+    expect(viewer).toContain("helper={t('progress.photoDetail.shareDescription')}");
+  });
+
+  it('the viewer keeps the signed URL handling and never persists or logs it', () => {
+    expect(viewer).toContain('getProgressPhotoSignedUrl(photoPath)');
+    expect(viewer).toContain('if (cancelled) return;');
+    expect(viewer).toContain('if (!photoPath) {');
+    expect(viewer.match(/getProgressPhotoSignedUrl\(/g)).toHaveLength(1);
+    expect(viewer).not.toMatch(/console\.|AsyncStorage|SecureStore|setItem|Sentry|analytics/i);
+    expect(frame).not.toMatch(/console\.|AsyncStorage|SecureStore|setItem|Sentry|analytics/i);
+  });
+
+  it('the photo is contained on surface in a box of the full width and at most 60% of the window, with a framed 24 pt spinner and the failure line in the same box', () => {
+    expect(viewer).toContain('height={photoBoxHeight(windowHeight)}');
+    expect(frame).toContain('resizeMode="contain"');
+    expect(frame).toContain('backgroundColor: colors.surface');
+    expect(frame).toContain("width: '100%'");
+    expect(frame).toContain('borderRadius: radiusTokens.lg');
+    expect(frame.match(/<ActivityIndicator/g)).toHaveLength(1);
+    expect(frame).toContain("Platform.OS === 'android' ? 24 : 'small'");
+    expect(frame).toContain('color={colors.textSecondary}');
+    expect(frame).toContain('accessibilityRole="image" accessibilityLabel={label}');
+    expect(frame).toContain("state === 'failed'");
+    expect(viewer.indexOf('<BackControl')).toBeLessThan(viewer.indexOf('<ProgressPhotoFrame'));
+    expect(viewer).toContain('<ScrollView');
+  });
+
+  it('the toggle failure is a danger-text line with a glyph under the row, announced politely', () => {
+    expect(viewer).toContain('toggleError ? (');
+    expect(viewer).toContain('name="warning-circle" size="sm" color="status-danger-text"');
+    expect(viewer).toContain('colors.status.danger.text');
+    expect(viewer).toContain("t('progress.photoDetail.errorToggleFailed')");
+    expect(viewer).toContain('accessibilityLiveRegion="polite"');
+  });
+
+  it('the grid hands the viewer the optional loggedAt (the entry date) next to the three original params, and the viewer works without it', () => {
+    const photos = stripComments(source('components/progress/ProgressPhotos.tsx'));
+    const grid = stripComments(source('app/progress/index.tsx'));
+    expect(grid).toContain("params: { id, photoPath, sharedWithCoach: shared ? '1' : '0', loggedAt }");
+    expect(grid).toContain('loggedAt,');
+    expect(photos).toContain('onOpen(id, photoPath, shared, loggedAt)');
+    expect(viewer).toContain('loggedAt?: string;');
+    expect(viewer).toContain('validLoggedAt(loggedAt)');
+    expect(viewer).toContain("t('progress.photoDetail.photoLabelUndated')");
+    expect(viewer).toContain('formatShortDate(photoDate, i18n.language)');
+  });
+
+  it('the new keys exist in English and French with the same placeholders, the plural has its two forms, and the reworded one lost its first sentence', () => {
+    for (const key of ['summary_one', 'summary_other', 'emptyTitle', 'errorLoadTitle', 'deleteLabel', 'errorLoadFailed']) {
+      expect(en.progress.entries[key], `en entries ${key}`).toBeTruthy();
+      expect(fr.progress.entries[key], `fr entries ${key}`).toBeTruthy();
+      expect(holes(fr.progress.entries[key]), key).toEqual(holes(en.progress.entries[key]));
+    }
+    for (const key of ['title', 'photoLabel', 'photoLabelUndated']) {
+      expect(en.progress.photoDetail[key], `en photoDetail ${key}`).toBeTruthy();
+      expect(fr.progress.photoDetail[key], `fr photoDetail ${key}`).toBeTruthy();
+      expect(holes(fr.progress.photoDetail[key]), key).toEqual(holes(en.progress.photoDetail[key]));
+    }
+    expect(holes(en.progress.entries.summary_one)).toEqual(['count']);
+    expect(en.progress.entries.deleteLabel).toContain('{{date}}');
+    expect(en.progress.photoDetail.photoLabel).toContain('{{date}}');
+    expect(en.progress.entries.errorLoadFailed).not.toMatch(/Couldn't load/);
+    expect(fr.progress.entries.errorLoadFailed).not.toMatch(/Impossible de charger/);
+    expect(en.progress.entries.summary_one).toMatch(/newest first/);
+    expect(JSON.stringify(en.progress.entries)).not.toMatch(/permanent/i);
+  });
+
+  it('both screens left the hex allowlist (14 to 12) and the list only shrank', () => {
+    const list = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(list).not.toContain('src/app/progress/entries.tsx');
+    expect(list).not.toContain('src/app/progress/photo/[id].tsx');
+    expect(list.length).toBeLessThanOrEqual(12);
+  });
+
+  it('the services and the logic libraries stay byte-identical to HEAD', () => {
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/services/progress.ts', 'src/lib/progressFormat.ts', 'src/lib/photo-upload.ts', 'src/lib/offline-sync-context.tsx', 'src/lib/decimalInput.ts'], {
+      cwd: fileURLToPath(new URL('../..', import.meta.url)),
+    });
+    expect(result.status).toBe(0);
   });
 });

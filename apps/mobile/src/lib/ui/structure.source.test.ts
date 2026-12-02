@@ -11,8 +11,8 @@ const SRC = fileURLToPath(new URL('../..', import.meta.url));
 const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 
 /** Screens that have adopted `BackControl`, relative to `src`. */
-// Story 35.7: the leaderboard is the second; Story 36.5: Progress is the fourth.
-const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx', 'app/progress/index.tsx'];
+// Story 35.7: the leaderboard is the second; Story 36.5: Progress is the fourth; Story 36.6: its entries list and photo viewer are the fifth and sixth.
+const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx', 'app/progress/index.tsx', 'app/progress/entries.tsx', 'app/progress/photo/[id].tsx'];
 // Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
 // Story 35.8: the goal sheet is the first screen to use the shared SheetHeader itself (inside its expo-router form sheet, not BottomSheet).

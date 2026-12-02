@@ -493,7 +493,10 @@
       "shareLabel": "Share with coach",
       "shareDescription": "Your assigned coach can see this photo while sharing is on.",
       "errorLoadFailed": "Couldn't load this photo.",
-      "errorToggleFailed": "Couldn't update sharing. Check your connection and try again."
+      "errorToggleFailed": "Couldn't update sharing. Check your connection and try again.",
+      "title": "Progress photo",
+      "photoLabel": "Progress photo, {{date}}",
+      "photoLabelUndated": "Progress photo"
     },
     "entries": {
       "title": "All entries",
@@ -512,7 +515,12 @@
       "deleteErrorTitle": "Couldn't delete",
       "deleteErrorBody": "Check your connection and try again.",
       "requiresConnectivity": "You're offline. Reconnect to delete entries.",
-      "errorLoadFailed": "Couldn't load your entries. Check your connection and try again."
+      "errorLoadFailed": "Check your connection and try again.",
+      "summary_one": "{{count}} entry, newest first",
+      "summary_other": "{{count}} entries, newest first",
+      "emptyTitle": "Nothing logged yet",
+      "errorLoadTitle": "Couldn't load your entries",
+      "deleteLabel": "Delete entry from {{date}}"
     }
   },
   "workoutPlan": {

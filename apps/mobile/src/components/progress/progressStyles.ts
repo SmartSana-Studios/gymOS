@@ -24,5 +24,12 @@ export const progressStyles = StyleSheet.create({
   refresh: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['2'] },
   skeletonHeader: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['section-gap'], paddingBottom: spacingTokens['2'] },
   skeletonRow: { paddingHorizontal: spacingTokens['screen-margin'], paddingBottom: spacingTokens['2'] },
+  entriesHeader: { paddingHorizontal: spacingTokens['screen-margin'], paddingBottom: spacingTokens['2'] },
+  entriesList: { flexGrow: 1 },
+  entriesFooter: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['4'] },
+  viewerContent: { gap: spacingTokens['3'] },
+  viewerError: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'], paddingHorizontal: spacingTokens['screen-margin'] },
+  viewerErrorIcon: { paddingTop: 2 },
+  viewerErrorText: { flex: 1 },
   skeletonThumbs: { flexDirection: 'row', gap: spacingTokens['2'], paddingHorizontal: spacingTokens['screen-margin'] },
 });

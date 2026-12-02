@@ -1,14 +1,25 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { ProgressEntriesSkeleton } from '@/components/progress/ProgressEntriesSkeleton';
+import { ProgressEntryListRow } from '@/components/progress/ProgressEntryListRow';
+import { progressStyles as styles } from '@/components/progress/progressStyles';
+import { BackControl } from '@/components/ui/BackControl';
+import { Banner } from '@/components/ui/Banner';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { RefreshRow } from '@/components/ui/RefreshRow';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
+import { entryRowStacks } from '@/lib/largeFontLayout';
+import { formatShortDate } from '@/lib/localeFormat';
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { deleteStateOf, entriesNewestFirst, summarizeEntry } from '@/lib/progressEntriesView';
+import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
 import {
   deleteProgressEntry,
@@ -18,21 +29,8 @@ import {
   type ProgressEntryRow,
 } from '@/services/progress';
 
-function formatEntryDate(value: string, locale: string): string {
-  return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });
-}
-
-function summarizeEntry(entry: ProgressEntryRow, t: (key: string) => string): string {
-  const parts: string[] = [];
-  if (entry.weightKg != null) parts.push(t('progress.entries.fieldWeight'));
-  if (entry.waistCm != null) parts.push(t('progress.entries.fieldWaist'));
-  if (entry.chestCm != null) parts.push(t('progress.entries.fieldChest'));
-  if (entry.hipsCm != null) parts.push(t('progress.entries.fieldHips'));
-  if (entry.armsCm != null) parts.push(t('progress.entries.fieldArms'));
-  if (entry.thighsCm != null) parts.push(t('progress.entries.fieldThighs'));
-  if (entry.note != null) parts.push(t('progress.entries.fieldNote'));
-  return parts.length > 0 ? parts.join(', ') : t('progress.entries.fieldNone');
-}
+// Story 36.6: the rules the screen used to hold inline (the field names without values, the newest-first order, which rows may delete) live in lib/progressEntriesView.ts,
+// pure and tested; the screen keeps the load flow and the delete flow as the same text and composes components/progress/*.
 
 /** Story 10.3 Task 7: resolves Story 10.1's deferred entry-delete
  * affordance -- the first list view of raw entries in this codebase.
@@ -46,7 +44,8 @@ export default function ProgressEntriesScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
+  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { isConnected } = useOfflineSync();
 
   const [entries, setEntries] = useState<ProgressEntryRow[]>([]);
@@ -54,6 +53,10 @@ export default function ProgressEntriesScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  // Story 36.6: a retry started from the error face keeps the face up with its spinner, and the Refresh row says when the list last loaded.
+  const [retrying, setRetrying] = useState(false);
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
 
   // Review finding: same requestIdRef/isCurrent() convention as
   // progress/index.tsx and (tabs)/index.tsx -- guards a stale in-flight
@@ -96,6 +99,7 @@ export default function ProgressEntriesScreen() {
           const cached = getCachedProgressPayload(member.memberId);
           if (cached) {
             setEntries(cached.entries);
+            setHasLoadedOnce(true);
           } else {
             setLoadError(true);
           }
@@ -106,12 +110,15 @@ export default function ProgressEntriesScreen() {
         if (!isCurrent()) return;
         if (data) {
           setEntries(data.entries);
+          setHasLoadedOnce(true);
+          setUpdatedAt(Date.now());
           return;
         }
 
         const cached = getCachedProgressPayload(member.memberId);
         if (cached) {
           setEntries(cached.entries);
+          setHasLoadedOnce(true);
         } else {
           setLoadError(true);
         }
@@ -132,172 +139,134 @@ export default function ProgressEntriesScreen() {
     void loadEntries();
   }, [loadEntries]);
 
-  function handleDeletePress(entry: ProgressEntryRow) {
-    if (!isConnected || deletingId) return;
-    Alert.alert(t('progress.entries.deleteConfirmTitle'), t('progress.entries.deleteConfirmBody'), [
-      {
-        text: t('progress.entries.deleteConfirmAction'),
-        style: 'destructive',
-        onPress: () => void handleDeleteConfirmed(entry.id),
-      },
-      { text: t('common.cancel'), style: 'cancel' },
-    ]);
-  }
-
-  async function handleDeleteConfirmed(entryId: string) {
-    setDeletingId(entryId);
-    try {
-      const { error } = await deleteProgressEntry(entryId);
-      if (error) {
-        if (isMountedRef.current) Alert.alert(t('progress.entries.deleteErrorTitle'), t('progress.entries.deleteErrorBody'));
-        return;
+  const handleDeleteConfirmed = useCallback(
+    async (entryId: string) => {
+      setDeletingId(entryId);
+      try {
+        const { error } = await deleteProgressEntry(entryId);
+        if (error) {
+          if (isMountedRef.current) Alert.alert(t('progress.entries.deleteErrorTitle'), t('progress.entries.deleteErrorBody'));
+          return;
+        }
+        if (isMountedRef.current) setEntries((prev) => prev.filter((entry) => entry.id !== entryId));
+      } finally {
+        if (isMountedRef.current) setDeletingId(null);
       }
-      if (isMountedRef.current) setEntries((prev) => prev.filter((entry) => entry.id !== entryId));
+    },
+    [t],
+  );
+
+  const handleDeletePress = useCallback(
+    (entryId: string) => {
+      if (!isConnected || deletingId) return;
+      Alert.alert(t('progress.entries.deleteConfirmTitle'), t('progress.entries.deleteConfirmBody'), [
+        {
+          text: t('progress.entries.deleteConfirmAction'),
+          style: 'destructive',
+          onPress: () => void handleDeleteConfirmed(entryId),
+        },
+        { text: t('common.cancel'), style: 'cancel' },
+      ]);
+    },
+    [isConnected, deletingId, t, handleDeleteConfirmed],
+  );
+
+  async function handleRetry() {
+    setRetrying(true);
+    try {
+      await loadEntries();
     } finally {
-      if (isMountedRef.current) setDeletingId(null);
+      setRetrying(false);
     }
   }
 
   // Reverse-chronological -- `entries` (from loadProgressScreenData/cache)
   // is sorted ascending by loggedAt for the chart's sake, so this list
   // reverses it for its own most-recent-first display.
-  const sortedEntries = [...entries].reverse();
+  const sortedEntries = useMemo(() => entriesNewestFirst(entries), [entries]);
+  const rows = useMemo(
+    () =>
+      sortedEntries.map((entry) => {
+        const date = formatShortDate(entry.loggedAt, i18n.language);
+        return { id: entry.id, date, summary: summarizeEntry(entry, t), deleteLabel: t('progress.entries.deleteLabel', { date }), deleteText: t('progress.entries.deleteConfirmAction') };
+      }),
+    [sortedEntries, t, i18n.language],
+  );
+  const stacked = entryRowStacks(fontScale);
+
+  // Story 36.6: one of four faces. The first load is the skeleton; later loads keep the rows (a refocus never blanks them); a failed first load is the error face; no entry is
+  // the empty state. A refresh started by the pull or the row never shows the skeleton, because the rows stay.
+  const { state } = screenStateOf({ loading, hasLoadedOnce, hasData: entries.length > 0, error: loadError, offline: !isConnected, retrying });
+
+  const header = (
+    <View style={styles.entriesHeader}>
+      {state === 'content' ? (
+        <Text variant="body" themeColor="textSecondary">
+          {t('progress.entries.summary', { count: entries.length })}
+        </Text>
+      ) : null}
+    </View>
+  );
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row is never inside the skeleton. */}
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))}>
-            <ThemedText type="default">←</ThemedText>
-          </Pressable>
-          <ThemedText type="subtitle">{t('progress.entries.title')}</ThemedText>
+          <BackControl kind="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))} />
+          <Text variant="headline" accessibilityRole="header" style={styles.headerTitle}>
+            {t('progress.entries.title')}
+          </Text>
         </View>
 
-        {!isConnected && (
-          <View style={[styles.connectivityBanner, { borderColor: theme.border }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('progress.entries.requiresConnectivity')}
-            </ThemedText>
+        {!isConnected ? (
+          <View style={styles.entriesHeader}>
+            <Banner tone="warning" message={t('progress.entries.requiresConnectivity')} />
           </View>
-        )}
+        ) : null}
 
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
+        {state === 'skeleton' ? <ProgressEntriesSkeleton /> : null}
 
-        {!loading && loadError && (
-          <View style={[styles.card, { borderColor: theme.border }]}>
-            <ThemedText type="small" style={styles.error}>
-              {t('progress.entries.errorLoadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadEntries()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
+        {state === 'error' ? (
+          <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <ErrorFace title={t('progress.entries.errorLoadTitle')} body={t('progress.entries.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
           </View>
-        )}
+        ) : null}
 
-        {!loading && !loadError && (
+        {state === 'content' || state === 'empty' ? (
           <FlatList
-            data={sortedEntries}
+            data={rows}
+            extraData={`${deletingId}|${isConnected}|${stacked}`}
             keyExtractor={(item) => item.id}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadEntries(true)} />}
-            contentContainerStyle={[
-              styles.listContent,
-              { paddingBottom: insets.bottom + Spacing.three },
-            ]}
+            contentContainerStyle={[styles.entriesList, { paddingBottom: insets.bottom + spacingTokens['7'] }]}
+            ListHeaderComponent={header}
             ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('progress.entries.empty')}
-                </ThemedText>
+              <View style={styles.padded}>
+                <EmptyState icon="chart-line" title={t('progress.entries.emptyTitle')} body={t('progress.entries.empty')} />
               </View>
             }
-            renderItem={({ item }) => (
-              <View style={[styles.row, { borderTopColor: theme.border }]}>
-                <View style={styles.rowLeft}>
-                  <ThemedText type="small">{formatEntryDate(item.loggedAt, i18n.language)}</ThemedText>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {summarizeEntry(item, t)}
-                  </ThemedText>
-                </View>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${t('progress.entries.deleteConfirmAction')} — ${formatEntryDate(item.loggedAt, i18n.language)}`}
-                  disabled={!isConnected || deletingId === item.id}
-                  onPress={() => handleDeletePress(item)}
-                  style={styles.deleteButton}>
-                  <ThemedText type="small" style={[styles.error, (!isConnected || deletingId === item.id) && styles.disabledText]}>
-                    {t('progress.entries.deleteConfirmAction')}
-                  </ThemedText>
-                </Pressable>
+            ListFooterComponent={
+              <View style={styles.entriesFooter}>
+                <RefreshRow updatedAt={updatedAt} onRefresh={() => void loadEntries(true)} refreshing={refreshing} />
               </View>
+            }
+            renderItem={({ item, index }) => (
+              <ProgressEntryListRow
+                id={item.id}
+                date={item.date}
+                summary={item.summary}
+                deleteLabel={item.deleteLabel}
+                deleteText={item.deleteText}
+                state={deleteStateOf({ isConnected, deletingId, rowId: item.id })}
+                stacked={stacked}
+                divider={index < rows.length - 1}
+                onDelete={handleDeletePress}
+              />
             )}
           />
-        )}
+        ) : null}
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-    marginTop: Spacing.two,
-  },
-  connectivityBanner: {
-    marginTop: Spacing.three,
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  card: {
-    marginTop: Spacing.three,
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    gap: Spacing.one,
-  },
-  error: {
-    color: '#F87171',
-  },
-  disabledText: {
-    opacity: 0.4,
-  },
-  listContent: {
-    marginTop: Spacing.three,
-    gap: Spacing.two,
-    flexGrow: 1,
-  },
-  emptyState: {
-    marginTop: Spacing.six,
-    alignItems: 'center',
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    paddingTop: Spacing.two,
-    gap: Spacing.two,
-  },
-  rowLeft: {
-    flex: 1,
-    gap: Spacing.half,
-  },
-  deleteButton: {
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.one,
-  },
-});

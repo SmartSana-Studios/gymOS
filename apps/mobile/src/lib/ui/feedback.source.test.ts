@@ -264,6 +264,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/calendar.tsx',
     'app/goal.tsx',
     'app/leaderboard.tsx',
+    // Story 36.6: the entries list (the connectivity banner, error face, empty state and Refresh row; the skeleton in its own file).
+    'app/progress/entries.tsx',
     // Story 36.5: Progress (the banners, error face, empty state and Refresh row on the screen; the skeleton in its own file).
     'app/progress/index.tsx',
     'components/BadgeTile.tsx',
@@ -294,6 +296,7 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/profile/ProfileIdentity.tsx',
     'components/profile/ProfileSkeleton.tsx',
     'components/profile/ProfileToast.tsx',
+    'components/progress/ProgressEntriesSkeleton.tsx',
     'components/progress/ProgressSkeleton.tsx',
   ];
 
@@ -311,7 +314,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
       .filter((file) => /from '@\/lib\/screenState'/.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(SRC.length));
     // Story 36.5: Progress adds its screen (first load, error, empty and kept-on-refresh through `screenStateOf`).
-    expect(adopters).toEqual(['app/(tabs)/index.tsx', 'app/progress/index.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
+    // Story 36.6: the entries list adds its screen.
+    expect(adopters).toEqual(['app/(tabs)/index.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
   });
 });
 

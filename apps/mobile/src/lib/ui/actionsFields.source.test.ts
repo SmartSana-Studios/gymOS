@@ -188,7 +188,8 @@ describe('the new files follow the revamp rules', () => {
     // Story 35.7: the leaderboard's visibility row is the first screen to use SwitchRow; each later screen story adds its file here.
     const allowed = new Set(['dev/DesignCheck.tsx', 'components/ui/Input.tsx', 'components/ui/SwitchRow.tsx', 'components/ui/FormFrame.tsx']);
     // Story 36.2: Profile's Anonymous and notification switches are the next SwitchRow adopters and its edit-in-place name field is the first Input adopter.
-    const switchRowAdopters = new Set(['app/leaderboard.tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
+    // Story 36.6: the Progress photo viewer's "Share with coach" row is the next.
+    const switchRowAdopters = new Set(['app/leaderboard.tsx', 'app/progress/photo/[id].tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
     // Story 36.3: the Log entry sheet's seven fields are the second Input adopter.
     const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx']);
     for (const path of sourceFiles(SRC)) {

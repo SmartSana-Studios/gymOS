@@ -30,3 +30,9 @@ export function goalRingShowsSecondary(fontScale: number): boolean {
 export function progressHeaderStacks(fontScale: number): boolean {
   return fontScale > FONT_SCALE_STACK;
 }
+
+/** Progress entries (Story 36.6): above 130% the Delete action drops under the entry's date and field names, at the start edge, so the field names keep the full row
+ * width instead of what is left beside a 44 pt action. */
+export function entryRowStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}

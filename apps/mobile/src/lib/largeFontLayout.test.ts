@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { classRowStacks, goalRingShowsSecondary, leaderboardVisitsBelow, progressHeaderStacks } from '@/lib/largeFontLayout';
+import { classRowStacks, entryRowStacks, goalRingShowsSecondary, leaderboardVisitsBelow, progressHeaderStacks } from '@/lib/largeFontLayout';
 
 // `lib/a11y.ts` (the 1.3 threshold) imports react-native: the suite has no renderer, so it is mocked, as in goalSheetLayout.test.ts.
 vi.mock('react-native', () => ({ AccessibilityInfo: {}, Platform: { OS: 'ios' } }));
@@ -38,5 +38,14 @@ describe('progressHeaderStacks', () => {
   });
   it('drops Log under the weight above 1.3, up to 200%', () => {
     for (const scale of [1.31, 1.5, 2, 3.1]) expect(progressHeaderStacks(scale)).toBe(true);
+  });
+});
+
+describe('entryRowStacks', () => {
+  it('keeps Delete beside the date and field names up to and including 1.3', () => {
+    for (const scale of [0.85, 1, 1.15, 1.3]) expect(entryRowStacks(scale)).toBe(false);
+  });
+  it('drops Delete under them above 1.3, up to 200%', () => {
+    for (const scale of [1.31, 1.5, 2, 3.1]) expect(entryRowStacks(scale)).toBe(true);
   });
 });

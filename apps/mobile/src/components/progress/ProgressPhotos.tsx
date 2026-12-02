@@ -22,6 +22,8 @@ export interface PhotoDisplay {
   id: string;
   photoPath: string;
   sharedWithCoach: boolean;
+  /** The entry's logged date (ISO), passed to the viewer as its optional `loggedAt` param so the photo there carries a date label (Story 36.6). */
+  loggedAt: string;
   /** What a screen reader says: the date and, when private or failed, that (the label replaces the children, so it carries the lock). */
   label: string;
 }
@@ -30,18 +32,19 @@ type ThumbProps = {
   id: string;
   photoPath: string;
   shared: boolean;
+  loggedAt: string;
   label: string;
   /** The signed address, or undefined while it is being asked for or after it failed. */
   uri: string | undefined;
   failed: boolean;
-  onOpen: (id: string, photoPath: string, shared: boolean) => void;
+  onOpen: (id: string, photoPath: string, shared: boolean, loggedAt: string) => void;
   onImageError: (id: string) => void;
 };
 
 /** One 72 pt thumbnail (UX-DR147): `sm` radius, a button labelled by its date and lock state, the photo, a `camera` placeholder while the signed address resolves or a
  * `warning-circle` when it failed (Phosphor, no emoji), and a `lock-simple` badge at the end top corner while it is not shared with the coach. Memoised, every prop a
  * primitive or a stable callback, so a long grid does not re-render when one photo changes. Props only. */
-const ProgressPhotoThumb = memo(function ProgressPhotoThumb({ id, photoPath, shared, label, uri, failed, onOpen, onImageError }: ThumbProps) {
+const ProgressPhotoThumb = memo(function ProgressPhotoThumb({ id, photoPath, shared, loggedAt, label, uri, failed, onOpen, onImageError }: ThumbProps) {
   const { colors } = useTheme();
   const focus = useFocusRing();
   const state = photoThumbState(uri, failed);
@@ -49,7 +52,7 @@ const ProgressPhotoThumb = memo(function ProgressPhotoThumb({ id, photoPath, sha
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={() => onOpen(id, photoPath, shared)}
+      onPress={() => onOpen(id, photoPath, shared, loggedAt)}
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
       style={[thumb.frame, { backgroundColor: colors.surface }]}>
@@ -73,7 +76,7 @@ type Props = {
   photos: PhotoDisplay[];
   signedUrls: Record<string, string>;
   failedIds: Set<string>;
-  onOpen: (id: string, photoPath: string, shared: boolean) => void;
+  onOpen: (id: string, photoPath: string, shared: boolean, loggedAt: string) => void;
   onImageError: (id: string) => void;
 };
 
@@ -97,6 +100,7 @@ function ProgressPhotosBase({ title, emptyText, photos, signedUrls, failedIds, o
               id={photo.id}
               photoPath={photo.photoPath}
               shared={photo.sharedWithCoach}
+              loggedAt={photo.loggedAt}
               label={photo.label}
               uri={signedUrls[photo.id]}
               failed={failedIds.has(photo.id)}
