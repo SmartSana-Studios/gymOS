@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { colorTokens } from '@/constants/tokens';
 import { contrastRatio } from '@/lib/color-contrast';
-import { FOCUS_RING_OFFSET, FOCUS_RING_WIDTH, nextFocusState, RING_TOKENS, ringGeometry, ringVisible } from './focusRingSpec';
+import { FOCUS_RING_OFFSET, FOCUS_RING_WIDTH, insideRingGeometry, nextFocusState, RING_TOKENS, ringGeometry, ringVisible } from './focusRingSpec';
 
 // Story 32.9 AC 3: the focus state is a pure function (focus, blur, disabled) and the ring is 2 pt wide, 2 pt outside, text-primary, at least 13.35:1.
 
@@ -35,6 +35,12 @@ describe('ring geometry and colour (DESIGN focus-ring, UX-DR38)', () => {
     expect(FOCUS_RING_WIDTH).toBe(2);
     expect(FOCUS_RING_OFFSET).toBe(2);
     expect(ringGeometry(12)).toEqual({ inset: -4, borderWidth: 2, borderRadius: 16 });
+  });
+
+  it('Story 36.2: the inside ring sits on the control edge, 2 pt wide, so a full-bleed row is not clipped at the screen edge', () => {
+    expect(insideRingGeometry(0)).toEqual({ inset: 0, borderWidth: 2, borderRadius: 0 });
+    expect(insideRingGeometry(12).inset).toBeGreaterThanOrEqual(0);
+    expect(ringGeometry(0).inset).toBeLessThan(0);
   });
 
   it('is text-primary in both themes and at least 13.35:1 against the background', () => {

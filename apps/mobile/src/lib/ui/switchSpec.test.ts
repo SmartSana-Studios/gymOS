@@ -72,8 +72,8 @@ describe('switchSpec (UX-DR52)', () => {
       const colors = resolveColors(scheme);
       const s = switchSpec(at(false), colors, resolveAccent(null, scheme));
       for (const ground of GROUNDS(colors)) expect(contrastRatio(s.track, ground)).toBeGreaterThanOrEqual(3);
-      // The thumb position is the other cue (selection is the thumb position plus the track colour), so the colour pair needs 3:1 only against the track.
-      expect(contrastRatio(s.thumb, s.track), scheme).toBeGreaterThanOrEqual(1.5);
+      // Story 36.2: measured at 3.68 (light) and 3.53 (dark), so the floor is the 3:1 of WCAG 1.4.11 and no deviation is declared (it was 1.5).
+      expect(contrastRatio(s.thumb, s.track), scheme).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -97,5 +97,13 @@ describe('labelRepeatsState', () => {
     expect(labelRepeatsState('Rappel activé')).toBe(true);
     expect(labelRepeatsState('Streak reminders')).toBe(false);
     expect(labelRepeatsState('Confirmation')).toBe(false);
+  });
+
+  it('Story 36.2: a preposition inside a sentence is not a state word, a leading, trailing or verb-led one still is', () => {
+    expect(labelRepeatsState('Reminders on rest days')).toBe(false);
+    expect(labelRepeatsState('Appear as Anonymous on the gym leaderboard')).toBe(false);
+    expect(labelRepeatsState('On when I train')).toBe(true);
+    expect(labelRepeatsState('Switch on reminders')).toBe(true);
+    expect(labelRepeatsState('Mettre activé')).toBe(true);
   });
 });

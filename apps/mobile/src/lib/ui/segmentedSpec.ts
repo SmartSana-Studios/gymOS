@@ -96,6 +96,12 @@ export function segmentPosition(index: number, count: number): { index: number; 
   return { index: index + 1, count };
 }
 
+/** Story 36.2: what a segment's accessibility hint says. With the group's name (the label above the control, "Appearance") it is the name, then the position ("Appearance.
+ * 1 of 3"), so a screen reader ties each option to its heading; without one it is the position alone, as before. The two parts are separate catalogue strings. */
+export function segmentHint(position: string, groupLabel: string | undefined): string {
+  return groupLabel ? `${groupLabel}. ${position}` : position;
+}
+
 /** The thumb's start offset for an option, in points, given the width of one option. In a right-to-left layout it runs the other way. */
 export function thumbOffset(index: number, optionWidth: number, rtl: boolean): number {
   const offset = index * optionWidth;

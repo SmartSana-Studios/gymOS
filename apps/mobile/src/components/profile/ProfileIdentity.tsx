@@ -1,70 +1,66 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 
+import { ProfileSkeleton } from '@/components/profile/ProfileSkeleton';
 import { profileStyles as styles } from '@/components/profile/profileStyles';
-import { ThemedText } from '@/components/themed-text';
-import { Card } from '@/components/ui/Card';
-import { useTheme } from '@/hooks/use-theme';
+import { Avatar } from '@/components/ui/Avatar';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { GymLogo } from '@/components/ui/GymLogo';
+import { Text } from '@/components/ui/Text';
 
 type Props = {
   loading: boolean;
   loadError: boolean;
   onRetry: () => void;
-  /** The photo being shown (the picked one while editing, otherwise the stored one), or null for the empty circle. */
+  /** The photo being shown (the picked one while editing, otherwise the stored one), or null for the initial or silhouette. */
   photoUri: string | null;
   editing: boolean;
   onPressAvatar: () => void;
   displayName: string | null;
   gymName: string | null;
+  /** The gym's logo address from the same read as its name; null or blank draws no mark. */
+  gymLogoUrl: string | null;
   noActivePlan: boolean;
   planName: string | null;
 };
 
-/** Story 36.1 (MA-12): the identity block, as the screen drew it before the split (old styling, Story 36.2 restyles): the loading spinner, the load error card with Try
- * again, and, once loaded, the avatar (a button only while editing), the name and the "gym · plan" line. Props only: no data, no navigation. */
-export function ProfileIdentity({ loading, loadError, onRetry, photoUri, editing, onPressAvatar, displayName, gymName, noActivePlan, planName }: Props) {
+/** Story 36.2 (MA-12, UX-DR124, UX-DR184): the identity block, the dominant element of Profile. Loading is the skeleton shaped like the screen, a failed core load is the
+ * shared `ErrorFace` with "Try again", and once loaded it is the 72 pt `Avatar` with the 24 pt gym mark on its end-bottom corner (nothing when the gym has no logo), the
+ * name in `headline` and one `body` line "gym · plan" ("No active plan" when there is none). The avatar is a button only while editing. Props only. */
+export function ProfileIdentity({ loading, loadError, onRetry, photoUri, editing, onPressAvatar, displayName, gymName, gymLogoUrl, noActivePlan, planName }: Props) {
   const { t } = useTranslation();
-  const theme = useTheme();
+
+  if (loading) return <ProfileSkeleton />;
+
+  if (loadError) {
+    return (
+      <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <ErrorFace title={t('profile.errorLoadTitle')} body={t('profile.errorLoadFailed')} onRetry={onRetry} />
+      </View>
+    );
+  }
+
+  const avatar = (
+    <View style={styles.avatarSlot}>
+      <Avatar name={displayName} photoUri={photoUri} size={72} />
+      <View style={styles.avatarMark}>
+        <GymLogo uri={gymLogoUrl} size={24} outline />
+      </View>
+    </View>
+  );
+  const line = [gymName, noActivePlan ? t('profile.noActivePlan') : planName].filter((part): part is string => Boolean(part)).join(' · ');
 
   return (
-    <>
-      {loading && <ActivityIndicator style={styles.loadingIndicator} />}
-
-      {!loading && loadError && (
-        <Card style={styles.card}>
-          <ThemedText type="small" style={styles.error}>
-            {t('profile.errorLoadFailed')}
-          </ThemedText>
-          <Pressable accessibilityRole="button" onPress={onRetry}>
-            <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-          </Pressable>
-        </Card>
+    <View style={styles.identity}>
+      {editing ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')} onPress={onPressAvatar}>
+          {avatar}
+        </Pressable>
+      ) : (
+        avatar
       )}
-
-      {!loading && !loadError && (
-        <>
-          <Pressable
-            accessibilityRole={editing ? 'button' : undefined}
-            disabled={!editing}
-            onPress={onPressAvatar}
-            style={[styles.avatar, { backgroundColor: theme.surfaceElevated }]}>
-            {photoUri ? (
-              <Image source={{ uri: photoUri }} style={styles.avatarImage} />
-            ) : editing ? (
-              <ThemedText type="small" style={styles.avatarPlaceholderText}>
-                {t('onboarding.profile.addPhoto')}
-              </ThemedText>
-            ) : null}
-          </Pressable>
-
-          <ThemedText type="subtitle" style={styles.centered}>
-            {displayName}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-            {gymName} · {noActivePlan ? t('profile.noActivePlan') : planName}
-          </ThemedText>
-        </>
-      )}
-    </>
+      <Text variant="headline">{displayName}</Text>
+      {line ? <Text variant="body">{line}</Text> : null}
+    </View>
   );
 }

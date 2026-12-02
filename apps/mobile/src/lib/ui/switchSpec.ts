@@ -45,11 +45,15 @@ export function switchSpec(
 }
 
 /** The row label never repeats the state (iOS and Android say on or off themselves). A whole-word match in English and French (the component warns in
- * development); words are split on spaces and punctuation, so "Notifications" and "Confirmation" are not "on". */
+ * development); words are split on spaces and punctuation, so "Notifications" and "Confirmation" are not "on". Story 36.2: only a state word that is the first or the
+ * last word of the label, or that follows the verb "turn", "switch" or "toggle" (or "mettre", "activer"), counts, so "Reminders on rest days" and "Appear as Anonymous on
+ * the gym leaderboard" (a preposition inside a sentence) are not flagged. */
 const STATE_WORDS = new Set(['on', 'off', 'activé', 'activée', 'activés', 'activées', 'désactivé', 'désactivée', 'désactivés', 'désactivées']);
+const STATE_VERBS = new Set(['turn', 'switch', 'toggle', 'mettre', 'activer']);
 export function labelRepeatsState(label: string): boolean {
-  return label
+  const words = label
     .toLowerCase()
     .split(/[\s.,;:!?'’"()/-]+/)
-    .some((word) => STATE_WORDS.has(word));
+    .filter((word) => word !== '');
+  return words.some((word, index) => STATE_WORDS.has(word) && (index === 0 || index === words.length - 1 || STATE_VERBS.has(words[index - 1])));
 }

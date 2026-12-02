@@ -33,6 +33,9 @@ export interface SwitchRowProps {
   helper?: string;
 }
 
+// Story 36.2: the state-word warning is raised once per label, not on every render of the row.
+const warnedLabels = new Set<string>();
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['4'], paddingVertical: spacingTokens['2'] },
   text: { flex: 1, gap: spacingTokens['1'] },
@@ -46,7 +49,10 @@ export function SwitchRow({ label, value, onValueChange, disabled = false, disab
     () => switchSpec({ value, disabled, focused: focus.focused }, theme.colors, accent),
     [value, disabled, focus.focused, theme.colors, accent],
   );
-  if (__DEV__ && labelRepeatsState(label)) console.warn(`SwitchRow label "${label}" repeats the on or off state; the platform already says it.`);
+  if (__DEV__ && !warnedLabels.has(label) && labelRepeatsState(label)) {
+    warnedLabels.add(label);
+    console.warn(`SwitchRow label "${label}" repeats the on or off state; the platform already says it.`);
+  }
 
   const rowStyle = useMemo(() => [styles.row, { minHeight: spec.minRowHeight, borderRadius: spec.radius }], [spec]);
   const track = useMemo(() => ({ false: spec.track, true: spec.track }), [spec.track]);

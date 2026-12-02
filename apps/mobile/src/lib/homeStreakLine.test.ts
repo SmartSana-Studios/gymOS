@@ -236,13 +236,14 @@ describe('Home and the dark path (Story 31.4)', () => {
     for (const code of [screen, profile, read('hooks/use-profile.ts')]) expect(code).not.toMatch(/progressRowOn|useEngagementGate/);
     const anonymous = profile.indexOf('engagementEnabled && renderAnonymousRow()');
     const progress = profile.indexOf('onPress={onOpenProgress}');
-    const cardEnd = profile.indexOf('</Card>', progress);
     expect(anonymous).toBeGreaterThan(-1);
     expect(progress).toBeGreaterThan(anonymous);
     // The text between the Anonymous row and the Progress row closes every conditional block: the row is not inside one.
     const between = profile.slice(anonymous + 'engagementEnabled && renderAnonymousRow()'.length, progress);
     expect(between).not.toMatch(/&&\s*\(|\?\s*\(/);
-    expect(profile.slice(progress + 10, cardEnd)).not.toMatch(/onPress=\{onOpen/);
+    // Story 36.2 retarget: Body profile and Log progress entry now follow Progress in the same group (they were a second card), so the only destination allowed after it is
+    // Body profile; no other row, and nothing gated, follows.
+    expect(profile.slice(progress + 10)).not.toMatch(/onPress=\{onOpen(?!BodyProfile)/);
     expect(profile).toContain("t('engage.profile.progress.row')");
     // The Training card itself (the Weekly goal row) is not gated, so a dark gym still has the card with the goal row and this one.
     const trainingStart = profile.indexOf("t('engage.profile.section')");
@@ -250,7 +251,9 @@ describe('Home and the dark path (Story 31.4)', () => {
     expect(trainingStart).toBeGreaterThan(-1);
     expect(goalRow).toBeGreaterThan(trainingStart);
     expect(profile.slice(trainingStart, goalRow)).not.toMatch(/engagementEnabled/);
-    expect(screen).toContain("onOpenGoal={() => router.push('/goal')}");
+    // Story 36.2 retarget: the destination is the screen's stable `openGoal` callback (same route).
+    expect(screen).toContain("const openGoal = useCallback(() => router.push('/goal'), [router]);");
+    expect(screen).toContain('onOpenGoal={openGoal}');
   });
 
   it('the Progress screens and services carry no engagement or gate code (moved, not changed)', () => {

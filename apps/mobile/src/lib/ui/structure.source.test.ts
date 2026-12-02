@@ -83,7 +83,8 @@ describe('ListRow (AC 1)', () => {
     expect(row).not.toMatch(/style=\{\[/);
     // Story 35.2: two, the whole-row button and the text-column button (`bodyPress`); a plain row has no state at all.
     expect((row.match(/useState|useFocusRing\(/g) ?? []).length).toBe(2);
-    expect(row).toMatch(/function PressableRow[\s\S]*useFocusRing\(\)/);
+    // Story 36.2: the whole-row button's ring is told when the row is disabled (`useFocusRing({ disabled })`), so a disabled row is never focused.
+    expect(row).toMatch(/function PressableRow[\s\S]*useFocusRing\((\{ disabled: body\.disabled \})?\)/);
     expect(row).toMatch(/function BodyPressable[\s\S]*useFocusRing\(\)/);
     expect(row).not.toMatch(/function (StaticRow|RowBody)[\s\S]{0,400}useFocusRing/);
   });

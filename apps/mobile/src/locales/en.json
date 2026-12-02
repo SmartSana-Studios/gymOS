@@ -111,13 +111,18 @@
   },
   "profile": {
     "title": "Profile",
+    "sections": {
+      "account": "Account",
+      "preferences": "Preferences"
+    },
     "editProfile": "Edit profile",
     "bodyProfile": "Body profile",
     "logProgressEntry": "Log a progress entry",
+    "changePhoto": "Change photo",
     "phoneNotEditable": "Contact your gym to change your number",
     "language": "Language",
-    "languageEn": "EN",
-    "languageFr": "FR",
+    "languageEn": "English",
+    "languageFr": "Français",
     "appearance": {
       "title": "Appearance",
       "system": "System",
@@ -136,6 +141,19 @@
       "quietGymAlertsDescription": "Get notified when your gym is quiet enough for a relaxed workout.",
       "classReminder": "Class reminders",
       "classReminderDescription": "Get a reminder before your booked classes start."
+    },
+    "errorLoadTitle": "Couldn't load your profile",
+    "version": "Version {{version}}",
+    "anonymousOffline": "You're offline. Connect to change this.",
+    "stats": {
+      "goalCaption_one": "day a week",
+      "goalCaption_other": "days a week",
+      "goalSpoken_one": "Weekly goal, {{count}} day a week",
+      "goalSpoken_other": "Weekly goal, {{count}} days a week",
+      "badgesCaption_one": "badge earned",
+      "badgesCaption_other": "badges earned",
+      "badgesSpoken_one": "{{count}} badge earned",
+      "badgesSpoken_other": "{{count}} badges earned"
     }
   },
   "notifications": {

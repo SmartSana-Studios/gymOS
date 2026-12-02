@@ -39,6 +39,11 @@ describe('listRowSpec (AC 1)', () => {
     expect(spec.metaType).toBe('body-small');
   });
 
+  it.each(SCHEMES)('%s: Story 36.2 a disabled row title is text-tertiary', (scheme) => {
+    const colors = resolveColors(scheme);
+    expect(listRowSpec(colors).disabledTitle).toBe(colors.textTertiary);
+  });
+
   it('is cached and frozen, so every row of a list shares one object', () => {
     const colors = resolveColors('light');
     expect(listRowSpec(colors)).toBe(listRowSpec(colors));

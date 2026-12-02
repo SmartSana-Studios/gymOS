@@ -30,6 +30,8 @@ export interface GymLogoProps {
   /** The side of the square, in points. */
   size?: number;
   accessibilityLabel?: string;
+  /** Story 36.2: a hairline `border` ring around the logo, for the 24-pt mark on the Profile avatar's corner, where the logo meets a photo. Off by default. */
+  outline?: boolean;
   testID?: string;
 }
 
@@ -39,15 +41,16 @@ const styles = StyleSheet.create({
 
 const HIDDEN = Object.freeze({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
 
-function GymLogoBase({ uri, size = 40, accessibilityLabel, testID }: GymLogoProps) {
-  const spec = gymLogoSpec(useTheme().colors);
+function GymLogoBase({ uri, size = 40, accessibilityLabel, outline = false, testID }: GymLogoProps) {
+  const { colors } = useTheme();
+  const spec = gymLogoSpec(colors);
   const [failedUri, setFailedUri] = useState<string | null>(null);
   useOnForeground(() => setFailedUri(null));
   const source = logoSource(uri, failedUri);
   if (source === null) return null;
   const a11y = accessibilityLabel ? { accessible: true, accessibilityRole: 'image' as const, accessibilityLabel } : HIDDEN;
   return (
-    <View {...a11y} testID={testID} style={{ width: size, height: size, borderRadius: spec.radius, backgroundColor: spec.background }}>
+    <View {...a11y} testID={testID} style={{ width: size, height: size, borderRadius: spec.radius, backgroundColor: spec.background, ...(outline ? { borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border } : null) }}>
       <Image source={{ uri: source }} recyclingKey={source} style={styles.image} contentFit={spec.contentFit} onError={() => setFailedUri(source)} accessible={false} />
     </View>
   );

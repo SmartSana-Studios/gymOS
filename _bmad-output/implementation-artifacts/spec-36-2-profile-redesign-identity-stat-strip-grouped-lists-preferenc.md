@@ -2,10 +2,10 @@
 title: '36-2 Profile redesign: identity, stat strip, grouped lists, Preferences (MA-12)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
-baseline_commit: ''
+baseline_commit: 'a212c1d2'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-36-context.md'
@@ -78,12 +78,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/profileStats.ts`, `lib/profileLayout.ts` and their tests -- FIRST, every matrix row; green before the UI moves
-- [ ] shared additive changes with their tests (`labelRepeatsState`, `insideRingGeometry`, `listRowSpec` disabled colour, `SegmentedControl` label, `GymLogo` outline, `ListRow` disabled and inside ring, `AppearanceControl`)
-- [ ] `hooks/use-profile.ts` six additions, `hooks/use-announce-on-change.ts`
-- [ ] `components/profile/*`, `app/(tabs)/profile.tsx`, `locales/en.json`, `locales/fr.json`, `eslint/hex-allowlist.json`
-- [ ] retarget the source tests listed, write `lib/profileLayout.source.test.ts` and extend `epic36Screens.source.test.ts`; show one new test fail (a service import in a piece, a stat shown for a gate-off strip) and the frozen-file pin fail once
-- [ ] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (push-permission note, device checks to 38.1, weakest phone to 38.6, French read, the deferrals closed here marked CLOSED), `sprint-status.yaml` (`36-2` to `review`, one `last_updated` line), the story notes, one local commit with "36-2" in the subject
+- [x] `lib/profileStats.ts`, `lib/profileLayout.ts` and their tests -- FIRST, every matrix row; green before the UI moves
+- [x] shared additive changes with their tests (`labelRepeatsState`, `insideRingGeometry`, `listRowSpec` disabled colour, `SegmentedControl` label, `GymLogo` outline, `ListRow` disabled and inside ring, `AppearanceControl`)
+- [x] `hooks/use-profile.ts` six additions, `hooks/use-announce-on-change.ts`
+- [x] `components/profile/*`, `app/(tabs)/profile.tsx`, `locales/en.json`, `locales/fr.json`, `eslint/hex-allowlist.json`
+- [x] retarget the source tests listed, write `lib/profileLayout.source.test.ts` and extend `epic36Screens.source.test.ts`; show one new test fail (a service import in a piece, a stat shown for a gate-off strip) and the frozen-file pin fail once
+- [x] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (push-permission note, device checks to 38.1, weakest phone to 38.6, French read, the deferrals closed here marked CLOSED), `sprint-status.yaml` (`36-2` to `review`, one `last_updated` line), the story notes, one local commit with "36-2" in the subject
 
 **Acceptance Criteria:**
 - Given Profile loads, when it renders, then the identity block, the stat strip (when the engagement area is on and a value exists), the four groups in the order Account, Training, Preferences, Notifications, Log out and the version line appear as specified, with no card, no icon chip and no leading icon on a row.
@@ -93,6 +93,14 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass with at least 3629 tests (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built directly from the spec in one pass, pure rules first (`lib/profileStats.ts`, `lib/profileLayout.ts`, 12 tests green before the UI moved), then the shared additive changes with their tests, the hook, the pieces and the screen. Real sizes, before to after: `app/(tabs)/profile.tsx` 133 to 147 lines (it gained the stable navigation callbacks, the title and the announce hook); `hooks/use-profile.ts` 602 to 628 (the six additions only); `components/profile/` 11 files to 14 (new `ProfileStatStrip`, `ProfileSkeleton`, `ProfileVersionLine`, `ProfileSwitchBlock`; `ProfileBodyRows` deleted; `profileStyles.ts` 117 to 31 lines of tokens). Mobile suite 3629 to 3705 tests, 121 to 124 files; typecheck, `check:i18n` (689 to 703 keys, parity) and lint (0 errors, 73 warnings, baseline 73) pass.
+
+Deviations and judgment calls (none needs the owner before the device pass): (1) the off-state thumb contrast was measured instead of declared a deviation: 3.68 and 3.53, so the `switchSpec` test floor rose from 1.5 to 3; (2) `labelRepeatsState` also flags a state word after the verbs turn, switch, toggle, mettre and activer so the old "Turn OFF reminders" assertion stays true; (3) the Anonymous offline line is a hook value (`anonymousOfflineReason`), not a field of `AnonymousRowView`, so `lib/leaderboardView.ts` stayed frozen (the epic's file list names it, it needed no edit); (4) `AnonymousRowView.accessibilityLabel` ("...: on") and the streak reminder row's `accessibilityLabel` are no longer read by Profile because `SwitchRow` is exposed as a `switch` with a `checked` state and its label never says on or off; the leaderboard screen still uses them; (5) the explicit "Change photo" button and the shared name-field error line (deferred-work); (6) `profile.errorLoadFailed` is reused as the `ErrorFace` body and the notifications inline line, with a new title key; (7) the OS push-permission note is not built (no read exists; deferred-work).
+
+Retargeted pins, none weakened: `weeklyRing.source.test.ts` (the Profile file list, and the My visits pin now reads the `ListRow` form and the stable `openCalendar` callback), `badgesView.test.ts` (the gate is `{engagementEnabled && <ListRow`, the callback is `openBadges`), `homeStreakLine.test.ts` (the callback is `openGoal`; Progress is no longer the last row of its group because Body profile and Log progress entry joined it, so the check that nothing else follows it allows only Body profile), `ui/structure.source.test.ts` (`useFocusRing({ disabled })`), `ui/feedback.source.test.ts` and `ui/actionsFields.source.test.ts` (the new adopters of the feedback components, `SwitchRow` and `Input`), `ui/switchSpec.test.ts` (floor 1.5 to 3, one new case), and 36.1's own `epic36Screens.source.test.ts` (the piece list; the colour and side scans now cover every Profile file; the 36.1 pin "first card is the account rows then the preferences" became the group order in `profileLayout.source.test.ts`; the `checked:` lines became a pin on `SwitchRow`'s accessibility state; the frozen list lost `AppearanceControl.tsx`, which this story edits, and gained the theme and language logic). `eslint/hex-allowlist.json` lost `profileStyles.ts` (17 to 16). New tests: `profileStats.test.ts`, `profileLayout.test.ts`, `profileLayout.source.test.ts`, additions to `epic36Screens.source.test.ts`, `switchSpec.test.ts`, `focusRingSpec.test.ts`, `structureSpec.test.ts`, `segmentedSpec.test.ts`. Shown to fail: a service import in a piece, the strip gate removed, a frozen file edited, the stack threshold changed to `>=`.
+
+`SwitchRow`'s `__DEV__` warning block was edited (warn once per label), so the DEV bundle was requested from Metro after the last edit: HTTP 200, 18.97 MB, 3272 modules. No `src/dev` file was touched. Device checks to Story 38.1 and the weakest-phone question to 38.6 (`deferred-work.md`), French for a native read.
 
 ## Spec Change Log
 

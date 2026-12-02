@@ -16,11 +16,13 @@ import { myVisitsRowAfterRead, myVisitsRowFromCache } from '@/lib/calendarView';
 import { buildAnonymousRowView, buildNoticeView, decideToggle, gateFromResult, mayKeepSettingsCopy, profileSettingsPlan, readLeaderboardCache, settingsAfterNotice, settingsAfterToggle, settingsFromDeviceCopy, writeLeaderboardSettings } from '@/lib/leaderboardView';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { profileEditView } from '@/lib/profileEdit';
+import { profileStats, streakWeeksAfterRead } from '@/lib/profileStats';
 import { profileGoalValue } from '@/lib/weeklyGoalSheet';
 import { readEngagementCache } from '@/lib/weeklyRing';
 import { buildStreakReminderRow, streakReminderAfterToggle } from '@/lib/streakReminder';
 import { getMemberPreferences, getStreakReminderHour, updateMemberPreferences } from '@/services/notificationPreferences';
-import { clearBadgesCache, profileBadgesValue } from '@/lib/badgesView';
+import { appVersion } from '@/lib/appVersionDefaults';
+import { clearBadgesCache, earnedCount, profileBadgesValue } from '@/lib/badgesView';
 import { clearShown } from '@/lib/celebrationView';
 import { clearCachedProgressPayload } from '@/services/progress';
 import { clearShieldNotices } from '@/services/shieldNotices';
@@ -67,6 +69,8 @@ export function useProfile() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [phone, setPhone] = useState<string | null>(null);
   const [gymName, setGymName] = useState<string | null>(null);
+  // Story 36.2 (UX-DR184): the gym's logo address from the same `gyms` read, for the 24-pt mark on the avatar's corner.
+  const [gymLogoUrl, setGymLogoUrl] = useState<string | null>(null);
   const [planName, setPlanName] = useState<string | null>(null);
   const [noActivePlan, setNoActivePlan] = useState(false);
 
@@ -105,6 +109,8 @@ export function useProfile() {
   const { session, gymId } = useSession();
   const sessionUserId = session?.user.id ?? null;
   const [engagementEnabled, setEngagementEnabled] = useState(false);
+  // Story 36.2: the settled streak from the `getMyEngagement` result this screen already reads (the stat strip); null when no run is active.
+  const [streakWeeks, setStreakWeeks] = useState<number | null>(null);
   // Story 30.6 (MA-12, FR-227): the Anonymous row of the Training card. The settings are read only while the engagement area is on (a dark area calls
   // no leaderboard function), the toggle shows the stored choice, and turning it off while the first-open notice is unseen opens the notice instead.
   const { isConnected } = useOfflineSync();
@@ -147,6 +153,7 @@ export function useProfile() {
       void getMyEngagement().then(async (result) => {
         liveAnswered = true;
         if (!cancelled) setEngagementEnabled((current) => myVisitsRowAfterRead(current, result));
+        if (!cancelled) setStreakWeeks((current) => streakWeeksAfterRead(current, result));
         // One pure plan (lib/leaderboardView.ts): read the settings only when the area is on, clear the row when it is dark, and when the read failed use the
         // device copy of the settings only if the device copy of the engagement row says the area is on.
         const gate = gateFromResult(result);
@@ -195,7 +202,7 @@ export function useProfile() {
 
       const [userResult, gymResult, memberResult] = await Promise.all([
         supabase.from('users').select('display_name, photo_url, phone').eq('id', uid).single(),
-        supabase.from('gyms').select('name').single(),
+        supabase.from('gyms').select('name, logo_url').single(),
         supabase
           .from('members')
           .select('id')
@@ -218,6 +225,7 @@ export function useProfile() {
       setPhotoUrl(userResult.data.photo_url);
       setPhone(userResult.data.phone);
       setGymName(gymResult.data.name);
+      setGymLogoUrl(gymResult.data.logo_url);
 
       // PGRST116 = PostgREST's "no rows" code for `.single()` -- a member
       // with no currently-active membership row is a distinct, non-retryable
@@ -535,6 +543,19 @@ export function useProfile() {
 
   const { displayPhotoUri, canSave: canSaveEdit } = profileEditView({ editing, editName, editPhotoUri, displayName, photoUrl, submitting: editSubmitting });
 
+  // Story 36.2: the stat strip (empty unless the engagement area is on and a value exists), the one line under the Anonymous switch while offline, the version line and
+  // whether the edit error is the photo-permission sentence (derived, so `handlePickPhoto` is not edited).
+  const stats = profileStats({
+    engagementEnabled,
+    streakWeeks,
+    goalDays: weeklyGoal?.currentGoal ?? null,
+    badgesEarned: badgeRows ? earnedCount(badgeRows) : null,
+    t,
+  });
+  const anonymousOfflineReason = isConnected ? undefined : t('profile.anonymousOffline');
+  const version = appVersion();
+  const photoPermissionDenied = editing && editError === t('onboarding.profile.errorPhotoPermissionDenied');
+
   // The Anonymous row's view (null while the settings are unread, which is also what hides the row) and the first-open notice's view (the same words as /leaderboard).
   const anonymousRow = leaderboardSettings ? buildAnonymousRowView({ settings: leaderboardSettings, pending: anonymousPending, connected: isConnected, t }) : null;
   const noticeView = leaderboardSettings
@@ -548,6 +569,7 @@ export function useProfile() {
     loadProfile,
     displayName,
     gymName,
+    gymLogoUrl,
     planName,
     noActivePlan,
     phone,
@@ -558,6 +580,7 @@ export function useProfile() {
     editName,
     setEditName,
     editError,
+    photoPermissionDenied,
     editSubmitting,
     canSaveEdit,
     handleStartEdit,
@@ -572,9 +595,11 @@ export function useProfile() {
     goalRowValue,
     goalRowLabel,
     engagementEnabled,
+    stats,
     badgesRowValue,
     badgesRowLabel,
     anonymousRow,
+    anonymousOfflineReason,
     handleToggleAnonymous,
     // The first-open notice.
     noticeOpen,
@@ -598,5 +623,6 @@ export function useProfile() {
     closeLogEntry: () => setLogEntrySheetVisible(false),
     toastMessage: saveErrorToast ?? toast,
     handleLogOut,
+    version,
   };
 }

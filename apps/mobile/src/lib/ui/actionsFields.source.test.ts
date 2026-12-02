@@ -187,12 +187,14 @@ describe('the new files follow the revamp rules', () => {
   it('no screen adopts Input or FormFrame yet, and SwitchRow only the leaderboard (Story 35.7); only the design check page and the library itself import them', () => {
     // Story 35.7: the leaderboard's visibility row is the first screen to use SwitchRow; each later screen story adds its file here.
     const allowed = new Set(['dev/DesignCheck.tsx', 'components/ui/Input.tsx', 'components/ui/SwitchRow.tsx', 'components/ui/FormFrame.tsx']);
-    const switchRowAdopters = new Set(['app/leaderboard.tsx']);
+    // Story 36.2: Profile's Anonymous and notification switches are the next SwitchRow adopters and its edit-in-place name field is the first Input adopter.
+    const switchRowAdopters = new Set(['app/leaderboard.tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
+    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx']);
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);
       if (allowed.has(rel)) continue;
-      const pattern = switchRowAdopters.has(rel) ? /from '@\/components\/ui\/(Input|FormFrame)'/ : /from '@\/components\/ui\/(Input|SwitchRow|FormFrame)'/;
-      expect(readFileSync(path, 'utf8'), rel).not.toMatch(pattern);
+      const forbidden = ['FormFrame', ...(inputAdopters.has(rel) ? [] : ['Input']), ...(switchRowAdopters.has(rel) ? [] : ['SwitchRow'])];
+      expect(readFileSync(path, 'utf8'), rel).not.toMatch(new RegExp(`from '@/components/ui/(${forbidden.join('|')})'`));
     }
   });
 });

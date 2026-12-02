@@ -16,6 +16,7 @@ import {
   segmentedContainerRole,
   segmentedLayout,
   segmentedSpec,
+  segmentHint,
   segmentMinHeight,
   segmentPosition,
   segmentRole,
@@ -36,6 +37,8 @@ export interface SegmentedControlProps<T extends string> {
   options: SegmentedControlOption<T>[];
   value: T;
   onChange: (value: T) => void;
+  /** Story 36.2: the group's name (the visible label above the control, "Appearance"). It names the container and is joined to every option's position hint. */
+  label?: string;
 }
 
 /**
@@ -51,7 +54,7 @@ export interface SegmentedControlProps<T extends string> {
  * Every look is `lib/ui/segmentedSpec.ts`; the spec is memoised per theme and
  * accent so a render builds nothing.
  */
-export function SegmentedControl<T extends string>({ options, value, onChange }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, label }: SegmentedControlProps<T>) {
   const theme = useTheme();
   const accent = useAccent();
   const { fontScale } = useWindowDimensions();
@@ -61,9 +64,9 @@ export function SegmentedControl<T extends string>({ options, value, onChange }:
   const selectedIndex = selectedSegmentIndex(options, value);
   if (options.length === 0) return null;
   return layout === 'stack' ? (
-    <StackedRows options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} />
+    <StackedRows options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} groupLabel={label} />
   ) : (
-    <SegmentRow options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} />
+    <SegmentRow options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} groupLabel={label} />
   );
 }
 
@@ -72,6 +75,7 @@ interface PartProps<T extends string> {
   selectedIndex: number;
   onChange: (value: T) => void;
   spec: SegmentedSpec;
+  groupLabel?: string;
 }
 
 const styles = StyleSheet.create({
@@ -95,12 +99,12 @@ const styles = StyleSheet.create({
 const SLIDE_EASING = Easing.bezier(...motionEasings.standard);
 const RTL = I18nManager.isRTL;
 
-function useMark(position: { index: number; count: number }) {
+function useMark(position: { index: number; count: number }, groupLabel?: string) {
   const { t } = useTranslation();
-  return t('controls.positionOf', position);
+  return segmentHint(t('controls.positionOf', position), groupLabel);
 }
 
-function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec }: PartProps<T>) {
+function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec, groupLabel }: PartProps<T>) {
   const reduceMotion = useReduceMotion();
   const [optionWidth, setOptionWidth] = useState(0);
   const [x] = useState(() => new Animated.Value(0));
@@ -143,7 +147,7 @@ function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec }
   );
 
   return (
-    <View style={trackStyle} accessibilityRole={segmentedContainerRole('row')} onLayout={handleLayout}>
+    <View style={trackStyle} accessibilityRole={segmentedContainerRole('row')} accessibilityLabel={groupLabel} onLayout={handleLayout}>
       {optionWidth > 0 && selectedIndex >= 0 ? <Animated.View pointerEvents="none" style={thumbStyle} /> : null}
       {options.map((option, index) => (
         <Segment
@@ -152,6 +156,7 @@ function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec }
           selected={index === selectedIndex}
           position={segmentPosition(index, options.length)}
           layout="row"
+          groupLabel={groupLabel}
           spec={spec}
           // Before the first layout the thumb is not drawn yet, so the selected segment draws its own thumb colours.
           bare={optionWidth === 0 || selectedIndex < 0}
@@ -167,6 +172,7 @@ function Segment({
   selected,
   position,
   layout,
+  groupLabel,
   spec,
   bare,
   onPress,
@@ -175,12 +181,13 @@ function Segment({
   selected: boolean;
   position: { index: number; count: number };
   layout: SegmentedLayout;
+  groupLabel?: string;
   spec: SegmentedSpec;
   bare: boolean;
   onPress: () => void;
 }) {
   const focus = useFocusRing();
-  const hint = useMark(position);
+  const hint = useMark(position, groupLabel);
   const bareStyle = useMemo(
     () => (bare && selected ? { backgroundColor: spec.thumbBackground, borderColor: spec.thumbBorder, borderWidth: spec.thumbBorderWidth, borderRadius: spec.trackRadius } : null),
     [bare, selected, spec],
@@ -203,15 +210,16 @@ function Segment({
   );
 }
 
-function StackedRows<T extends string>({ options, selectedIndex, onChange, spec }: PartProps<T>) {
+function StackedRows<T extends string>({ options, selectedIndex, onChange, spec, groupLabel }: PartProps<T>) {
   return (
-    <View style={styles.stack} accessibilityRole={segmentedContainerRole('stack')}>
+    <View style={styles.stack} accessibilityRole={segmentedContainerRole('stack')} accessibilityLabel={groupLabel}>
       {options.map((option, index) => (
         <StackedRow
           key={option.value}
           label={option.label}
           selected={index === selectedIndex}
           position={segmentPosition(index, options.length)}
+          groupLabel={groupLabel}
           spec={spec}
           onPress={() => onChange(option.value)}
         />
@@ -224,17 +232,19 @@ function StackedRow({
   label,
   selected,
   position,
+  groupLabel,
   spec,
   onPress,
 }: {
   label: string;
   selected: boolean;
   position: { index: number; count: number };
+  groupLabel?: string;
   spec: SegmentedSpec;
   onPress: () => void;
 }) {
   const focus = useFocusRing();
-  const hint = useMark(position);
+  const hint = useMark(position, groupLabel);
   const borderWidth = selected ? spec.thumbBorderWidth : 1;
   const rowStyle = useMemo(
     () => [

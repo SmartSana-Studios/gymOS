@@ -3,7 +3,7 @@ import type { NativeSyntheticEvent, TargetedEvent } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { useTheme } from '@/hooks/use-theme';
-import { nextFocusState, ringColor, ringGeometry, ringVisible } from '@/lib/ui/focusRingSpec';
+import { insideRingGeometry, nextFocusState, ringColor, ringGeometry, ringVisible } from '@/lib/ui/focusRingSpec';
 
 /**
  * Story 32.9 (UX-DR38, UX-DR161): the focus ring. A 2-pt ring in `text-primary`
@@ -53,10 +53,11 @@ const styles = StyleSheet.create({
 
 /** `color` is for a control on a surface that ignores the theme (Check In's scanner, Story 34.9: `scanner-text` so the ring stays visible on black); everywhere
  * else the ring is `text-primary`. */
-function FocusRingBase({ visible, radius, color }: { visible: boolean; radius: number; color?: string }) {
+/** `inside` (Story 36.2) draws the ring inside the control instead of 2 pt outside it, for a control that runs to the screen edge (a full-bleed `ListRow`). */
+function FocusRingBase({ visible, radius, color, inside = false }: { visible: boolean; radius: number; color?: string; inside?: boolean }) {
   const theme = useTheme();
   if (!visible) return null;
-  const { inset, borderWidth, borderRadius } = ringGeometry(radius);
+  const { inset, borderWidth, borderRadius } = inside ? insideRingGeometry(radius) : ringGeometry(radius);
   return (
     <View
       importantForAccessibility="no-hide-descendants"

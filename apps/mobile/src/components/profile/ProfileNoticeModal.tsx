@@ -1,36 +1,36 @@
-import { useTranslation } from 'react-i18next';
-import { Modal, Pressable } from 'react-native';
+import { Modal, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LeaderboardNotice } from '@/components/LeaderboardNotice';
 import { profileStyles as styles } from '@/components/profile/profileStyles';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { BackControl } from '@/components/ui/BackControl';
+import { useTheme } from '@/hooks/use-theme';
 import type { NoticeChoice, NoticeView } from '@/lib/leaderboardView';
 
 type Props = {
   visible: boolean;
-  /** Leaving (the back arrow, Android back) closes the modal and marks nothing. */
+  /** Leaving (the back control, Android back) closes the modal and marks nothing. */
   onClose: () => void;
   view: NoticeView;
   onChoose: (choice: NoticeChoice) => void;
 };
 
-/** Story 36.1 (MA-12): the first-open leaderboard notice in a full-screen modal, the same `LeaderboardNotice` as /leaderboard. Choosing saves; leaving closes it and marks
- * nothing. Props only. */
+/** Story 36.2 (MA-12): the first-open leaderboard notice in a full-screen modal, the same `LeaderboardNotice` as /leaderboard. Choosing saves; leaving closes it and marks
+ * nothing. The back arrow is the shared `BackControl`, and the host pads `screen-margin` (20) so the notice, which is told not to inset itself, sits where it does on
+ * /leaderboard. Props only. */
 export function ProfileNoticeModal({ visible, onClose, view, onChoose }: Props) {
-  const { t } = useTranslation();
+  const { colors } = useTheme();
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <ThemedView style={styles.noticeModal}>
+      <View style={[styles.container, { backgroundColor: colors.background }]}>
         <SafeAreaView style={styles.noticeSafeArea}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={onClose} style={styles.noticeBack}>
-            <ThemedText type="default">←</ThemedText>
-          </Pressable>
+          <View style={styles.noticeBack}>
+            <BackControl kind="back" onPress={onClose} />
+          </View>
           <LeaderboardNotice inset={false} view={view} onChoose={onChoose} />
         </SafeAreaView>
-      </ThemedView>
+      </View>
     </Modal>
   );
 }

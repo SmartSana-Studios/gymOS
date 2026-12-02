@@ -1,117 +1,31 @@
 import { StyleSheet } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { spacingTokens } from '@/constants/tokens';
 
-/** Story 36.1: the one shared StyleSheet of the Profile screen and its pieces, moved out of `app/(tabs)/profile.tsx` with every value unchanged (the pieces keep the old
- * look; Story 36.2 restyles and deletes what it replaces). Kept in one file so the three colour literals the old screen held (`error`, `toast`, `toastText`) are one entry
- * of `eslint/hex-allowlist.json` instead of one per piece, as `classesStyles.ts` was for Classes. */
+/** Story 36.2: the one shared StyleSheet of the Profile screen and its pieces, in tokens only (no colour, no physical side: colours come from `useTheme().colors` at the
+ * piece, sides are `start` and `end`). `ListRow` insets itself by `screen-margin`; every other block of Profile pads itself with `padded`. */
 export const profileStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  card: {
-    gap: Spacing.one,
-  },
-  error: {
-    color: '#F87171',
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    overflow: 'hidden',
-  },
-  avatarImage: {
-    width: 64,
-    height: 64,
-  },
-  avatarPlaceholderText: {
-    textAlign: 'center',
-    paddingHorizontal: Spacing.one,
-  },
-  activitySection: {
-    gap: Spacing.two,
-  },
-  rowDivider: {
-    borderTopWidth: 1,
-    paddingTop: Spacing.two,
-  },
-  notificationRow: {
-    marginTop: Spacing.two,
-  },
-  editSection: {
-    marginTop: Spacing.three,
-    gap: Spacing.two,
-  },
-  nameInput: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    fontSize: 16,
-  },
-  saveButton: {
-    marginTop: Spacing.two,
-    marginBottom: Spacing.two,
-  },
-  noticeModal: {
-    flex: 1,
-  },
-  noticeSafeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.three,
-  },
-  noticeBack: {
-    minWidth: 44,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  goalRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
-  },
-  goalRowText: {
-    flex: 1,
-    gap: Spacing.half,
-  },
-  toast: {
-    position: 'absolute',
-    left: Spacing.four,
-    right: Spacing.four,
-    backgroundColor: '#1F2937',
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    alignItems: 'center',
-  },
-  toastText: {
-    color: '#F9FAFB',
-  },
-  languageToggle: {
-    flexDirection: 'row',
-    gap: Spacing.one,
-  },
-  languageOption: {
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.one,
-    borderRadius: Spacing.one,
-  },
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  scrollContent: { paddingTop: spacingTokens['2'] },
+  padded: { paddingHorizontal: spacingTokens['screen-margin'] },
+  title: { paddingHorizontal: spacingTokens['screen-margin'], paddingBottom: spacingTokens['4'] },
+  identity: { paddingHorizontal: spacingTokens['screen-margin'], gap: spacingTokens['2'], alignItems: 'flex-start' },
+  avatarSlot: { width: 72, height: 72, alignSelf: 'flex-start' },
+  avatarMark: { position: 'absolute', end: -spacingTokens['1'], bottom: -spacingTokens['1'] },
+  stats: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['section-gap'], flexDirection: 'row', gap: spacingTokens['4'] },
+  statsStacked: { flexDirection: 'column' },
+  stat: { flex: 1 },
+  edit: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['2'], paddingBottom: spacingTokens['4'], gap: spacingTokens['3'] },
+  editActions: { gap: spacingTokens['2'] },
+  action: { alignSelf: 'flex-start' },
+  block: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['3'], paddingBottom: spacingTokens['4'], gap: spacingTokens['2'] },
+  notificationsError: { paddingHorizontal: spacingTokens['screen-margin'], gap: spacingTokens['2'] },
+  logOut: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['section-gap'] },
+  version: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['4'] },
+  noticeSafeArea: { flex: 1, paddingHorizontal: spacingTokens['screen-margin'] },
+  noticeBack: { alignItems: 'flex-start' },
+  toast: { position: 'absolute', start: spacingTokens['screen-margin'], end: spacingTokens['screen-margin'] },
+  skeletonRow: { paddingHorizontal: spacingTokens['screen-margin'], paddingBottom: spacingTokens['2'] },
+  skeletonHeader: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['section-gap'], paddingBottom: spacingTokens['2'] },
 });

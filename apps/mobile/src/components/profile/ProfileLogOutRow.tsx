@@ -1,9 +1,16 @@
 import { useTranslation } from 'react-i18next';
+import { View } from 'react-native';
 
-import { ListItem } from '@/components/ui/ListItem';
+import { profileStyles as styles } from '@/components/profile/profileStyles';
+import { Button } from '@/components/ui/Button';
 
-/** Story 36.1 (MA-12): the Log out row at the bottom of the screen. The destructive confirm and the cache-clearing sequence are `handleLogOut` in `hooks/use-profile.ts`. */
+/** Story 36.2 (MA-12): Log out, a full-width destructive button at the end of the groups. The confirm alert and the cache-clearing sequence are `handleLogOut` in
+ * `hooks/use-profile.ts`. */
 export function ProfileLogOutRow({ onLogOut }: { onLogOut: () => void }) {
   const { t } = useTranslation();
-  return <ListItem icon="sign-out" tint="danger" title={t('profile.logOut')} onPress={onLogOut} />;
+  return (
+    <View style={styles.logOut}>
+      <Button label={t('profile.logOut')} variant="destructive" onPress={onLogOut} />
+    </View>
+  );
 }

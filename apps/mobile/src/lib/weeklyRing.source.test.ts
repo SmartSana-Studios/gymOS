@@ -25,21 +25,26 @@ function literalSentences(code: string): string[] {
 
 // Story 36.1: Profile is the screen (composition), the hook that holds its logic and the prop-only pieces under components/profile. Every scan that named profile.tsx
 // names all of them, so no piece escapes.
+// Story 36.2: ProfileBodyRows moved into the Training piece, and the redesign added the stat strip, the skeleton, the version line and the switch slot; the stats and layout
+// rules and the announce hook are Profile files too.
 const PROFILE_PIECES = [
   'components/profile/ProfileAccountRows.tsx',
-  'components/profile/ProfileBodyRows.tsx',
   'components/profile/ProfileEditSection.tsx',
   'components/profile/ProfileIdentity.tsx',
   'components/profile/ProfileLogOutRow.tsx',
   'components/profile/ProfileNoticeModal.tsx',
   'components/profile/ProfileNotifications.tsx',
   'components/profile/ProfilePreferences.tsx',
+  'components/profile/ProfileSkeleton.tsx',
+  'components/profile/ProfileStatStrip.tsx',
+  'components/profile/ProfileSwitchBlock.tsx',
   'components/profile/ProfileToast.tsx',
   'components/profile/ProfileTrainingRows.tsx',
+  'components/profile/ProfileVersionLine.tsx',
   'components/profile/profileStyles.ts',
 ];
 
-const PROFILE_FILES = ['app/(tabs)/profile.tsx', 'hooks/use-profile.ts', ...PROFILE_PIECES];
+const PROFILE_FILES = ['app/(tabs)/profile.tsx', 'hooks/use-profile.ts', 'hooks/use-announce-on-change.ts', 'lib/profileStats.ts', 'lib/profileLayout.ts', ...PROFILE_PIECES];
 
 const SCREEN_FILES = [
   'app/(tabs)/index.tsx',
@@ -363,8 +368,10 @@ describe('Streak tab ring card and Profile row open /calendar (closes the 30.4 c
     // Story 36.1 retarget: the row is in `components/profile/ProfileTrainingRows.tsx` (its destination is the `onOpenCalendar` callback, whose `router.push('/calendar')` is the
     // screen's) and the reads are in `hooks/use-profile.ts`. Same gate, same row, same key, same reads.
     const rows = stripComments(source('components/profile/ProfileTrainingRows.tsx'));
-    expect(rows).toMatch(/engagementEnabled && \(\s*<Pressable[\s\S]*?onPress=\{onOpenCalendar\}[\s\S]*?t\('engage\.calendar\.title'\)/);
-    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain("onOpenCalendar={() => router.push('/calendar')}");
+    // Story 36.2 retarget: the row is a `ListRow` with the same gate, key and callback; the screen's destination is the stable `openCalendar` callback.
+    expect(rows).toMatch(/engagementEnabled && <ListRow title=\{t\('engage\.calendar\.title'\)\}[^>]*onPress=\{onOpenCalendar\}/);
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain("const openCalendar = useCallback(() => router.push('/calendar'), [router]);");
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain('onOpenCalendar={openCalendar}');
     const profile = stripComments(source('hooks/use-profile.ts'));
     expect(profile).toContain('getMyEngagement');
     expect(profile).toMatch(/setEngagementEnabled\(\(current\) => myVisitsRowAfterRead\(current, result\)\)/);

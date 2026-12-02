@@ -282,6 +282,11 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/home/HomeOfflineBanner.tsx',
     'components/home/HomeSkeleton.tsx',
     'components/home/HomeToast.tsx',
+    // Story 36.2: Profile's error face, skeleton, toast and photo-permission notice.
+    'components/profile/ProfileEditSection.tsx',
+    'components/profile/ProfileIdentity.tsx',
+    'components/profile/ProfileSkeleton.tsx',
+    'components/profile/ProfileToast.tsx',
   ];
 
   it('nothing outside components/ui and the design check page imports them, except the screen pieces listed', () => {

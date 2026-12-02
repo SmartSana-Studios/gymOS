@@ -29,6 +29,8 @@ export interface ListRowSpec {
   readonly divider: string;
   readonly background: string;
   readonly pressedBackground: string;
+  /** Story 36.2: the title colour of a disabled row (`text-tertiary`; the meta stays `text-secondary`, it may be the reason). */
+  readonly disabledTitle: string;
   readonly icon: IconSize;
   readonly titleType: TypographyName;
   readonly metaType: TypographyName;
@@ -52,6 +54,7 @@ export function listRowSpec(colors: ResolvedColors): ListRowSpec {
       divider: colors.border,
       background: colors.background,
       pressedBackground: colors.surface,
+      disabledTitle: colors.textTertiary,
       icon: 'md',
       titleType: 'body-strong',
       metaType: 'body-small',

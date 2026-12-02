@@ -15,6 +15,7 @@ import {
   segmentPosition,
   segmentRole,
   segmentWidth,
+  segmentHint,
   selectedSegmentIndex,
   STACKED_ROW_MIN_HEIGHT,
   thumbOffset,
@@ -25,6 +26,14 @@ vi.mock('react-native', () => ({ AccessibilityInfo: {}, findNodeHandle: () => nu
 
 const SCHEMES: readonly Scheme[] = ['dark', 'light'];
 const GROUNDS = (c: ResolvedColors) => [c.background, c.surface, c.surfaceRaised];
+
+describe('segmentHint (Story 36.2)', () => {
+  it('is the position alone without a group name, and the name then the position with one', () => {
+    expect(segmentHint('1 of 3', undefined)).toBe('1 of 3');
+    expect(segmentHint('1 of 3', '')).toBe('1 of 3');
+    expect(segmentHint('3 of 3', 'Appearance')).toBe('Appearance. 3 of 3');
+  });
+});
 
 describe('segmentedSpec (UX-DR46)', () => {
   it('is a pill track on surface with a border; the selected thumb is surface-raised with a 2-pt accent-fill outline', () => {

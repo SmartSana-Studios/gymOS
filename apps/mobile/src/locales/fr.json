@@ -111,13 +111,18 @@
   },
   "profile": {
     "title": "Profil",
+    "sections": {
+      "account": "Compte",
+      "preferences": "Préférences"
+    },
     "editProfile": "Modifier le profil",
     "bodyProfile": "Profil corporel",
     "logProgressEntry": "Enregistrer une entrée de progression",
+    "changePhoto": "Changer la photo",
     "phoneNotEditable": "Contactez votre salle pour changer votre numéro",
     "language": "Langue",
-    "languageEn": "EN",
-    "languageFr": "FR",
+    "languageEn": "English",
+    "languageFr": "Français",
     "appearance": {
       "title": "Apparence",
       "system": "Système",
@@ -136,6 +141,19 @@
       "quietGymAlertsDescription": "Soyez averti quand votre salle est assez calme pour un entraînement tranquille.",
       "classReminder": "Rappels de cours",
       "classReminderDescription": "Recevez un rappel avant le début de vos cours réservés."
+    },
+    "errorLoadTitle": "Impossible de charger votre profil",
+    "version": "Version {{version}}",
+    "anonymousOffline": "Vous êtes hors ligne. Connectez-vous pour modifier ce réglage.",
+    "stats": {
+      "goalCaption_one": "jour par semaine",
+      "goalCaption_other": "jours par semaine",
+      "goalSpoken_one": "Objectif hebdomadaire, {{count}} jour par semaine",
+      "goalSpoken_other": "Objectif hebdomadaire, {{count}} jours par semaine",
+      "badgesCaption_one": "badge obtenu",
+      "badgesCaption_other": "badges obtenus",
+      "badgesSpoken_one": "{{count}} badge obtenu",
+      "badgesSpoken_other": "{{count}} badges obtenus"
     }
   },
   "notifications": {

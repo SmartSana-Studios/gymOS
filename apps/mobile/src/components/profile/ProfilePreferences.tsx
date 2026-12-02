@@ -1,74 +1,36 @@
 import { useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { AppearanceControl } from '@/components/AppearanceControl';
 import { profileStyles as styles } from '@/components/profile/profileStyles';
-import { ThemedText } from '@/components/themed-text';
-import { ListItem } from '@/components/ui/ListItem';
-import { useTheme } from '@/hooks/use-theme';
-import { getContrastTextColor } from '@/lib/color-contrast';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { SegmentedControl, type SegmentedControlOption } from '@/components/ui/SegmentedControl';
+import { Text } from '@/components/ui/Text';
 import type { MobileLocale } from '@/lib/i18n';
 
 type Props = {
   language: string;
-  langPending: boolean;
-  /** The gym accent (the screen reads it from the branding context). */
-  accent: string;
   onChangeLanguage: (code: MobileLocale) => void;
 };
 
-/** Story 36.1 (MA-12): the Preferences rows that close the first card: the language selector exactly as it is today (two options, the selected one on the gym accent)
- * and then the Appearance control as Story 32.5 left it. Props only: the optimistic write with rollback is `handleLanguageChange` in `hooks/use-profile.ts`. */
-export function ProfilePreferences({ language, langPending, accent, onChangeLanguage }: Props) {
+/** Story 36.2 (MA-12, FR-259, UX-DR46): the Preferences group: the section header, then Language and Appearance, each a label with a full-width `SegmentedControl`
+ * below it. Language keeps the two options it has today (each in its own script) and the unchanged `handleLanguageChange` (optimistic with rollback, in
+ * `hooks/use-profile.ts`, which ignores a tap while `langPending`); Appearance is `AppearanceControl` as Story 32.5 built it, placed once, after Language. Props only. */
+export function ProfilePreferences({ language, onChangeLanguage }: Props) {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const options: SegmentedControlOption<MobileLocale>[] = [
+    { value: 'en', label: t('profile.languageEn') },
+    { value: 'fr', label: t('profile.languageFr') },
+  ];
 
   return (
     <>
-      <View style={[styles.rowDivider, { borderTopColor: theme.border }]}>
-        <ListItem
-          icon="globe"
-          tint="primary"
-          title={t('profile.language')}
-          trailing={
-            <View style={styles.languageToggle}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: language === 'en', disabled: langPending }}
-                disabled={langPending}
-                onPress={() => onChangeLanguage('en')}
-                style={[
-                  styles.languageOption,
-                  { backgroundColor: theme.surfaceElevated },
-                  language === 'en' && { backgroundColor: accent },
-                ]}>
-                <ThemedText
-                  type="smallBold"
-                  style={language === 'en' && { color: getContrastTextColor(accent) }}>
-                  {t('profile.languageEn')}
-                </ThemedText>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityState={{ selected: language === 'fr', disabled: langPending }}
-                disabled={langPending}
-                onPress={() => onChangeLanguage('fr')}
-                style={[
-                  styles.languageOption,
-                  { backgroundColor: theme.surfaceElevated },
-                  language === 'fr' && { backgroundColor: accent },
-                ]}>
-                <ThemedText
-                  type="smallBold"
-                  style={language === 'fr' && { color: getContrastTextColor(accent) }}>
-                  {t('profile.languageFr')}
-                </ThemedText>
-              </Pressable>
-            </View>
-          }
-        />
+      <SectionHeader title={t('profile.sections.preferences')} />
+      <View style={styles.block}>
+        <Text variant="body-strong">{t('profile.language')}</Text>
+        <SegmentedControl options={options} value={language as MobileLocale} onChange={onChangeLanguage} label={t('profile.language')} />
+        <AppearanceControl withDivider />
       </View>
-      <AppearanceControl withDivider />
     </>
   );
 }

@@ -71,6 +71,8 @@ export interface ListRowProps {
   stackTrailing?: boolean;
   /** False on the last row of a list. */
   divider?: boolean;
+  /** Story 36.2: a row that cannot be used now: not pressable, read as disabled, its title in `text-tertiary`, no pressed fill. Say why in `meta`. */
+  disabled?: boolean;
   onPress?: () => void;
   /** Story 34.6: a gym-authored name (a class, a plan) ellipsises at two lines instead of growing the row. Default: the title wraps in full. */
   truncateTitle?: boolean;
@@ -95,6 +97,7 @@ const styles = StyleSheet.create({
 
 const EXPANDED = Object.freeze({ expanded: true });
 const COLLAPSED = Object.freeze({ expanded: false });
+const DISABLED = Object.freeze({ disabled: true });
 
 interface RowStyles {
   readonly rest: readonly [ViewStyle, ViewStyle];
@@ -166,6 +169,7 @@ interface RowBodyProps {
   divider: boolean;
   truncateTitle: boolean;
   stackTrailing: boolean;
+  disabled: boolean;
 }
 
 function BodyPressable({ press, shared, children }: { press: BodyPress; shared: RowStyles; children: ReactNode }) {
@@ -185,13 +189,13 @@ function BodyPressable({ press, shared, children }: { press: BodyPress; shared: 
   );
 }
 
-function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle, stackTrailing }: RowBodyProps) {
+function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle, stackTrailing, disabled }: RowBodyProps) {
   const spec = listRowSpec(useTheme().colors);
   const shared = rowStyles(spec, minHeight);
   const hasTrailing = trailing !== undefined && trailing !== null;
   const lines = (
     <>
-      <Text variant={spec.titleType} truncate={truncateTitle ? 'two-lines' : 'none'}>
+      <Text variant={spec.titleType} truncate={truncateTitle ? 'two-lines' : 'none'} style={disabled ? { color: spec.disabledTitle } : undefined}>
         {title}
       </Text>
       {meta ? (
@@ -259,18 +263,21 @@ type OuterProps = Pick<ListRowProps, 'onPress' | 'accessibilityLabel' | 'accessi
 
 function PressableRow({ onPress, accessibilityLabel, accessibilityRole, testID, ...body }: RowBodyProps & OuterProps) {
   const shared = rowStyles(listRowSpec(useTheme().colors));
-  const focus = useFocusRing();
+  const focus = useFocusRing({ disabled: body.disabled });
   return (
     <Pressable
       accessibilityRole={accessibilityRole ?? 'button'}
       accessibilityLabel={accessibilityLabel}
+      accessibilityState={body.disabled ? DISABLED : undefined}
+      disabled={body.disabled}
       onPress={onPress}
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
       testID={testID}
-      style={({ pressed }) => (pressed ? shared.pressed : shared.rest)}>
+      style={({ pressed }) => (pressed && !body.disabled ? shared.pressed : shared.rest)}>
       <RowBody {...body} />
-      <FocusRing visible={focus.focused} radius={0} />
+      {/* Story 36.2: a full-bleed row runs to the screen edge, so its ring is drawn inside it (outside it the edge would clip it). */}
+      <FocusRing visible={focus.focused} radius={0} inside />
     </Pressable>
   );
 }
@@ -302,6 +309,7 @@ function ListRowBase({
   divider = true,
   truncateTitle = false,
   stackTrailing = false,
+  disabled = false,
   onPress,
   accessibilityLabel,
   accessibilityRole,
@@ -323,6 +331,7 @@ function ListRowBase({
     divider,
     truncateTitle,
     stackTrailing,
+    disabled,
   };
   return onPress && !bodyPress ? (
     <PressableRow {...body} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} testID={testID} />

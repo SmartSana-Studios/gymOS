@@ -395,11 +395,13 @@ describe('the screen files', () => {
     const badges = profile.indexOf('onPress={onOpenBadges}');
     expect(calendar).toBeGreaterThan(-1);
     expect(badges).toBeGreaterThan(calendar);
-    const gate = profile.lastIndexOf('{engagementEnabled && (', badges);
+    // Story 36.2 retarget: the rows are plain `ListRow`s, so the gate is `{engagementEnabled && <ListRow` instead of `{engagementEnabled && (`.
+    const gate = profile.lastIndexOf('{engagementEnabled && <ListRow', badges);
     expect(gate).toBeGreaterThan(calendar);
     expect(profile).toContain("t('engage.profile.badges.row')");
     expect(read('hooks/use-profile.ts')).toContain('useBadgeRows(engagementEnabled,');
-    expect(read('app/(tabs)/profile.tsx')).toContain("onOpenBadges={() => router.push('/badges')}");
+    expect(read('app/(tabs)/profile.tsx')).toContain("const openBadges = useCallback(() => router.push('/badges'), [router]);");
+    expect(read('app/(tabs)/profile.tsx')).toContain('onOpenBadges={openBadges}');
   });
 
   // Story 35.9 retargets this pin (the hero and the grid of the other four replace five equal tiles): the grid tiles are still equal columns, a cell is one share of its row

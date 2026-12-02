@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest';
 // `classesScreen.source.test.ts` and `epic35Screens.source.test.ts`. The pieces under `components/profile` are prop-only (no service, no supabase, no router, no data hook),
 // the screen only composes, and the hook holds every item of the "must not break" list of EXPERIENCE MA-12 as the same text. Each later story of the epic adds its files
 // to EPIC_36_FILES, so the list stays exact; a file that is renamed or removed fails the first test. Story 36.2 restyles Profile and adds the start/end and hex scans to its
-// files (this story keeps the old look, so the old physical `left` and `right` of the toast and the three colour literals still live in `profileStyles.ts`).
+// files. Story 36.2 restyled Profile: every piece now draws from the shared Epic 32 components and tokens, so no Profile file holds a colour literal or a physical side
+// any more (the 36.1 exception for `profileStyles.ts` is gone with its hex-allowlist entry), and the group order and the stat strip gate are pinned in
+// `profileLayout.source.test.ts`.
 
 function path(rel: string): string {
   return fileURLToPath(new URL(`../${rel}`, import.meta.url));
@@ -60,18 +62,22 @@ export function propOnlyViolations(code: string): string[] {
   return found;
 }
 
-/** The Profile pieces (Story 36.1), all prop-only. */
+/** The Profile pieces (Story 36.1, redrawn in 36.2), all prop-only. `ProfileBodyRows` moved into the Training piece; the stat strip, the skeleton, the version line and the
+ * switch slot are new. */
 const PROFILE_PIECES = [
   'components/profile/ProfileAccountRows.tsx',
-  'components/profile/ProfileBodyRows.tsx',
   'components/profile/ProfileEditSection.tsx',
   'components/profile/ProfileIdentity.tsx',
   'components/profile/ProfileLogOutRow.tsx',
   'components/profile/ProfileNoticeModal.tsx',
   'components/profile/ProfileNotifications.tsx',
   'components/profile/ProfilePreferences.tsx',
+  'components/profile/ProfileSkeleton.tsx',
+  'components/profile/ProfileStatStrip.tsx',
+  'components/profile/ProfileSwitchBlock.tsx',
   'components/profile/ProfileToast.tsx',
   'components/profile/ProfileTrainingRows.tsx',
+  'components/profile/ProfileVersionLine.tsx',
   'components/profile/profileStyles.ts',
 ] as const;
 
@@ -82,6 +88,10 @@ const EPIC_36_FILES = [
   'hooks/use-profile.ts',
   'lib/profileEdit.ts',
   ...PROFILE_PIECES,
+  // Story 36.2: the pure stat strip and layout rules and the announce hook.
+  'lib/profileStats.ts',
+  'lib/profileLayout.ts',
+  'hooks/use-announce-on-change.ts',
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -138,34 +148,34 @@ describe('the Profile pieces are prop-only (Story 36.1)', () => {
     expect(propOnlyViolations(source(file))).toEqual([]);
   });
 
-  it('only profileStyles.ts holds a colour literal (the three the old screen held) or a physical side (the toast offsets)', () => {
-    expect(hexLiterals(source('components/profile/profileStyles.ts')).sort()).toEqual(['#1F2937', '#F87171', '#F9FAFB']);
-    expect(physicalSides(source('components/profile/profileStyles.ts')).sort()).toEqual(['left:', 'right:']);
-    for (const file of PROFILE_PIECES.filter((piece) => !piece.endsWith('profileStyles.ts'))) {
+  it('no Profile file holds a colour literal or a physical side (Story 36.2: tokens, start and end only)', () => {
+    for (const file of [...EPIC_36_FILES]) {
       expect(hexLiterals(source(file)), file).toEqual([]);
       expect(physicalSides(source(file)), file).toEqual([]);
     }
-    for (const file of ['app/(tabs)/profile.tsx', 'hooks/use-profile.ts', 'lib/profileEdit.ts']) {
-      expect(hexLiterals(source(file)), file).toEqual([]);
+  });
+
+  it('no Profile file uses the old building blocks (ThemedText, ThemedView, Card, ListItem, IconChip)', () => {
+    for (const file of EPIC_36_FILES) {
+      expect(stripComments(source(file)), file).not.toMatch(/\bThemedText\b|\bThemedView\b|components\/ui\/(Card|ListItem|IconChip)['"]/);
     }
   });
 
-  it('the hex allowlist swapped Profile for the styles file and did not grow', () => {
+  it('the hex allowlist no longer holds a Profile file and only shrank (17 in 36.1, 16 now)', () => {
     const list = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
     expect(list).not.toContain('src/app/(tabs)/profile.tsx');
-    expect(list).toContain('src/components/profile/profileStyles.ts');
-    expect(list.filter((file) => file.includes('components/profile/'))).toEqual(['src/components/profile/profileStyles.ts']);
-    expect(list.length).toBeLessThanOrEqual(17);
+    expect(list.filter((file) => file.includes('components/profile/') || file.includes('(tabs)/profile'))).toEqual([]);
+    expect(list.length).toBeLessThanOrEqual(16);
   });
 
-  it('each piece is a named export that the screen renders, and the first card is the account rows then the preferences', () => {
+  it('each piece is a named export that the screen renders once', () => {
     const screen = stripComments(source('app/(tabs)/profile.tsx'));
-    for (const name of ['ProfileAccountRows', 'ProfileBodyRows', 'ProfileIdentity', 'ProfileLogOutRow', 'ProfileNoticeModal', 'ProfileNotifications', 'ProfilePreferences', 'ProfileToast', 'ProfileTrainingRows']) {
+    for (const name of ['ProfileAccountRows', 'ProfileIdentity', 'ProfileLogOutRow', 'ProfileNoticeModal', 'ProfileNotifications', 'ProfilePreferences', 'ProfileStatStrip', 'ProfileToast', 'ProfileTrainingRows', 'ProfileVersionLine']) {
       expect(screen.match(new RegExp(`<${name}\\b`, 'g')), name).toHaveLength(1);
       expect(source(`components/profile/${name}.tsx`)).toContain(`export function ${name}(`);
     }
-    expect(screen.indexOf('<ProfileAccountRows')).toBeLessThan(screen.indexOf('<ProfilePreferences'));
-    expect(screen).toMatch(/<Card variant="flat">\s*<ProfileAccountRows[\s\S]*?<ProfilePreferences[\s\S]*?<\/Card>/);
+    // 36.1 pinned "the first card is the account rows then the preferences"; the redesign has no card and its group order is pinned in profileLayout.source.test.ts.
+    expect(screen).not.toContain('<Card');
   });
 });
 
@@ -182,7 +192,8 @@ describe('the screen only composes (Story 36.1)', () => {
   it('keeps the router, the insets and the accent, and every destination is the same route', () => {
     expect(screen).toContain('useRouter()');
     expect(screen).toContain('useSafeAreaInsets()');
-    expect(screen).toContain('useGymAccentColor()');
+    // Story 36.2: the shared controls read the accent from the provider, so the screen no longer reads it.
+    expect(screen).not.toContain('useGymAccentColor');
     for (const route of ['/history', '/goal', '/calendar', '/badges', '/leaderboard', '/progress']) {
       expect(screen.match(new RegExp(`router\\.push\\('${route}'\\)`, 'g')), route).toHaveLength(1);
     }
@@ -197,7 +208,8 @@ describe('the screen only composes (Story 36.1)', () => {
 
   it('shows everything below the identity only once loaded without an error, in the old order', () => {
     expect(screen).toContain('const ready = !profile.loading && !profile.loadError;');
-    const order = ['<ProfileIdentity', '<ProfileAccountRows', '<ProfilePreferences', '<ProfileTrainingRows', '<ProfileBodyRows', '<ProfileNotifications', '<ProfileLogOutRow'].map((tag) => screen.indexOf(tag));
+    // Story 36.2 retarget: the new order (the groups are pinned in profileLayout.source.test.ts).
+    const order = ['<ProfileIdentity', '<ProfileStatStrip', '<ProfileAccountRows', '<ProfileTrainingRows', '<ProfilePreferences', '<ProfileNotifications', '<ProfileLogOutRow', '<ProfileVersionLine'].map((tag) => screen.indexOf(tag));
     expect(order.every((at) => at > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(screen.indexOf('{ready && (')).toBeGreaterThan(order[0]);
@@ -272,8 +284,9 @@ describe('the hook holds the "must not break" list of MA-12 as the same text (St
     expect(piece).toContain('value={!quietGymAlertsOptedOut}');
     expect(piece).toContain('value={!classReminderOptedOut}');
     expect(piece).toContain('value={streakReminderRow.checked}');
-    expect(piece).toContain('checked: !quietGymAlertsOptedOut');
-    expect(piece).toContain('checked: !classReminderOptedOut');
+    // Story 36.2 retarget: the pieces draw `SwitchRow`, which sets the accessibility state `checked` from its `value`, so the pin is on the value and on that line.
+    expect(stripComments(source('components/ui/SwitchRow.tsx'))).toContain('accessibilityState={{ checked: value, disabled }}');
+    expect(piece.match(/<SwitchRow/g)).toHaveLength(3);
   });
 
   it('the load: the member row tie-break, the PGRST116 no-plan state, the unmount guard', () => {
@@ -284,8 +297,106 @@ describe('the hook holds the "must not break" list of MA-12 as the same text (St
   });
 });
 
-describe('the frozen files are untouched (Story 36.1)', () => {
-  it('the services and the pure modules the hook reads are byte-identical to HEAD', () => {
+describe('the Profile redesign (Story 36.2)', () => {
+  const hook = stripComments(source('hooks/use-profile.ts'));
+
+  it('the hook gained only the named additions: the gym logo from the same read, the streak from the same result, the strip, the offline reason, the version, the permission flag', () => {
+    expect(hook).toContain("supabase.from('gyms').select('name, logo_url').single(),");
+    expect(hook).toContain('setGymLogoUrl(gymResult.data.logo_url);');
+    expect(hook).toContain('if (!cancelled) setStreakWeeks((current) => streakWeeksAfterRead(current, result));');
+    expect(hook.match(/getMyEngagement\(/g)).toHaveLength(1);
+    expect(hook).toContain('goalDays: weeklyGoal?.currentGoal ?? null,');
+    expect(hook).toContain('badgesEarned: badgeRows ? earnedCount(badgeRows) : null,');
+    expect(hook).toContain("const anonymousOfflineReason = isConnected ? undefined : t('profile.anonymousOffline');");
+    expect(hook).toContain('const version = appVersion();');
+    expect(hook).toContain("const photoPermissionDenied = editing && editError === t('onboarding.profile.errorPhotoPermissionDenied');");
+    // No new read: the strip reads nothing the screen did not already read, and no push-permission read exists to build the OS note on.
+    expect(hook).not.toMatch(/getPermissionsAsync|Notifications\.|requestPermissions/);
+  });
+
+  it('the skeleton holds nothing interactive, and it is shown only in place of the content under the title', () => {
+    const skeleton = stripComments(source('components/profile/ProfileSkeleton.tsx'));
+    expect(skeleton).not.toMatch(/Pressable|Button|ListRow|SwitchRow|SegmentedControl|Input\b|BackControl/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+    const identity = stripComments(source('components/profile/ProfileIdentity.tsx'));
+    expect(identity).toContain('if (loading) return <ProfileSkeleton />;');
+    const screen = stripComments(source('app/(tabs)/profile.tsx'));
+    expect(screen.indexOf('profile.title')).toBeLessThan(screen.indexOf('<ProfileIdentity'));
+  });
+
+  it('a failed core load is the shared ErrorFace with Try again, inside a polite alert', () => {
+    const identity = stripComments(source('components/profile/ProfileIdentity.tsx'));
+    expect(identity).toMatch(/<ErrorFace title=\{t\('profile\.errorLoadTitle'\)\} body=\{t\('profile\.errorLoadFailed'\)\} onRetry=\{onRetry\} \/>/);
+    expect(identity).toContain('accessibilityLiveRegion="polite"');
+  });
+
+  it('the identity is the 72 pt Avatar with the 24 pt outlined gym mark on its end-bottom corner, the name in headline', () => {
+    const identity = stripComments(source('components/profile/ProfileIdentity.tsx'));
+    expect(identity).toContain('<Avatar name={displayName} photoUri={photoUri} size={72} />');
+    expect(identity).toContain('<GymLogo uri={gymLogoUrl} size={24} outline />');
+    expect(identity).toContain('<Text variant="headline">{displayName}</Text>');
+    const styles = stripComments(source('components/profile/profileStyles.ts'));
+    expect(styles).toMatch(/avatarMark: \{ position: 'absolute', end: /);
+    expect(styles).toMatch(/bottom: /);
+  });
+
+  it('the Anonymous row is a SwitchRow with the offline reason and a link row, and the helper and label are the unchanged view', () => {
+    const rows = stripComments(source('components/profile/ProfileTrainingRows.tsx'));
+    expect(rows).toContain('disabledReason={anonymousOfflineReason}');
+    expect(rows).toContain('label={row.label}');
+    expect(rows).toContain('helper={row.helper}');
+    expect(rows).toContain('<ListRow title={row.linkLabel} accessibilityRole="link" onPress={onOpenLeaderboard} />');
+    expect(rows).not.toMatch(/IconChip|<Switch\b|ThemedText/);
+  });
+
+  it('rows are plain: no leading icon on any Profile row', () => {
+    for (const file of PROFILE_PIECES) expect(stripComments(source(file)), file).not.toMatch(/<ListRow[^>]*\sicon=/);
+  });
+
+  it('Edit profile: a labelled Input, Save primary and Cancel tertiary, the permission notice only for the photo-permission line', () => {
+    const edit = stripComments(source('components/profile/ProfileEditSection.tsx'));
+    expect(edit).toContain("label={t('onboarding.profile.nameLabel')}");
+    expect(edit).toContain('error={photoPermissionDenied ? null : editError}');
+    expect(edit).toContain('{photoPermissionDenied && editError ? <PermissionNotice message={editError} /> : null}');
+    expect(edit).toMatch(/<Button label=\{t\('common\.save'\)\} disabled=\{!canSave\} loading=\{submitting\} onPress=\{onSave\} \/>/);
+    expect(edit).toMatch(/<Button label=\{t\('common\.cancel'\)\} variant="tertiary" onPress=\{onCancel\} \/>/);
+  });
+
+  it('Preferences: Language keeps its two options and handler, Appearance is the shared control once; Log out is the destructive button', () => {
+    const prefs = stripComments(source('components/profile/ProfilePreferences.tsx'));
+    expect(prefs).toContain("{ value: 'en', label: t('profile.languageEn') }");
+    expect(prefs).toContain("{ value: 'fr', label: t('profile.languageFr') }");
+    expect(prefs).toContain('onChange={onChangeLanguage}');
+    expect(prefs.match(/<AppearanceControl withDivider \/>/g)).toHaveLength(1);
+    expect(prefs.indexOf("t('profile.language')")).toBeLessThan(prefs.indexOf('<AppearanceControl'));
+    expect(stripComments(source('components/profile/ProfileLogOutRow.tsx'))).toContain('variant="destructive"');
+  });
+
+  it('the first-open notice uses the shared back control and no text arrow, and still only closes', () => {
+    const modal = stripComments(source('components/profile/ProfileNoticeModal.tsx'));
+    expect(modal).toContain('<BackControl kind="back" onPress={onClose} />');
+    expect(modal).not.toContain('←');
+    expect(modal).toContain('<LeaderboardNotice inset={false} view={view} onChoose={onChoose} />');
+    expect(modal).toContain('presentationStyle="fullScreen"');
+  });
+
+  it('the toast is the shared Toast, the version line is omitted when blank, and a language switch re-announces the title', () => {
+    expect(stripComments(source('components/profile/ProfileToast.tsx'))).toContain('<Toast message={message} />');
+    expect(stripComments(source('components/profile/ProfileVersionLine.tsx'))).toContain("if (version === '') return null;");
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain("useAnnounceOnChange(i18n.language, t('profile.title'));");
+    expect(stripComments(source('hooks/use-announce-on-change.ts'))).toContain('announcementOnChange(previous.current, key, message)');
+  });
+
+  it('the screen title and every section header are headers', () => {
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toMatch(/<Text variant="subheading" accessibilityRole="header">/);
+    for (const file of ['ProfileAccountRows', 'ProfileTrainingRows', 'ProfilePreferences', 'ProfileNotifications']) {
+      expect(stripComments(source(`components/profile/${file}.tsx`)), file).toContain('<SectionHeader title=');
+    }
+  });
+});
+
+describe('the frozen files are untouched (Story 36.1, 36.2)', () => {
+  it('the services, the pure modules the hook reads and the language and theme logic are byte-identical to HEAD', () => {
     const files = [
       'src/services/leaderboard.ts',
       'src/services/engagement.ts',
@@ -296,8 +407,13 @@ describe('the frozen files are untouched (Story 36.1)', () => {
       'src/lib/weeklyGoalSheet.ts',
       'src/lib/badgesView.ts',
       'src/components/LogEntrySheet.tsx',
-      'src/components/AppearanceControl.tsx',
       'src/components/LeaderboardNotice.tsx',
+      // Story 36.2: the language and theme logic is not touched (the Appearance control and the leaderboard view model, which the spec named, are edited or read only).
+      'src/hooks/use-theme.ts',
+      'src/lib/theme-context.tsx',
+      'src/lib/themePreference.ts',
+      'src/lib/languageSync.ts',
+      'src/lib/languageSyncDefaults.ts',
     ];
     const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
     expect(result.status).toBe(0);

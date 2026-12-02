@@ -40,6 +40,12 @@ export function ringGeometry(controlRadius: number): RingGeometry {
   return Object.freeze({ inset: -outward, borderWidth: FOCUS_RING_WIDTH, borderRadius: controlRadius + outward });
 }
 
+/** Story 36.2: the ring for a control that runs to the edge of the screen (a full-bleed list row): the 2 pt ring is drawn inside the control, so the edge of the
+ * screen never clips it. */
+export function insideRingGeometry(controlRadius: number): RingGeometry {
+  return Object.freeze({ inset: 0, borderWidth: FOCUS_RING_WIDTH, borderRadius: controlRadius });
+}
+
 /** The ring colour: `text-primary` of the theme, never the accent. */
 export function ringColor(colors: ResolvedColors): string {
   return colors.textPrimary;
