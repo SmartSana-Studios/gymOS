@@ -15,6 +15,8 @@ import { useHighContrast, useScheme } from '@/lib/theme-context';
 export interface IconProps {
   name: IconName;
   size?: IconSize;
+  /** Story 37.6: a size in points that wins over `size`, for the one glyph the design draws between two named sizes (the ladder rungs of MA-07: 24, 32 and 40). */
+  points?: number;
   weight?: IconWeight;
   color?: IconColor;
   tint?: string;
@@ -23,10 +25,10 @@ export interface IconProps {
 
 const HIDDEN = Object.freeze({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
 
-function IconBase({ name, size = 'md', weight = 'regular', color = 'text-primary', tint, accessibilityLabel }: IconProps) {
+function IconBase({ name, size = 'md', weight = 'regular', color = 'text-primary', tint, points: pointsOverride, accessibilityLabel }: IconProps) {
   const scheme = useScheme();
   const highContrast = useHighContrast();
-  const points = ICON_SIZES[size];
+  const points = pointsOverride ?? ICON_SIZES[size];
   const fill = iconFill(scheme, color, tint, highContrast);
   const a11y = accessibilityLabel ? undefined : HIDDEN;
   return (

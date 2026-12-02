@@ -86,6 +86,10 @@ const EPIC_37_FILES = [
   'components/ui/ProgressSteps.tsx',
   'lib/stepProgress.ts',
   'lib/onboardingProfile.ts',
+  // Story 37.6: the goal and experience steps (MA-06 and MA-07; the screens keep the selection, the context and the pushes as the same text, the lists and rules are pure).
+  'app/onboarding/goal.tsx',
+  'app/onboarding/experience.tsx',
+  'lib/onboardingOptions.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -926,9 +930,10 @@ describe('Profile step and step progress (Story 37.5)', () => {
 
   it('goal, experience and plan keep their logic as the same text (only the step line went)', () => {
     expect(stripComments(source('app/onboarding/goal.tsx'))).toContain("router.push('/onboarding/experience');");
-    expect(stripComments(source('app/onboarding/goal.tsx'))).toContain('onPress={() => setGoal(option.value)}');
+    // Story 37.6 retarget: the tiles hand a value to one stable handler that sets the typed goal (was an inline onPress); the same setter, now behind a null check.
+    expect(stripComments(source('app/onboarding/goal.tsx'))).toContain('if (next !== null) setGoal(next);');
     expect(stripComments(source('app/onboarding/experience.tsx'))).toContain("router.push('/onboarding/plan');");
-    expect(stripComments(source('app/onboarding/experience.tsx'))).toContain('onPress={() => setExperienceLevel(option.value)}');
+    expect(stripComments(source('app/onboarding/experience.tsx'))).toContain('if (next !== null) setExperienceLevel(next);');
     expect(stripComments(source('app/onboarding/plan.tsx'))).toContain("router.push('/onboarding/body-profile');");
   });
 
@@ -988,6 +993,184 @@ describe('Profile step and step progress (Story 37.5)', () => {
     expect((en.onboarding.profile as Node).changePhoto).toBe('Change photo');
     expect(typeof (fr.onboarding.profile as Node).changePhoto).toBe('string');
     for (const key of keys(en)) expect(holes((fr.onboarding.profile as Node)[key] as string), key).toEqual(holes((en.onboarding.profile as Node)[key] as string));
+  });
+});
+
+describe('Goal and experience steps (Story 37.6)', () => {
+  const goal = stripComments(source('app/onboarding/goal.tsx'));
+  const experience = stripComments(source('app/onboarding/experience.tsx'));
+  const optionRow = stripComments(source('components/ui/OptionRow.tsx'));
+  const spec = stripComments(source('lib/ui/optionRowSpec.ts'));
+  const options = stripComments(source('lib/onboardingOptions.ts'));
+  const icon = stripComments(source('components/ui/Icon.tsx'));
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+  type Node = { [key: string]: string | Node };
+  const en = JSON.parse(source('locales/en.json')) as { onboarding: Node };
+  const fr = JSON.parse(source('locales/fr.json')) as { onboarding: Node };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+  it('goal keeps its constants, its context, its push (never a replace) and Continue disabled until a goal is set, as the same text', () => {
+    expect(goal).toContain('const TOTAL_STEPS = 4;');
+    expect(goal).toContain('const CURRENT_STEP = 2;');
+    expect(goal).toContain('const { goal, setGoal } = useOnboardingProgress();');
+    expect(goal).toContain("router.push('/onboarding/experience');");
+    expect(goal).toContain("<Button label={t('common.continue')} disabled={goal === null} onPress={handleContinue} />");
+    expect(goal).not.toMatch(/router\.replace/);
+    expect([...goal.matchAll(/router\.(\w+)\(/g)].map((m) => m[1]).sort()).toEqual(['back', 'push']);
+  });
+
+  it('experience keeps its constants, its context, its push (never a replace) and Continue disabled until a level is set, as the same text', () => {
+    expect(experience).toContain('const TOTAL_STEPS = 4;');
+    expect(experience).toContain('const CURRENT_STEP = 3;');
+    expect(experience).toContain('const { experienceLevel, setExperienceLevel } = useOnboardingProgress();');
+    expect(experience).toContain("router.push('/onboarding/plan');");
+    expect(experience).toContain("<Button label={t('common.continue')} disabled={experienceLevel === null} onPress={handleContinue} />");
+    expect(experience).not.toMatch(/router\.replace/);
+    expect([...experience.matchAll(/router\.(\w+)\(/g)].map((m) => m[1]).sort()).toEqual(['back', 'push']);
+  });
+
+  it('neither screen writes anything: no Supabase, service, storage or fetch; and a tap never sets null (no deselect)', () => {
+    for (const code of [goal, experience, options]) {
+      expect(code).not.toMatch(/supabase|@\/services\/|AsyncStorage|SecureStore|\bfetch\s*\(|from\('/);
+    }
+    expect(goal).toMatch(/setGoal\(next\)/);
+    expect(goal).not.toMatch(/setGoal\(null\)/);
+    expect(experience).not.toMatch(/setExperienceLevel\(null\)/);
+    expect(goal).toContain('const next = goalFromValue(value);');
+    expect(experience).toContain('const next = experienceFromValue(value);');
+    expect(goal).toContain('[setGoal],');
+    expect(experience).toContain('[setExperienceLevel],');
+  });
+
+  it('both screens are the Single-question step in the shared form frame with Continue pinned, the shared back control, the step progress, a headline title that is a header and takes focus, and the inset applied once', () => {
+    for (const [name, code] of [['goal', goal], ['experience', experience]] as const) {
+      expect(code, name).toContain("<SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>");
+      expect(code, name).toContain('<BackControl kind="back" onPress={() => router.back()} />');
+      expect(code, name).toContain('<FormFrame action={<Button');
+      expect(code, name).toContain('<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />');
+      expect(code, name).toContain('<Text ref={titleRef} variant="headline" accessibilityRole="header">');
+      expect(code, name).toContain('const timer = setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);');
+      expect(code, name).toContain('return () => clearTimeout(timer);');
+      expect(code, name).not.toMatch(/ScrollView|KeyboardAvoidingView|useSafeAreaInsets|accessibilityLiveRegion|opacity/);
+      expect(code, name).not.toMatch(/stepIndicator/);
+    }
+  });
+
+  it('the goal tiles are one radiogroup named by the question holding the four grid tiles in ONE wrapping parent, a position in each spoken label, and a full-width tile only above the stack threshold', () => {
+    expect(goal).toContain('<View accessibilityRole="radiogroup" accessibilityLabel={question} style={styles.grid}>');
+    expect(goal).toContain("grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacingTokens['3'] },");
+    expect(goal).toContain('GOAL_OPTIONS.map((option, index) => (');
+    expect(goal).toContain('variant="grid"');
+    expect(goal).toContain('glyph={option.glyph}');
+    expect(goal).toContain('fullWidth={fullWidth}');
+    expect(goal).toContain('const fullWidth = goalGridColumns(fontScale) === 1;');
+    expect(goal).toContain("t('onboarding.optionLabel', { name: t(option.labelKey), position: index + 1, count: GOAL_OPTIONS.length })");
+    expect(goal).not.toMatch(/\.slice\(|chunk|columns ===/);
+    expect([...goal.matchAll(/<OptionRow\b/g)]).toHaveLength(1);
+  });
+
+  it('the experience rungs are one radiogroup named by the question; each rung says its description, its position and its line extent', () => {
+    expect(experience).toContain('<View accessibilityRole="radiogroup" accessibilityLabel={question}>');
+    expect(experience).toContain('variant="ladder"');
+    expect(experience).toContain('description={t(option.descriptionKey)}');
+    expect(experience).toContain('glyphPoints={option.glyphPoints}');
+    expect(experience).toContain('line={ladderLine(index, EXPERIENCE_OPTIONS.length)}');
+    expect(experience).toContain("t('onboarding.optionLabelDescribed', {");
+    expect(experience).toContain('position: index + 1,');
+    expect([...experience.matchAll(/<OptionRow\b/g)]).toHaveLength(1);
+  });
+
+  it('the experience helper is its own sentence, and the goal helper stays the goal sentence', () => {
+    expect(en.onboarding.experience).toMatchObject({ subtitle: 'This helps your coach pick the right starting load' });
+    expect(en.onboarding.goal).toMatchObject({ subtitle: 'Your coach will use this to personalise your sessions.' });
+    expect((en.onboarding.experience as Node).subtitle).not.toBe((en.onboarding.goal as Node).subtitle);
+    expect((fr.onboarding.experience as Node).subtitle).not.toBe((fr.onboarding.goal as Node).subtitle);
+  });
+
+  it('the grid variant: a radio with the checked state, the border and the padding trade a point so nothing moves, the Fill glyph and the check at the end-top corner, all from the spec', () => {
+    expect(optionRow).toContain('function GridVariant(');
+    expect(optionRow).toContain('const spec = useMemo(() => optionGridSpec(selected, theme.colors, accent), [selected, theme.colors, accent]);');
+    expect(optionRow).toContain('borderWidth: spec.borderWidth,');
+    expect(optionRow).toContain('padding: spec.padding,');
+    expect(optionRow).toContain('minHeight: spec.minHeight,');
+    expect(optionRow).toContain('weight={spec.glyphWeight}');
+    expect(optionRow).toContain('size={OPTION_GRID_GLYPH_SIZE}');
+    expect(optionRow).toContain("tileCheck: { position: 'absolute', top: OPTION_GRID_CHECK_INSET, end: OPTION_GRID_CHECK_INSET },");
+    expect(spec).toContain('padding: OPTION_GRID_PADDING + OPTION_GRID_SELECTED_BORDER - borderWidth,');
+    expect(spec).toContain('export const OPTION_GRID_MIN_HEIGHT = 112;');
+    expect(spec).toContain('export const OPTION_GRID_RADIUS = radiusTokens.lg;');
+  });
+
+  it('the ladder variant: a radio with the checked state, a node column with a 2-point border-strong line through the middle, the glyph on a quiet ground, the description at body-small in text-secondary, the check and the underline of the row', () => {
+    expect(optionRow).toContain('function LadderVariant(');
+    expect(optionRow).toContain('const spec = useMemo(() => optionLadderSpec(selected, theme.colors, accent), [selected, theme.colors, accent]);');
+    expect(optionRow).toContain('start: spec.lineStart,');
+    expect(optionRow).toContain("top: line?.startsAtMiddle ? '50%' : 0,");
+    expect(optionRow).toContain("bottom: line?.endsAtMiddle ? '50%' : -spec.lineBleed,");
+    expect(optionRow).toContain('<Icon name={glyph} points={glyphPoints} />');
+    expect(optionRow).toContain('<Text variant="body-small" themeColor="textSecondary">');
+    expect(optionRow).toContain('<View style={[styles.slot, { height: row.underlineSlot }]}>');
+    expect(spec).toContain('export const OPTION_LADDER_LINE_WIDTH = 2;');
+    expect(spec).toContain('lineColor: colors.borderStrong,');
+  });
+
+  it('every variant is one radio with the checked state; the three variants are chosen in one dispatcher, memoised; the row variant keeps its text and nothing animates', () => {
+    expect([...optionRow.matchAll(/accessibilityRole="radio"/g)]).toHaveLength(3);
+    expect([...optionRow.matchAll(/accessibilityState=\{\{ checked: selected \}\}/g)]).toHaveLength(3);
+    expect(optionRow).toContain("if (props.variant === 'grid') return <GridVariant {...props} />;");
+    expect(optionRow).toContain("if (props.variant === 'ladder') return <LadderVariant {...props} />;");
+    expect(optionRow).toContain('return <RowVariant {...props} />;');
+    expect(optionRow).toContain('export const OptionRow = memo(OptionRowBase);');
+    expect(optionRow).toContain('<FocusRing visible={focus.focused} radius={0} inside />');
+    expect(optionRow).not.toMatch(/opacity|Animated|useWindowDimensions|useGymAccentColor|onLayout/);
+    expect(propOnlyViolations(optionRow)).toEqual([]);
+  });
+
+  it('Icon only gained an optional points override of its named size; the five sizes and the defaults are as before', () => {
+    expect(icon).toContain('points?: number;');
+    expect(icon).toContain('const points = pointsOverride ?? ICON_SIZES[size];');
+    expect(icon).toContain("size = 'md', weight = 'regular', color = 'text-primary', tint, points: pointsOverride");
+  });
+
+  it('the lists live once in lib/onboardingOptions.ts; the screens hold no value, glyph or label key of their own, and import no react-native', () => {
+    for (const value of ['lose_weight', 'build_muscle', 'improve_fitness', 'general_wellness', 'beginner', 'intermediate', 'advanced']) {
+      expect(goal, value).not.toContain(value);
+      expect(experience, value).not.toContain(value);
+      expect(options, value).toContain(`'${value}'`);
+    }
+    expect(goal).not.toMatch(/'scales'|'barbell'|'chart-line'|'star'/);
+    expect(options).not.toMatch(/from 'react-native'/);
+  });
+
+  it('the screens, the guard, the context and the other onboarding screens\' logic are byte-identical to HEAD where the story does not edit them', () => {
+    const files = [
+      'src/app/onboarding/_layout.tsx',
+      'src/lib/onboarding-context.tsx',
+      'src/app/onboarding/profile.tsx',
+      'src/app/onboarding/plan.tsx',
+      'src/app/onboarding/language.tsx',
+      'src/app/onboarding/phone.tsx',
+      'src/app/onboarding/otp.tsx',
+      'src/app/onboarding/lockout.tsx',
+      'src/components/ui/FormFrame.tsx',
+      'src/components/ui/ProgressSteps.tsx',
+      'src/components/ui/LiveAlert.tsx',
+      'src/lib/supabase.ts',
+      'src/lib/i18n.ts',
+    ];
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+  });
+
+  it('the new copy has key parity and the same placeholders in both languages, the goal labels are the epic\'s sentence case, and the two option-label keys carry a name, a position and a count', () => {
+    expect(en.onboarding.goal).toMatchObject({ optionLoseWeight: 'Lose weight', optionBuildMuscle: 'Build muscle', optionImproveFitness: 'Improve fitness', optionGeneralWellness: 'General wellness' });
+    for (const group of ['goal', 'experience'] as const) {
+      expect(Object.keys(fr.onboarding[group] as Node).sort()).toEqual(Object.keys(en.onboarding[group] as Node).sort());
+      for (const key of Object.keys(en.onboarding[group] as Node)) expect(holes((fr.onboarding[group] as Node)[key] as string), key).toEqual(holes((en.onboarding[group] as Node)[key] as string));
+    }
+    expect(holes(en.onboarding.optionLabel as string)).toEqual(['count', 'name', 'position']);
+    expect(holes(fr.onboarding.optionLabel as string)).toEqual(['count', 'name', 'position']);
+    expect(holes(en.onboarding.optionLabelDescribed as string)).toEqual(['count', 'description', 'name', 'position']);
+    expect(holes(fr.onboarding.optionLabelDescribed as string)).toEqual(['count', 'description', 'name', 'position']);
   });
 });
 

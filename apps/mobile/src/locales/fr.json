@@ -89,10 +89,13 @@
     },
     "experience": {
       "title": "Quel est votre niveau d'expérience ?",
-      "subtitle": "Votre coach l'utilisera pour personnaliser vos séances.",
+      "subtitle": "Cela aide votre coach à choisir la bonne charge de départ",
       "optionBeginner": "Débutant",
       "optionIntermediate": "Intermédiaire",
-      "optionAdvanced": "Avancé"
+      "optionAdvanced": "Avancé",
+      "descriptionBeginner": "Nouveau dans l'entraînement, ou reprise après une longue pause",
+      "descriptionIntermediate": "Vous vous entraînez régulièrement et connaissez les exercices de base",
+      "descriptionAdvanced": "Des années d'entraînement régulier, à l'aise pour planifier vos propres séances"
     },
     "plan": {
       "title": "Votre forfait d'adhésion",
@@ -109,7 +112,9 @@
       "errorNoPlanAssigned": "Aucun forfait assigné pour le moment. Contactez votre coach ou le gérant de la salle.",
       "errorSaveFailed": "Impossible d'enregistrer votre profil. Vérifiez votre connexion et réessayez.",
       "confirmButton": "Confirmer et commencer"
-    }
+    },
+    "optionLabel": "{{name}}, {{position}} sur {{count}}",
+    "optionLabelDescribed": "{{name}}, {{description}}, {{position}} sur {{count}}"
   },
   "profile": {
     "title": "Profil",

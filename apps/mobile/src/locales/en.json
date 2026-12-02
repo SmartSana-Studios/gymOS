@@ -82,17 +82,20 @@
     "goal": {
       "title": "What's your goal?",
       "subtitle": "Your coach will use this to personalise your sessions.",
-      "optionLoseWeight": "Lose Weight",
-      "optionBuildMuscle": "Build Muscle",
-      "optionImproveFitness": "Improve Fitness",
-      "optionGeneralWellness": "General Wellness"
+      "optionLoseWeight": "Lose weight",
+      "optionBuildMuscle": "Build muscle",
+      "optionImproveFitness": "Improve fitness",
+      "optionGeneralWellness": "General wellness"
     },
     "experience": {
       "title": "What's your experience level?",
-      "subtitle": "Your coach will use this to personalise your sessions.",
+      "subtitle": "This helps your coach pick the right starting load",
       "optionBeginner": "Beginner",
       "optionIntermediate": "Intermediate",
-      "optionAdvanced": "Advanced"
+      "optionAdvanced": "Advanced",
+      "descriptionBeginner": "New to training, or coming back after a long break",
+      "descriptionIntermediate": "You train regularly and know the main exercises",
+      "descriptionAdvanced": "Years of steady training, comfortable planning your own sessions"
     },
     "plan": {
       "title": "Your membership plan",
@@ -109,7 +112,9 @@
       "errorNoPlanAssigned": "No plan assigned yet. Contact your coach or gym manager.",
       "errorSaveFailed": "Couldn't save your profile. Check your connection and try again.",
       "confirmButton": "Confirm and start"
-    }
+    },
+    "optionLabel": "{{name}}, {{position}} of {{count}}",
+    "optionLabelDescribed": "{{name}}, {{description}}, {{position}} of {{count}}"
   },
   "profile": {
     "title": "Profile",
