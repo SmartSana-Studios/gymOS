@@ -227,25 +227,30 @@ describe('Home and the dark path (Story 31.4)', () => {
   });
 
   it('the Profile Progress row is always shown: outside every engagementEnabled block, no gate, the last row of the Training card, opening /progress', () => {
-    const profile = read('app/(tabs)/profile.tsx');
-    expect(profile.match(/router\.push\('\/progress'\)/g)).toHaveLength(1);
-    expect(profile).not.toMatch(/progressRowOn|useEngagementGate/);
+    // Story 36.1 retarget: the rows are `components/profile/ProfileTrainingRows.tsx`, where each destination is a callback prop (`onOpenProgress`); the one
+    // `router.push('/progress')` is the screen's. Same gate, same order, same conditions, same key.
+    const screen = read('app/(tabs)/profile.tsx');
+    const profile = read('components/profile/ProfileTrainingRows.tsx');
+    expect(screen.match(/router\.push\('\/progress'\)/g)).toHaveLength(1);
+    expect(profile.match(/onPress=\{onOpenProgress\}/g)).toHaveLength(1);
+    for (const code of [screen, profile, read('hooks/use-profile.ts')]) expect(code).not.toMatch(/progressRowOn|useEngagementGate/);
     const anonymous = profile.indexOf('engagementEnabled && renderAnonymousRow()');
-    const progress = profile.indexOf("router.push('/progress')");
+    const progress = profile.indexOf('onPress={onOpenProgress}');
     const cardEnd = profile.indexOf('</Card>', progress);
     expect(anonymous).toBeGreaterThan(-1);
     expect(progress).toBeGreaterThan(anonymous);
     // The text between the Anonymous row and the Progress row closes every conditional block: the row is not inside one.
     const between = profile.slice(anonymous + 'engagementEnabled && renderAnonymousRow()'.length, progress);
     expect(between).not.toMatch(/&&\s*\(|\?\s*\(/);
-    expect(profile.slice(progress + 10, cardEnd)).not.toMatch(/router\.push/);
+    expect(profile.slice(progress + 10, cardEnd)).not.toMatch(/onPress=\{onOpen/);
     expect(profile).toContain("t('engage.profile.progress.row')");
     // The Training card itself (the Weekly goal row) is not gated, so a dark gym still has the card with the goal row and this one.
     const trainingStart = profile.indexOf("t('engage.profile.section')");
-    const goalRow = profile.indexOf("router.push('/goal')");
+    const goalRow = profile.indexOf('onPress={onOpenGoal}');
     expect(trainingStart).toBeGreaterThan(-1);
     expect(goalRow).toBeGreaterThan(trainingStart);
     expect(profile.slice(trainingStart, goalRow)).not.toMatch(/engagementEnabled/);
+    expect(screen).toContain("onOpenGoal={() => router.push('/goal')}");
   });
 
   it('the Progress screens and services carry no engagement or gate code (moved, not changed)', () => {

@@ -173,7 +173,9 @@ const GATE_CONSUMERS = ['app/(tabs)/index.tsx', 'app/(tabs)/streak/index.tsx'];
 /** Everything that reads the engagement flag any other way: the hooks and libs that own the read, and Profile's older rows (My visits, Badges, the Anonymous toggle), which
  * Story 30.5 gated on its own copy of the flag and Story 31.4 leaves exactly as they were. */
 const OTHER_FLAG_READERS = /readEngagementCache|myVisitsRowFromCache|\bengagementEnabled\b|getMyEngagement|openEngagement|\.engagement\.enabled|engagement\.enabled/;
-const FLAG_READER_ALLOWLIST = new Set(['app/(tabs)/profile.tsx']);
+// Story 36.1 retarget: Profile's older rows moved into `components/profile/ProfileTrainingRows.tsx`; the screen still hands it the flag from `hooks/use-profile.ts`
+// (a hook, not scanned here). Same two readers of the prop, no new one; the rest of the new Profile pieces are scanned like every other component.
+const FLAG_READER_ALLOWLIST = new Set(['app/(tabs)/profile.tsx', 'components/profile/ProfileTrainingRows.tsx']);
 
 describe('the gate consumers (Story 31.4)', () => {
   it('only Home and the Streak screen read the gate', () => {
@@ -194,7 +196,7 @@ describe('the gate consumers (Story 31.4)', () => {
 
   it('the tab bar reads neither the gate nor the flag, and Profile reads no gate (its Progress row is always shown)', () => {
     for (const path of ['components/app-tabs.tsx', 'components/app-tabs.web.tsx']) expect(code(path), path).not.toMatch(new RegExp(`${OTHER_FLAG_READERS.source}|useEngagementGate|engagementGate`));
-    expect(code('app/(tabs)/profile.tsx')).not.toMatch(/useEngagementGate|engagementGate/);
+    for (const path of ['app/(tabs)/profile.tsx', 'hooks/use-profile.ts', 'components/profile/ProfileTrainingRows.tsx']) expect(code(path), path).not.toMatch(/useEngagementGate|engagementGate/);
   });
 
   it('the scan can see a violation (positive control)', () => {

@@ -374,9 +374,16 @@ describe('wiring pins (no component renderer)', () => {
   });
 
   it('Profile renders the control with one added line and the language switcher is still there', () => {
+    // Story 36.1 retarget: the control and the language row are `components/profile/ProfilePreferences.tsx` (language first, then the control), the screen renders
+    // that piece inside the first card and hands it the hook's `handleLanguageChange`.
+    const preferences = read('components/profile/ProfilePreferences.tsx');
+    expect(preferences.match(/<AppearanceControl withDivider \/>/g)).toHaveLength(1);
+    expect(preferences.indexOf("t('profile.language')")).toBeGreaterThan(-1);
+    expect(preferences.indexOf("t('profile.language')")).toBeLessThan(preferences.indexOf('<AppearanceControl'));
     const profile = read('app/(tabs)/profile.tsx');
-    expect(profile.match(/<AppearanceControl withDivider \/>/g)).toHaveLength(1);
-    expect(profile).toContain('handleLanguageChange');
+    expect(profile.match(/<ProfilePreferences/g)).toHaveLength(1);
+    expect(profile).toContain('profile.handleLanguageChange(code)');
+    expect(read('hooks/use-profile.ts')).toContain('async function handleLanguageChange');
   });
 
   it('the control uses the existing SegmentedControl with the three options from the catalogue', () => {

@@ -2675,3 +2675,18 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: Story 38.1
   summary: The Epic 35 review fixes for large font (Classes rows stack above 130%, the leaderboard visits text under the label, the ring centre drops its secondary line) and the memoised Classes rows are proven by pure and source tests only; there is no renderer. Device check at 200% font in English and French: the class name keeps the full row width with Book or Cancel on its own line (48 on Android), the leaderboard label stays readable beside the rank and chip, the ring centre does not overflow the inner ring; and on the weakest phone (Story 38.6) that scrolling the Classes list while the strip moves does not drop frames. The GoalRing cached-to-fresh remount is closed by the single-parent render in `StreakHero.tsx`; confirm on a device that the sweep does not replay.
   evidence: `lib/largeFontLayout.ts`, `lib/epic35Screens.source.test.ts` ("the Epic 35 code review fixes").
+
+## Deferred from: build of spec-36-1-profile-separate-presentation-from-logic (2026-12-02)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-1-profile-separate-presentation-from-logic.md`
+  closes_in: Story 38.1
+  summary: Story 36.1 moved Profile's logic into `hooks/use-profile.ts` and its JSX into `components/profile/*` with no visible change; the suite is node-only, so the proof is source and pure tests. Device check (dark theme, English and French is enough, nothing should look different): edit in place (Save disabled until a change, Cancel), History, the language toggle (reverts offline), Appearance, weekly goal, My visits, Badges, the Anonymous switch and its first-open notice (back closes it and marks nothing), See the leaderboard, Progress, Body profile, Log a progress entry, the three notification switches, Log out with its confirm alert.
+  evidence: `lib/epic36Screens.source.test.ts`, `lib/profileEdit.test.ts`, docs/decisions.md 36.1.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-1-profile-separate-presentation-from-logic.md`
+  closes_in: Story 38.6
+  summary: Profile still renders as one component tree (the hook's state lives in the screen and the pieces are not memoised), so the render count is the one of the old file; no measurement was taken. On the weakest phone, check that typing in the edit-in-place name field and flipping a notification switch do not stutter; if they do, memoise the pieces and the hook's inline callbacks (`closeNotice`, `chooseNotice`, `openLogEntry` are new closures each render).
+  evidence: `hooks/use-profile.ts` return value, `components/profile/*` (no `memo`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-1-profile-separate-presentation-from-logic.md`
+  closes_in: Story 36.2
+  summary: Hand-offs to the redesign: the three colour literals and the toast's physical `left` and `right` live only in `components/profile/profileStyles.ts` (one hex-allowlist entry) and go with the restyle; 36.2 then adds the no-physical-side and no-hex scans for the Profile files to `lib/epic36Screens.source.test.ts` and deletes the allowlist entry. The pieces still use `ThemedText`, `Card`, `ListItem` and `IconChip`; the "Version" line and the Appearance accessible name (existing 36.2 entries) go in `ProfilePreferences`. `LogEntrySheet` is still hosted by the screen (36.3 owns it).
+  evidence: `components/profile/profileStyles.ts`, `lib/epic36Screens.source.test.ts` ("only profileStyles.ts holds a colour literal").

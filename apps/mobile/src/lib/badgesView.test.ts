@@ -388,15 +388,18 @@ describe('the screen files', () => {
   });
 
   it('the Profile row sits after the calendar row inside the engagement gate and opens /badges', () => {
-    const profile = read('app/(tabs)/profile.tsx');
-    const calendar = profile.indexOf("router.push('/calendar')");
-    const badges = profile.indexOf("router.push('/badges')");
+    // Story 36.1 retarget: the rows are `components/profile/ProfileTrainingRows.tsx` (the push is a callback prop there, `router.push('/badges')` is the screen's), the
+    // read of the shelf is `hooks/use-profile.ts`. Same order, same gate, same key, same destination.
+    const profile = read('components/profile/ProfileTrainingRows.tsx');
+    const calendar = profile.indexOf('onPress={onOpenCalendar}');
+    const badges = profile.indexOf('onPress={onOpenBadges}');
     expect(calendar).toBeGreaterThan(-1);
     expect(badges).toBeGreaterThan(calendar);
     const gate = profile.lastIndexOf('{engagementEnabled && (', badges);
     expect(gate).toBeGreaterThan(calendar);
     expect(profile).toContain("t('engage.profile.badges.row')");
-    expect(profile).toContain('useBadgeRows(engagementEnabled,');
+    expect(read('hooks/use-profile.ts')).toContain('useBadgeRows(engagementEnabled,');
+    expect(read('app/(tabs)/profile.tsx')).toContain("onOpenBadges={() => router.push('/badges')}");
   });
 
   // Story 35.9 retargets this pin (the hero and the grid of the other four replace five equal tiles): the grid tiles are still equal columns, a cell is one share of its row

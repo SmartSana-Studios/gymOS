@@ -26,7 +26,8 @@ module.exports = defineConfig([
     // they are NOT all the same thing:
     //
     //  * NINE are the plain `useEffect(() => { void loadThing(); }, [load])`
-    //    data-load idiom (history, profile, progress/entries, payment/[id],
+    //    data-load idiom (history, profile (hooks/use-profile.ts since Story
+    //    36.1), progress/entries, payment/[id],
     //    notifications, plan, onboarding/plan, renew, offline-sync-context).
     //    Every setState in those is after an `await`; the rule simply cannot
     //    prove it. There is no better pattern available without adopting a

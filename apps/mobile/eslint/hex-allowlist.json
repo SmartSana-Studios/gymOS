@@ -3,7 +3,6 @@
   "files": [
     "src/app/(tabs)/history/index.tsx",
     "src/app/(tabs)/history/payment/[id].tsx",
-    "src/app/(tabs)/profile.tsx",
     "src/app/notifications.tsx",
     "src/app/onboarding/body-profile.tsx",
     "src/app/onboarding/otp.tsx",
@@ -17,6 +16,7 @@
     "src/app/progress/photo/[id].tsx",
     "src/app/renew.tsx",
     "src/app/workout-plan.tsx",
-    "src/components/LogEntrySheet.tsx"
+    "src/components/LogEntrySheet.tsx",
+    "src/components/profile/profileStyles.ts"
   ]
 }

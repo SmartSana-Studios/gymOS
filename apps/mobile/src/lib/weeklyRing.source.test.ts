@@ -23,6 +23,24 @@ function literalSentences(code: string): string[] {
   return [...quoted, ...jsxText];
 }
 
+// Story 36.1: Profile is the screen (composition), the hook that holds its logic and the prop-only pieces under components/profile. Every scan that named profile.tsx
+// names all of them, so no piece escapes.
+const PROFILE_PIECES = [
+  'components/profile/ProfileAccountRows.tsx',
+  'components/profile/ProfileBodyRows.tsx',
+  'components/profile/ProfileEditSection.tsx',
+  'components/profile/ProfileIdentity.tsx',
+  'components/profile/ProfileLogOutRow.tsx',
+  'components/profile/ProfileNoticeModal.tsx',
+  'components/profile/ProfileNotifications.tsx',
+  'components/profile/ProfilePreferences.tsx',
+  'components/profile/ProfileToast.tsx',
+  'components/profile/ProfileTrainingRows.tsx',
+  'components/profile/profileStyles.ts',
+];
+
+const PROFILE_FILES = ['app/(tabs)/profile.tsx', 'hooks/use-profile.ts', ...PROFILE_PIECES];
+
 const SCREEN_FILES = [
   'app/(tabs)/index.tsx',
   'components/WeeklyRingCard.tsx',
@@ -156,6 +174,9 @@ const SCREEN_FILES = [
   'components/StreakChip.tsx',
   'components/StreakToast.tsx',
   'lib/streakHero.ts',
+  // Story 36.1: Profile, its hook, its pieces and the pure edit rule. Same rules: no sentence, no date construction.
+  ...PROFILE_FILES,
+  'lib/profileEdit.ts',
 ];
 
 describe('no literal sentence (FR-232)', () => {
@@ -232,10 +253,14 @@ describe('one settle per focus (closes the 30.3 deferral)', () => {
 
 describe('one shared pending-toast hook', () => {
   it('Home and Profile both consume the toast through it, and neither calls consumePendingToast itself', () => {
-    for (const path of ['app/(tabs)/index.tsx', 'app/(tabs)/profile.tsx']) {
+    // Story 36.1 retarget: Profile's one `useFocusToast()` is in its hook; the screen and the pieces call neither it nor `consumePendingToast`.
+    for (const path of ['app/(tabs)/index.tsx', 'hooks/use-profile.ts']) {
       const code = stripComments(source(path));
       expect(code).toContain('useFocusToast()');
       expect(code).not.toContain('consumePendingToast');
+    }
+    for (const path of PROFILE_FILES.filter((file) => file !== 'hooks/use-profile.ts')) {
+      expect(stripComments(source(path)), path).not.toMatch(/useFocusToast|consumePendingToast/);
     }
     expect(stripComments(source('hooks/use-focus-toast.ts'))).toContain('consumePendingToast()');
   });
@@ -316,7 +341,7 @@ describe('the calendar reads only what the spec allows', () => {
   });
 
   it('calls the calendar functions from nothing else (no Home, no Profile)', () => {
-    for (const path of ['app/(tabs)/index.tsx', 'app/(tabs)/profile.tsx', 'hooks/use-home-engagement.ts']) {
+    for (const path of ['app/(tabs)/index.tsx', ...PROFILE_FILES, 'hooks/use-home-engagement.ts']) {
       expect(stripComments(source(path))).not.toMatch(/getMyVisitDays|getMyFirstVisitDay|services\/visitDays/);
     }
   });
@@ -335,8 +360,12 @@ describe('Streak tab ring card and Profile row open /calendar (closes the 30.4 c
   });
 
   it('Profile has a "My visits" row inside the Training card, shown only while the engagement area is on', () => {
-    const profile = stripComments(source('app/(tabs)/profile.tsx'));
-    expect(profile).toMatch(/engagementEnabled && \(\s*<Pressable[\s\S]*?router\.push\('\/calendar'\)[\s\S]*?t\('engage\.calendar\.title'\)/);
+    // Story 36.1 retarget: the row is in `components/profile/ProfileTrainingRows.tsx` (its destination is the `onOpenCalendar` callback, whose `router.push('/calendar')` is the
+    // screen's) and the reads are in `hooks/use-profile.ts`. Same gate, same row, same key, same reads.
+    const rows = stripComments(source('components/profile/ProfileTrainingRows.tsx'));
+    expect(rows).toMatch(/engagementEnabled && \(\s*<Pressable[\s\S]*?onPress=\{onOpenCalendar\}[\s\S]*?t\('engage\.calendar\.title'\)/);
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain("onOpenCalendar={() => router.push('/calendar')}");
+    const profile = stripComments(source('hooks/use-profile.ts'));
     expect(profile).toContain('getMyEngagement');
     expect(profile).toMatch(/setEngagementEnabled\(\(current\) => myVisitsRowAfterRead\(current, result\)\)/);
     expect(profile).toMatch(/readEngagementCache\(sessionUserId, gymId\)/);
@@ -451,8 +480,10 @@ describe('the leaderboard service is the only caller of the four RPCs, and touch
   });
 
   it('the Profile toggle never goes through updateMemberPreferences', () => {
-    const profile = stripped('app/(tabs)/profile.tsx');
-    const handler = profile.slice(profile.indexOf('async function handleToggleAnonymous'), profile.indexOf('function renderAnonymousRow'));
+    // Story 36.1 retarget: the handler is in `hooks/use-profile.ts`; its slice now ends at the next function (the row it used to end at is a piece).
+    const profile = stripped('hooks/use-profile.ts');
+    const handler = profile.slice(profile.indexOf('async function handleToggleAnonymous'), profile.indexOf('async function handleRetryNotifications'));
+    expect(handler.length).toBeGreaterThan(100);
     expect(handler).toContain('setLeaderboardVisibility(');
     expect(handler).not.toContain('updateMemberPreferences');
   });
@@ -461,18 +492,22 @@ describe('the leaderboard service is the only caller of the four RPCs, and touch
 describe('the notice: nothing is marked by opening or leaving, and the board waits for the choice', () => {
   it('markLeaderboardNoticeSeen is reached only from the notice hook, through runNoticeChoice', () => {
     expect(stripped('hooks/use-leaderboard-notice.ts')).toMatch(/markSeen: markLeaderboardNoticeSeen/);
-    for (const path of ['app/leaderboard.tsx', 'hooks/use-leaderboard.ts', 'hooks/use-home-leaderboard.ts', 'app/(tabs)/profile.tsx', 'app/(tabs)/index.tsx', 'components/LeaderboardNotice.tsx']) {
+    for (const path of ['app/leaderboard.tsx', 'hooks/use-leaderboard.ts', 'hooks/use-home-leaderboard.ts', ...PROFILE_FILES, 'app/(tabs)/index.tsx', 'components/LeaderboardNotice.tsx']) {
       expect(stripped(path)).not.toContain('markLeaderboardNoticeSeen');
     }
   });
 
   it('the notice component is shared: the route renders it in place and Profile in a full-screen modal that only closes', () => {
     expect(stripped('app/leaderboard.tsx')).toContain('<LeaderboardNotice');
-    const profile = stripped('app/(tabs)/profile.tsx');
+    // Story 36.1 retarget: the modal is `components/profile/ProfileNoticeModal.tsx`, which gets `visible` and `onClose` as props; the screen passes `closeNotice`, the hook's
+    // `() => setNoticeOpen(false)`, so back and Android back still only close the modal.
+    const profile = stripped('components/profile/ProfileNoticeModal.tsx');
     expect(profile).toContain('<LeaderboardNotice');
-    expect(profile).toMatch(/<Modal visible=\{noticeOpen\} animationType="slide" presentationStyle="fullScreen" onRequestClose=\{\(\) => setNoticeOpen\(false\)\}>/);
+    expect(profile).toMatch(/<Modal visible=\{visible\} animationType="slide" presentationStyle="fullScreen" onRequestClose=\{onClose\}>/);
     expect(profile).not.toMatch(/pageSheet|formSheet/);
-    expect(profile).toMatch(/onPress=\{\(\) => setNoticeOpen\(false\)\}/);
+    expect(profile).toMatch(/onPress=\{onClose\}/);
+    expect(stripped('app/(tabs)/profile.tsx')).toMatch(/<ProfileNoticeModal visible=\{profile\.noticeOpen\} onClose=\{profile\.closeNotice\}/);
+    expect(stripped('hooks/use-profile.ts')).toContain('closeNotice: () => setNoticeOpen(false),');
   });
 
   it('gym_leaderboard is called only after the settings say the notice was chosen on', () => {
@@ -515,7 +550,7 @@ describe('the leaderboard is dark while the engagement area is', () => {
   });
 
   it('Profile reads the settings only when the pure plan says read (the area is on), and clears the row for a dark area', () => {
-    const profile = stripped('app/(tabs)/profile.tsx');
+    const profile = stripped('hooks/use-profile.ts');
     expect(profile.match(/getMyLeaderboardSettings\(/g)).toHaveLength(1);
     expect(profile).toContain('gateFromResult(result)');
     expect(profile).toContain('profileSettingsPlan(gate, myVisitsRowFromCache(deviceCopy))');
@@ -523,13 +558,15 @@ describe('the leaderboard is dark while the engagement area is', () => {
     expect(planAt).toBeGreaterThan(-1);
     expect(planAt).toBeLessThan(profile.indexOf("plan === 'read'"));
     expect(profile.indexOf("plan === 'read'")).toBeLessThan(profile.indexOf('getMyLeaderboardSettings('));
-    expect(profile).toMatch(/engagementEnabled && renderAnonymousRow\(\)/);
+    // Story 36.1 retarget: the gated row is in the Training piece.
+    expect(stripped('components/profile/ProfileTrainingRows.tsx')).toMatch(/engagementEnabled && renderAnonymousRow\(\)/);
   });
 
   it('every consumer follows the same pure functions (gate, Home plan, toggle result, notice result)', () => {
     const screen = stripped('hooks/use-leaderboard.ts');
     const home = stripped('hooks/use-home-leaderboard.ts');
-    const profile = stripped('app/(tabs)/profile.tsx');
+    // Story 36.1 retarget: Profile's toggle and notice handlers are in its hook.
+    const profile = stripped('hooks/use-profile.ts');
     // The screen calls the settings read only past mayCallLeaderboard, and never in a dark area.
     expect(screen).toContain('gateFromResult(engagement)');
     expect(screen.indexOf('if (mayCallLeaderboard(gate))')).toBeGreaterThan(-1);
@@ -598,13 +635,16 @@ describe('placement and registration', () => {
   });
 
   it('the Profile row sits in the Training card after My visits, under the same enabled gate, and links to the board', () => {
-    const profile = stripped('app/(tabs)/profile.tsx');
-    const visits = profile.indexOf("router.push('/calendar')");
+    // Story 36.1 retarget: the rows are in the Training piece (the link is its `onOpenLeaderboard` callback, `router.push('/leaderboard')` is the screen's) and the row's
+    // view is built in the hook from the pending flag.
+    const profile = stripped('components/profile/ProfileTrainingRows.tsx');
+    const visits = profile.indexOf('onPress={onOpenCalendar}');
     const row = profile.indexOf('engagementEnabled && renderAnonymousRow()');
     expect(visits).toBeGreaterThan(-1);
     expect(row).toBeGreaterThan(visits);
-    expect(profile).toMatch(/router\.push\('\/leaderboard'\)/);
-    expect(profile).toMatch(/pending: anonymousPending/);
+    expect(profile).toMatch(/onPress=\{onOpenLeaderboard\}/);
+    expect(stripped('app/(tabs)/profile.tsx')).toMatch(/router\.push\('\/leaderboard'\)/);
+    expect(stripped('hooks/use-profile.ts')).toMatch(/pending: anonymousPending/);
   });
 
   it('no crown, medal, trophy or star glyph and no rank-based colour anywhere on the board', () => {
@@ -627,7 +667,7 @@ describe('every key the board files ask for exists in both catalogs', () => {
       return node;
     };
     const missing: string[] = [];
-    for (const path of [...BOARD_FILES, 'app/(tabs)/profile.tsx']) {
+    for (const path of [...BOARD_FILES, ...PROFILE_FILES]) {
       for (const [, key] of stripped(path).matchAll(/\bt\(\s*['"](engage\.[\w.]+)['"]/g)) {
         const plain = lookup(key);
         const plural = lookup(`${key}_one`);
@@ -774,7 +814,8 @@ describe('the celebration screen (MA-20)', () => {
   });
 
   it('the shown-store, the badge copy and the Shield-notice store are cleared beside clearCachedProgressPayload at the three sign-out sites', () => {
-    for (const path of ['app/(tabs)/profile.tsx', 'app/suspended.tsx', 'app/awaiting-registration.tsx']) {
+    // Story 36.1 retarget: Profile's sign-out sequence is `handleLogOut` in its hook.
+    for (const path of ['hooks/use-profile.ts', 'app/suspended.tsx', 'app/awaiting-registration.tsx']) {
       expect(stripped(path), path).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);/);
     }
   });
