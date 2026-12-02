@@ -36,3 +36,9 @@ export function progressHeaderStacks(fontScale: number): boolean {
 export function entryRowStacks(fontScale: number): boolean {
   return fontScale > FONT_SCALE_STACK;
 }
+
+/** Workout plan (Story 36.7): above 130% the "Mark complete" button drops under the ordinal and the text column, at the start edge, so the exercise name keeps the full row
+ * width instead of what is left beside a button whose label wraps. */
+export function workoutRowStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}

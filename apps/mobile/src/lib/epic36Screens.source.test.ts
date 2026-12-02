@@ -95,6 +95,14 @@ const PROGRESS_PIECES = [
   'components/progress/progressStyles.ts',
 ] as const;
 
+/** The workout plan pieces (Story 36.7), all prop-only. */
+const WORKOUT_PIECES = [
+  'components/workout/WorkoutExerciseRow.tsx',
+  'components/workout/WorkoutPlanHeader.tsx',
+  'components/workout/WorkoutPlanSkeleton.tsx',
+  'components/workout/workoutStyles.ts',
+] as const;
+
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
   // Story 36.1: Profile (the screen composes, the hook holds the logic, the pieces are prop-only, the edit dirty check is pure).
@@ -120,6 +128,10 @@ const EPIC_36_FILES = [
   'app/progress/entries.tsx',
   'app/progress/photo/[id].tsx',
   'lib/progressEntriesView.ts',
+  // Story 36.7: the workout plan (the screen composes inside a ScrollView, the pieces are prop-only, the rules are pure).
+  'app/workout-plan.tsx',
+  ...WORKOUT_PIECES,
+  'lib/workoutPlanView.ts',
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -1056,6 +1068,213 @@ describe('the Progress entries and photo viewer (Story 36.6)', () => {
 
   it('the services and the logic libraries stay byte-identical to HEAD', () => {
     const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/services/progress.ts', 'src/lib/progressFormat.ts', 'src/lib/photo-upload.ts', 'src/lib/offline-sync-context.tsx', 'src/lib/decimalInput.ts'], {
+      cwd: fileURLToPath(new URL('../..', import.meta.url)),
+    });
+    expect(result.status).toBe(0);
+  });
+});
+
+
+describe('the Workout plan (Story 36.7)', () => {
+  const screen = stripComments(source('app/workout-plan.tsx'));
+  const row = stripComments(source('components/workout/WorkoutExerciseRow.tsx'));
+  const header = stripComments(source('components/workout/WorkoutPlanHeader.tsx'));
+  const skeleton = stripComments(source('components/workout/WorkoutPlanSkeleton.tsx'));
+  const view = stripComments(source('lib/workoutPlanView.ts'));
+  const en = JSON.parse(source('locales/en.json')) as { workoutPlan: { screen: Record<string, string> } };
+  const fr = JSON.parse(source('locales/fr.json')) as { workoutPlan: { screen: Record<string, string> } };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+  it('the pure rules are pure: imports only the locale formatter and a type, no React, theme, service, Intl or raw date call', () => {
+    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual([
+      "import { formatNumberWithLocale, formatShortDate, intlLocale } from '@/lib/localeFormat';",
+      "import type { WorkoutPlanExerciseRow } from '@/services/workoutPlan';",
+    ]);
+    expect(view).not.toMatch(/react|useTheme|toLocale|Intl\./);
+  });
+
+  it('holds no old building block, emoji, hex literal (the two literals are gone), raw date call or physical side', () => {
+    expect(screen).not.toMatch(/StyleSheet\.create|ThemedText|ThemedView|<Pressable|<Card\b|ActivityIndicator|formatWithLocale|toLocaleDateString|toFixed\(/);
+    expect(source('app/workout-plan.tsx')).not.toMatch(/←|⚠|✓/);
+    expect(source('app/workout-plan.tsx')).not.toMatch(/#F87171|#10B981/);
+    expect(hexLiterals(source('app/workout-plan.tsx'))).toEqual([]);
+    expect(physicalSides(source('app/workout-plan.tsx'))).toEqual([]);
+    expect(screen).not.toContain('BottomTabInset');
+  });
+
+  it('components/workout holds exactly the listed files and each is prop-only', () => {
+    expect(readdirSync(path('components/workout')).sort()).toEqual(WORKOUT_PIECES.map((file) => file.replace('components/workout/', '')).sort());
+    for (const file of WORKOUT_PIECES) expect(propOnlyViolations(source(file)), file).toEqual([]);
+  });
+
+  // UX-DR208, the acceptance criterion of the story: the exercise rows are inside a scroll container below the title row.
+  it('renders the exercise rows inside a ScrollView that sits under the title row, so a long plan can be scrolled to its last Mark button', () => {
+    expect(screen.match(/<ScrollView\b/g)).toHaveLength(1);
+    expect(screen.match(/<\/ScrollView>/g)).toHaveLength(1);
+    const open = screen.indexOf('<ScrollView');
+    const close = screen.indexOf('</ScrollView>');
+    expect(screen.indexOf('<BackControl')).toBeLessThan(open);
+    for (const piece of ['<WorkoutExerciseRow', '<WorkoutPlanHeader', '<WorkoutPlanSkeleton', '<EmptyState', '<ErrorFace', '<RefreshRow']) {
+      const at = screen.indexOf(piece);
+      expect(at, piece).toBeGreaterThan(open);
+      expect(at, piece).toBeLessThan(close);
+    }
+    expect(screen.match(/<WorkoutExerciseRow\b/g)).toHaveLength(1);
+    // The notices a tap far down the list can raise stay outside the scroll, so they are seen.
+    expect(screen.indexOf('<Banner tone="warning"')).toBeLessThan(open);
+    expect(screen).toContain('rows.map((row, index) => (');
+  });
+
+  it('pull to refresh and the Refresh row run the existing loadScreen through one handler', () => {
+    expect(screen).toContain('<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />');
+    expect(screen).toContain('<RefreshRow updatedAt={updatedAt} onRefresh={() => void handleRefresh()} refreshing={refreshing} />');
+    expect(screen).toMatch(/async function handleRefresh\(\) \{\s*setRefreshing\(true\);\s*try \{\s*await loadScreen\(\);/);
+    expect(screen.match(/loadScreen\(\)/g)).toHaveLength(3);
+    expect(screen).toContain('setUpdatedAt(Date.now());');
+  });
+
+  it('keeps the load flow as the same text: request-id guard, session, member, suspended branch, cache-first offline path, fetch, cache fallback, focus refetch', () => {
+    for (const line of [
+      'const requestId = ++requestIdRef.current;',
+      'const isCurrent = () => requestIdRef.current === requestId;',
+      'const { data: sessionData } = await supabase.auth.getSession();',
+      'const member = await getCurrentMember(userId);',
+      'const suspended = await isCurrentGymSuspended();',
+      'if (!isConnected) {',
+      'const cached = getCachedWorkoutPlan(member.memberId);',
+      'const { data, error, gymSuspended: suspended } = await loadWorkoutPlan(member.memberId);',
+      'if (!isCurrent()) return;',
+      'const cached = memberId ? getCachedWorkoutPlan(memberId) : null;',
+      'if (isCurrent()) setLoading(false);',
+      'void loadScreen();',
+    ]) {
+      expect(screen, line).toContain(line);
+    }
+    expect(screen).toContain('useFocusEffect(');
+    expect(screen.match(/loadWorkoutPlan\(/g)).toHaveLength(1);
+    expect(screen.match(/getCachedWorkoutPlan\(/g)).toHaveLength(3);
+  });
+
+  it('keeps the completion flows as the same text: one action at a time, a fresh client_completion_id, online write or offline queue, the suspended branch, Mark all stopping on the first refusal', () => {
+    for (const line of [
+      'if (!screenData || markingExerciseId || markingAll) return;',
+      'const clientCompletionId = Crypto.randomUUID();',
+      'const result = isConnected',
+      '? await logWorkoutCompletion(screenData.planId, exercise.exerciseId, clientCompletionId)',
+      ': await queueOfflineWorkoutCompletion(screenData.planId, exercise.exerciseId, clientCompletionId);',
+      "} else if ('reason' in result && result.reason === 'gym_suspended') {",
+      'applyOptimisticCompletion(exercise.exerciseId, completedAt);',
+      'if (!screenData || markingExerciseId || markingAll || screenData.exercises.length === 0) return;',
+      'for (const exercise of screenData.exercises) {',
+      'suspendedDuringBatch = true;',
+      'break;',
+      'anyFailed = true;',
+      'if (suspendedDuringBatch) {',
+    ]) {
+      expect(screen, line).toContain(line);
+    }
+    // The two writes are each called from the two places they always were (one exercise, and the Mark all loop).
+    expect(screen.match(/logWorkoutCompletion\(/g)).toHaveLength(2);
+    expect(screen.match(/queueOfflineWorkoutCompletion\(/g)).toHaveLength(2);
+    expect(screen.match(/gym_suspended/g)).toHaveLength(2);
+    expect(screen).toContain('markingExerciseId !== null');
+    expect(screen).toContain('onMarkAll={() => void markAllComplete()}');
+    expect(screen).toContain('onMark={handleMarkRow}');
+  });
+
+  it('chooses its face with the shared screen-state rule; a retry keeps the error face up; later loads keep the rows; the suspended banner is neutral and says nothing about the connection', () => {
+    expect(screen).toContain("from '@/lib/screenState'");
+    expect(screen).toContain('screenStateOf({ loading, hasLoadedOnce, hasData: screenData !== null, error: loadError, offline: !isConnected, retrying })');
+    expect(screen).toContain('retrying={retrying}');
+    expect(screen.match(/setHasLoadedOnce\(true\);/g)).toHaveLength(4);
+    expect(screen).toContain("<Banner tone=\"neutral\" message={t('common.gymSuspended')} />");
+    expect(screen).toContain("<Banner tone=\"warning\" message={t('workoutPlan.screen.showingCachedData')} />");
+    expect(screen).toContain("<Banner tone=\"warning\" message={t('workoutPlan.screen.errorMarkFailed')} />");
+    expect(screen).toContain("<EmptyState icon=\"barbell\" title={t('workoutPlan.screen.emptyTitle')} body={t('workoutPlan.screen.emptyState')} />");
+    expect(screen).toContain("<ErrorFace title={t('workoutPlan.screen.errorLoadTitle')} body={t('workoutPlan.screen.errorLoadFailed')}");
+    expect(screen.indexOf('<BackControl')).toBeLessThan(screen.indexOf('<WorkoutPlanSkeleton'));
+    expect(skeleton).not.toMatch(/BackControl|Button|Pressable|onPress|Banner/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+  });
+
+  it('the title row is a heading header outside the skeleton, and the plan name is the headline header with the summary and a tertiary Mark all under it', () => {
+    expect(screen).toContain('<Text variant="heading" accessibilityRole="header"');
+    expect(screen).toContain('summary={planSummary(screenData.exercises.length, t)}');
+    expect(header).toContain('<Text variant="headline" accessibilityRole="header">');
+    expect(header).toContain('variant="tertiary"');
+    expect(header.indexOf('variant="headline"')).toBeLessThan(header.indexOf('<Button'));
+    expect(header).not.toMatch(/flexDirection|justifyContent/);
+  });
+
+  it('the row is one memoised plain divided row (not a card) with the typography of MA-26, the compact outline button at the end and a stable handler', () => {
+    expect(row).toContain('export const WorkoutExerciseRow = memo(');
+    expect(row).toContain('<Text variant="heading" style={styles.ordinal}>');
+    expect(row).toContain('<Text variant="body-strong">{name}</Text>');
+    expect(row).toContain('<Text variant="body-small">{setsReps}</Text>');
+    expect(row).toContain('<Text variant="body-small" themeColor="textSecondary" truncate="two-lines">');
+    expect(row).toContain('colors.status.success.text');
+    expect(row).toContain('variant="secondary"');
+    expect(row).toContain('size="compact"');
+    expect(row).toContain('useCallback(() => onMark(id), [onMark, id])');
+    expect(row).toContain('borderBottomColor: colors.border');
+    expect(row).not.toMatch(/<Card\b|numberOfLines|ellipsizeMode/);
+    // The name is never truncated: only the note carries `truncate`.
+    expect(row.match(/truncate=/g)).toHaveLength(1);
+  });
+
+  it('the text of a row is ONE accessible element and the button is its own control after it, labelled with the exercise name', () => {
+    expect(row).toContain('<View accessible accessibilityLabel={spoken}');
+    expect(row).toContain('accessibilityLabel={buttonSpoken}');
+    expect(row.indexOf('accessibilityLabel={spoken}')).toBeLessThan(row.indexOf('<Button'));
+    // The row container itself is not accessible (a labelled container would hide the button from a screen reader).
+    expect(row.match(/\baccessible\b/g)).toHaveLength(1);
+    expect(screen).toContain("buttonSpoken: t('workoutPlan.screen.markCompleteLabel', { name: exercise.exerciseName })");
+    expect(screen).toContain('spoken: exerciseSpokenLabel({ ordinal, name: exercise.exerciseName, setsReps, note, completed })');
+  });
+
+  it('Mark complete stacks under the text above 130% font scale, and each row reads its state from the one pure rule', () => {
+    expect(screen).toContain('const stacked = workoutRowStacks(fontScale);');
+    expect(screen).toContain('stacked={stacked}');
+    expect(screen).toContain('state={markButtonState({ markingAll, markingExerciseId, rowId: row.id })}');
+    expect(row).toContain('stacked && styles.rowContentStacked');
+    expect(row).toContain("loading={state === 'loading'}");
+    expect(row).toContain("disabled={state === 'disabled'}");
+  });
+
+  it('the ordinal and the completion date go through the formatters: no hard-coded separator, no raw date', () => {
+    expect(screen).toContain('formatOrdinal(exercise.orderIndex, i18n.language)');
+    expect(screen).toContain('completedLine(exercise, i18n.language, t)');
+    expect(screen).not.toMatch(/orderIndex\}\.|\. \{|\}\.\s/);
+    expect(row).not.toMatch(/orderIndex|\.\s*['"`]/);
+    expect(view).toContain('formatShortDate(exercise.completions[0], language)');
+    expect(view).toContain("export const ORDINAL_SEPARATOR");
+  });
+
+  it('the new keys exist in English and French with the same placeholders, the plural has its two forms, and the reworded one lost its first sentence', () => {
+    for (const key of ['summary_one', 'summary_other', 'noExercises', 'emptyTitle', 'errorLoadTitle', 'errorLoadFailed', 'markCompleteLabel']) {
+      expect(en.workoutPlan.screen[key], `en ${key}`).toBeTruthy();
+      expect(fr.workoutPlan.screen[key], `fr ${key}`).toBeTruthy();
+      expect(holes(fr.workoutPlan.screen[key]), key).toEqual(holes(en.workoutPlan.screen[key]));
+    }
+    expect(holes(en.workoutPlan.screen.summary_one)).toEqual(['count']);
+    expect(holes(fr.workoutPlan.screen.summary_other)).toEqual(['count']);
+    expect(holes(en.workoutPlan.screen.markCompleteLabel)).toEqual(['name']);
+    expect(en.workoutPlan.screen.errorLoadFailed).not.toMatch(/Couldn't load/);
+    expect(fr.workoutPlan.screen.errorLoadFailed).not.toMatch(/Impossible de charger/);
+    // Suspension never says "check your connection": the suspended sentence is the shared neutral key.
+    const suspendedFace = screen.slice(screen.indexOf('{gymSuspended ? ('), screen.indexOf(') : null}', screen.indexOf('{gymSuspended ? (')));
+    expect(suspendedFace).toContain("t('common.gymSuspended')");
+    expect(suspendedFace).not.toMatch(/errorLoad|tryAgain|ErrorFace/);
+  });
+
+  it('the screen left the hex allowlist (12 to 11) and the list only shrank', () => {
+    const list = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(list).not.toContain('src/app/workout-plan.tsx');
+    expect(list.length).toBeLessThanOrEqual(11);
+  });
+
+  it('the services and the logic libraries stay byte-identical to HEAD', () => {
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/services/workoutPlan.ts', 'src/services/progress.ts', 'src/lib/offline-sync-context.tsx', 'src/lib/sqlite.ts'], {
       cwd: fileURLToPath(new URL('../..', import.meta.url)),
     });
     expect(result.status).toBe(0);

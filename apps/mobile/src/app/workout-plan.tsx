@@ -1,20 +1,28 @@
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { WorkoutExerciseRow } from '@/components/workout/WorkoutExerciseRow';
+import { WorkoutPlanHeader } from '@/components/workout/WorkoutPlanHeader';
+import { WorkoutPlanSkeleton } from '@/components/workout/WorkoutPlanSkeleton';
+import { workoutStyles as styles } from '@/components/workout/workoutStyles';
+import { BackControl } from '@/components/ui/BackControl';
+import { Banner } from '@/components/ui/Banner';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { RefreshRow } from '@/components/ui/RefreshRow';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
-import { formatWithLocale } from '@/lib/localeFormat';
+import { workoutRowStacks } from '@/lib/largeFontLayout';
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
+import { completedLine, exerciseSpokenLabel, formatOrdinal, markButtonState, planSummary } from '@/lib/workoutPlanView';
 import { getCurrentMember } from '@/services/progress';
 import {
   getCachedWorkoutPlan,
@@ -25,9 +33,8 @@ import {
   type WorkoutPlanScreenData,
 } from '@/services/workoutPlan';
 
-function formatCompletedDate(iso: string, locale: string): string {
-  return formatWithLocale(iso, locale, { month: 'short', day: 'numeric' });
-}
+// Story 36.7: the rules the screen used to hold inline (the ordinal, the completion line, which Mark buttons may be pressed) live in lib/workoutPlanView.ts, pure and tested;
+// the screen keeps the load flow and the completion flows as the same text, adds the scroll container (UX-DR208) and the pull to refresh, and composes components/workout/*.
 
 /** Story 13.3 (Task 4, Subtask 4.5): a flat, non-tab full-screen route
  * mirroring `plan.tsx`/`renew.tsx`'s placement convention -- reached via
@@ -48,7 +55,9 @@ export default function WorkoutPlanScreen() {
 function WorkoutPlanScreenContent() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const theme = useTheme();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const { isConnected, queueOfflineWorkoutCompletion } = useOfflineSync();
 
   const [screenData, setScreenData] = useState<WorkoutPlanScreenData | null>(null);
@@ -62,6 +71,12 @@ function WorkoutPlanScreenContent() {
   // the neutral FR-132 copy, never "Check your connection" -- it is not a
   // connectivity failure and retrying cannot succeed until the gym is active.
   const [gymSuspended, setGymSuspended] = useState(false);
+  // Story 36.7: a load has completed with something to show (a plan, no plan, or the cache), so a later load keeps the rows; a retry from the error face keeps the face up; the
+  // Refresh row says when the plan last loaded from the network.
+  const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
 
   const memberIdRef = useRef<string | null>(null);
   // Mirrors progress/index.tsx's own requestIdRef/isCurrent()
@@ -117,6 +132,7 @@ function WorkoutPlanScreenContent() {
         if (cached !== null) {
           setScreenData(cached);
           setUsingCachedData(true);
+          setHasLoadedOnce(true);
         } else {
           setLoadError(true);
         }
@@ -134,6 +150,8 @@ function WorkoutPlanScreenContent() {
       if (!error) {
         setScreenData(data);
         setUsingCachedData(false);
+        setHasLoadedOnce(true);
+        setUpdatedAt(Date.now());
         return;
       }
 
@@ -141,6 +159,7 @@ function WorkoutPlanScreenContent() {
       if (cached !== null) {
         setScreenData(cached);
         setUsingCachedData(true);
+        setHasLoadedOnce(true);
       } else {
         setLoadError(true);
       }
@@ -150,6 +169,7 @@ function WorkoutPlanScreenContent() {
       if (cached !== null) {
         setScreenData(cached);
         setUsingCachedData(true);
+        setHasLoadedOnce(true);
       } else {
         setLoadError(true);
       }
@@ -172,7 +192,7 @@ function WorkoutPlanScreenContent() {
   // SQLite queue until the next sync). The module-level cache self-heals
   // on the next full loadWorkoutPlan() call; this optimistic state is
   // component-local only.
-  function applyOptimisticCompletion(exerciseId: string, completedAt: string) {
+  const applyOptimisticCompletion = useCallback((exerciseId: string, completedAt: string) => {
     setScreenData((prev) => {
       if (!prev) return prev;
       return {
@@ -184,32 +204,35 @@ function WorkoutPlanScreenContent() {
         ),
       };
     });
-  }
+  }, []);
 
-  async function markExerciseComplete(exercise: WorkoutPlanExerciseRow) {
-    if (!screenData || markingExerciseId || markingAll) return;
-    setMarkingExerciseId(exercise.id);
-    setMarkError(false);
-    setGymSuspended(false);
-    try {
-      const clientCompletionId = Crypto.randomUUID();
-      const completedAt = new Date().toISOString();
-      const result = isConnected
-        ? await logWorkoutCompletion(screenData.planId, exercise.exerciseId, clientCompletionId)
-        : await queueOfflineWorkoutCompletion(screenData.planId, exercise.exerciseId, clientCompletionId);
-      if (result.success) {
-        applyOptimisticCompletion(exercise.exerciseId, completedAt);
-      } else if ('reason' in result && result.reason === 'gym_suspended') {
-        setGymSuspended(true);
-      } else {
+  const markExerciseComplete = useCallback(
+    async (exercise: WorkoutPlanExerciseRow) => {
+      if (!screenData || markingExerciseId || markingAll) return;
+      setMarkingExerciseId(exercise.id);
+      setMarkError(false);
+      setGymSuspended(false);
+      try {
+        const clientCompletionId = Crypto.randomUUID();
+        const completedAt = new Date().toISOString();
+        const result = isConnected
+          ? await logWorkoutCompletion(screenData.planId, exercise.exerciseId, clientCompletionId)
+          : await queueOfflineWorkoutCompletion(screenData.planId, exercise.exerciseId, clientCompletionId);
+        if (result.success) {
+          applyOptimisticCompletion(exercise.exerciseId, completedAt);
+        } else if ('reason' in result && result.reason === 'gym_suspended') {
+          setGymSuspended(true);
+        } else {
+          setMarkError(true);
+        }
+      } catch {
         setMarkError(true);
+      } finally {
+        setMarkingExerciseId(null);
       }
-    } catch {
-      setMarkError(true);
-    } finally {
-      setMarkingExerciseId(null);
-    }
-  }
+    },
+    [applyOptimisticCompletion, isConnected, markingAll, markingExerciseId, queueOfflineWorkoutCompletion, screenData],
+  );
 
   // "Mark all complete" -- Subtask 4.5's resolution of AC #2's "session"
   // framing: no session/day entity exists in this schema, so this loops
@@ -257,150 +280,147 @@ function WorkoutPlanScreenContent() {
     }
   }
 
+  // One row's Mark complete, by id: finds the exercise and runs the same function as before. The handler is the one every memoised row gets.
+  const handleMarkRow = useCallback(
+    (rowId: string) => {
+      const exercise = screenData?.exercises.find((candidate) => candidate.id === rowId);
+      if (exercise) void markExerciseComplete(exercise);
+    },
+    [screenData, markExerciseComplete],
+  );
+
+  // Story 36.7: pull to refresh and the visible Refresh row both run the existing loadScreen; a retry from the error face keeps the face up while it runs.
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await loadScreen();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  async function handleRetry() {
+    setRetrying(true);
+    try {
+      await loadScreen();
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  const stacked = workoutRowStacks(fontScale);
+  const exercises = screenData?.exercises;
+  // The strings of each row are built once per plan, language and completion, not on every render of the screen (a Mark spinner re-renders the screen, not the rows' text).
+  const rows = useMemo(
+    () =>
+      (exercises ?? []).map((exercise) => {
+        const ordinal = formatOrdinal(exercise.orderIndex, i18n.language);
+        const setsReps = t('workoutPlan.screen.setsReps', { sets: exercise.sets, reps: exercise.reps });
+        const note = exercise.note ? t('workoutPlan.screen.noteLine', { note: exercise.note }) : null;
+        const completed = completedLine(exercise, i18n.language, t);
+        return {
+          id: exercise.id,
+          ordinal,
+          name: exercise.exerciseName,
+          setsReps,
+          note,
+          completed,
+          spoken: exerciseSpokenLabel({ ordinal, name: exercise.exerciseName, setsReps, note, completed }),
+          buttonSpoken: t('workoutPlan.screen.markCompleteLabel', { name: exercise.exerciseName }),
+        };
+      }),
+    [exercises, t, i18n.language],
+  );
+
+  // Story 36.7: one of four faces. The first load is the skeleton; later loads keep what is shown (a refocus or a refresh never blanks the rows); a failed first load is the
+  // error face; no plan is the empty state. A suspended gym is decided first: its neutral banner replaces the plan, as the neutral card did.
+  const { state } = screenStateOf({ loading, hasLoadedOnce, hasData: screenData !== null, error: loadError, offline: !isConnected, retrying });
+  const showPlan = !gymSuspended && state === 'content' && screenData !== null;
+  const showNotices = !gymSuspended && (state === 'content' || state === 'empty');
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row is never inside the skeleton. */}
+        <View style={styles.header}>
+          <BackControl kind="back" onPress={() => router.back()} />
+          <Text variant="heading" accessibilityRole="header" style={styles.headerTitle}>
+            {t('workoutPlan.screen.title')}
+          </Text>
+        </View>
 
-        <ThemedText type="subtitle">{t('workoutPlan.screen.title')}</ThemedText>
-
-        {usingCachedData && (
-          <View style={[styles.cachedBanner, { borderColor: theme.border }]}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('workoutPlan.screen.showingCachedData')}
-            </ThemedText>
+        {/* Outside the scroll, so a notice raised by a tap far down a long plan is seen. */}
+        {showNotices && (usingCachedData || markError) ? (
+          <View style={styles.banners}>
+            {usingCachedData ? <Banner tone="warning" message={t('workoutPlan.screen.showingCachedData')} /> : null}
+            {markError ? <Banner tone="warning" message={t('workoutPlan.screen.errorMarkFailed')} /> : null}
           </View>
-        )}
+        ) : null}
 
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
+        {/* Story 36.7 (UX-DR208): everything under the title row scrolls, so every exercise and every Mark button can be reached. */}
+        <ScrollView
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacingTokens['7'] }]}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />}>
+          {gymSuspended ? (
+            <View style={styles.padded}>
+              <Banner tone="neutral" message={t('common.gymSuspended')} />
+            </View>
+          ) : null}
 
-        {!loading && gymSuspended && (
-          <Card style={styles.card}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('common.gymSuspended')}
-            </ThemedText>
-          </Card>
-        )}
+          {!gymSuspended && state === 'skeleton' ? <WorkoutPlanSkeleton /> : null}
 
-        {!loading && !gymSuspended && loadError && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('workoutPlan.screen.errorLoadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadScreen()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-          </Card>
-        )}
+          {!gymSuspended && state === 'error' ? (
+            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <ErrorFace title={t('workoutPlan.screen.errorLoadTitle')} body={t('workoutPlan.screen.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
+            </View>
+          ) : null}
 
-        {!loading && !gymSuspended && !loadError && screenData === null && (
-          <Card style={styles.card}>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('workoutPlan.screen.emptyState')}
-            </ThemedText>
-          </Card>
-        )}
+          {!gymSuspended && state === 'empty' ? (
+            <View style={styles.padded}>
+              <EmptyState icon="barbell" title={t('workoutPlan.screen.emptyTitle')} body={t('workoutPlan.screen.emptyState')} />
+            </View>
+          ) : null}
 
-        {!loading && !gymSuspended && !loadError && markError && (
-          <ThemedText type="small" style={styles.error}>
-            {t('workoutPlan.screen.errorMarkFailed')}
-          </ThemedText>
-        )}
-
-        {!loading && !gymSuspended && !loadError && screenData !== null && (
-          <View style={styles.planHeaderRow}>
-            <ThemedText type="subtitle">{screenData.name}</ThemedText>
-            {screenData.exercises.length > 0 && (
-              <Button
-                label={t('workoutPlan.screen.markAllComplete')}
-                variant="secondary"
-                loading={markingAll}
-                disabled={markingExerciseId !== null}
-                onPress={() => void markAllComplete()}
+          {showPlan && screenData ? (
+            <>
+              <WorkoutPlanHeader
+                name={screenData.name}
+                summary={planSummary(screenData.exercises.length, t)}
+                markAllLabel={screenData.exercises.length > 0 ? t('workoutPlan.screen.markAllComplete') : null}
+                markAllLoading={markingAll}
+                markAllDisabled={markingExerciseId !== null}
+                onMarkAll={() => void markAllComplete()}
               />
-            )}
-          </View>
-        )}
+              <View>
+                {rows.map((row, index) => (
+                  <WorkoutExerciseRow
+                    key={row.id}
+                    id={row.id}
+                    ordinal={row.ordinal}
+                    name={row.name}
+                    setsReps={row.setsReps}
+                    note={row.note}
+                    completed={row.completed}
+                    spoken={row.spoken}
+                    buttonLabel={t('workoutPlan.screen.markComplete')}
+                    buttonSpoken={row.buttonSpoken}
+                    state={markButtonState({ markingAll, markingExerciseId, rowId: row.id })}
+                    stacked={stacked}
+                    divider={index < rows.length - 1}
+                    onMark={handleMarkRow}
+                  />
+                ))}
+              </View>
+            </>
+          ) : null}
 
-        {!loading &&
-          !gymSuspended &&
-          !loadError &&
-          screenData !== null &&
-          screenData.exercises.map((exercise) => (
-            <Card key={exercise.id} style={styles.card}>
-              <ThemedText type="default">
-                {exercise.orderIndex}. {exercise.exerciseName}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('workoutPlan.screen.setsReps', { sets: exercise.sets, reps: exercise.reps })}
-              </ThemedText>
-              {exercise.note && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('workoutPlan.screen.noteLine', { note: exercise.note })}
-                </ThemedText>
-              )}
-              {exercise.completions.length > 0 && (
-                <ThemedText type="small" style={styles.completed}>
-                  {t('workoutPlan.screen.completedCount', {
-                    count: exercise.completions.length,
-                    date: formatCompletedDate(exercise.completions[0], i18n.language),
-                  })}
-                </ThemedText>
-              )}
-              <Button
-                label={t('workoutPlan.screen.markComplete')}
-                loading={markingExerciseId === exercise.id}
-                disabled={markingAll || (markingExerciseId !== null && markingExerciseId !== exercise.id)}
-                onPress={() => void markExerciseComplete(exercise)}
-              />
-            </Card>
-          ))}
+          {showNotices ? (
+            <View style={styles.refresh}>
+              <RefreshRow updatedAt={updatedAt} onRefresh={() => void handleRefresh()} refreshing={refreshing} />
+            </View>
+          ) : null}
+        </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.two,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  card: {
-    gap: Spacing.two,
-    marginTop: Spacing.two,
-  },
-  error: {
-    color: '#F87171',
-  },
-  completed: {
-    color: '#10B981',
-  },
-  cachedBanner: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  planHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: Spacing.two,
-  },
-});

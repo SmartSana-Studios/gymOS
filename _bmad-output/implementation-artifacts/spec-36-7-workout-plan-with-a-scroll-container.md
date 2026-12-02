@@ -2,7 +2,7 @@
 title: '36-7 Workout plan with a scroll container (MA-26 "Divided list with summary line")'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'ff5975f7'
@@ -81,10 +81,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/workoutPlanView.ts` and the `lib/largeFontLayout.ts` addition, tests first (every matrix rule; ordinal and summary in English and French for 1, 2, 12)
-- [ ] locale keys, the pieces, the screen rewritten on them inside a `ScrollView` with pull to refresh
-- [ ] source tests (extend, retarget the localeFormat list, tighten the allowlist pin), hex-allowlist; stage first, then show one new pin and one rule fail against the old behaviour
-- [ ] `docs/decisions.md`, `deferred-work.md` (device check to 38.1 with a plan of at least 12 exercises at 200% font scale, weakest phone to 38.6, French read, judgment calls, the "1 sets" plural), `sprint-status.yaml` (`36-7` to `review`), spec closure, one local commit with "36-7" in the subject
+- [x] `lib/workoutPlanView.ts` and the `lib/largeFontLayout.ts` addition, tests first (every matrix rule; ordinal and summary in English and French for 1, 2, 12)
+- [x] locale keys, the pieces, the screen rewritten on them inside a `ScrollView` with pull to refresh
+- [x] source tests (extend, retarget the localeFormat list, tighten the allowlist pin), hex-allowlist; stage first, then show one new pin and one rule fail against the old behaviour
+- [x] `docs/decisions.md`, `deferred-work.md` (device check to 38.1 with a plan of at least 12 exercises at 200% font scale, weakest phone to 38.6, French read, judgment calls, the "1 sets" plural), `sprint-status.yaml` (`36-7` to `review`), spec closure, one local commit with "36-7" in the subject
 
 **Acceptance Criteria:**
 - Given a plan loads, then the plan name is a `headline` header with one `body` summary line ("6 exercises", plural) above plain numbered divided rows, and "Mark all complete" is a tertiary button on its own line under the summary at the start edge; each row has the ordinal in `heading` from the formatter (no hard-coded ". " in the screen), the name in `body-strong` (wraps), sets and reps in `body-small`, the note in `body-small` `text-secondary` at two lines, "Completed N times, last {date}" in `body-small` `status-success-text`, and "Mark complete" as a compact outline button at the end.
@@ -94,6 +94,16 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass with at least 3907 tests plus the new ones (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`1ef47669`) before any code. Then the pure rules and their tests first (`lib/workoutPlanView.ts`: `formatOrdinal` with the `ORDINAL_SEPARATOR` table, `planSummary`, `completedLine`, `exerciseSpokenLabel`, `markButtonState`; `workoutRowStacks`; 27 tests green, ordinal and summary for 1, 2 and 12 in English and French, plus 0), the locale keys, the four props-only files in `components/workout/` (`WorkoutExerciseRow`, `WorkoutPlanHeader`, `WorkoutPlanSkeleton`, `workoutStyles`), the screen rewritten on them inside one `ScrollView` with a `RefreshControl`, then the source pins. Real sizes: `app/workout-plan.tsx` 405 to 426 lines (the old JSX and `StyleSheet` gone, the load and completion flows kept as the same text, plus the state, the handlers and the face logic); no hex, no `StyleSheet`, no `Card`. Mobile suite 3907 to 3959 tests (128 files); typecheck, `check:i18n` (729 keys, parity) and lint (73 warnings, baseline 73, no new one) pass.
+
+The logic-adjacent lines added to the load flow are only `setHasLoadedOnce(true)` on the three cache branches and the fresh success (never on a failed load, so a failed first load stays the error face) and `setUpdatedAt(Date.now())` on a fresh success; `applyOptimisticCompletion` and `markExerciseComplete` are wrapped in `useCallback` (bodies unchanged, re-indented) so the memoised rows get one stable handler (`handleMarkRow`); `markAllComplete` is untouched.
+
+Judgment calls (all in `deferred-work.md` for the owner): the title row is `heading` so the plan name stays the dominant `headline`; the suspended face is the neutral `Banner`; the cached and failed-save banners sit outside the scroll so a failure from a tap far down is seen; the empty state's title over the existing sentence with no action; a plan with no exercise says so and has no Mark all; the completion line carries the year (and the full French month) through `formatShortDate`; no row spins during Mark all; the button's spoken label carries the exercise name; the rows are `.map`ped, not virtualised. `setsReps` has no plural forms ("1 sets"), seen and recorded, not fixed.
+
+Test edits beyond new tests (retargets, none weakened): `localeFormat.source.test.ts` (the "converted calls" list drops `app/workout-plan.tsx`, which moved to `formatShortDate`, and its minimum goes from six to five with it; a new test pins that the screen and `lib/workoutPlanView.ts` hold no raw call and that the view uses `formatShortDate`), `lib/ui/feedback.source.test.ts` (the adopter lists gain the screen and the skeleton), `lib/ui/structure.source.test.ts` (the `BackControl` adopter list gains the screen), `epic36Screens.source.test.ts` (the piece list and the file list grow). `engagementGate.test.ts`, `weeklyRing.source.test.ts`, `homeView.test.ts` and `lib/hexLiterals.test.ts` pass unchanged. New pins shown failing once (edits staged first): the old screen from HEAD fails 12 of the new `epic36Screens.source.test.ts` pins (the ScrollView, the refresh handler, the faces, the accessible row, the formatters), and a `markButtonState` that leaves other rows enabled while one marks fails one test.
+
+No `src/dev` or `__DEV__` file was touched (no shared component was edited), so no DEV bundle request was needed. Device check to Story 38.1, weakest phone to 38.6, the other follow-ups in `deferred-work.md`.
 
 ## Spec Change Log
 

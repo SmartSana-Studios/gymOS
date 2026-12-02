@@ -79,15 +79,25 @@ describe('no raw date or number call outside the formatting module', () => {
     expect(module.match(RAW_CALL)).toHaveLength(2);
   });
 
-  it('the six converted calls, in five files (RewardsCard has two), route through formatWithLocale', () => {
+  it('the five converted calls, in four files (RewardsCard has two), route through formatWithLocale', () => {
     let calls = 0;
-    for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'app/workout-plan.tsx', 'lib/checkinView.ts', 'app/notifications.tsx']) {
+    for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'lib/checkinView.ts', 'app/notifications.tsx']) {
       const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
       expect(code, name).toContain('formatWithLocale(');
       expect(code.match(RAW_CALL), name).toBeNull();
       calls += code.match(/formatWithLocale\(/g)?.length ?? 0;
     }
-    expect(calls).toBeGreaterThanOrEqual(6);
+    expect(calls).toBeGreaterThanOrEqual(5);
+  });
+
+  // Story 36.7: the workout plan's own converted call moved to the Story 33.1 pattern (`formatShortDate`, through `lib/workoutPlanView.ts`), so it no longer holds
+  // `formatWithLocale`; it and the pure file that formats its dates still hold no raw call.
+  it('the workout plan formats its dates through formatShortDate and holds no raw call', () => {
+    for (const name of ['app/workout-plan.tsx', 'lib/workoutPlanView.ts']) {
+      const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
+      expect(code.match(RAW_CALL), name).toBeNull();
+    }
+    expect(stripComments(readFileSync(join(SRC, 'lib/workoutPlanView.ts'), 'utf8'))).toContain('formatShortDate(');
   });
 });
 

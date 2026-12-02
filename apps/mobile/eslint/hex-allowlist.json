@@ -11,7 +11,6 @@
     "src/app/onboarding/profile.tsx",
     "src/app/pay-session.tsx",
     "src/app/plan.tsx",
-    "src/app/renew.tsx",
-    "src/app/workout-plan.tsx"
+    "src/app/renew.tsx"
   ]
 }

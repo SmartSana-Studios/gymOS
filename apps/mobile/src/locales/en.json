@@ -525,15 +525,21 @@
   },
   "workoutPlan": {
     "screen": {
-      "title": "Workout Plan",
+      "title": "Workout plan",
       "emptyState": "No workout plan yet.",
+      "emptyTitle": "Your plan will appear here",
       "setsReps": "{{sets}} sets × {{reps}} reps",
       "noteLine": "Note: \"{{note}}\"",
       "markComplete": "Mark complete",
       "markAllComplete": "Mark all complete",
       "completedCount_one": "Completed {{count}}×, last {{date}}",
       "completedCount_other": "Completed {{count}}×, last {{date}}",
-      "errorLoadFailed": "Couldn't load your plan. Check your connection and try again.",
+      "summary_one": "{{count}} exercise",
+      "summary_other": "{{count}} exercises",
+      "noExercises": "No exercises in this plan yet",
+      "markCompleteLabel": "Mark {{name}} complete",
+      "errorLoadTitle": "Couldn't load your plan",
+      "errorLoadFailed": "Check your connection and try again.",
       "errorMarkFailed": "Couldn't mark that complete. Try again.",
       "showingCachedData": "Showing your last synced data. Reconnect to refresh."
     }

@@ -527,13 +527,19 @@
     "screen": {
       "title": "Programme d'entraînement",
       "emptyState": "Aucun programme d'entraînement pour le moment.",
+      "emptyTitle": "Votre programme apparaîtra ici",
       "setsReps": "{{sets}} séries × {{reps}} répétitions",
       "noteLine": "Note : « {{note}} »",
       "markComplete": "Marquer comme terminé",
       "markAllComplete": "Tout marquer comme terminé",
       "completedCount_one": "Terminé {{count}} fois, dernière fois le {{date}}",
       "completedCount_other": "Terminé {{count}} fois, dernière fois le {{date}}",
-      "errorLoadFailed": "Impossible de charger votre programme. Vérifiez votre connexion et réessayez.",
+      "summary_one": "{{count}} exercice",
+      "summary_other": "{{count}} exercices",
+      "noExercises": "Aucun exercice dans ce programme pour le moment",
+      "markCompleteLabel": "Marquer {{name}} comme terminé",
+      "errorLoadTitle": "Impossible de charger votre programme",
+      "errorLoadFailed": "Vérifiez votre connexion et réessayez.",
       "errorMarkFailed": "Impossible de marquer cet exercice comme terminé. Réessayez.",
       "showingCachedData": "Affichage des dernières données synchronisées. Reconnectez-vous pour actualiser."
     }
