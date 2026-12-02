@@ -432,7 +432,8 @@ describe('the Profile redesign (Story 36.2)', () => {
   it('a failed core load is the shared ErrorFace with Try again, inside a polite alert', () => {
     const identity = stripComments(source('components/profile/ProfileIdentity.tsx'));
     expect(identity).toMatch(/<ErrorFace title=\{t\('profile\.errorLoadTitle'\)\} body=\{t\('profile\.errorLoadFailed'\)\} onRetry=\{onRetry\} \/>/);
-    expect(identity).toContain('accessibilityLiveRegion="polite"');
+    // Epic 36 review retarget: the polite alert is the shared LiveAlert (a live region on Android, announce() on iOS), so the screen reader hears it on both platforms.
+    expect(identity).toContain('<LiveAlert message={[t(\'profile.errorLoadTitle\'), t(\'profile.errorLoadFailed\')]} role="alert" style={styles.padded}>');
   });
 
   it('the identity is the 72 pt Avatar with the 24 pt outlined gym mark on its end-bottom corner, the name in headline', () => {
@@ -711,7 +712,8 @@ describe('the Progress pure view logic (Story 36.4)', () => {
       'void loadScreen();',
       'if (prevScreenData !== screenData) {',
       'setSelectedPointIndex(null);',
-      'const missing = screenData.photos.filter((photo) => !(photo.id in photoSignedUrls));',
+      // Epic 36 review retarget: a photo that failed to sign (or whose image failed) is not asked for again until the next reload.
+      'const missing = screenData.photos.filter((photo) => !(photo.id in photoSignedUrls) && !failedPhotoIds.has(photo.id));',
       'missing.map(async (photo) => [photo.id, await getProgressPhotoSignedUrl(photo.photoPath)] as const),',
       "router.push('/progress/entries')",
     ]) {
@@ -849,7 +851,8 @@ describe('the Progress redesign (Story 36.5)', () => {
   it('measurements are divided ListRows under a SectionHeader, the change never given a status colour', () => {
     const measurements = stripComments(source('components/progress/ProgressMeasurements.tsx'));
     expect(measurements).toContain('<SectionHeader title={title} />');
-    expect(measurements).toContain('<ListRow key={row.key} title={row.label} value={row.value} meta={row.delta ?? undefined} divider={index < rows.length - 1} />');
+    // Epic 36 review retarget: the row gains one explicit spoken label (value first, then the change); everything else on the row is the same text.
+    expect(measurements).toContain('<ListRow key={row.key} title={row.label} value={row.value} meta={row.delta ?? undefined} accessibilityLabel={row.spoken} divider={index < rows.length - 1} />');
     expect(measurements).not.toMatch(/colors\.|status|danger/);
     expect(measurements).toContain('if (rows.length === 0) return null;');
   });
@@ -1089,7 +1092,8 @@ describe('the Progress entries and photo viewer (Story 36.6)', () => {
     expect(viewer).toContain('name="warning-circle" size="sm" color="status-danger-text"');
     expect(viewer).toContain('colors.status.danger.text');
     expect(viewer).toContain("t('progress.photoDetail.errorToggleFailed')");
-    expect(viewer).toContain('accessibilityLiveRegion="polite"');
+    // Epic 36 review retarget: the polite alert is the shared LiveAlert (Android live region, iOS announce()).
+    expect(viewer).toContain('<LiveAlert message={t(\'progress.photoDetail.errorToggleFailed\')} role="alert" style={styles.viewerError}>');
   });
 
   it('the grid hands the viewer the optional loggedAt (the entry date) next to the three original params, and the viewer works without it', () => {
@@ -1764,7 +1768,8 @@ describe('History (Story 36.9)', () => {
     expect(list).toContain('<RefreshRow updatedAt={updatedAt} onRefresh={onRefresh} refreshing={refreshing} />');
     expect(list).toContain('paddingBottom: insets.bottom + BottomTabInset + spacingTokens');
     expect(list).toContain('const stacked = historyRowStacks(fontScale);');
-    expect(list).toContain('accessibilityRole="alert"');
+    // Epic 36 review retarget: the error face and the inline retry row are LiveAlert with the alert role (Android live region, iOS announce()).
+    expect(list.match(/<LiveAlert [^>]*role="alert"/g)).toHaveLength(2);
     expect(paymentRow).toContain('memo(HistoryPaymentRowBase)');
     expect(checkInRow).toContain('memo(HistoryCheckInRowBase)');
     expect(paymentRow).toContain('stackTrailing={stacked}');
@@ -1871,7 +1876,8 @@ describe('Renew and Pay for session: the amount block and the timeline (Story 36
     });
 
     it('derives the timeline from the existing phase only, restarts the pulse by phase, and announces each phase change', () => {
-      expect(screen).toContain('paymentTimelineSteps(phase, payerPhone.trim(), t)');
+      // Epic 36 review retarget: the timeline names the number THIS session sent the request to (`sentPhone`), not the typed or registered `payerPhone`.
+      expect(screen).toContain('paymentTimelineSteps(phase, sentPhone, t)');
       expect(screen).toContain('<Timeline steps={timelineSteps} runKey={paymentPulseKey(phase)} />');
       expect(screen).toContain("useAnnounceOnChange(phase, announcementKey ? t(announcementKey) : '');");
       // No new payment state, effect or timer: the screen still has the one phase state, the realtime effect and the still-waiting timer.
@@ -1970,7 +1976,7 @@ describe('Renew and Pay for session: the amount block and the timeline (Story 36
     expect(read(en.paymentTimeline, 'lines.approve')).toBe('Confirm the payment in your mobile money prompt. You can leave this screen; the payment continues.');
     expect(read(en.renew, 'pending.stillWaiting')).toBe('Still waiting for confirmation. This can take a minute.');
     expect(read(en.paySession, 'pending.stillWaiting')).toBe('Still waiting for confirmation. This can take a minute.');
-    const keys = ['steps.sent', 'steps.approve', 'steps.confirmed', 'lines.sending', 'lines.sent', 'lines.approve', 'lines.notApproved', 'lines.received', 'states.done', 'states.inProgress', 'states.waiting', 'states.notYet', 'states.notApproved', 'stepLabel', 'announce.sent'];
+    const keys = ['steps.sent', 'steps.approve', 'steps.confirmed', 'lines.sending', 'lines.sendingNoPhone', 'lines.sent', 'lines.sentNoPhone', 'lines.approve', 'lines.notApproved', 'lines.received', 'states.done', 'states.inProgress', 'states.waiting', 'states.notYet', 'states.notApproved', 'stepLabel', 'announce.sent'];
     for (const key of keys) {
       const english = read(en.paymentTimeline, key);
       const french = read(fr.paymentTimeline, key);
@@ -2217,5 +2223,110 @@ describe('Notifications (Story 36.12)', () => {
     const allowlist = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
     expect(allowlist).not.toContain('src/app/notifications.tsx');
     expect(allowlist.length).toBeLessThanOrEqual(5);
+  });
+});
+
+describe('the Epic 36 code review fixes', () => {
+  const screens = [
+    { file: 'app/renew.tsx', service: 'initiateMemberPayment' },
+    { file: 'app/pay-session.tsx', service: 'initiateSessionPayment' },
+  ] as const;
+
+  describe.each(screens)('the timeline names the number this session sent to ($file)', ({ file }) => {
+    const code = stripComments(source(file));
+
+    it('keeps a sentPhone state that only handleConfirm sets, right after the phase becomes sending, and the timeline reads it', () => {
+      expect(code).toContain('const [sentPhone, setSentPhone] = useState<string | null>(null);');
+      expect(code.match(/setSentPhone\(/g)).toHaveLength(1);
+      expect(code).toMatch(/setPhase\('sending'\);\s*setSentPhone\(phoneCheck\.data\);/);
+      expect(code).toContain('paymentTimelineSteps(phase, sentPhone, t)');
+      expect(code).not.toMatch(/paymentTimelineSteps\(phase, payerPhone/);
+    });
+
+    it('a resumed pending payment never sets it (the load flow stays the same text)', () => {
+      expect(code).toMatch(/if \(pending\) \{\s*setInitiatedPaymentId\(pending\.paymentId\);\s*setPhase\('pending'\);\s*\}/);
+    });
+  });
+
+  it('the bottom inset is always applied: FormFrame adds it to the scroll content when there is no pinned action, and does not double it when there is one', () => {
+    const frame = stripComments(source('components/ui/FormFrame.tsx'));
+    expect(frame).toContain("scrollContentBottomInset(Boolean(action), insets.bottom, keyboardShown)");
+    expect(frame).toContain('pinnedBottomPadding(spacingTokens[\'3\'], insets.bottom, keyboardShown)');
+  });
+
+  const ANNOUNCED = [
+    'components/payment/PaymentPayerPhone.tsx',
+    'components/payment/PaymentErrorFace.tsx',
+    'components/history/HistoryList.tsx',
+    'components/notifications/NotificationsList.tsx',
+    'components/profile/ProfileIdentity.tsx',
+    'components/progress/ProgressPhotoFrame.tsx',
+    'app/plan.tsx',
+    'app/(tabs)/history/payment/[id].tsx',
+    'app/progress/photo/[id].tsx',
+    'app/progress/index.tsx',
+    'app/progress/entries.tsx',
+    'app/workout-plan.tsx',
+  ] as const;
+
+  it('no error or retry row uses a bare accessibilityLiveRegion (iOS ignores it): each goes through LiveAlert, which uses liveRegionProps on Android and announce() elsewhere', () => {
+    for (const file of ANNOUNCED) {
+      const code = stripComments(source(file));
+      expect(code, file).not.toContain('accessibilityLiveRegion');
+      expect(code, file).toContain('<LiveAlert');
+    }
+    const alert = stripComments(source('components/ui/LiveAlert.tsx'));
+    expect(alert).toContain("liveRegionProps('polite', Platform.OS)");
+    expect(alert).toMatch(/if \(Platform\.OS !== 'android'\) announce\(spoken\);/);
+    expect(alert).toMatch(/\}, \[spoken\]\);/);
+  });
+
+  it('the payer phone field has an accessible name and reads its hint and error, and the phone input is never disabled by opacity alone', () => {
+    const payer = stripComments(source('components/payment/PaymentPayerPhone.tsx'));
+    expect(payer).toContain('accessibilityLabel={label}');
+    expect(payer).toContain('accessibilityHint={error ? `${error} ${hint}` : hint}');
+    const input = stripComments(source('components/ui/PhoneInput.tsx'));
+    expect(input).toContain('accessibilityLabel={accessibilityLabel}');
+    expect(input).toContain('accessibilityHint={accessibilityHint}');
+    expect(input).not.toMatch(/opacity/);
+    expect(input).toContain('theme.colors.surfaceRaised');
+  });
+
+  it('Progress asks for a signed photo URL once per reload: a failed or unsignable photo is skipped, and the URL state is returned unchanged when nothing was added', () => {
+    const screen = stripComments(source('app/progress/index.tsx'));
+    expect(screen).toContain('!(photo.id in photoSignedUrls) && !failedPhotoIds.has(photo.id)');
+    expect(screen).toContain('if (!resolved.some(([, url]) => url)) return prev;');
+    expect(screen).toContain('}, [screenData, photoSignedUrls, failedPhotoIds]);');
+    expect(screen).toMatch(/setSelectedPointIndex\(null\);\s*setFailedPhotoIds\(new Set\(\)\);/);
+    expect(screen.match(/getProgressPhotoSignedUrl\(/g)).toHaveLength(1);
+  });
+
+  it('Profile keeps the first Save or Cancel tap working with the keyboard up, and keeps Log out under the load-error face', () => {
+    const screen = stripComments(source('app/(tabs)/profile.tsx'));
+    expect(screen).toContain('<ScrollView keyboardShouldPersistTaps="handled"');
+    expect(screen.match(/<ProfileLogOutRow/g)).toHaveLength(1);
+    expect(screen).toContain('{!profile.loading && <ProfileLogOutRow onLogOut={profile.handleLogOut} />}');
+    expect(screen).toContain('{ready && <ProfileVersionLine version={profile.version} />}');
+    // Log out sits after the ready groups, so it is under the error face when they are not drawn.
+    expect(screen.indexOf('<ProfileNotifications')).toBeLessThan(screen.indexOf('<ProfileLogOutRow'));
+  });
+
+  it('a measurement row speaks the value first and the change after, through the pure rule, in both languages', () => {
+    const rows = stripComments(source('components/progress/ProgressMeasurements.tsx'));
+    expect(rows).toContain('accessibilityLabel={row.spoken}');
+    expect(stripComments(source('app/progress/index.tsx'))).toContain('spoken: measurementRowLabel(row.label, value, delta, t)');
+    for (const file of ['locales/en.json', 'locales/fr.json']) {
+      const screenKeys = (JSON.parse(source(file)) as { progress: { screen: Record<string, string> } }).progress.screen;
+      expect(screenKeys.measurementRowLabel).toContain('{{delta}}');
+      expect(screenKeys.measurementRowLabelNoChange).not.toContain('{{delta}}');
+    }
+  });
+
+  it('the chart tooltip strip grows with the font scale and the gutter margin uses the same value', () => {
+    const chart = stripComments(source('components/WeightChart.tsx'));
+    expect(chart).toContain('tooltipStripHeight(useWindowDimensions().fontScale)');
+    expect(chart).toContain('{ marginTop: strip }');
+    expect(chart).toContain('{ height: strip }');
+    expect(chart).not.toMatch(/TOOLTIP_STRIP\b/);
   });
 });

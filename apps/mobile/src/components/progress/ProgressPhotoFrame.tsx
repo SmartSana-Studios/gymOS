@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { ActivityIndicator, Image, Platform, StyleSheet, View } from 'react-native';
 
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { Text } from '@/components/ui/Text';
 import { radiusTokens, spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
@@ -43,11 +44,11 @@ function ProgressPhotoFrameBase({ state, uri, height, label, loadingLabel, failu
       ) : null}
       {state === 'ready' && uri ? <Image source={{ uri }} style={styles.image} resizeMode="contain" accessibilityRole="image" accessibilityLabel={label} onError={onImageError} /> : null}
       {state === 'failed' ? (
-        <View style={styles.failure} accessibilityLiveRegion="polite">
+        <LiveAlert message={failureText} style={styles.failure}>
           <Text variant="body-small" themeColor="textSecondary">
             {failureText}
           </Text>
-        </View>
+        </LiveAlert>
       ) : null}
     </View>
   );

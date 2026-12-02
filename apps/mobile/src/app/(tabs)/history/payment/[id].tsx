@@ -10,6 +10,7 @@ import { ReceiptSummary } from '@/components/receipt/ReceiptSummary';
 import { receiptStyles as styles } from '@/components/receipt/receiptStyles';
 import { BackControl } from '@/components/ui/BackControl';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { Text } from '@/components/ui/Text';
 import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
@@ -137,9 +138,9 @@ export default function PaymentDetailScreen() {
           {state === 'skeleton' ? <ReceiptSkeleton /> : null}
 
           {state === 'error' ? (
-            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <LiveAlert message={[t('paymentDetail.errorLoadTitle'), t('paymentDetail.errorLoadFailed')]} role="alert" style={styles.padded}>
               <ErrorFace title={t('paymentDetail.errorLoadTitle')} body={t('paymentDetail.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
-            </View>
+            </LiveAlert>
           ) : null}
 
           {state === 'content' && receipt && status ? (

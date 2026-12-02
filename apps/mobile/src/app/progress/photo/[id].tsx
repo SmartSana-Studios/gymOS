@@ -8,6 +8,7 @@ import { ProgressPhotoFrame } from '@/components/progress/ProgressPhotoFrame';
 import { progressStyles as styles } from '@/components/progress/progressStyles';
 import { BackControl } from '@/components/ui/BackControl';
 import { Icon } from '@/components/ui/Icon';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
@@ -150,14 +151,14 @@ export default function ProgressPhotoDetailScreen() {
           </View>
 
           {toggleError ? (
-            <View style={styles.viewerError} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <LiveAlert message={t('progress.photoDetail.errorToggleFailed')} role="alert" style={styles.viewerError}>
               <View style={styles.viewerErrorIcon}>
                 <Icon name="warning-circle" size="sm" color="status-danger-text" />
               </View>
               <Text variant="body-small" style={[styles.viewerErrorText, { color: colors.status.danger.text }]}>
                 {t('progress.photoDetail.errorToggleFailed')}
               </Text>
-            </View>
+            </LiveAlert>
           ) : null}
         </ScrollView>
       </SafeAreaView>

@@ -11,6 +11,8 @@ export interface MeasurementDisplayRow {
   value: string;
   /** The change to the previous recorded value ("-1.5 cm"), or null when there is none to show. */
   delta: string | null;
+  /** The one spoken sentence of the row (value first, then the change), from the pure `measurementRowLabel`. */
+  spoken: string;
 }
 
 type Props = {
@@ -27,7 +29,7 @@ function ProgressMeasurementsBase({ title, rows }: Props) {
     <View>
       <SectionHeader title={title} />
       {rows.map((row, index) => (
-        <ListRow key={row.key} title={row.label} value={row.value} meta={row.delta ?? undefined} divider={index < rows.length - 1} />
+        <ListRow key={row.key} title={row.label} value={row.value} meta={row.delta ?? undefined} accessibilityLabel={row.spoken} divider={index < rows.length - 1} />
       ))}
     </View>
   );

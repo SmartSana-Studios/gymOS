@@ -8,6 +8,7 @@ import {
   paymentTimeline,
   paymentTimelineSteps,
   showsCalmLine,
+  timelineLineKey,
   stateWord,
   type PaymentPhase,
   type PaymentT,
@@ -109,6 +110,27 @@ describe('paymentTimelineSteps', () => {
     expect(steps?.[0].label).toContain('paymentTimeline.states.done');
     expect(steps?.[1].label).toContain('paymentTimeline.states.waiting');
     expect(steps?.[2].line).toBeNull();
+  });
+});
+
+describe('paymentTimelineSteps with no number (Epic 36 review: a resumed payment never names a number it did not send to)', () => {
+  const t: PaymentT = (key, options) => (options ? `${key}|${JSON.stringify(options)}` : key);
+
+  it('uses the lines that name no number when the session sent to none, and the phone lines when it did', () => {
+    const resumed = paymentTimelineSteps('pending', null, t);
+    expect(resumed?.[0].line).toBe('paymentTimeline.lines.sentNoPhone|{"phone":""}');
+    expect(resumed?.[0].line).not.toContain('+237');
+    expect(paymentTimelineSteps('sending', null, t)?.[0].line).toContain('lines.sendingNoPhone');
+    expect(paymentTimelineSteps('pending', '+237600000000', t)?.[0].line).toContain('paymentTimeline.lines.sent|');
+    expect(paymentTimelineSteps('pending', '+237600000000', t)?.[0].line).toContain(isolateLtr('+237600000000'));
+  });
+
+  it('an empty number counts as none, and the lines that never named a number are the same either way', () => {
+    expect(timelineLineKey('sent', '')).toBe('paymentTimeline.lines.sentNoPhone');
+    expect(timelineLineKey('sent', '  ')).toBe('paymentTimeline.lines.sentNoPhone');
+    expect(timelineLineKey('sent', '+237600000000')).toBe('paymentTimeline.lines.sent');
+    for (const line of ['approve', 'notApproved', 'received'] as const) expect(timelineLineKey(line, null)).toBe(timelineLineKey(line, '+237600000000'));
+    expect(paymentTimelineSteps('verified', null, t)?.map((entry) => entry.line)).toEqual([expect.stringContaining('sentNoPhone'), null, expect.stringContaining('received')]);
   });
 });
 

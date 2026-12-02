@@ -80,6 +80,21 @@ export function buildMeasurementRows(entries: ProgressEntryRow[], t: (key: strin
   return rows;
 }
 
+/** Epic 36 review: the tooltip strip above the weight plot. The tooltip text scales with the font, so a fixed 32 pt strip clipped it at a large font; the strip is at least
+ * 32 and grows with the one `body-small` line (20 pt times the font scale) plus its 4 pt vertical padding twice and 4 pt of air. The gutter's top margin uses the same value, so the
+ * axis labels stay level with the gridlines. */
+export const TOOLTIP_STRIP_MIN = 32;
+export function tooltipStripHeight(fontScale: number): number {
+  const scale = Number.isFinite(fontScale) && fontScale > 1 ? fontScale : 1;
+  return Math.max(TOOLTIP_STRIP_MIN, Math.ceil(20 * scale) + 8 + 4);
+}
+
+/** Epic 36 review: what a screen reader says for a measurement row, value first and the change after it ("Waist 86 cm, change -1.5 cm"), instead of the visual order
+ * (title, change, value) which read as "Waist, -1.5 cm, 86 cm". `value` and `delta` are the text already formatted for the row; a row with no change says only the value. */
+export function measurementRowLabel(label: string, value: string, delta: string | null, t: (key: string, options?: Record<string, unknown>) => string): string {
+  return delta === null ? t('progress.screen.measurementRowLabelNoChange', { label, value }) : t('progress.screen.measurementRowLabel', { label, value, delta });
+}
+
 /** The two roles the delta can take. There is no third: the delta is never red. The screen maps `success` to the success status text and `neutral` to the quiet one. */
 export type DeltaRole = 'success' | 'neutral';
 

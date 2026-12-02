@@ -1,11 +1,11 @@
 import { memo, useState } from 'react';
-import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 import { Circle, Line, Path, Svg } from 'react-native-svg';
 
 import { Text } from '@/components/ui/Text';
 import { radiusTokens, spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
-import { CHART_HEIGHT, CHART_PADDING, nearestPointIndex, tooltipStart, type ChartPoint } from '@/lib/progressView';
+import { CHART_HEIGHT, CHART_PADDING, nearestPointIndex, tooltipStart, tooltipStripHeight, type ChartPoint } from '@/lib/progressView';
 
 /**
  * Story 36.5 (UX-DR77; DESIGN.md "weight-chart" and "Weight chart"): the weight line. 160 high, full width, drawn with `react-native-svg` (no chart library): three `border`
@@ -41,13 +41,12 @@ export interface WeightChartProps {
 const DOT = 4;
 const DOT_SELECTED = 6;
 const LINE_WIDTH = 2.5;
-const TOOLTIP_STRIP = 32;
 
 const styles = StyleSheet.create({
   block: { flexDirection: 'row', paddingHorizontal: spacingTokens['screen-margin'] },
-  gutter: { height: CHART_HEIGHT, marginTop: TOOLTIP_STRIP, justifyContent: 'space-between', paddingEnd: spacingTokens['2'], paddingVertical: CHART_PADDING - 8 },
+  gutter: { height: CHART_HEIGHT, justifyContent: 'space-between', paddingEnd: spacingTokens['2'], paddingVertical: CHART_PADDING - 8 },
   column: { flex: 1 },
-  strip: { height: TOOLTIP_STRIP, justifyContent: 'center' },
+  strip: { justifyContent: 'center' },
   tooltip: { position: 'absolute', top: 0, paddingVertical: spacingTokens['1'], paddingHorizontal: spacingTokens['2'], borderRadius: radiusTokens.sm },
   plot: { height: CHART_HEIGHT },
   axis: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: spacingTokens['1'] },
@@ -56,6 +55,8 @@ const styles = StyleSheet.create({
 function WeightChartBase({ path, points, width, onWidth, selectedIndex, onSelect, accessibilityLabel, tooltip, accent, axis }: WeightChartProps) {
   const { colors } = useTheme();
   const [tooltipWidth, setTooltipWidth] = useState(0);
+  // The strip and the gutter's top margin are one value that grows with the font (a 32 pt strip clipped the scaled tooltip text).
+  const strip = tooltipStripHeight(useWindowDimensions().fontScale);
   const selected = selectedIndex != null ? points[selectedIndex] : null;
 
   const handlePress = (event: GestureResponderEvent) => {
@@ -69,7 +70,7 @@ function WeightChartBase({ path, points, width, onWidth, selectedIndex, onSelect
 
   return (
     <View style={styles.block}>
-      <View style={styles.gutter} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.gutter, { marginTop: strip }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Text variant="caption" themeColor="textSecondary">
           {axis.highest}
         </Text>
@@ -78,7 +79,7 @@ function WeightChartBase({ path, points, width, onWidth, selectedIndex, onSelect
         </Text>
       </View>
       <View style={styles.column}>
-        <View style={styles.strip} pointerEvents="none">
+        <View style={[styles.strip, { height: strip }]} pointerEvents="none">
           {tooltip != null && selected != null ? (
             <View
               onLayout={(event) => setTooltipWidth(event.nativeEvent.layout.width)}

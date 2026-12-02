@@ -13,6 +13,7 @@ import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
@@ -370,9 +371,9 @@ function WorkoutPlanScreenContent() {
           {!gymSuspended && state === 'skeleton' ? <WorkoutPlanSkeleton /> : null}
 
           {!gymSuspended && state === 'error' ? (
-            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <LiveAlert message={[t('workoutPlan.screen.errorLoadTitle'), t('workoutPlan.screen.errorLoadFailed')]} role="alert" style={styles.padded}>
               <ErrorFace title={t('workoutPlan.screen.errorLoadTitle')} body={t('workoutPlan.screen.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
-            </View>
+            </LiveAlert>
           ) : null}
 
           {!gymSuspended && state === 'empty' ? (

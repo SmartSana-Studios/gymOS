@@ -54,6 +54,10 @@ export interface PhoneInputProps {
   countries?: 'global' | 'tara-money';
   disabled?: boolean;
   autoFocus?: boolean;
+  /** Epic 36 review: the accessible name of the number field (the visible label of the screen), so a screen reader does not read an unnamed text box. */
+  accessibilityLabel?: string;
+  /** Epic 36 review: read after the name: the helper line and, while one shows, the field error (React Native has no error-message link, so the hint carries it). */
+  accessibilityHint?: string;
 }
 
 /**
@@ -66,7 +70,7 @@ export interface PhoneInputProps {
  * `Intl.DisplayNames` (see that file's own header comment for why). `onChange`
  * always emits a valid E.164 string or `null` -- never a partial/invalid one.
  */
-export function PhoneInput({ value, onChange, countries = 'global', disabled, autoFocus }: PhoneInputProps) {
+export function PhoneInput({ value, onChange, countries = 'global', disabled, autoFocus, accessibilityLabel, accessibilityHint }: PhoneInputProps) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [pickerVisible, setPickerVisible] = useState(false);
@@ -128,6 +132,9 @@ export function PhoneInput({ value, onChange, countries = 'global', disabled, au
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
+  // Epic 36 review: disabled is never opacity alone (the Input and Button rule): the raised fill and the tertiary text, with the border at rest.
+  const disabledLook = { backgroundColor: theme.colors.surfaceRaised, borderColor: theme.colors.border };
+
   const selectedOption = options.find((option) => option.code === country);
 
   function emit(nextCountry: CountryCode, nextNationalNumber: string) {
@@ -158,8 +165,9 @@ export function PhoneInput({ value, onChange, countries = 'global', disabled, au
           accessibilityLabel={t('phoneInput.selectCountry')}
           disabled={disabled}
           onPress={() => setPickerVisible(true)}
-          style={[styles.countryButton, { borderColor: theme.border }, disabled && styles.disabled]}>
-          <ThemedText type="default">+{selectedOption?.callingCode ?? getCountryCallingCode(DEFAULT_COUNTRY)}</ThemedText>
+          style={[styles.countryButton, { borderColor: theme.border }, disabled && disabledLook]}
+          accessibilityState={{ disabled: Boolean(disabled) }}>
+          <ThemedText type="default" themeColor={disabled ? 'textSecondary' : undefined}>+{selectedOption?.callingCode ?? getCountryCallingCode(DEFAULT_COUNTRY)}</ThemedText>
         </Pressable>
         <TextInput
           value={nationalNumber}
@@ -168,7 +176,10 @@ export function PhoneInput({ value, onChange, countries = 'global', disabled, au
           editable={!disabled}
           autoFocus={autoFocus}
           placeholderTextColor={theme.textSecondary}
-          style={[styles.input, { borderColor: theme.border, color: theme.text }, disabled && styles.disabled]}
+          accessibilityLabel={accessibilityLabel}
+          accessibilityHint={accessibilityHint}
+          accessibilityState={{ disabled: Boolean(disabled) }}
+          style={[styles.input, { borderColor: theme.border, color: disabled ? theme.colors.textTertiary : theme.text }, disabled && disabledLook]}
         />
       </View>
       <CountryPickerModal
@@ -201,8 +212,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.three,
     fontSize: 16,
-  },
-  disabled: {
-    opacity: 0.5,
   },
 });

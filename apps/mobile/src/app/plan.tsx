@@ -11,6 +11,7 @@ import { planStyles as styles } from '@/components/plan/planStyles';
 import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { isSubscriptionStatus, STATUS_COLORS, statusLabelKey, type SubscriptionStatus } from '@/constants/subscription-status';
@@ -225,9 +226,9 @@ function PlanScreenContent() {
           {state === 'skeleton' ? <PlanSkeleton /> : null}
 
           {state === 'error' ? (
-            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <LiveAlert message={[t('plan.errorLoadTitle'), planErrorBody(isConnected, t)]} role="alert" style={styles.padded}>
               <ErrorFace title={t('plan.errorLoadTitle')} body={planErrorBody(isConnected, t)} onRetry={() => void handleRetry()} retrying={retrying} />
-            </View>
+            </LiveAlert>
           ) : null}
 
           {state === 'empty' && noSubscription ? (

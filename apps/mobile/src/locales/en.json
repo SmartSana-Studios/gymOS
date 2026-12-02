@@ -513,6 +513,8 @@
       "logAction": "Log",
       "chartEmptyState": "Log at least two weight entries to see your trend chart.",
       "measurementsTitle": "Measurements",
+      "measurementRowLabel": "{{label}} {{value}}, change {{delta}}",
+      "measurementRowLabelNoChange": "{{label}} {{value}}",
       "waistLabel": "Waist",
       "chestLabel": "Chest",
       "hipsLabel": "Hips",
@@ -667,7 +669,9 @@
     },
     "lines": {
       "sending": "Sending to {{phone}}",
+      "sendingNoPhone": "Sending your request",
       "sent": "Sent to {{phone}}",
+      "sentNoPhone": "Sent to your mobile money number",
       "approve": "Confirm the payment in your mobile money prompt. You can leave this screen; the payment continues.",
       "notApproved": "Not approved",
       "received": "Payment received"

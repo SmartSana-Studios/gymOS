@@ -5,6 +5,7 @@ import { ProfileSkeleton } from '@/components/profile/ProfileSkeleton';
 import { profileStyles as styles } from '@/components/profile/profileStyles';
 import { Avatar } from '@/components/ui/Avatar';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { GymLogo } from '@/components/ui/GymLogo';
 import { Text } from '@/components/ui/Text';
 
@@ -34,9 +35,9 @@ export function ProfileIdentity({ loading, loadError, onRetry, photoUri, editing
 
   if (loadError) {
     return (
-      <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <LiveAlert message={[t('profile.errorLoadTitle'), t('profile.errorLoadFailed')]} role="alert" style={styles.padded}>
         <ErrorFace title={t('profile.errorLoadTitle')} body={t('profile.errorLoadFailed')} onRetry={onRetry} />
-      </View>
+      </LiveAlert>
     );
   }
 

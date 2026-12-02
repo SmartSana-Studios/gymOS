@@ -7,12 +7,14 @@ import {
   CHART_HEIGHT,
   CHART_PADDING,
   MEASUREMENT_FIELDS,
+  measurementRowLabel,
   nearestPointIndex,
   photoThumbState,
   resolveDeltaColor,
   summarizeChart,
   summarizeWeight,
   tooltipStart,
+  tooltipStripHeight,
   type ChartPoint,
 } from './progressView';
 
@@ -281,5 +283,31 @@ describe('photoThumbState', () => {
   it('is failed with no address and a failure, loading with neither', () => {
     expect(photoThumbState(undefined, true)).toBe('failed');
     expect(photoThumbState(undefined, false)).toBe('loading');
+  });
+});
+
+describe('measurementRowLabel (Epic 36 review)', () => {
+  const t = (key: string, options?: Record<string, unknown>) => `${key}|${options?.label}|${options?.value}|${options?.delta ?? ''}`;
+
+  it('says the value before the change, never the visual order of title, change, value', () => {
+    expect(measurementRowLabel('Waist', '86 cm', '-1.5 cm', t)).toBe('progress.screen.measurementRowLabel|Waist|86 cm|-1.5 cm');
+  });
+
+  it('a row with no change says only the value', () => {
+    expect(measurementRowLabel('Waist', '86 cm', null, t)).toBe('progress.screen.measurementRowLabelNoChange|Waist|86 cm|');
+  });
+});
+
+describe('tooltipStripHeight (Epic 36 review)', () => {
+  it('is never under 32 and grows with the font scale, so the scaled tooltip text is not clipped', () => {
+    expect(tooltipStripHeight(1)).toBe(32);
+    expect(tooltipStripHeight(0.8)).toBe(32);
+    expect(tooltipStripHeight(2)).toBeGreaterThanOrEqual(20 * 2 + 8);
+    expect(tooltipStripHeight(2)).toBeGreaterThan(tooltipStripHeight(1.3));
+  });
+
+  it('treats an unusable scale as 1', () => {
+    expect(tooltipStripHeight(Number.NaN)).toBe(32);
+    expect(tooltipStripHeight(0)).toBe(32);
   });
 });

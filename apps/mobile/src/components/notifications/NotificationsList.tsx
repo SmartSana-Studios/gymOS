@@ -7,6 +7,7 @@ import { NotificationsSkeleton } from '@/components/notifications/NotificationsS
 import { notificationsStyles as styles } from '@/components/notifications/notificationsStyles';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
@@ -44,9 +45,9 @@ export function NotificationsList({ state, sections, errorTitle, errorBody, retr
   if (state === 'skeleton') return <NotificationsSkeleton />;
   if (state === 'error') {
     return (
-      <View style={styles.state} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <LiveAlert message={[errorTitle, errorBody]} role="alert" style={styles.state}>
         <ErrorFace title={errorTitle} body={errorBody} onRetry={onRetry} retrying={retrying} />
-      </View>
+      </LiveAlert>
     );
   }
   if (state === 'empty') {

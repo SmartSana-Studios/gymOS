@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,19 +27,26 @@ export function PaymentPayerPhone({ label, hint, value, onChange, disabled, erro
       <Text variant="body-small-strong" themeColor="textSecondary">
         {label}
       </Text>
-      <PhoneInput countries="tara-money" value={value} onChange={(v) => onChange(v ?? '')} disabled={disabled} />
+      <PhoneInput
+        countries="tara-money"
+        value={value}
+        onChange={(v) => onChange(v ?? '')}
+        disabled={disabled}
+        accessibilityLabel={label}
+        accessibilityHint={error ? `${error} ${hint}` : hint}
+      />
       <Text variant="body-small" themeColor="textSecondary">
         {hint}
       </Text>
       {error ? (
-        <View style={paymentStyles.errorLine} accessibilityLiveRegion="polite">
+        <LiveAlert message={error} style={paymentStyles.errorLine}>
           <View style={paymentStyles.errorIcon}>
             <Icon name="warning-circle" size="sm" color="status-danger-text" />
           </View>
           <Text variant="body-small" style={[paymentStyles.errorText, { color: colors.status.danger.text }]}>
             {error}
           </Text>
-        </View>
+        </LiveAlert>
       ) : null}
     </View>
   );

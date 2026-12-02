@@ -1,7 +1,6 @@
-import { View } from 'react-native';
-
 import { Button } from '@/components/ui/Button';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 
 import { paymentStyles } from './paymentStyles';
 
@@ -19,9 +18,9 @@ type PaymentErrorFaceProps = {
 /** The face for a load failure, a missing plan or a screen that is not available: the shared `ErrorFace` (its retry only when there is one) and a Back button. Props only. */
 export function PaymentErrorFace({ title, body, tone, backLabel, onBack, onRetry }: PaymentErrorFaceProps) {
   return (
-    <View style={paymentStyles.face} accessibilityLiveRegion="polite">
+    <LiveAlert message={[title, body]} style={paymentStyles.face}>
       <ErrorFace title={title} body={body} tone={tone} onRetry={onRetry} />
       <Button label={backLabel} variant="secondary" onPress={onBack} />
-    </View>
+    </LiveAlert>
   );
 }

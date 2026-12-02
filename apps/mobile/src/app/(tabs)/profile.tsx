@@ -51,7 +51,7 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <ScrollView contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}>
           <View style={styles.title}>
             <Text variant="subheading" accessibilityRole="header">
               {t('profile.title')}
@@ -130,10 +130,12 @@ export default function ProfileScreen() {
                 />
               )}
 
-              <ProfileLogOutRow onLogOut={profile.handleLogOut} />
-              <ProfileVersionLine version={profile.version} />
             </>
           )}
+
+          {/* Epic 36 review: Log out stays available when the profile could not load (a member whose profile fails must still be able to leave); only the loading skeleton hides it. */}
+          {!profile.loading && <ProfileLogOutRow onLogOut={profile.handleLogOut} />}
+          {ready && <ProfileVersionLine version={profile.version} />}
         </ScrollView>
 
         <ProfileToast message={profile.toastMessage} bottom={insets.bottom + BottomTabInset + spacingTokens['4']} />

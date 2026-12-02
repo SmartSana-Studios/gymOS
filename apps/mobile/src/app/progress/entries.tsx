@@ -11,6 +11,7 @@ import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
@@ -228,9 +229,9 @@ export default function ProgressEntriesScreen() {
         {state === 'skeleton' ? <ProgressEntriesSkeleton /> : null}
 
         {state === 'error' ? (
-          <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+          <LiveAlert message={[t('progress.entries.errorLoadTitle'), t('progress.entries.errorLoadFailed')]} role="alert" style={styles.padded}>
             <ErrorFace title={t('progress.entries.errorLoadTitle')} body={t('progress.entries.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
-          </View>
+          </LiveAlert>
         ) : null}
 
         {state === 'content' || state === 'empty' ? (

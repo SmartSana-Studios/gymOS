@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/hooks/use-theme';
 import { spacingTokens } from '@/constants/tokens';
+import { pinnedBottomPadding, scrollContentBottomInset } from '@/lib/ui/formFrameSpec';
 
 /**
  * Story 32.9 (UX-DR15, UX-DR165; EXPERIENCE.md "Keyboard"): the frame a form
@@ -64,11 +65,11 @@ export function FormFrame({ children, action }: FormFrameProps) {
         style={styles.scroll}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
-        contentContainerStyle={styles.content}>
+        contentContainerStyle={[styles.content, { paddingBottom: spacingTokens['4'] + scrollContentBottomInset(Boolean(action), insets.bottom, keyboardShown) }]}>
         <View style={styles.column}>{children}</View>
       </ScrollView>
       {action ? (
-        <View style={[styles.pinned, { borderTopColor: theme.colors.border, backgroundColor: theme.colors.background, paddingBottom: keyboardShown ? spacingTokens['3'] : spacingTokens['3'] + insets.bottom }]}>
+        <View style={[styles.pinned, { borderTopColor: theme.colors.border, backgroundColor: theme.colors.background, paddingBottom: pinnedBottomPadding(spacingTokens['3'], insets.bottom, keyboardShown) }]}>
           <View style={styles.pinnedColumn}>{action}</View>
         </View>
       ) : null}

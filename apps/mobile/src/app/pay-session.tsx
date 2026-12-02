@@ -97,6 +97,8 @@ function PaySessionScreenContent() {
   // during this story's live-evidence session.
   const [payerPhone, setPayerPhone] = useState(DEFAULT_PHONE_PREFIX);
   const [payerPhoneError, setPayerPhoneError] = useState<string | null>(null);
+  // Epic 36 review: set only where this session sends the request; a resumed pending payment leaves it null, and the timeline then names no number.
+  const [sentPhone, setSentPhone] = useState<string | null>(null);
 
   const [phase, setPhase] = useState<SessionPhase>('idle');
   const [initiatedPaymentId, setInitiatedPaymentId] = useState<string | null>(null);
@@ -266,6 +268,8 @@ function PaySessionScreenContent() {
     }
 
     setPhase('sending');
+    // Epic 36 review: the number this session actually sent the request to, so the timeline never names the registered number of a resumed payment.
+    setSentPhone(phoneCheck.data);
 
     const result = await initiateSessionPayment(phoneCheck.data);
     if (result.code !== 'success' || !result.paymentId) {
@@ -299,7 +303,7 @@ function PaySessionScreenContent() {
   // Story 36.11: everything below only decides what is drawn, from the `phase` above; no effect, handler or timer is touched.
   const isWatching = phase === 'pending' || phase === 'stillWaiting';
   const amount = useMemo(() => (plan ? amountParts(plan.planPrice, i18n.language) : null), [plan, i18n.language]);
-  const timelineSteps = useMemo(() => paymentTimelineSteps(phase, payerPhone.trim(), t), [phase, payerPhone, t]);
+  const timelineSteps = useMemo(() => paymentTimelineSteps(phase, sentPhone, t), [phase, sentPhone, t]);
   const announcementKey = paymentAnnouncementKey(phase, {
     sent: 'paymentTimeline.announce.sent',
     stillWaiting: 'paySession.pending.stillWaiting',

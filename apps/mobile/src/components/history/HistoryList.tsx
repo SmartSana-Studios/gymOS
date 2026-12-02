@@ -10,6 +10,7 @@ import { historyStyles as styles } from '@/components/history/historyStyles';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
@@ -61,12 +62,12 @@ function PageFooter({ loadingMore, pageError, pageErrorText, onPageRetry, update
     <View style={styles.footer}>
       {loadingMore ? <ActivityIndicator color={colors.textSecondary} accessibilityLabel={t('common.loading')} /> : null}
       {!loadingMore && pageError ? (
-        <View style={styles.pageError} accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <LiveAlert message={pageErrorText} role="alert" style={styles.pageError}>
           <Text variant="body-small" style={{ color: colors.status.danger.text }}>
             {pageErrorText}
           </Text>
           <Button label={t('common.tryAgain')} variant="tertiary" size="compact" onPress={onPageRetry} />
-        </View>
+        </LiveAlert>
       ) : null}
       <RefreshRow updatedAt={updatedAt} onRefresh={onRefresh} refreshing={refreshing} />
     </View>
@@ -127,9 +128,9 @@ export function HistoryList({
   if (state === 'skeleton') return <HistorySkeleton />;
   if (state === 'error') {
     return (
-      <View style={styles.state} accessibilityRole="alert" accessibilityLiveRegion="polite">
+      <LiveAlert message={[errorTitle, errorBody]} role="alert" style={styles.state}>
         <ErrorFace title={errorTitle} body={errorBody} onRetry={onRetry} retrying={retrying} />
-      </View>
+      </LiveAlert>
     );
   }
   return (

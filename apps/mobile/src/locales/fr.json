@@ -513,6 +513,8 @@
       "logAction": "Enregistrer",
       "chartEmptyState": "Enregistrez au moins deux pesées pour voir votre courbe de progression.",
       "measurementsTitle": "Mesures",
+      "measurementRowLabel": "{{label}} {{value}}, variation {{delta}}",
+      "measurementRowLabelNoChange": "{{label}} {{value}}",
       "waistLabel": "Taille",
       "chestLabel": "Poitrine",
       "hipsLabel": "Hanches",
@@ -667,7 +669,9 @@
     },
     "lines": {
       "sending": "Envoi vers {{phone}}",
+      "sendingNoPhone": "Envoi de votre demande",
       "sent": "Envoyée vers {{phone}}",
+      "sentNoPhone": "Envoyée à votre numéro mobile money",
       "approve": "Confirmez le paiement dans l'invite de votre mobile money. Vous pouvez quitter cet écran ; le paiement continue.",
       "notApproved": "Non approuvé",
       "received": "Paiement reçu"

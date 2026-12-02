@@ -94,6 +94,11 @@ const LINE_KEY: Record<TimelineLine, string> = {
   notApproved: 'paymentTimeline.lines.notApproved',
   received: 'paymentTimeline.lines.received',
 };
+/** The variants that name no number: a resumed pending payment was sent earlier, to a number this session never saw (Epic 36 review). */
+const LINE_KEY_NO_PHONE: Partial<Record<TimelineLine, string>> = {
+  sending: 'paymentTimeline.lines.sendingNoPhone',
+  sent: 'paymentTimeline.lines.sentNoPhone',
+};
 const WORD_KEY: Record<StateWord, string> = {
   done: 'paymentTimeline.states.done',
   inProgress: 'paymentTimeline.states.inProgress',
@@ -117,17 +122,26 @@ export interface TimelineStepView {
   label: string;
 }
 
-/** The steps of a phase ready to draw, or null in Idle. `phone` is the payer number the request goes to (isolated here). */
-export function paymentTimelineSteps(phase: PaymentPhase, phone: string, t: PaymentT): TimelineStepView[] | null {
+/** The line key for a timeline line: the phone variant only when this session sent the request to a known number (non-empty), otherwise the wording that names none. */
+export function timelineLineKey(line: TimelineLine, phone: string | null): string {
+  const hasPhone = phone !== null && phone.trim() !== '';
+  return (!hasPhone && LINE_KEY_NO_PHONE[line]) || LINE_KEY[line];
+}
+
+/**
+ * The steps of a phase ready to draw, or null in Idle. `phone` is the payer number THIS session sent the request to (isolated here), or null when it did not send it
+ * (a resumed pending payment, or no number): the lines then say it without naming a number, never a number the member did not pay from.
+ */
+export function paymentTimelineSteps(phase: PaymentPhase, phone: string | null, t: PaymentT): TimelineStepView[] | null {
   const steps = paymentTimeline(phase);
   if (steps === null) return null;
-  const isolated = isolateLtr(phone);
+  const isolated = phone === null ? '' : isolateLtr(phone.trim());
   return steps.map((entry) => {
     const title = t(STEP_KEY[entry.id]);
     return {
       id: entry.id,
       title,
-      line: entry.line === null ? null : t(LINE_KEY[entry.line], { phone: isolated }),
+      line: entry.line === null ? null : t(timelineLineKey(entry.line, phone), { phone: isolated }),
       state: entry.node,
       label: t('paymentTimeline.stepLabel', { title, state: t(WORD_KEY[stateWord(entry.id, entry.node)]) }),
     };

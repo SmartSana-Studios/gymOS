@@ -155,7 +155,8 @@ describe('FocusRing and FormFrame (AC 3, AC 5)', () => {
     expect(frame).toContain("maxWidth: spacingTokens['content-max-width']");
     expect(frame).toContain("alignSelf: 'center'");
     const imports = [...frame.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
-    expect(imports.sort()).toEqual(['@/constants/tokens', '@/hooks/use-theme', 'react', 'react-native', 'react-native-safe-area-context'].sort());
+    // Epic 36 review: the bottom-inset rule is the pure formFrameSpec (one more import, retargeted here; nothing else may be imported).
+    expect(imports.sort()).toEqual(['@/constants/tokens', '@/hooks/use-theme', '@/lib/ui/formFrameSpec', 'react', 'react-native', 'react-native-safe-area-context'].sort());
     expect(read('../package.json')).toContain('"react-native-safe-area-context"');
   });
 });

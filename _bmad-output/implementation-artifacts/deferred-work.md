@@ -2894,3 +2894,15 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: a push deep-link story (owner to place)
   summary: Push deep linking and by-type navigation stay out (EXPERIENCE MA-25 "needs a logic change (follow-up)"): there is no notification-response listener and the rows carry no route or payload, so a tap still marks read only. Arabic notification templates (FR-270) also stay with the server.
   evidence: `app/notifications.tsx`, `services/notificationHistory.ts`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-12-notifications-with-a-scroll-container-and-type-icons.md`
+  closes_in: Story 38.6
+  summary: Epic 36 code review, deferred (weakest phone): in `app/workout-plan.tsx` the `onMark` handler has an unstable identity, so the memoised exercise rows re-render on every mark; the fix is to read the changing values through refs so the handler is stable for the screen's life. Measure on the weakest phone before and after.
+  evidence: `app/workout-plan.tsx`, `components/workout/`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-12-notifications-with-a-scroll-container-and-type-icons.md`
+  closes_in: Story 38.1
+  summary: Epic 36 code review, deferred (device check): the `BottomSheet` footer adds `insets.bottom` while the keyboard is up, so the footer may sit a safe-area height too high above the keyboard (the inset is counted twice). Check a sheet with a field and a footer (Log entry) on an iPhone with a home indicator and on an Android gesture-bar phone with the keyboard open; if it shows, give the inset back while the keyboard is shown, as `FormFrame` does.
+  evidence: `components/ui/BottomSheet.tsx`, `components/LogEntrySheet.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-12-notifications-with-a-scroll-container-and-type-icons.md`
+  closes_in: Story 38.1
+  summary: Epic 36 code review follow-ups to confirm on a device with VoiceOver and TalkBack: (1) the new `LiveAlert` announces an error face, an inline retry row or a field error once when it appears (iOS `announce()`, Android live region); the older raw live regions outside Epic 36 (`Input` error line, `LogEntryPhotoField`, `ProfileToast`, `ClassesToast`, `StreakToast`, `HomeToast`, `AtRiskHint`, `RewardsCard`, `goal`, `badges`, `leaderboard`) still use a bare `accessibilityLiveRegion` and are not read on iOS (the toasts also carry the shared `Toast` announcement); (2) the payer-phone field now has a name and reads its hint and error, check the order; (3) the no-number timeline line "Sent to your mobile money number" (French "Envoyée à votre numéro mobile money") is a first draft for a native read; (4) the `PhoneInput` disabled look (raised fill, quiet text) in both themes while a payment is being sent.
+  evidence: `components/ui/LiveAlert.tsx`, `components/ui/PhoneInput.tsx`, `components/payment/PaymentPayerPhone.tsx`, `lib/paymentTimeline.ts`, `locales/en.json`, `locales/fr.json`.

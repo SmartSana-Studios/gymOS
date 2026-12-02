@@ -16,6 +16,7 @@ import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
@@ -24,7 +25,7 @@ import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accen
 import { progressHeaderStacks } from '@/lib/largeFontLayout';
 import { formatDecimal, formatShortDate } from '@/lib/localeFormat';
 import { formatDelta, formatMeasurement } from '@/lib/progressFormat';
-import { buildMeasurementRows, buildWeightChartGeometry, photoThumbState, resolveDeltaColor, summarizeChart, summarizeWeight, type ChartPoint } from '@/lib/progressView';
+import { buildMeasurementRows, buildWeightChartGeometry, measurementRowLabel, photoThumbState, resolveDeltaColor, summarizeChart, summarizeWeight, type ChartPoint } from '@/lib/progressView';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { screenStateOf } from '@/lib/screenState';
@@ -179,13 +180,15 @@ function ProgressScreenContent() {
   if (prevScreenData !== screenData) {
     setPrevScreenData(screenData);
     setSelectedPointIndex(null);
+    // Epic 36 review: a reload forgets which photos failed to sign, so each is asked for once per refresh (not on every render).
+    setFailedPhotoIds(new Set());
   }
 
   useEffect(() => {
     if (!screenData || screenData.photos.length === 0) return;
     // Review finding: only resolves signed URLs for photos not already
     // resolved, instead of re-requesting every photo on every reload.
-    const missing = screenData.photos.filter((photo) => !(photo.id in photoSignedUrls));
+    const missing = screenData.photos.filter((photo) => !(photo.id in photoSignedUrls) && !failedPhotoIds.has(photo.id));
     if (missing.length === 0) return;
     let cancelled = false;
     (async () => {
@@ -193,7 +196,9 @@ function ProgressScreenContent() {
         missing.map(async (photo) => [photo.id, await getProgressPhotoSignedUrl(photo.photoPath)] as const),
       );
       if (cancelled) return;
+      // Epic 36 review: the same state comes back when nothing changed (a photo that could not be signed adds no URL), or the effect would see a new object and ask again forever.
       setPhotoSignedUrls((prev) => {
+        if (!resolved.some(([, url]) => url)) return prev;
         const next = { ...prev };
         for (const [id, url] of resolved) {
           if (url) next[id] = url;
@@ -212,7 +217,7 @@ function ProgressScreenContent() {
     return () => {
       cancelled = true;
     };
-  }, [screenData, photoSignedUrls]);
+  }, [screenData, photoSignedUrls, failedPhotoIds]);
 
   function handleEntrySaved() {
     setLogEntrySheetVisible(false);
@@ -228,12 +233,11 @@ function ProgressScreenContent() {
   const chartSummary = useMemo(() => summarizeChart(entries), [entries]);
   const measurementRows = useMemo<MeasurementDisplayRow[]>(
     () =>
-      buildMeasurementRows(entries, t).map((row) => ({
-        key: row.key,
-        label: row.label,
-        value: formatMeasurement(row.latest, 'cm', i18n.language),
-        delta: row.delta != null ? formatDelta(row.delta, 'cm', i18n.language) : null,
-      })),
+      buildMeasurementRows(entries, t).map((row) => {
+        const value = formatMeasurement(row.latest, 'cm', i18n.language);
+        const delta = row.delta != null ? formatDelta(row.delta, 'cm', i18n.language) : null;
+        return { key: row.key, label: row.label, value, delta, spoken: measurementRowLabel(row.label, value, delta, t) };
+      }),
     [entries, t, i18n.language],
   );
   const chartAxis = useMemo(
@@ -341,9 +345,9 @@ function ProgressScreenContent() {
           {state === 'skeleton' ? <ProgressSkeleton /> : null}
 
           {state === 'error' ? (
-            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+            <LiveAlert message={[t('progress.screen.errorLoadTitle'), t('progress.screen.errorLoadFailed')]} role="alert" style={styles.padded}>
               <ErrorFace title={t('progress.screen.errorLoadTitle')} body={t('progress.screen.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
-            </View>
+            </LiveAlert>
           ) : null}
 
           {state === 'empty' ? (
