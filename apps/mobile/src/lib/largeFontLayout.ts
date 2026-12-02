@@ -48,3 +48,9 @@ export function workoutRowStacks(fontScale: number): boolean {
 export function historyRowStacks(fontScale: number): boolean {
   return fontScale > FONT_SCALE_STACK;
 }
+
+/** Notifications (Story 36.12): above 130% the time drops under the text column, at the start edge, and the body is no longer clamped to two lines, so the title and the body keep
+ * the full row width beside the unread dot and the type icon instead of what is left next to a time. */
+export function notificationRowStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}

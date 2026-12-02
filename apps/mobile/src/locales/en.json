@@ -158,8 +158,34 @@
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "No notifications yet.",
-    "errorLoadFailed": "Couldn't load your notifications. Check your connection and try again."
+    "summary": {
+      "unread_one": "{{count}} unread",
+      "unread_other": "{{count}} unread",
+      "allRead": "You're all caught up"
+    },
+    "emptyTitle": "No notifications yet.",
+    "empty": "Class reminders and payment updates appear here.",
+    "errorLoadTitle": "Couldn't load your notifications",
+    "errorLoadBody": "Check your connection and try again.",
+    "errorLoadOffline": "You're offline. Reconnect and try again.",
+    "errorMarkReadFailed": "Couldn't mark that as read. Check your connection and try again.",
+    "capNote": "Showing your latest {{limit}} notifications.",
+    "type": {
+      "n01": "Membership reminder",
+      "n02": "Membership reminder",
+      "n03": "Membership expired",
+      "n04": "Payment confirmed",
+      "n05": "Payment failed",
+      "n06": "Quiet gym",
+      "n07": "Class reminder",
+      "n08": "Streak reminder",
+      "unknown": "Notification"
+    },
+    "row": {
+      "labelUnread": "Unread, {{type}}, {{title}}, {{body}}, {{when}}",
+      "labelRead": "{{type}}, {{title}}, {{body}}, {{when}}",
+      "when": "{{day}} at {{time}}"
+    }
   },
   "checkin": {
     "title": "Check In",

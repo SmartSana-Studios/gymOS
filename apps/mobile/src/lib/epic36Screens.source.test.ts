@@ -132,6 +132,15 @@ const PAYMENT_PIECES = [
   'components/payment/paymentStyles.ts',
 ] as const;
 
+/** The Notifications pieces (Story 36.12), all prop-only. `components/NotificationIcon.tsx` (the shared 36-pt type icon) sits beside them. */
+const NOTIFICATION_PIECES = [
+  'components/notifications/NotificationRow.tsx',
+  'components/notifications/NotificationsHeader.tsx',
+  'components/notifications/NotificationsList.tsx',
+  'components/notifications/NotificationsSkeleton.tsx',
+  'components/notifications/notificationsStyles.ts',
+] as const;
+
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
   // Story 36.1: Profile (the screen composes, the hook holds the logic, the pieces are prop-only, the edit dirty check is pure).
@@ -180,6 +189,11 @@ const EPIC_36_FILES = [
   'components/ui/Timeline.tsx',
   'lib/paymentTimeline.ts',
   'lib/ui/timelineSpec.ts',
+  // Story 36.12: Notifications (the screen keeps the load flow and the mark-as-read as the same text and composes, the rows sit in a scroll container, the pieces and the type icon are prop-only, the rules are pure).
+  'app/notifications.tsx',
+  'components/NotificationIcon.tsx',
+  ...NOTIFICATION_PIECES,
+  'lib/notificationsView.ts',
 ] as const;
 
 // Story 36.11 moved the payment screens and pieces (extracted-only in 36.10) into EPIC_36_FILES, so the restyle scans cover them. Nothing is extracted-only any more.
@@ -1982,5 +1996,226 @@ describe('Renew and Pay for session: the amount block and the timeline (Story 36
     const allowlist = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
     expect(allowlist).not.toContain('src/components/payment/paymentStyles.ts');
     expect(allowlist.length).toBeLessThanOrEqual(6);
+  });
+});
+
+describe('Notifications (Story 36.12)', () => {
+  const file = 'app/notifications.tsx';
+  const screen = stripComments(source(file));
+  const list = stripComments(source('components/notifications/NotificationsList.tsx'));
+  const row = stripComments(source('components/notifications/NotificationRow.tsx'));
+  const header = stripComments(source('components/notifications/NotificationsHeader.tsx'));
+  const skeleton = stripComments(source('components/notifications/NotificationsSkeleton.tsx'));
+  const icon = stripComments(source('components/NotificationIcon.tsx'));
+  const view = stripComments(source('lib/notificationsView.ts'));
+  const service = stripComments(source('services/notificationHistory.ts'));
+  type Node = { [key: string]: string | Node };
+  type Catalogue = { notifications: Node };
+  const en = JSON.parse(source('locales/en.json')) as Catalogue;
+  const fr = JSON.parse(source('locales/fr.json')) as Catalogue;
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+  const flat = (tree: Node, prefix: string): string[] => Object.entries(tree).flatMap(([name, value]) => (typeof value === 'string' ? [`${prefix}.${name}`] : flat(value, `${prefix}.${name}`)));
+
+  it('the pure rules are pure: the icon name type, the two locale formatters and a status type, no React, theme, service, Intl or raw date call', () => {
+    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual([
+      "import type { IconName } from '@/constants/icons';",
+      "import { formatRelativeDay, formatTime } from '@/lib/localeFormat';",
+      "import type { StatusRole } from '@/lib/themeResolve';",
+    ]);
+    expect(view).not.toMatch(/react|useTheme|toLocale|Intl\.|supabase/);
+    // The icon and tint of a type are never the gym accent or a literal colour.
+    expect(view).not.toMatch(/accent|#[0-9A-Fa-f]{3,8}\b/);
+  });
+
+  it('holds no old building block, hex literal (#F87171 is gone), raw date call, Material-style chip or physical side', () => {
+    expect(screen).not.toMatch(/StyleSheet\.create|ThemedText|ThemedView|<Pressable|<Card\b|IconChip|ActivityIndicator|formatWithLocale|formatNotificationTimestamp|toLocale|NOTIFICATION_ICON_CHIP/);
+    expect(hexLiterals(source(file))).toEqual([]);
+    expect(source(file)).not.toContain('#F87171');
+    expect(physicalSides(source(file))).toEqual([]);
+    for (const piece of [...NOTIFICATION_PIECES, 'components/NotificationIcon.tsx']) {
+      expect(hexLiterals(source(piece)), piece).toEqual([]);
+      expect(physicalSides(source(piece)), piece).toEqual([]);
+      expect(stripComments(source(piece)), piece).not.toMatch(/ThemedText|ThemedView|MaterialIcons|IconChip|textAlign|useGymAccentColor|accentFill/);
+    }
+  });
+
+  it('components/notifications holds exactly the listed files, and they and the type icon are prop-only', () => {
+    expect(readdirSync(path('components/notifications')).sort()).toEqual(NOTIFICATION_PIECES.map((piece) => piece.replace('components/notifications/', '')).sort());
+    for (const piece of [...NOTIFICATION_PIECES, 'components/NotificationIcon.tsx']) expect(propOnlyViolations(source(piece)), piece).toEqual([]);
+  });
+
+  // UX-DR209, the acceptance criterion of the story: the rows are inside a scroll container below the title row.
+  it('renders the rows inside one ScrollView that sits under the title row, so a history of 50 rows can be scrolled to its last row', () => {
+    expect(list.match(/<ScrollView\b/g)).toHaveLength(1);
+    expect(list.match(/<\/ScrollView>/g)).toHaveLength(1);
+    const open = list.indexOf('<ScrollView');
+    const close = list.indexOf('</ScrollView>');
+    for (const piece of ['<NotificationRow', '<SectionHeader', 'capNote ? (']) {
+      const at = list.indexOf(piece);
+      expect(at, piece).toBeGreaterThan(open);
+      expect(at, piece).toBeLessThan(close);
+    }
+    expect(list.match(/<NotificationRow\b/g)).toHaveLength(1);
+    expect(list).toContain('sections.map((section) => (');
+    // The skeleton, the error face and the empty state take the place of the scroll container, and none of them holds a row.
+    for (const state of ["if (state === 'skeleton') return <NotificationsSkeleton />;", "if (state === 'error') {", "if (state === 'empty') {"]) {
+      expect(list.indexOf(state), state).toBeGreaterThan(-1);
+      expect(list.indexOf(state), state).toBeLessThan(open);
+    }
+    // The screen composes the header and the list in that order, and never draws a row or a list of its own.
+    expect(screen.indexOf('<NotificationsHeader')).toBeGreaterThan(-1);
+    expect(screen.indexOf('<NotificationsHeader')).toBeLessThan(screen.indexOf('<NotificationsList'));
+    expect(screen).not.toMatch(/<ScrollView|<FlatList|<SectionList|\.map\(\(item/);
+    expect(header).not.toMatch(/ScrollView/);
+  });
+
+  it('keeps the load flow as the same text: session, member, history, each failure a load error, the finally', () => {
+    for (const line of [
+      'const { data: sessionData } = await supabase.auth.getSession();',
+      'const userId = sessionData.session?.user.id;',
+      'const current = await getCurrentMember(userId);',
+      'if (!current) {',
+      'const result = await getNotificationHistory(current.memberId);',
+      'if (result === null) {',
+      'setHistory(result);',
+      '} catch {',
+      '} finally {',
+      'setLoading(false);',
+      'void load();',
+    ]) {
+      expect(screen, line).toContain(line);
+    }
+    expect(screen.match(/setLoadError\(true\);/g)).toHaveLength(4);
+    expect(screen.match(/getNotificationHistory\(/g)).toHaveLength(1);
+    expect(screen.match(/getCurrentMember\(/g)).toHaveLength(1);
+  });
+
+  // The acceptance criterion: handleRowPress still calls markNotificationRead and still rolls back.
+  it('handleRowPress marks read only: a read row returns, the optimistic flip, the write, and on false the rollback to unread and then the toast', () => {
+    const body = screen.slice(screen.indexOf('const handleRowPress = useCallback('), screen.indexOf('// The rows call one function'));
+    for (const line of [
+      'if (item.readAt !== null) return;',
+      'const optimisticReadAt = new Date().toISOString();',
+      'setHistory((prev) => prev.map((row) => (row.id === item.id ? { ...row, readAt: optimisticReadAt } : row)));',
+      'const ok = await markNotificationRead(item.id);',
+      'if (!ok) {',
+      'setHistory((prev) => prev.map((row) => (row.id === item.id ? { ...row, readAt: null } : row)));',
+    ]) {
+      expect(body, line).toContain(line);
+    }
+    expect(body.indexOf('const optimisticReadAt')).toBeLessThan(body.indexOf('await markNotificationRead(item.id)'));
+    expect(body.indexOf('readAt: null')).toBeGreaterThan(body.indexOf('if (!ok) {'));
+    expect(body.indexOf("toast.show(t('notifications.errorMarkReadFailed'), { kind: 'error' });")).toBeGreaterThan(body.indexOf('readAt: null'));
+    expect(screen.match(/markNotificationRead\(/g)).toHaveLength(1);
+    // A tap navigates nowhere: the only router call is Close.
+    expect(screen.match(/router\.\w+\(/g)).toEqual(['router.back(']);
+    expect(screen).not.toMatch(/router\.(push|replace|navigate)|Linking|expo-notifications/);
+  });
+
+  it('shows the failed-mark toast through the shared toast, hosted inside the modal, and never a Banner or an alert', () => {
+    expect(screen).toContain("import { ToastHost, useToast } from '@/components/ui/Toast';");
+    expect(screen).toContain('const toast = useToast();');
+    expect(screen).toContain('<ToastHost>');
+    expect(screen.indexOf('<ToastHost>')).toBeLessThan(screen.indexOf('<NotificationsContent />'));
+    expect(screen).not.toMatch(/Banner|Alert|useFocusToast/);
+  });
+
+  it('the services are byte-identical to HEAD, and the cap the screen notes is the service default', () => {
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/services/notificationHistory.ts', 'src/services/progress.ts'], { cwd });
+    expect(result.status).toBe(0);
+    expect(service).toContain('limit = 50,');
+    expect(view).toContain('export const NOTIFICATION_LIMIT = 50;');
+    expect(service).toContain('return !error && !!data && data.length === 1;');
+  });
+
+  it('the title row has the title at the start and Close at the end calling router.back, the summary under it, and neither is in the skeleton', () => {
+    expect(header).toContain('<Text variant="headline" accessibilityRole="header"');
+    expect(header).toContain('<BackControl kind="close" onPress={onClose} />');
+    expect(header.indexOf('variant="headline"')).toBeLessThan(header.indexOf('<BackControl'));
+    expect(screen).toContain('const onClose = useCallback(() => router.back(), [router]);');
+    expect(screen).toContain("edges={['top', 'left', 'right']}");
+    expect(skeleton).not.toMatch(/BackControl|Button|Pressable|onPress|Banner|<Text\b/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+    // The list adds the bottom inset; the screen's SafeAreaView does not (the inset is added once).
+    expect(list).toContain('insets.bottom');
+  });
+
+  it('draws the states with the shared faces: error face with Try again, empty state with a bell, the one-line cap note', () => {
+    expect(list).toContain('<ErrorFace title={errorTitle} body={errorBody} onRetry={onRetry} retrying={retrying} />');
+    expect(list).toContain('<EmptyState icon="bell" title={emptyTitle} body={emptyBody} />');
+    expect(screen).toContain("t('notifications.capNote', { limit: NOTIFICATION_LIMIT })");
+    expect(screen).toContain('screenStateOf({');
+    expect(screen).toContain('retrying,');
+  });
+
+  it('a row is a memoised primitives-only element with the dot, the type icon, the weights, the two-line body and one accessible label', () => {
+    expect(row).toContain('export const NotificationRow = memo(NotificationRowBase);');
+    expect(row).toContain("<Text variant={unread ? 'body-strong' : 'body'} themeColor={unread ? undefined : 'textSecondary'}");
+    expect(row).toContain("truncate={stacked ? 'none' : 'two-lines'}");
+    expect(row).toContain('<NotificationIcon icon={icon} role={role} />');
+    expect(row).toContain('backgroundColor: colors.textPrimary');
+    expect(row).toContain('accessibilityLabel={label}');
+    expect(row).toContain('accessible');
+    expect(row.indexOf('styles.dotGutter')).toBeLessThan(row.indexOf('<NotificationIcon'));
+    expect(row.indexOf('<NotificationIcon')).toBeLessThan(row.indexOf('styles.rowText'));
+    expect(row).toContain('variant="body-small" themeColor="textSecondary" style={styles.rowTime}');
+    // The unread state is the dot, the heavier title and the spoken word, not colour alone; a read row is not announced as a button.
+    expect(row).toContain("accessibilityRole={unread ? 'button' : undefined}");
+    expect(row).not.toMatch(/accessibilityElementsHidden|useState|useEffect|Date\b|toLocale/);
+    // The one press handler is stable: the row builds its own from the id.
+    expect(row).toContain('const press = useCallback(() => onOpen(id), [onOpen, id]);');
+    expect(list).toContain('notificationRowStacks(fontScale)');
+  });
+
+  it('the type icon is a 36-point pill in the status tint of its role, with a 20-point glyph in the role text colour, hidden from assistive tech', () => {
+    expect(icon).toContain('export const NOTIFICATION_ICON_SIZE = 36;');
+    expect(icon).toContain('borderRadius: radiusTokens.pill');
+    expect(icon).toContain('useTheme().colors.status[role]');
+    expect(icon).toContain('backgroundColor: status.tint');
+    expect(icon).toContain('<Icon name={icon} size="sm" tint={status.text} />');
+    expect(icon).toContain('importantForAccessibility="no-hide-descendants"');
+    expect(icon).toContain('export const NotificationIcon = memo(NotificationIconBase);');
+  });
+
+  it('the spoken label and the summary come from the pure rules, and the row key list and handler are stable', () => {
+    expect(view).toContain("t(key, { type: notificationTypeName(type, t), title, body, when })");
+    expect(view).toContain("t('notifications.summary.unread', { count })");
+    expect(screen).toContain('const sections = useMemo(() => buildNotificationSections(history, i18n.language, t), [history, i18n.language, t]);');
+    expect(screen).toContain('const onOpen = useCallback(');
+    expect(list).toContain('key={item.id}');
+    expect(list).toContain('onOpen={onOpen}');
+  });
+
+  it('the catalogue has key parity with the same placeholders, the pluralised summary in both languages, the two-sentence empty copy and no exclamation mark', () => {
+    const keys = flat(en.notifications, 'notifications');
+    expect(flat(fr.notifications, 'notifications').sort()).toEqual(keys.slice().sort());
+    const read = (tree: Node, key: string) => key.split('.').slice(1).reduce<string | Node>((node, name) => (node as Node)[name], tree);
+    for (const key of keys) expect(holes(read(fr.notifications, key) as string), key).toEqual(holes(read(en.notifications, key) as string));
+    expect(read(en.notifications, 'notifications.summary.unread_one')).toBe('{{count}} unread');
+    expect(read(en.notifications, 'notifications.summary.allRead')).toBe("You're all caught up");
+    expect(read(en.notifications, 'notifications.emptyTitle')).toBe('No notifications yet.');
+    expect(read(en.notifications, 'notifications.empty')).toBe('Class reminders and payment updates appear here.');
+    expect(JSON.stringify(en.notifications)).not.toContain('!');
+    expect(JSON.stringify(fr.notifications)).not.toMatch(/!/);
+    // Eight type names plus the fallback.
+    expect(Object.keys(en.notifications.type as Node)).toEqual(['n01', 'n02', 'n03', 'n04', 'n05', 'n06', 'n07', 'n08', 'unknown']);
+  });
+
+  it('every key of the namespace is read by the screen or the pure rules, and none is left unread', () => {
+    const reads = `${screen}${view}`;
+    const typeKeys = new Set(flat(en.notifications.type as Node, 'notifications.type'));
+    for (const key of flat(en.notifications, 'notifications')) {
+      if (typeKeys.has(key)) continue;
+      const base = key.replace(/_(one|other)$/, '');
+      expect(reads, key).toContain(base);
+    }
+    for (const key of typeKeys) expect(view, key).toContain(key);
+  });
+
+  it('the hex allowlist no longer holds the screen, and only shrank (6 before, 5 now)', () => {
+    const allowlist = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(allowlist).not.toContain('src/app/notifications.tsx');
+    expect(allowlist.length).toBeLessThanOrEqual(5);
   });
 });

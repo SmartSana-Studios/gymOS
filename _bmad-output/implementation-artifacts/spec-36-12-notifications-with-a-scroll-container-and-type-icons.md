@@ -2,7 +2,7 @@
 title: '36-12 Notifications with a scroll container and type icons (MA-25, presentation plus the scroll container)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e5455fc1'
@@ -67,13 +67,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/notificationsView.ts` and its test (all eight codes, the unknown fallback, summary, day groups, spoken label, cap), `notificationRowStacks` and its test
-- [ ] `components/NotificationIcon.tsx`, `components/notifications/*`; locale keys in en and fr (French flagged for a native read)
-- [ ] `app/notifications.tsx` rewritten around the same flow text, rows inside the scroll container, toast on a failed mark-as-read
-- [ ] tests: the `Notifications (Story 36.12)` block, the retargeted localeFormat pin; stage first, then show a new pin fail against the old screen and one against a mutation (rollback removed, rows moved out of the scroll container)
-- [ ] diff the data-flow section of the screen against HEAD (only imports, derived values, the toast line and JSX differ)
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`36-12` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "36-12" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/notificationsView.ts` and its test (all eight codes, the unknown fallback, summary, day groups, spoken label, cap), `notificationRowStacks` and its test
+- [x] `components/NotificationIcon.tsx`, `components/notifications/*`; locale keys in en and fr (French flagged for a native read)
+- [x] `app/notifications.tsx` rewritten around the same flow text, rows inside the scroll container, toast on a failed mark-as-read
+- [x] tests: the `Notifications (Story 36.12)` block, the retargeted localeFormat pin; stage first, then show a new pin fail against the old screen and one against a mutation (rollback removed, rows moved out of the scroll container)
+- [x] diff the data-flow section of the screen against HEAD (only imports, derived values, the toast line and JSX differ)
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`36-12` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "36-12" in the subject
 
 **Acceptance Criteria:**
 - Given Notifications opens, then the title is at `headline` with one `body` summary line ("3 unread" or "You're all caught up", plural messages in both languages) above plain divided rows, Close (`x`, `BackControl`) is at the end edge of the title row calling `router.back()`, and day headers (Today, Yesterday, then the short date) group the rows.
@@ -86,6 +86,16 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`89215502`) before any code. Baseline before any edit: 4260 tests in 134 files, green. After: 4332 tests in 135 files (72 new, one new file `lib/notificationsView.test.ts`). Real sizes: `app/notifications.tsx` 252 to 156 lines; new `lib/notificationsView.ts` (165), `components/NotificationIcon.tsx` (33), `components/notifications/` (NotificationRow 76, NotificationsHeader 37, NotificationsList 91, NotificationsSkeleton 26, notificationsStyles 36), and `notificationRowStacks` in `lib/largeFontLayout.ts`. Typecheck, `check:i18n` (786 keys, parity) and lint (72 warnings, baseline 73, no error; the one warning on this screen, `set-state-in-effect` on the mount `void load()`, is the old screen's own) pass. The data flow section of the screen against HEAD differs only in imports, the added retry flag, the toast line, the `useCallback` wrapper of `handleRowPress`, the ref that lets one stable handler find a row, and the JSX.
+
+Judgment calls: (1) `ScrollView`, not a `FlatList` (the service caps at 50); (2) the failed-mark toast uses a new notifications sentence instead of the profile's save-failed one, which says "your profile"; (3) the screen hosts its own `ToastHost` inside the modal, since a native modal covers the root host, so the shared `useToast` is what raises it; (4) the empty copy is split over the `EmptyState` title (`notifications.emptyTitle`, "No notifications yet.") and body (`notifications.empty`, the new second sentence); (5) the row time is the time of day only, the day being the header; (6) a read row is not announced as a button (it has no action) and the body is shown in full above 130% font scale; (7) the unread count is of the loaded rows; (8) N-02 now draws `warning` (it drew `clock`), as the spec's map says.
+
+Test edits beyond new tests (retargets, each equal or stricter): `localeFormat.source.test.ts` (the converted-call list loses the notifications screen, ceiling five to four, plus a new stricter pin that the screen and the pure file hold no raw call and use `formatRelativeDay` and `formatTime`); the two adopter lists in `ui/feedback.source.test.ts` (the screen, the list and the skeleton; the screen-state adopters); `EPIC_36_FILES` gains the new files. `services/notificationHistory.ts` and `services/progress.ts` are untouched and pinned. New pins shown failing once (edits staged first): the old screen from HEAD fails 8 of the new pins; a removed rollback fails the `handleRowPress` pin; the rows moved out of the `ScrollView` fail the scroll-container pin; a changed map entry fails three map tests.
+
+Not proved here: nothing is rendered in a test, so layout, the scroll, the dot and weights, the toast over the modal, contrast on a device, right-to-left and a screen reader's output are device checks (Story 38.1) and the weakest phone is 38.6, both in `deferred-work.md`.
+
+Verification run: the mobile suite 4332 tests in 135 files pass; `bash scripts/ci-local.sh --only unit` PASS (344 s, mobile 4332, dashboard 2784, super-admin 827, types 94, page-templates 178); `--only static` failed twice, both times only on the load-sensitive `scripts/landing-gate` CLI removal-timing tests (7 to 8 `not ok` between numbers 228 and 235, none in anything this story touched; lint 0 errors and 72 mobile warnings, typecheck and `check:i18n` pass), the known host flake, rerun once as instructed. The sprint-status validator reports valid. No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed.
 
 ## Spec Change Log
 

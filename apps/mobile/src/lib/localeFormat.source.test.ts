@@ -76,15 +76,28 @@ describe('no raw date or number call outside the formatting module', () => {
     expect(module.match(RAW_CALL)).toHaveLength(2);
   });
 
-  it('the five converted calls, in four files (RewardsCard has two), route through formatWithLocale', () => {
+  // Story 36.12: the notifications screen's own converted call moved to the Story 33.1 patterns (`formatRelativeDay` and `formatTime`, through `lib/notificationsView.ts`), so it no
+  // longer holds `formatWithLocale`; four converted calls remain, in three files (RewardsCard has two).
+  it('the four converted calls, in three files (RewardsCard has two), route through formatWithLocale', () => {
     let calls = 0;
-    for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'lib/checkinView.ts', 'app/notifications.tsx']) {
+    for (const name of ['components/RewardsCard.tsx', 'lib/clockTime.ts', 'lib/checkinView.ts']) {
       const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
       expect(code, name).toContain('formatWithLocale(');
       expect(code.match(RAW_CALL), name).toBeNull();
       calls += code.match(/formatWithLocale\(/g)?.length ?? 0;
     }
-    expect(calls).toBeGreaterThanOrEqual(5);
+    expect(calls).toBeGreaterThanOrEqual(4);
+  });
+
+  it('the notifications screen formats its days and times through formatRelativeDay and formatTime and holds no raw call', () => {
+    for (const name of ['app/notifications.tsx', 'lib/notificationsView.ts']) {
+      const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
+      expect(code.match(RAW_CALL), name).toBeNull();
+      expect(code, name).not.toContain('formatWithLocale(');
+    }
+    const view = stripComments(readFileSync(join(SRC, 'lib/notificationsView.ts'), 'utf8'));
+    expect(view).toContain('formatRelativeDay(');
+    expect(view).toContain('formatTime(');
   });
 
   // Story 36.7: the workout plan's own converted call moved to the Story 33.1 pattern (`formatShortDate`, through `lib/workoutPlanView.ts`), so it no longer holds

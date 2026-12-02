@@ -158,8 +158,34 @@
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "Aucune notification pour le moment.",
-    "errorLoadFailed": "Impossible de charger vos notifications. Vérifiez votre connexion et réessayez."
+    "summary": {
+      "unread_one": "{{count}} non lue",
+      "unread_other": "{{count}} non lues",
+      "allRead": "Vous êtes à jour"
+    },
+    "emptyTitle": "Aucune notification pour le moment.",
+    "empty": "Les rappels de cours et les mises à jour de paiement apparaissent ici.",
+    "errorLoadTitle": "Impossible de charger vos notifications",
+    "errorLoadBody": "Vérifiez votre connexion et réessayez.",
+    "errorLoadOffline": "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
+    "errorMarkReadFailed": "Impossible de la marquer comme lue. Vérifiez votre connexion et réessayez.",
+    "capNote": "Vos {{limit}} dernières notifications sont affichées.",
+    "type": {
+      "n01": "Rappel d'abonnement",
+      "n02": "Rappel d'abonnement",
+      "n03": "Abonnement expiré",
+      "n04": "Paiement confirmé",
+      "n05": "Paiement échoué",
+      "n06": "Salle calme",
+      "n07": "Rappel de cours",
+      "n08": "Rappel de série",
+      "unknown": "Notification"
+    },
+    "row": {
+      "labelUnread": "Non lue, {{type}}, {{title}}, {{body}}, {{when}}",
+      "labelRead": "{{type}}, {{title}}, {{body}}, {{when}}",
+      "when": "{{day}} à {{time}}"
+    }
   },
   "checkin": {
     "title": "Enregistrement",

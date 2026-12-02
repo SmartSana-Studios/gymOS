@@ -268,6 +268,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/calendar.tsx',
     'app/goal.tsx',
     'app/leaderboard.tsx',
+    // Story 36.12: Notifications (the shared toast on the screen; the empty state and error face in the list, the skeleton in its own file).
+    'app/notifications.tsx',
     // Story 36.8: the membership plan (the error face and the neutral no-subscription banner; the skeleton and the status chip in their own files).
     'app/plan.tsx',
     // Story 36.6: the entries list (the connectivity banner, error face, empty state and Refresh row; the skeleton in its own file).
@@ -302,6 +304,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/home/HomeOfflineBanner.tsx',
     'components/home/HomeSkeleton.tsx',
     'components/home/HomeToast.tsx',
+    'components/notifications/NotificationsList.tsx',
+    'components/notifications/NotificationsSkeleton.tsx',
     // Story 36.11: Renew and Pay for session (the error face, the refusal banner and the skeleton, each in its own prop-only piece).
     'components/payment/PaymentErrorFace.tsx',
     'components/payment/PaymentInitiateError.tsx',
@@ -339,7 +343,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     // Story 36.7: the workout plan adds its screen.
     // Story 36.8: the plan and the receipt add their screens.
     // Story 36.9: History adds its screen and its list (the list reads the face type).
-    expect(adopters).toEqual(['app/(tabs)/history/index.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx', 'components/history/HistoryList.tsx']);
+    // Story 36.12: Notifications adds its screen and its list.
+    expect(adopters).toEqual(['app/(tabs)/history/index.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/notifications.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx', 'components/history/HistoryList.tsx', 'components/notifications/NotificationsList.tsx']);
   });
 });
 
