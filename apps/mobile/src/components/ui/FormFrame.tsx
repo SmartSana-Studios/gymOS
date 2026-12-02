@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useTheme } from '@/hooks/use-theme';
 import { spacingTokens } from '@/constants/tokens';
-import { pinnedBottomPadding, scrollContentBottomInset } from '@/lib/ui/formFrameSpec';
+import { frameKeyboardOffset, pinnedBottomPadding, scrollAdjustsKeyboardInsets, scrollContentBottomInset } from '@/lib/ui/formFrameSpec';
 
 /**
  * Story 32.9 (UX-DR15, UX-DR165; EXPERIENCE.md "Keyboard"): the frame a form
@@ -30,6 +30,11 @@ export interface FormFrameProps {
   children: ReactNode;
   /** The pinned action area: the primary button and anything that explains it. */
   action?: ReactNode;
+  /**
+   * Story 37.5 (Epic 32 closure item): the distance from the top of the window to this frame, for a screen under a navigation header. Absent, the frame is as it was (offset 0 and
+   * the scroll view adjusts its own insets on iOS); given, it goes to the avoiding view and the scroll view's own adjustment is off, so the keyboard is made room for once.
+   */
+  keyboardVerticalOffset?: number;
 }
 
 const styles = StyleSheet.create({
@@ -55,16 +60,16 @@ function useKeyboardShown(): boolean {
   return shown;
 }
 
-export function FormFrame({ children, action }: FormFrameProps) {
+export function FormFrame({ children, action, keyboardVerticalOffset }: FormFrameProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const keyboardShown = useKeyboardShown();
   return (
-    <KeyboardAvoidingView style={styles.frame} behavior="padding">
+    <KeyboardAvoidingView style={styles.frame} behavior="padding" keyboardVerticalOffset={frameKeyboardOffset(keyboardVerticalOffset)}>
       <ScrollView
         style={styles.scroll}
         keyboardShouldPersistTaps="handled"
-        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        automaticallyAdjustKeyboardInsets={scrollAdjustsKeyboardInsets(Platform.OS, keyboardVerticalOffset)}
         contentContainerStyle={[styles.content, { paddingBottom: spacingTokens['4'] + scrollContentBottomInset(Boolean(action), insets.bottom, keyboardShown) }]}>
         <View style={styles.column}>{children}</View>
       </ScrollView>

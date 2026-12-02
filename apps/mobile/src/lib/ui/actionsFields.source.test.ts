@@ -151,7 +151,9 @@ describe('FocusRing and FormFrame (AC 3, AC 5)', () => {
   it('the form frame keeps taps working, avoids the keyboard with no new native module, pins the action and caps the column at 480', () => {
     const frame = code(source('FormFrame'));
     expect(frame).toContain('keyboardShouldPersistTaps="handled"');
-    expect(frame).toContain('<KeyboardAvoidingView style={styles.frame} behavior="padding">');
+    // Story 37.5: the avoiding view also takes the optional offset (an absent one is 0, pinned in formFrameSpec.test.ts); the rest of the line is unchanged, so this is a retarget to an equal-or-stricter pin.
+    expect(frame).toContain('<KeyboardAvoidingView style={styles.frame} behavior="padding" keyboardVerticalOffset={frameKeyboardOffset(keyboardVerticalOffset)}>');
+    expect(frame).toContain('automaticallyAdjustKeyboardInsets={scrollAdjustsKeyboardInsets(Platform.OS, keyboardVerticalOffset)}');
     expect(frame).toContain("maxWidth: spacingTokens['content-max-width']");
     expect(frame).toContain("alignSelf: 'center'");
     const imports = [...frame.matchAll(/from '([^']+)'/g)].map((m) => m[1]);
@@ -193,10 +195,11 @@ describe('the new files follow the revamp rules', () => {
     const switchRowAdopters = new Set(['app/leaderboard.tsx', 'app/progress/photo/[id].tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
     // Story 36.3: the Log entry sheet's seven fields are the second Input adopter.
     // Story 37.2: the country picker's search field is the third Input adopter.
-    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx', 'components/ui/CountryPickerModal.tsx']);
+    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx', 'components/ui/CountryPickerModal.tsx', 'app/onboarding/profile.tsx']);
     // Story 36.11: Renew and Pay for session are the first FormFrame adopters (scroll, keyboard avoidance and the pinned primary action).
-    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx']);
+    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx']);
     // Story 37.1: Phone (MA-02) is the third FormFrame adopter (Continue pinned above the keyboard).
+    // Story 37.5: the profile step (MA-05) is the fifth FormFrame adopter (Continue pinned) and the fourth Input adopter (the name field).
     // Story 37.3: the code screen (MA-03) is the fourth (no pinned action: the frame gives it the scroll, the tap persistence and the bottom inset once).
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);

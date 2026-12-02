@@ -14,13 +14,15 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 // Story 35.7: the leaderboard is the second; Story 36.5: Progress is the fourth; Story 36.6: its entries list and photo viewer are the fifth and sixth.
 // Story 36.8: the plan (a close control at the end of its title row) and the receipt (Back) are the eighth and ninth.
 // Story 36.11: Renew and Pay for session (a close control at the end of their title rows) are the tenth and eleventh.
-const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx', 'app/progress/index.tsx', 'app/progress/entries.tsx', 'app/progress/photo/[id].tsx', 'app/workout-plan.tsx', 'app/plan.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx'];
+const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx', 'app/progress/index.tsx', 'app/progress/entries.tsx', 'app/progress/photo/[id].tsx', 'app/workout-plan.tsx', 'app/plan.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx'];
 // Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
 // Story 35.8: the goal sheet is the first screen to use the shared SheetHeader itself (inside its expo-router form sheet, not BottomSheet).
 const SHEET_HEADER_ADOPTERS = ['app/goal.tsx'];
 // Story 35.10: the milestone celebration is the first screen file to draw the shared GymLogo itself (up to 120, unclipped on surface-raised); each later screen story adds its file here.
 const GYM_LOGO_ADOPTERS = ['app/celebration/[milestoneId].tsx'];
+// Story 37.5: the profile step (MA-05) is the first screen file to draw the shared Avatar itself (size 96); each later screen story adds its file here.
+const AVATAR_ADOPTERS = ['app/onboarding/profile.tsx'];
 const COMPONENTS = ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet', 'SheetHeader'] as const;
 const source = (name: (typeof COMPONENTS)[number]) => read(`components/ui/${name}.tsx`);
 
@@ -300,6 +302,7 @@ describe('BackControl (AC 4)', () => {
         if (name === 'BackControl' && BACK_CONTROL_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'SheetHeader' && SHEET_HEADER_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'ListRow' && LIST_ROW_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
+        if (name === 'Avatar' && AVATAR_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'GymLogo' && GYM_LOGO_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         expect(text, `${path} imports ${name}`).not.toMatch(new RegExp(`components/ui/${name}['"]`));
       }

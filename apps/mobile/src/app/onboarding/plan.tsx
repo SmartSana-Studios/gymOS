@@ -254,7 +254,6 @@ export default function PlanScreen() {
           <ThemedText type="default">←</ThemedText>
         </Pressable>
 
-        <ThemedText type="small">{t('onboarding.plan.stepIndicator', { step: CURRENT_STEP })}</ThemedText>
         <ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />
 
         <ThemedText type="subtitle">{t('onboarding.plan.title')}</ThemedText>

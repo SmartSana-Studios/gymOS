@@ -52,7 +52,6 @@ export default function ExperienceScreen() {
           <ThemedText type="default">←</ThemedText>
         </Pressable>
 
-        <ThemedText type="small">{t('onboarding.experience.stepIndicator', { step: CURRENT_STEP })}</ThemedText>
         <ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />
 
         <ThemedText type="subtitle">{t('onboarding.experience.title')}</ThemedText>

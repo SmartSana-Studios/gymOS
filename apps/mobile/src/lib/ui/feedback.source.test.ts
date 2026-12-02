@@ -270,6 +270,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/leaderboard.tsx',
     // Story 36.12: Notifications (the shared toast on the screen; the empty state and error face in the list, the skeleton in its own file).
     'app/notifications.tsx',
+    // Story 37.5: the profile step (the neutral permission notice for a denied photo permission).
+    'app/onboarding/profile.tsx',
     // Story 36.8: the membership plan (the error face and the neutral no-subscription banner; the skeleton and the status chip in their own files).
     'app/plan.tsx',
     // Story 36.6: the entries list (the connectivity banner, error face, empty state and Refresh row; the skeleton in its own file).

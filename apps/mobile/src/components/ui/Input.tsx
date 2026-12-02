@@ -1,5 +1,5 @@
-import { useMemo, useState, type Ref } from 'react';
-import { StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
+import { useEffect, useMemo, useState, type Ref } from 'react';
+import { Platform, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps } from 'react-native';
 
 import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Icon } from '@/components/ui/Icon';
@@ -8,9 +8,10 @@ import { spacingTokens } from '@/constants/tokens';
 import { useBoldText } from '@/hooks/use-bold-text';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/a11y';
 import { resolveTypography } from '@/lib/typography';
 import { useScheme } from '@/lib/theme-context';
-import { inputSpec } from '@/lib/ui/inputSpec';
+import { fieldErrorAnnouncement, inputSpec } from '@/lib/ui/inputSpec';
 
 /**
  * Story 32.9 (UX-DR50, UX-DR51; DESIGN.md "Input"): a labelled text field. The
@@ -29,6 +30,10 @@ import { inputSpec } from '@/lib/ui/inputSpec';
  * live region on Android; React Native has no prop that sets the Android
  * `TextInput.setError` (recorded in `docs/decisions.md`). A screen announces a
  * submit-time error with `announce()`.
+ *
+ * Story 37.5 (Epic 32 closure item): iOS has no live regions, so an error that appears on blur was silent there. The component now speaks a new error (or new words) once
+ * through `announce()` on every platform but Android, which has the live region (`fieldErrorAnnouncement`, one of the two for a given message). A screen that announces its
+ * own submit-time summary passes `announceError={false}`.
  */
 export interface InputProps extends Omit<TextInputProps, 'style' | 'editable' | 'placeholderTextColor' | 'keyboardAppearance' | 'accessibilityLabel' | 'accessibilityHint' | 'accessibilityState'> {
   /** The visible label above the field. */
@@ -38,6 +43,8 @@ export interface InputProps extends Omit<TextInputProps, 'style' | 'editable' | 
   /** A persistent helper line under the field (hidden while an error shows). */
   helper?: string;
   disabled?: boolean;
+  /** Story 37.5: speak a new error once on iOS (default true); off for a screen that announces its own summary. */
+  announceError?: boolean;
   ref?: Ref<TextInputInstance>;
 }
 
@@ -50,7 +57,7 @@ const styles = StyleSheet.create({
   errorText: { flex: 1 },
 });
 
-export function Input({ label, error = null, helper, disabled = false, ref, onFocus, onBlur, onChangeText, value, defaultValue, multiline, ...rest }: InputProps) {
+export function Input({ label, error = null, helper, disabled = false, announceError = true, ref, onFocus, onBlur, onChangeText, value, defaultValue, multiline, ...rest }: InputProps) {
   const theme = useTheme();
   const scheme = useScheme();
   const accent = useAccent();
@@ -59,6 +66,10 @@ export function Input({ label, error = null, helper, disabled = false, ref, onFo
   const [uncontrolledFilled, setUncontrolledFilled] = useState((defaultValue ?? '') !== '');
   const filled = value !== undefined ? value !== '' : uncontrolledFilled;
   const showError = error !== null && error !== '';
+  const spoken = fieldErrorAnnouncement(Platform.OS, announceError, error);
+  useEffect(() => {
+    if (spoken !== null) announce(spoken);
+  }, [spoken]);
 
   const spec = useMemo(
     () => inputSpec({ focused: focus.focused, filled, error: showError, disabled }, theme.colors, accent),

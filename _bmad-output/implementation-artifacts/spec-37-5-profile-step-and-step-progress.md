@@ -2,7 +2,7 @@
 title: '37-5 Profile step and step progress (MA-05, presentation only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'f59f78c3'
@@ -82,12 +82,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/stepProgress.ts`, `lib/onboardingProfile.ts`, the two spec functions of the frame and the input, and their tests
-- [ ] locale keys in en and fr (French flagged for a native read); `ProgressSteps.tsx` rewritten; the three other screens drop their step line; `FormFrame` and `Input` additive; `LogEntrySheet` opts out; `profile.tsx` redrawn with the frozen logic as the same text; the hex allowlist entry removed
-- [ ] tests: the `Profile step and step progress (Story 37.5)` block in `lib/epic37Screens.source.test.ts`, the retargeted pins; stage first, then show a new pin fail against the old screen and one against a mutation (a changed `update` payload, a write to `members`, a raw `accessibilityLiveRegion`, the step line back in `goal.tsx`)
-- [ ] diff the frozen logic of `profile.tsx` against HEAD (the same text apart from the error and name-field calls named above)
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (close the two Epic 32 entries naming 37.5; follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-5` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-5" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/stepProgress.ts`, `lib/onboardingProfile.ts`, the two spec functions of the frame and the input, and their tests
+- [x] locale keys in en and fr (French flagged for a native read); `ProgressSteps.tsx` rewritten; the three other screens drop their step line; `FormFrame` and `Input` additive; `LogEntrySheet` opts out; `profile.tsx` redrawn with the frozen logic as the same text; the hex allowlist entry removed
+- [x] tests: the `Profile step and step progress (Story 37.5)` block in `lib/epic37Screens.source.test.ts`, the retargeted pins; stage first, then show a new pin fail against the old screen and one against a mutation (a changed `update` payload, a write to `members`, a raw `accessibilityLiveRegion`, the step line back in `goal.tsx`)
+- [x] diff the frozen logic of `profile.tsx` against HEAD (the same text apart from the error and name-field calls named above)
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (close the two Epic 32 entries naming 37.5; follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-5` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-5" in the subject
 
 **Acceptance Criteria:**
 - Given the step-progress component, then it draws four segments 4 high with a gap of 4 and pill caps, `accent-fill` up to the step and `border-strong` after, from the start edge, with the one label above at `body-small` in `text-secondary`, from the single key `onboarding.stepIndicator` with `step` and `total`; the four per-screen keys are gone from both catalogues; it is one `progressbar` element with value 1 to the total and the label as its text, the segments are hidden, it is not interactive, and only the four step screens import it.
@@ -99,6 +99,12 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`72aff44c`) before any code. Baseline before any edit: 4552 tests in 143 files, green. After: 4604 tests in 145 files (52 new: `lib/stepProgress.test.ts`, `lib/onboardingProfile.test.ts`, the new cases of `lib/ui/formFrameSpec.test.ts` and `lib/ui/inputSpec.test.ts`, the `Profile step and step progress (Story 37.5)` block of `lib/epic37Screens.source.test.ts` and the four scans of each of the four files added to `EPIC_37_FILES`). Typecheck, `check:i18n` (792 keys, parity) and lint (72 warnings, baseline 73, none in a touched file) pass. New files: `lib/stepProgress.ts`, `lib/onboardingProfile.ts` and their tests; rewritten: `app/onboarding/profile.tsx` and `components/ui/ProgressSteps.tsx`; additive: `FormFrame`, `formFrameSpec`, `Input`, `inputSpec`, `LogEntrySheet` (two `announceError={false}`); `goal.tsx`, `experience.tsx` and `plan.tsx` each lost their one step line; the locale files; the hex allowlist loses `profile.tsx`.
+
+Judgment calls: see the decisions entry and the three `deferred-work.md` entries of 37.5. Both Epic 32 closure items naming 37.5 are closed (API plus pure rule, tested; no screen declares an offset). Test edits beyond new tests (retargets, each equal or stricter): the frame pin of `actionsFields.source.test.ts` now carries the offset in the `KeyboardAvoidingView` line and pins the scroll view rule on a second line; the `FormFrame`, `Input`, `BackControl`, `Avatar` and `PermissionNotice` adopter lists (`actionsFields`, `structure`, `feedback` source tests) gain `app/onboarding/profile.tsx`. New pins shown failing (edits staged first): the old screen from HEAD fails nine of the new pins; a write to `members`, a changed update payload, a raw `accessibilityLiveRegion`, the step line back in `goal.tsx`, the gym accent hook in the indicator and a scroll view that always adjusts each fail their own; all restored. The frozen logic was diffed against HEAD: the supabase, upload, schema and navigation lines do not appear in the diff.
+
+Not proved here: nothing is rendered in a test, so layout, the 96-pt avatar, the wrapping photo row, focus and announcements, whether iOS adds a percentage to the progress label, the keyboard over Continue at 200% and the photo picker are device checks (Story 38.1), the weakest phone is 38.6, both in `deferred-work.md`. No `src/dev` or `__DEV__` file was touched (`DesignCheck.tsx` imports the changed `Input` unchanged), so no DEV bundle request was needed.
 
 ## Spec Change Log
 

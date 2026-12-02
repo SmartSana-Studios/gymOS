@@ -86,3 +86,13 @@ export function inputSpec(flags: InputFlags, colors: ResolvedColors, accent: Pic
     paddingHorizontal: PADDING - borderWidth,
   });
 }
+
+/**
+ * Story 37.5 (Epic 32 closure item): what a field error says aloud where live regions do not exist. Android has a polite live region on the error line, so it says nothing here;
+ * every other platform (iOS) speaks the words once through `announce()` when the error appears or its words change. A screen that already announces its own summary turns it off.
+ * Returns the sentence to announce, or null.
+ */
+export function fieldErrorAnnouncement(platform: string, enabled: boolean, error: string | null | undefined): string | null {
+  if (!enabled || platform === 'android') return null;
+  return typeof error === 'string' && error.trim() !== '' ? error : null;
+}

@@ -81,6 +81,11 @@ const EPIC_37_FILES = [
   'lib/otpView.ts',
   // Story 37.4: the lockout screen (MA-04; the screen keeps the lockout logic as the same text, the rules are pure and in the same file as the code screen's).
   'app/onboarding/lockout.tsx',
+  // Story 37.5: the profile step (MA-05; the screen keeps the write as the same text) and the step indicator (a shared presentation piece over a pure rule).
+  'app/onboarding/profile.tsx',
+  'components/ui/ProgressSteps.tsx',
+  'lib/stepProgress.ts',
+  'lib/onboardingProfile.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -781,3 +786,215 @@ describe('Lockout (Story 37.4)', () => {
     expect(en.onboarding.lockout.explanation).toBe('Wait 5 minutes, then try again. Contact your gym if you need help sooner.');
   });
 });
+
+describe('Profile step and step progress (Story 37.5)', () => {
+  const screen = stripComments(source('app/onboarding/profile.tsx'));
+  const progress = stripComments(source('components/ui/ProgressSteps.tsx'));
+  const frame = stripComments(source('components/ui/FormFrame.tsx'));
+  const field = stripComments(source('components/ui/Input.tsx'));
+  const logEntry = stripComments(source('components/LogEntrySheet.tsx'));
+  type Node = { [key: string]: string | Node };
+  const en = JSON.parse(source('locales/en.json')) as { onboarding: Node };
+  const fr = JSON.parse(source('locales/fr.json')) as { onboarding: Node };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+  const STEP_SCREENS = ['profile', 'goal', 'experience', 'plan'] as const;
+
+  it('the step constants and the picker flow are the same text, and the platform split in photo-upload is not touched', () => {
+    expect(screen).toContain('const TOTAL_STEPS = 4;');
+    expect(screen).toContain('const CURRENT_STEP = 1;');
+    expect(screen).toContain('openPhotoPicker(handlePickPhoto, t);');
+    expect(screen).toContain('const result = await pickPhoto(source);');
+    expect(screen).toContain("if ('error' in result) {");
+    expect(screen).toContain("if (result.error === 'permission_denied') {");
+    expect(screen).toContain("} else if (result.error === 'too_large') {");
+    expect(screen).toContain("if ('canceled' in result) return;");
+    expect(screen).toContain('setPhotoUri(result.uri);');
+  });
+
+  it('handleContinue keeps its calls in today\'s order: the length check, getSession, uploadPhoto, the schema check, the users update, then the replace to goal', () => {
+    const order = [
+      'const trimmedName = name.trim();',
+      'if (trimmedName.length > NAME_MAX_LENGTH) {',
+      'setSubmitting(true);',
+      'const { data: sessionData } = await supabase.auth.getSession();',
+      'const userId = sessionData.session?.user.id;',
+      'photoUrl = await uploadPhoto(userId, photoUri);',
+      'const parsed = profileSetupSchema.safeParse({ displayName: trimmedName, photoUrl });',
+      'const { error: updateError } = await supabase',
+      "router.replace('/onboarding/goal');",
+      'setSubmitting(false);',
+    ];
+    const positions = order.map((text) => screen.indexOf(text));
+    expect(positions.every((position) => position >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+    expect(screen).toContain("if (photoUri) {");
+    expect(screen).toContain(".from('users')");
+    expect(screen).toContain(".update({ display_name: parsed.data.displayName, photo_url: parsed.data.photoUrl ?? null })");
+    expect(screen).toContain(".eq('id', userId);");
+    expect(screen).toContain('} catch {');
+    expect(screen).toContain('} finally {');
+  });
+
+  it('the write goes to users and never to members, and the only navigation is the replace to goal and the back control', () => {
+    expect(screen).not.toMatch(/from\('members'\)/);
+    expect([...screen.matchAll(/router\.(\w+)\(/g)].map((m) => m[1]).sort()).toEqual(['back', 'replace']);
+    expect(screen).toContain('const canContinue = name.trim().length > 0 && !submitting;');
+  });
+
+  it('every failure goes through one function that bumps a counter, so the same words are announced again; none sets a message string', () => {
+    expect(screen).toContain('setErrorAttempt((attempt) => attempt + 1);');
+    expect([...screen.matchAll(/fail\('(\w+)'\)/g)].map((m) => m[1]).sort()).toEqual(['photoPermissionDenied', 'photoTooLarge', 'photoUploadFailed', 'photoUploadFailed', 'saveFailed', 'saveFailed', 'saveFailed', 'saveFailed']);
+    expect(screen).not.toMatch(/setError\(t\(/);
+    expect(screen).toContain('<LiveAlert key={errorKey}');
+  });
+
+  it('the name field is the shared Input with its visible label, the name autofill hints and capitalised words, validated by the shared rule on change and blur', () => {
+    expect(screen).toContain("label={t('onboarding.profile.nameLabel')}");
+    expect(screen).toContain('autoCapitalize="words"');
+    expect(screen).toContain('autoComplete="name"');
+    expect(screen).toContain('textContentType="name"');
+    expect(screen).toContain('onChangeText={(text) => setNameField((field) => changeField(field, text, nameRule))}');
+    expect(screen).toContain('onBlur={() => setNameField((field) => blurField(field, nameRule))}');
+    expect(screen).toContain('error={nameField.error}');
+    expect(screen).not.toMatch(/<TextInput\b/);
+  });
+
+  it('a Continue tap over the limit does not submit, shows the error, focuses the field and says the words again when they were already showing', () => {
+    expect(screen).toContain('const result = submitForm({ [PROFILE_NAME_FIELD]: nameField }, nameRules, [PROFILE_NAME_FIELD]);');
+    expect(screen).toContain('if (result.announce !== null && nameField.error === result.announce) announce(result.announce);');
+    expect(screen).toContain('nameRef.current?.focus();');
+    const check = screen.slice(screen.indexOf('if (trimmedName.length > NAME_MAX_LENGTH) {'), screen.indexOf('setSubmitting(true);'));
+    expect(check).toContain('return;');
+  });
+
+  it('the avatar is the shared 96-pt Avatar over the typed name and the photo, the circle is hidden from assistive technology, and the photo buttons are shared tertiary buttons', () => {
+    expect(screen).toContain('<Avatar name={name} photoUri={photoUri} size={PROFILE_AVATAR_SIZE} />');
+    expect(screen).toContain('<Pressable accessible={false} importantForAccessibility="no" onPress={handleOpenPhotoPicker}>');
+    expect(screen).toContain('<Button label={t(actions.pickKey)} variant="tertiary" onPress={handleOpenPhotoPicker} />');
+    expect(screen).toContain("<Button label={t('onboarding.profile.removePhoto')} variant=\"tertiary\" onPress={() => setPhotoUri(null)} />");
+    expect(screen).toContain("flexWrap: 'wrap'");
+    expect(screen).not.toMatch(/<Image\b|borderRadius|width: 80/);
+  });
+
+  it('a denied permission is the shared notice with Open settings above the name field; a failed photo or save is warning-toned, never red', () => {
+    expect(screen).toContain('<PermissionNotice message={notice} />');
+    expect(screen.indexOf('<PermissionNotice')).toBeLessThan(screen.indexOf('<Input'));
+    expect(screen.indexOf('<Input')).toBeLessThan(screen.indexOf('color="status-warning-text"'));
+    expect(screen).toContain('colors.status.warning.text');
+    expect(screen).not.toMatch(/status\.danger|status-danger|F87171/);
+  });
+
+  it('the screen sits in the shared form frame with Continue pinned, the back control at the start, a headline title with the header role, the step progress, and the inset applied once', () => {
+    expect(screen).toContain("<SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>");
+    expect(screen).toContain('<BackControl kind="back" onPress={() => router.back()} />');
+    expect(screen).toContain("<FormFrame action={<Button label={t('common.continue')} disabled={!canContinue} loading={submitting} onPress={handleContinue} />}>");
+    expect(screen).toContain('<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />');
+    expect(screen).toMatch(/<Text variant="headline" accessibilityRole="header">\s*\{t\('onboarding\.profile\.title'\)\}/);
+    expect(screen).not.toMatch(/ScrollView|KeyboardAvoidingView|useSafeAreaInsets/);
+    expect(screen).not.toMatch(/accessibilityLiveRegion/);
+  });
+
+  it('step progress is one progressbar element with the value 1 to the total and the label, hides its segments, is memoised, takes the platform accent and has no animated value', () => {
+    expect(progress).toContain('accessibilityRole="progressbar"');
+    expect(progress).toContain('accessibilityLabel={label}');
+    expect(progress).toContain('accessibilityValue={model.value}');
+    expect(progress).toContain("t('onboarding.stepIndicator', { step: model.step, total: model.total })");
+    expect(progress).toContain('export const ProgressSteps = memo(ProgressStepsBase);');
+    expect(progress).toContain('{...HIDDEN}');
+    expect(progress).toContain('accent.fill : theme.colors.borderStrong');
+    expect(progress).toContain('useAccent()');
+    expect(progress).toContain('<Text variant="body-small" themeColor="textSecondary">');
+    expect(progress).not.toMatch(/useGymAccentColor|Animated|useSharedValue|onPress|Pressable|onLayout/);
+  });
+
+  it('the indicator is on the four step screens only, each with its own step and the one shared label (no per-screen line)', () => {
+    const importers = [...readdirSyncRecursive(path('')).filter((file) => /\.tsx$/.test(file) && !file.includes('/dev/'))]
+      .filter((file) => /components\/ui\/ProgressSteps['"]/.test(readFileSync(file, 'utf8')))
+      .map((file) => file.slice(path('').length))
+      .sort();
+    expect(importers).toEqual(STEP_SCREENS.map((name) => `app/onboarding/${name}.tsx`).sort());
+    for (const name of STEP_SCREENS) {
+      const code = stripComments(source(`app/onboarding/${name}.tsx`));
+      expect(code, name).toContain('<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />');
+      expect(code, name).not.toMatch(/stepIndicator/);
+    }
+    expect(stripComments(source('app/onboarding/goal.tsx'))).toContain('const CURRENT_STEP = 2;');
+    expect(stripComments(source('app/onboarding/experience.tsx'))).toContain('const CURRENT_STEP = 3;');
+    expect(stripComments(source('app/onboarding/plan.tsx'))).toContain('const CURRENT_STEP = 4;');
+  });
+
+  it('goal, experience and plan keep their logic as the same text (only the step line went)', () => {
+    expect(stripComments(source('app/onboarding/goal.tsx'))).toContain("router.push('/onboarding/experience');");
+    expect(stripComments(source('app/onboarding/goal.tsx'))).toContain('onPress={() => setGoal(option.value)}');
+    expect(stripComments(source('app/onboarding/experience.tsx'))).toContain("router.push('/onboarding/plan');");
+    expect(stripComments(source('app/onboarding/experience.tsx'))).toContain('onPress={() => setExperienceLevel(option.value)}');
+    expect(stripComments(source('app/onboarding/plan.tsx'))).toContain("router.push('/onboarding/body-profile');");
+  });
+
+  it('FormFrame only gained the optional keyboardVerticalOffset: absent it is today\'s frame, given it goes to the avoiding view and the scroll view does not adjust as well', () => {
+    expect(frame).toContain('keyboardVerticalOffset?: number;');
+    expect(frame).toContain('<KeyboardAvoidingView style={styles.frame} behavior="padding" keyboardVerticalOffset={frameKeyboardOffset(keyboardVerticalOffset)}>');
+    expect(frame).toContain('automaticallyAdjustKeyboardInsets={scrollAdjustsKeyboardInsets(Platform.OS, keyboardVerticalOffset)}');
+    expect(frame).toContain('keyboardShouldPersistTaps="handled"');
+    for (const adopter of ['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx']) {
+      expect(source(adopter), adopter).not.toContain('keyboardVerticalOffset');
+    }
+  });
+
+  it('Input speaks a new error through announce on iOS (the live region stays for Android), through the pure rule, and the Log entry sheet opts out', () => {
+    expect(field).toContain('const spoken = fieldErrorAnnouncement(Platform.OS, announceError, error);');
+    expect(field).toContain('if (spoken !== null) announce(spoken);');
+    expect(field).toContain('announceError = true');
+    expect(field).toContain('accessibilityLiveRegion="polite"');
+    expect(logEntry.match(/announceError=\{false\}/g)).toHaveLength(2);
+    expect(logEntry).toContain("announce(t('progress.logEntry.errorInvalidInput'));");
+  });
+
+  it('profile.tsx left the hex allowlist, the old red is gone, and the allowlist only shrank', () => {
+    const allowlist = JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] };
+    expect(allowlist.files).not.toContain('src/app/onboarding/profile.tsx');
+    expect(allowlist.files.length).toBeLessThanOrEqual(2);
+    expect(source('app/onboarding/profile.tsx')).not.toContain('#F87171');
+    expect(hexLiterals(source('app/onboarding/profile.tsx'))).toEqual([]);
+  });
+
+  it('the photo picker, the sequencing guard, the onboarding context and the other onboarding screens\' logic are byte-identical to HEAD', () => {
+    const files = [
+      'src/lib/photo-upload.ts',
+      'src/app/onboarding/_layout.tsx',
+      'src/app/onboarding/language.tsx',
+      'src/app/onboarding/phone.tsx',
+      'src/app/onboarding/otp.tsx',
+      'src/app/onboarding/lockout.tsx',
+      'src/lib/onboarding-context.tsx',
+      'src/lib/supabase.ts',
+      'src/hooks/use-session.tsx',
+      'src/lib/i18n.ts',
+    ];
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+    expect(stripComments(source('app/onboarding/profile.tsx'))).not.toMatch(/GymAccentColorProvider|useGymAccentColor/);
+  });
+
+  it('the one step key replaces the four, in both languages, with a step and a total, and the photo copy is the epic\'s', () => {
+    for (const tree of [en, fr]) {
+      expect(holes(tree.onboarding.stepIndicator as string)).toEqual(['step', 'total']);
+      for (const name of STEP_SCREENS) expect((tree.onboarding[name] as Node).stepIndicator, name).toBeUndefined();
+    }
+    expect(en.onboarding.stepIndicator).toBe('Step {{step}} of {{total}}');
+    const keys = (tree: { onboarding: Node }) => Object.keys(tree.onboarding.profile as Node).sort();
+    expect(keys(fr)).toEqual(keys(en));
+    expect((en.onboarding.profile as Node).addPhoto).toBe('Add photo');
+    expect((en.onboarding.profile as Node).changePhoto).toBe('Change photo');
+    expect(typeof (fr.onboarding.profile as Node).changePhoto).toBe('string');
+    for (const key of keys(en)) expect(holes((fr.onboarding.profile as Node)[key] as string), key).toEqual(holes((en.onboarding.profile as Node)[key] as string));
+  });
+});
+
+/** Every file under a directory, as an absolute path (the source tests above read by relative path; this one needs the list). */
+function readdirSyncRecursive(dir: string): string[] {
+  return readdirSync(dir).flatMap((entry) => {
+    const full = join(dir, entry);
+    return statSync(full).isDirectory() ? readdirSyncRecursive(full) : [full];
+  });
+}

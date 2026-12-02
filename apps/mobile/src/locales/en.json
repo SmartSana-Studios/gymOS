@@ -34,6 +34,7 @@
     "example": "Example: {{example}}"
   },
   "onboarding": {
+    "stepIndicator": "Step {{step}} of {{total}}",
     "language": {
       "rowLabel": "{{name}}, {{position}} of {{count}}"
     },
@@ -65,9 +66,9 @@
       "tryAgain": "Try again"
     },
     "profile": {
-      "stepIndicator": "Step {{step}} of 4",
       "title": "Set up your profile",
-      "addPhoto": "Add photo (optional)",
+      "addPhoto": "Add photo",
+      "changePhoto": "Change photo",
       "removePhoto": "Remove",
       "nameLabel": "Full name",
       "errorNameTooLong": "Name must be 100 characters or fewer",
@@ -79,7 +80,6 @@
       "photoSourceChooseFromLibrary": "Choose from Library"
     },
     "goal": {
-      "stepIndicator": "Step {{step}} of 4",
       "title": "What's your goal?",
       "subtitle": "Your coach will use this to personalise your sessions.",
       "optionLoseWeight": "Lose Weight",
@@ -88,7 +88,6 @@
       "optionGeneralWellness": "General Wellness"
     },
     "experience": {
-      "stepIndicator": "Step {{step}} of 4",
       "title": "What's your experience level?",
       "subtitle": "Your coach will use this to personalise your sessions.",
       "optionBeginner": "Beginner",
@@ -96,7 +95,6 @@
       "optionAdvanced": "Advanced"
     },
     "plan": {
-      "stepIndicator": "Step {{step}} of 4",
       "title": "Your membership plan",
       "note": "This plan was set by your gym. Contact them to make changes.",
       "perMonth": "/ month",

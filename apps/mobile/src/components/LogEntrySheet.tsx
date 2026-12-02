@@ -211,6 +211,7 @@ export function LogEntrySheet({ visible, onClose, onSaved, returnFocusRef }: Log
         }}
         keyboardType="decimal-pad"
         error={fieldErrors.includes(field) ? invalidMessage : null}
+        announceError={false}
         ref={(instance) => {
           fieldRefs.current[field] = instance;
         }}
@@ -271,6 +272,7 @@ export function LogEntrySheet({ visible, onClose, onSaved, returnFocusRef }: Log
         placeholder={t('progress.logEntry.notePlaceholder')}
         multiline
         error={fieldErrors.includes('note') ? invalidMessage : null}
+        announceError={false}
         ref={(instance) => {
           fieldRefs.current.note = instance;
         }}

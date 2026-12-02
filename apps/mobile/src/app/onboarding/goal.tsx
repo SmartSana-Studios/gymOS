@@ -54,7 +54,6 @@ export default function GoalScreen() {
           <ThemedText type="default">←</ThemedText>
         </Pressable>
 
-        <ThemedText type="small">{t('onboarding.goal.stepIndicator', { step: CURRENT_STEP })}</ThemedText>
         <ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />
 
         <ThemedText type="subtitle">{t('onboarding.goal.title')}</ThemedText>

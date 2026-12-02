@@ -4,7 +4,7 @@ import { resolveAccent } from '@/lib/accent';
 import { ACCENT_FIXTURES, fixtureHex } from '@/lib/accentFixtures';
 import { contrastRatio } from '@/lib/color-contrast';
 import { resolveColors, type ResolvedColors, type Scheme } from '@/lib/themeResolve';
-import { INPUT_STATES, inputSpec, inputState, type InputFlags } from './inputSpec';
+import { fieldErrorAnnouncement, INPUT_STATES, inputSpec, inputState, type InputFlags } from './inputSpec';
 
 // Story 32.9 AC 3: the input look is a pure spec over both themes and the ten accent fixtures.
 
@@ -135,3 +135,17 @@ describe('contrast over both themes and the ten accent fixtures (NFR-031)', () =
 function flagsFor2(state: 'default' | 'focused' | 'error'): InputFlags {
   return { focused: state === 'focused', filled: false, error: state === 'error', disabled: false };
 }
+
+describe('fieldErrorAnnouncement (Story 37.5, Epic 32 closure item)', () => {
+  it('iOS speaks a new error once; Android leaves it to the live region', () => {
+    expect(fieldErrorAnnouncement('ios', true, 'Name must be 100 characters or fewer')).toBe('Name must be 100 characters or fewer');
+    expect(fieldErrorAnnouncement('android', true, 'Name must be 100 characters or fewer')).toBeNull();
+  });
+
+  it('says nothing when there is no error, an empty one, or the screen announces its own', () => {
+    expect(fieldErrorAnnouncement('ios', true, null)).toBeNull();
+    expect(fieldErrorAnnouncement('ios', true, undefined)).toBeNull();
+    expect(fieldErrorAnnouncement('ios', true, '   ')).toBeNull();
+    expect(fieldErrorAnnouncement('ios', false, 'An error')).toBeNull();
+  });
+});

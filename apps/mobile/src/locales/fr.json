@@ -34,6 +34,7 @@
     "example": "Exemple : {{example}}"
   },
   "onboarding": {
+    "stepIndicator": "Étape {{step}} sur {{total}}",
     "language": {
       "rowLabel": "{{name}}, {{position}} sur {{count}}"
     },
@@ -65,9 +66,9 @@
       "tryAgain": "Réessayer"
     },
     "profile": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Configurez votre profil",
-      "addPhoto": "Ajouter une photo (facultatif)",
+      "addPhoto": "Ajouter une photo",
+      "changePhoto": "Changer de photo",
       "removePhoto": "Supprimer",
       "nameLabel": "Nom complet",
       "errorNameTooLong": "Le nom doit comporter au maximum 100 caractères",
@@ -79,7 +80,6 @@
       "photoSourceChooseFromLibrary": "Choisir dans la bibliothèque"
     },
     "goal": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Quel est votre objectif ?",
       "subtitle": "Votre coach l'utilisera pour personnaliser vos séances.",
       "optionLoseWeight": "Perdre du poids",
@@ -88,7 +88,6 @@
       "optionGeneralWellness": "Bien-être général"
     },
     "experience": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Quel est votre niveau d'expérience ?",
       "subtitle": "Votre coach l'utilisera pour personnaliser vos séances.",
       "optionBeginner": "Débutant",
@@ -96,7 +95,6 @@
       "optionAdvanced": "Avancé"
     },
     "plan": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Votre forfait d'adhésion",
       "note": "Ce forfait a été défini par votre salle. Contactez-la pour le modifier.",
       "perMonth": "/ mois",
