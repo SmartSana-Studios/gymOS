@@ -24,3 +24,9 @@ export function leaderboardVisitsBelow(fontScale: number): boolean {
 export function goalRingShowsSecondary(fontScale: number): boolean {
   return fontScale <= FONT_SCALE_STACK;
 }
+
+/** Progress (Story 36.5): above 130% the "Log" button drops under the current weight (at the start edge) instead of sitting beside it, so the numeral keeps the full row
+ * width and stays on one line. */
+export function progressHeaderStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}

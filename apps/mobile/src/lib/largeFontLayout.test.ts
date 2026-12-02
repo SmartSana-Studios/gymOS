@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { classRowStacks, goalRingShowsSecondary, leaderboardVisitsBelow } from '@/lib/largeFontLayout';
+import { classRowStacks, goalRingShowsSecondary, leaderboardVisitsBelow, progressHeaderStacks } from '@/lib/largeFontLayout';
 
 // `lib/a11y.ts` (the 1.3 threshold) imports react-native: the suite has no renderer, so it is mocked, as in goalSheetLayout.test.ts.
 vi.mock('react-native', () => ({ AccessibilityInfo: {}, Platform: { OS: 'ios' } }));
@@ -29,5 +29,14 @@ describe('goalRingShowsSecondary', () => {
   });
   it('hides it above 1.3 so the centre fits the inner ring', () => {
     for (const scale of [1.31, 2]) expect(goalRingShowsSecondary(scale)).toBe(false);
+  });
+});
+
+describe('progressHeaderStacks', () => {
+  it('keeps Log beside the current weight up to and including 1.3', () => {
+    for (const scale of [0.85, 1, 1.15, 1.3]) expect(progressHeaderStacks(scale)).toBe(false);
+  });
+  it('drops Log under the weight above 1.3, up to 200%', () => {
+    for (const scale of [1.31, 1.5, 2, 3.1]) expect(progressHeaderStacks(scale)).toBe(true);
   });
 });

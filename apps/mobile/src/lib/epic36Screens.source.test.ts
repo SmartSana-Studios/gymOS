@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+import { STATE_ROLE } from '@/constants/status-roles';
+
 // Story 36.1 (NFR-030, DoD-S6): the mobile Vitest has no renderer, so the split of the Profile screen is pinned on the source, in the style of
 // `classesScreen.source.test.ts` and `epic35Screens.source.test.ts`. The pieces under `components/profile` are prop-only (no service, no supabase, no router, no data hook),
 // the screen only composes, and the hook holds every item of the "must not break" list of EXPERIENCE MA-12 as the same text. Each later story of the epic adds its files
@@ -81,6 +83,15 @@ const PROFILE_PIECES = [
   'components/profile/profileStyles.ts',
 ] as const;
 
+/** The Progress pieces (Story 36.5), all prop-only. */
+const PROGRESS_PIECES = [
+  'components/progress/ProgressMeasurements.tsx',
+  'components/progress/ProgressPhotos.tsx',
+  'components/progress/ProgressSkeleton.tsx',
+  'components/progress/ProgressWeightBlock.tsx',
+  'components/progress/progressStyles.ts',
+] as const;
+
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
   // Story 36.1: Profile (the screen composes, the hook holds the logic, the pieces are prop-only, the edit dirty check is pure).
@@ -98,6 +109,10 @@ const EPIC_36_FILES = [
   'lib/logEntryForm.ts',
   // Story 36.4: the pure view logic of Progress.
   'lib/progressView.ts',
+  // Story 36.5: the redesigned Progress (the screen composes, the chart and the pieces are prop-only).
+  'app/progress/index.tsx',
+  'components/WeightChart.tsx',
+  ...PROGRESS_PIECES,
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -536,7 +551,9 @@ describe('the Log entry sheet (Story 36.3)', () => {
     expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain('<LogEntrySheet visible={profile.logEntrySheetVisible} onClose={profile.closeLogEntry} onSaved={profile.closeLogEntry} />');
     const progress = stripComments(source('app/progress/index.tsx'));
     expect(progress).toContain('returnFocusRef={logButtonRef}');
-    expect(progress).toContain('ref={logButtonRef}');
+    // Story 36.5 retarget: the one ref now reaches the two openers through their props (the weight block's `logRef`, the empty state's `actionRef`), not a bare `ref=`.
+    expect(progress).toContain('logRef={logButtonRef}');
+    expect(progress).toContain('actionRef={logButtonRef}');
     expect(progress).toContain('onSaved={handleEntrySaved}');
   });
 
@@ -559,7 +576,8 @@ describe('the Progress pure view logic (Story 36.4)', () => {
   it('holds the moved definitions as the same text', () => {
     expect(view).toContain("export const CHART_HEIGHT = 160;");
     expect(view).toContain("export const CHART_PADDING = 16;");
-    expect(view).toContain("return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });");
+    // Story 36.5 retarget: `formatChartDate` and its one raw date call are gone (the dates are `formatShortDate`); the pin now says so instead of pinning the call.
+    expect(view).not.toMatch(/formatChartDate|toLocaleDateString|Intl\./);
     expect(view).toContain('if (weightEntries.length < 2) return { path: \'\', points: [] };');
     expect(view).toContain('x: CHART_PADDING + ((times[index] - minTime) / timeSpan) * innerWidth,');
     expect(view).toContain('y: CHART_PADDING + innerHeight - ((entry.weightKg - minWeight) / weightSpan) * innerHeight,');
@@ -588,8 +606,13 @@ describe('the Progress pure view logic (Story 36.4)', () => {
   });
 
   it('the screen maps the role to the same status tokens it read before: green toward the goal, the quiet grey otherwise', () => {
-    expect(screen).toContain('const DELTA_STATUS = { success: STATUS_COLORS.active, neutral: STATUS_COLORS.no_plan } as const;');
-    expect(screen).toContain('theme.colors.status[DELTA_STATUS[resolveDeltaColor(screenData?.goal ?? null, deltaKg)]].text');
+    // Story 36.5 retarget: the role still decides the colour, now read by `ProgressWeightBlock` as `colors.status[role].text` (success and neutral are status roles: the same two
+    // tokens `STATUS_COLORS.active` and `STATUS_COLORS.no_plan` resolve to), and the screen passes the role the 36.4 rule returned.
+    expect(screen).toContain('const deltaRole = resolveDeltaColor(screenData?.goal ?? null, deltaKg);');
+    expect(screen).toContain('deltaRole={deltaRole}');
+    expect(stripComments(source('components/progress/ProgressWeightBlock.tsx'))).toContain('colors.status[deltaRole].text');
+    expect(STATE_ROLE.active).toBe('success');
+    expect(STATE_ROLE.no_plan).toBe('neutral');
   });
 
   it('the screen data flow is the same text: member lookup, cache fallback, request-id guard, refetch on focus, point reset and signed photo URLs', () => {
@@ -622,5 +645,182 @@ describe('the Progress pure view logic (Story 36.4)', () => {
   it('the scanners see what they look for in the module (positive controls)', () => {
     expect(hexLiterals("const quiet = '#9CA3AF';")).toHaveLength(1);
     expect(literalSentences("const label = 'Since the start';")).toHaveLength(1);
+  });
+});
+
+describe('the Progress redesign (Story 36.5)', () => {
+  const screen = stripComments(source('app/progress/index.tsx'));
+  const chart = stripComments(source('components/WeightChart.tsx'));
+  const weightBlock = stripComments(source('components/progress/ProgressWeightBlock.tsx'));
+  const photos = stripComments(source('components/progress/ProgressPhotos.tsx'));
+  const skeleton = stripComments(source('components/progress/ProgressSkeleton.tsx'));
+  const en = JSON.parse(source('locales/en.json')) as { progress: { screen: Record<string, string> } };
+  const fr = JSON.parse(source('locales/fr.json')) as { progress: { screen: Record<string, string> } };
+
+  it('components/progress holds exactly the listed files, so a new piece cannot skip the scans', () => {
+    expect(readdirSync(path('components/progress')).sort()).toEqual(PROGRESS_PIECES.map((file) => file.replace('components/progress/', '')).sort());
+  });
+
+  it.each([...PROGRESS_PIECES, 'components/WeightChart.tsx'])('%s imports no service, supabase, router, offline context or data hook and fetches nothing', (file) => {
+    expect(propOnlyViolations(source(file))).toEqual([]);
+  });
+
+  it('the screen composes the pieces and draws nothing itself: no StyleSheet, spinner, Pressable, emoji or old building block', () => {
+    for (const name of ['ProgressWeightBlock', 'WeightChart', 'ProgressMeasurements', 'ProgressPhotos', 'ProgressSkeleton', 'EmptyState', 'ErrorFace', 'RefreshRow', 'BackControl']) {
+      expect(screen.match(new RegExp(`<${name}\\b`, 'g')), name).toHaveLength(1);
+    }
+    expect(screen).not.toMatch(/StyleSheet\.create|ActivityIndicator|<Pressable|ThemedText|ThemedView|getContrastTextColor|STATUS_COLORS/);
+    expect(source('app/progress/index.tsx')).not.toMatch(/⚠|🔒|⚠|🔒/);
+    expect(hexLiterals(source('app/progress/index.tsx'))).toEqual([]);
+    for (const literal of ['#F87171', '#3A2A12', '#5C4420', '#FBBF24']) expect(source('app/progress/index.tsx')).not.toContain(literal);
+  });
+
+  it('keeps the back handler, the entries route, the photo route and its params, and the accent provider as the same text', () => {
+    expect(screen).toContain("onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}");
+    expect(screen).toContain("router.push('/progress/entries')");
+    expect(screen).toContain("router.push({ pathname: '/progress/photo/[id]', params: { id, photoPath, sharedWithCoach: shared ? '1' : '0' } })");
+    expect(screen).toContain('<GymAccentColorProvider>');
+    expect(screen).not.toContain('BottomTabInset');
+  });
+
+  it('the title row is outside the skeleton: the back control comes before the scroll content and the skeleton piece holds no control', () => {
+    expect(screen.indexOf('<BackControl')).toBeLessThan(screen.indexOf('<ScrollView'));
+    expect(screen.indexOf('<ScrollView')).toBeLessThan(screen.indexOf('<ProgressSkeleton'));
+    expect(skeleton).not.toMatch(/BackControl|Button|Pressable|onPress/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+  });
+
+  it('chooses its face with the shared screen-state rule, and a retry keeps the error face up', () => {
+    expect(screen).toContain("from '@/lib/screenState'");
+    expect(screen).toContain('screenStateOf({ loading, hasLoadedOnce: screenData !== null, hasData: entries.length > 0, error: loadError, offline: !isConnected, retrying })');
+    expect(screen).toContain('retrying={retrying}');
+  });
+
+  it('has pull to refresh and the visible Refresh row on the same load', () => {
+    expect(screen).toContain('<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />');
+    expect(screen).toContain('<RefreshRow updatedAt={updatedAt} onRefresh={() => void handleRefresh()} refreshing={refreshing} />');
+    expect(screen).toContain('setUpdatedAt(Date.now());');
+  });
+
+  it('the pending-sync and cached banners are the shared warning Banner', () => {
+    expect(screen).toContain('<Banner tone="warning" message={t(\'progress.screen.offlineSyncPending\')} />');
+    expect(screen).toContain('<Banner tone="warning" message={t(\'progress.screen.showingCachedData\')} />');
+  });
+
+  it('the empty state is the shared EmptyState with the 48 pt glyph variant (no image licensed yet) and Log as its one action, whose ref the sheet returns focus to', () => {
+    expect(screen).toContain('icon="chart-line"');
+    expect(screen).toContain("action={{ label: t('progress.screen.logAction'), onPress: openLog }}");
+    expect(screen).toContain('actionRef={logButtonRef}');
+    expect(screen).not.toContain('image=');
+  });
+
+  it('the weight block: the current weight at hero-numeral, the delta in the status text of its role (never danger), Log the one primary button with the ref', () => {
+    expect(weightBlock).toContain('<Text variant="hero-numeral">{weight}</Text>');
+    expect(weightBlock).toContain('colors.status[deltaRole].text');
+    expect(weightBlock).toContain('<Button ref={logRef} label={logLabel} onPress={onLog} />');
+    expect(weightBlock).not.toMatch(/danger|warning|variant="(secondary|tertiary|destructive)"/);
+    expect(weightBlock).toContain('deltaRole: DeltaRole;');
+  });
+
+  it('Log drops under the weight above 130% font scale', () => {
+    expect(screen).toContain('stacked={progressHeaderStacks(fontScale)}');
+    expect(screen).toContain('useWindowDimensions');
+  });
+
+  it('the chart is the DESIGN weight-chart: svg, 2.5 round line, 8 pt dots, border gridlines, caption axis labels, inverse-surface tooltip, one touch target, one sentence', () => {
+    expect(chart).toContain("from 'react-native-svg'");
+    expect(chart).toContain('const LINE_WIDTH = 2.5;');
+    expect(chart).toContain('strokeLinejoin="round" strokeLinecap="round"');
+    expect(chart).toContain('const DOT = 4;');
+    expect(chart).toContain('stroke={colors.border}');
+    expect(chart).toContain('backgroundColor: colors.inverseSurface');
+    expect(chart).toContain('color: colors.inverseText');
+    expect(chart).toContain('<Text variant="body-small"');
+    expect(chart.match(/variant="caption" themeColor="textSecondary"/g)).toHaveLength(4);
+    expect(chart).toContain('nearestPointIndex(points, event.nativeEvent.locationX)');
+    expect(chart).toContain('accessibilityRole="image" accessibilityLabel={accessibilityLabel}');
+    // One handler for the whole plot, none per dot: a long history costs nothing extra to tap.
+    expect(chart.match(/onPress=/g)).toHaveLength(1);
+    expect(chart.match(/importantForAccessibility="no-hide-descendants"/g)).toHaveLength(2);
+    expect(chart).toContain('pointerEvents="none"');
+  });
+
+  it('the chart sentence, the axis, the tooltip and the dates come from the pure rules and the locale formatters, with the app language at every call', () => {
+    expect(screen).toContain("t('progress.screen.chartLabel'");
+    expect(screen).toContain("t('progress.screen.chartPoint'");
+    expect(screen).toMatch(/formatShortDate\(chartSummary\.firstAt, i18n\.language\)/);
+    expect(screen).toMatch(/formatDecimal\(chartSummary\.highest, i18n\.language\)/);
+    expect(screen).toContain('summarizeChart(entries)');
+    expect(screen).toContain('useMemo(() => buildWeightChartGeometry(entries, chartWidth || 300), [entries, chartWidth])');
+    expect(screen).not.toMatch(/toFixed\(|toLocaleDateString|formatChartDate/);
+  });
+
+  it('under two weights the existing chart-empty line replaces the chart', () => {
+    expect(screen).toContain('chartPoints.length > 0 && chartAxis ?');
+    expect(screen).toContain("t('progress.screen.chartEmptyState')");
+  });
+
+  it('measurements are divided ListRows under a SectionHeader, the change never given a status colour', () => {
+    const measurements = stripComments(source('components/progress/ProgressMeasurements.tsx'));
+    expect(measurements).toContain('<SectionHeader title={title} />');
+    expect(measurements).toContain('<ListRow key={row.key} title={row.label} value={row.value} meta={row.delta ?? undefined} divider={index < rows.length - 1} />');
+    expect(measurements).not.toMatch(/colors\.|status|danger/);
+    expect(measurements).toContain('if (rows.length === 0) return null;');
+  });
+
+  it('photos: 72 pt sm-radius thumbnails, a lock-simple badge at the end corner when private, Phosphor loading and failure glyphs, each labelled, handlers stable', () => {
+    expect(photos).toContain('const THUMB = 72;');
+    expect(photos).toContain('borderRadius: radiusTokens.sm');
+    expect(photos).toContain('top: 4, end: 4');
+    expect(photos).toContain('name="lock-simple"');
+    expect(photos).toContain('name="camera"');
+    expect(photos).toContain('name="warning-circle"');
+    expect(photos).toContain('accessibilityLabel={label}');
+    expect(photos).toContain('const ProgressPhotoThumb = memo(');
+    expect(photos).toContain("state === 'loading'");
+    expect(photos).toContain("state === 'failed'");
+  });
+
+  it('every thumbnail label carries its date and, when private or failed, says so (the label replaces the children for a screen reader)', () => {
+    expect(screen).toContain("t(`progress.screen.${key}`, { date })");
+    for (const key of ['photoLabel', 'photoLabelPrivate', 'photoLabelFailed', 'photoLabelPrivateFailed']) {
+      expect(en.progress.screen[key], key).toContain('{{date}}');
+      expect(fr.progress.screen[key], key).toContain('{{date}}');
+    }
+    expect(en.progress.screen.photoLabelPrivate).toMatch(/not shared/);
+    expect(en.progress.screen.photoLabel).not.toMatch(/not shared/);
+  });
+
+  it('the new keys exist in English and French with the same placeholders, and the two reworded ones lost their plus and parentheses', () => {
+    for (const key of ['emptyTitle', 'errorLoadTitle', 'chartLabel', 'chartPoint', 'photoLabel', 'photoLabelPrivate', 'photoLabelFailed', 'photoLabelPrivateFailed', 'logAction', 'sinceStart']) {
+      expect(en.progress.screen[key], `en ${key}`).toBeTruthy();
+      expect(fr.progress.screen[key], `fr ${key}`).toBeTruthy();
+      const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+      expect(holes(fr.progress.screen[key]), key).toEqual(holes(en.progress.screen[key]));
+    }
+    expect(en.progress.screen.logAction).toBe('Log');
+    expect(fr.progress.screen.logAction).not.toContain('+');
+    expect(en.progress.screen.sinceStart).not.toMatch(/[()]/);
+    expect(fr.progress.screen.sinceStart).not.toMatch(/[()]/);
+  });
+
+  it('the Progress screen left the hex allowlist (15 to 14) and the list only shrank', () => {
+    const list = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(list).not.toContain('src/app/progress/index.tsx');
+    expect(list.length).toBeLessThanOrEqual(14);
+  });
+
+  it('the shared additions are additive: Button takes a ref, EmptyState an actionRef passed to its Button', () => {
+    expect(source('components/ui/Button.tsx')).toContain('ref?: Ref<HostInstance>;');
+    expect(source('components/ui/EmptyState.tsx')).toContain('actionRef?: Ref<HostInstance>;');
+    expect(source('components/ui/EmptyState.tsx')).toContain('<Button ref={actionRef} label={action.label} variant="secondary" onPress={action.onPress} />');
+  });
+
+  it('the services and the logic libraries stay byte-identical (progressFormat included) and the one raw date call of the screen is gone', () => {
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/services/progress.ts', 'src/lib/progressFormat.ts', 'src/lib/photo-upload.ts', 'src/lib/offline-sync-context.tsx', 'src/lib/decimalInput.ts'], {
+      cwd: fileURLToPath(new URL('../..', import.meta.url)),
+    });
+    expect(result.status).toBe(0);
+    expect(stripComments(source('lib/progressView.ts'))).not.toMatch(/toLocale|Intl\./);
   });
 });

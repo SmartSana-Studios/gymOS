@@ -38,7 +38,6 @@ const CEILINGS: Record<string, { calls: number; story: string }> = {
   'app/(tabs)/history/index.tsx': { calls: 2, story: '36.9' },
   'app/(tabs)/history/payment/[id].tsx': { calls: 1, story: '36.8' },
   'app/plan.tsx': { calls: 1, story: '36.8' },
-  'lib/progressView.ts': { calls: 1, story: '36.5 (formatChartDate moved here from app/progress/index.tsx in 36.4)' },
   'app/progress/entries.tsx': { calls: 1, story: '36.6' },
   'app/onboarding/plan.tsx': { calls: 1, story: '37.7' },
 };
@@ -48,8 +47,8 @@ const ALLOWED_WHOLE_FILES = new Set(['lib/localeFormat.ts', 'lib/sessionState.ts
 const files = sourceFiles(SRC);
 
 describe('no raw date or number call outside the formatting module', () => {
-  it('the table holds exactly the nine calls the story leaves', () => {
-    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(9);
+  it('the table holds exactly the eight calls the story leaves', () => {
+    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(8);
   });
 
   it('every file is within its ceiling, and a file not in the table has none', () => {

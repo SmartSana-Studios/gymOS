@@ -7,8 +7,13 @@ import {
   CHART_HEIGHT,
   CHART_PADDING,
   MEASUREMENT_FIELDS,
+  nearestPointIndex,
+  photoThumbState,
   resolveDeltaColor,
+  summarizeChart,
   summarizeWeight,
+  tooltipStart,
+  type ChartPoint,
 } from './progressView';
 
 type Goal = ProgressScreenData['goal'];
@@ -186,5 +191,95 @@ describe('summarizeWeight', () => {
 
   it('a starting weight with no weight entry gives a baseline and no change', () => {
     expect(summarizeWeight([], 85)).toEqual({ currentWeight: null, baselineWeight: 85, deltaKg: null });
+  });
+});
+
+describe('summarizeChart (the first value, the latest value and the change the chart sentence says)', () => {
+  it('is null under two weights: an entry without a weight does not count', () => {
+    expect(summarizeChart([])).toBeNull();
+    expect(summarizeChart([entry({ loggedAt: day(1), weightKg: 80 })])).toBeNull();
+    expect(summarizeChart([entry({ loggedAt: day(1), weightKg: 80 }), entry({ loggedAt: day(2), waistCm: 90 })])).toBeNull();
+  });
+
+  it('carries the first and the latest weight, their change, the extremes and the first and last time', () => {
+    const summary = summarizeChart([
+      entry({ loggedAt: day(1), weightKg: 80 }),
+      entry({ loggedAt: day(8), waistCm: 90 }),
+      entry({ loggedAt: day(15), weightKg: 83 }),
+      entry({ loggedAt: day(22), weightKg: 78.5 }),
+    ]);
+    expect(summary).toEqual({ first: 80, latest: 78.5, change: -1.5, lowest: 78.5, highest: 83, firstAt: day(1), lastAt: day(22) });
+  });
+
+  it('the change is latest minus first, zero when they match', () => {
+    expect(summarizeChart([entry({ loggedAt: day(1), weightKg: 70 }), entry({ loggedAt: day(2), weightKg: 70 })])?.change).toBe(0);
+  });
+
+  it('agrees with the geometry: the same entries give a chart exactly when a summary exists', () => {
+    for (const entries of [[], [entry({ loggedAt: day(1), weightKg: 80 })], [entry({ loggedAt: day(1), weightKg: 80 }), entry({ loggedAt: day(3), weightKg: 79 })]]) {
+      expect(summarizeChart(entries) !== null).toBe(buildWeightChartGeometry(entries, 300).points.length > 0);
+    }
+  });
+});
+
+describe('nearestPointIndex (a tap picks the nearest point along the time axis)', () => {
+  const at = (x: number): ChartPoint => ({ x, y: 50, loggedAt: day(1), weightKg: 80 });
+  const points = [at(16), at(100), at(110), at(284)];
+
+  it('is null with no points', () => {
+    expect(nearestPointIndex([], 50)).toBeNull();
+  });
+
+  it('picks the closest by distance in x, anywhere along the plot', () => {
+    expect(nearestPointIndex(points, 0)).toBe(0);
+    expect(nearestPointIndex(points, 40)).toBe(0);
+    expect(nearestPointIndex(points, 70)).toBe(1);
+    expect(nearestPointIndex(points, 106)).toBe(2);
+    expect(nearestPointIndex(points, 200)).toBe(3);
+    expect(nearestPointIndex(points, 5000)).toBe(3);
+  });
+
+  it('takes the earlier point on an exact tie, so the pick is stable', () => {
+    expect(nearestPointIndex(points, 105)).toBe(1);
+  });
+
+  it('never returns an index outside the points', () => {
+    for (let x = -50; x <= 400; x += 7) {
+      const index = nearestPointIndex(points, x);
+      expect(index).toBeGreaterThanOrEqual(0);
+      expect(index).toBeLessThan(points.length);
+    }
+  });
+});
+
+describe('tooltipStart (the tooltip is centred on the point and stays inside the plot)', () => {
+  it('is centred on the point when there is room', () => {
+    expect(tooltipStart(150, 100, 300)).toBe(100);
+  });
+
+  it('is held at the start edge near the start', () => {
+    expect(tooltipStart(16, 100, 300)).toBe(0);
+  });
+
+  it('is held so its end stays at the end edge near the end', () => {
+    expect(tooltipStart(284, 100, 300)).toBe(200);
+  });
+
+  it('is never negative, also when the tooltip is wider than the plot, or not measured yet', () => {
+    expect(tooltipStart(100, 400, 300)).toBe(0);
+    expect(tooltipStart(100, 0, 300)).toBe(100);
+    expect(tooltipStart(100, 100, 0)).toBe(0);
+  });
+});
+
+describe('photoThumbState', () => {
+  it('shows the photo when it has an address, also if an earlier attempt failed', () => {
+    expect(photoThumbState('https://signed.example/p.jpg', false)).toBe('ready');
+    expect(photoThumbState('https://signed.example/p.jpg', true)).toBe('ready');
+  });
+
+  it('is failed with no address and a failure, loading with neither', () => {
+    expect(photoThumbState(undefined, true)).toBe('failed');
+    expect(photoThumbState(undefined, false)).toBe('loading');
   });
 });

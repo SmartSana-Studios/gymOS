@@ -1,4 +1,5 @@
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo, type ReactNode, type Ref } from 'react';
+import type { HostInstance } from 'react-native';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/ui/Button';
@@ -25,6 +26,8 @@ export interface EmptyStateProps {
   image?: ReactNode;
   /** The one secondary action. */
   action?: { label: string; onPress: () => void };
+  /** Story 36.5: the action button's native element, so a screen can return the screen reader's focus to it when a sheet it opened closes. Additive. */
+  actionRef?: Ref<HostInstance>;
 }
 
 const styles = StyleSheet.create({
@@ -32,7 +35,7 @@ const styles = StyleSheet.create({
   action: { alignSelf: 'flex-start' },
 });
 
-function EmptyStateBase({ title, body, icon, image, action }: EmptyStateProps) {
+function EmptyStateBase({ title, body, icon, image, action, actionRef }: EmptyStateProps) {
   const theme = useTheme();
   const spec = emptyStateSpec(theme.colors);
   const blockStyle = useMemo(() => [styles.block, { paddingTop: spec.topSpace, gap: spec.gap }], [spec]);
@@ -48,7 +51,7 @@ function EmptyStateBase({ title, body, icon, image, action }: EmptyStateProps) {
       </Text>
       {action ? (
         <View style={styles.action}>
-          <Button label={action.label} variant="secondary" onPress={action.onPress} />
+          <Button ref={actionRef} label={action.label} variant="secondary" onPress={action.onPress} />
         </View>
       ) : null}
     </View>

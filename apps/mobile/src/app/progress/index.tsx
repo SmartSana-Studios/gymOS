@@ -1,34 +1,46 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
+import { RefreshControl, ScrollView, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Circle, Path, Svg } from 'react-native-svg';
 
 import { LogEntrySheet } from '@/components/LogEntrySheet';
+import { ProgressMeasurements, type MeasurementDisplayRow } from '@/components/progress/ProgressMeasurements';
+import { ProgressPhotos, type PhotoDisplay } from '@/components/progress/ProgressPhotos';
+import { progressStyles as styles } from '@/components/progress/progressStyles';
+import { ProgressSkeleton } from '@/components/progress/ProgressSkeleton';
+import { ProgressWeightBlock } from '@/components/progress/ProgressWeightBlock';
+import { WeightChart } from '@/components/WeightChart';
+import { BackControl } from '@/components/ui/BackControl';
+import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { STATUS_COLORS } from '@/constants/subscription-status';
+import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { RefreshRow } from '@/components/ui/RefreshRow';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
 import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accent-color';
-import { getContrastTextColor } from '@/lib/color-contrast';
+import { progressHeaderStacks } from '@/lib/largeFontLayout';
+import { formatDecimal, formatShortDate } from '@/lib/localeFormat';
 import { formatDelta, formatMeasurement } from '@/lib/progressFormat';
-import { buildMeasurementRows, buildWeightChartGeometry, CHART_HEIGHT, formatChartDate, resolveDeltaColor, summarizeWeight } from '@/lib/progressView';
+import { buildMeasurementRows, buildWeightChartGeometry, photoThumbState, resolveDeltaColor, summarizeChart, summarizeWeight, type ChartPoint } from '@/lib/progressView';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
 import {
   getCachedProgressPayload,
   getCurrentMember,
   loadProgressScreenData,
+  type ProgressEntryRow,
   type ProgressScreenData,
 } from '@/services/progress';
 
-// Story 36.4: the calculations (the chart geometry, the measurement rows, the delta rule, the weight summary) live in lib/progressView.ts, pure and tested. The delta rule returns
-// a role and this screen maps it to the same status tokens it always read: green toward the goal, the quiet grey otherwise, never red (EXPERIENCE MA-15).
-const DELTA_STATUS = { success: STATUS_COLORS.active, neutral: STATUS_COLORS.no_plan } as const;
+// Story 36.4: the calculations (the chart geometry, the measurement rows, the delta rule, the weight summary) live in lib/progressView.ts, pure and tested. The delta rule
+// returns a role, `success` or `neutral`, and the weight block reads that role's status text colour: green toward the goal, the quiet grey otherwise, never red (EXPERIENCE
+// MA-15). Story 36.5 redrew the screen on the shared components: this file holds the data flow and composes `components/progress/*` and `components/WeightChart.tsx`.
+const NO_ENTRIES: ProgressEntryRow[] = [];
 
 /** MA-15. On mount, resolves the caller's own member id (`getCurrentMember`,
  * reused from `services/progress.ts`) then `loadProgressScreenData`. AC #3:
@@ -51,14 +63,19 @@ function ProgressScreenContent() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
+  const { colors } = useTheme();
   const accent = useGymAccentColor();
+  const { fontScale } = useWindowDimensions();
   const { isConnected, pendingProgressEntryCount } = useOfflineSync();
 
   const [screenData, setScreenData] = useState<ProgressScreenData | null>(null);
   const [usingCachedData, setUsingCachedData] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  // Story 36.5: a retry started from the error face keeps the face up with its spinner, a pull to refresh shows the system spinner, and the Refresh row says when the data last loaded.
+  const [retrying, setRetrying] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<number | null>(null);
   const [logEntrySheetVisible, setLogEntrySheetVisible] = useState(false);
   // Story 36.3: the header's Log control, so the screen reader's focus returns to it when the sheet closes.
   const logButtonRef = useRef<HostInstance>(null);
@@ -111,6 +128,7 @@ function ProgressScreenContent() {
       if (data) {
         setScreenData(data);
         setUsingCachedData(false);
+        setUpdatedAt(Date.now());
         return;
       }
 
@@ -201,360 +219,205 @@ function ProgressScreenContent() {
     void loadScreen();
   }
 
-  const entries = screenData?.entries ?? [];
+  const entries = screenData?.entries ?? NO_ENTRIES;
   const { currentWeight, deltaKg } = summarizeWeight(entries, screenData?.startingWeightKg);
-  const deltaColor = theme.colors.status[DELTA_STATUS[resolveDeltaColor(screenData?.goal ?? null, deltaKg)]].text;
+  const deltaRole = resolveDeltaColor(screenData?.goal ?? null, deltaKg);
 
-  const { path: chartPath, points: chartPoints } = buildWeightChartGeometry(entries, chartWidth || 300);
-  const selectedPoint = selectedPointIndex != null ? chartPoints[selectedPointIndex] : null;
-  const measurementRows = buildMeasurementRows(entries, t);
-  const isEmpty = !loading && !loadError && entries.length === 0;
+  // Memoised on what they read (they are pure now, Story 36.4), so a re-render for a banner or a selection does not redo the geometry on the weakest phone.
+  const { path: chartPath, points: chartPoints } = useMemo(() => buildWeightChartGeometry(entries, chartWidth || 300), [entries, chartWidth]);
+  const chartSummary = useMemo(() => summarizeChart(entries), [entries]);
+  const measurementRows = useMemo<MeasurementDisplayRow[]>(
+    () =>
+      buildMeasurementRows(entries, t).map((row) => ({
+        key: row.key,
+        label: row.label,
+        value: formatMeasurement(row.latest, 'cm', i18n.language),
+        delta: row.delta != null ? formatDelta(row.delta, 'cm', i18n.language) : null,
+      })),
+    [entries, t, i18n.language],
+  );
+  const chartAxis = useMemo(
+    () =>
+      chartSummary
+        ? {
+            highest: formatDecimal(chartSummary.highest, i18n.language),
+            lowest: formatDecimal(chartSummary.lowest, i18n.language),
+            firstDate: formatShortDate(chartSummary.firstAt, i18n.language),
+            lastDate: formatShortDate(chartSummary.lastAt, i18n.language),
+          }
+        : null,
+    [chartSummary, i18n.language],
+  );
+  const chartLabel = chartSummary
+    ? t('progress.screen.chartLabel', {
+        first: formatMeasurement(chartSummary.first, 'kg', i18n.language),
+        latest: formatMeasurement(chartSummary.latest, 'kg', i18n.language),
+        change: formatDelta(chartSummary.change, 'kg', i18n.language),
+      })
+    : '';
+  const selectedPoint: ChartPoint | null = selectedPointIndex != null ? (chartPoints[selectedPointIndex] ?? null) : null;
+  const chartTooltip = selectedPoint
+    ? t('progress.screen.chartPoint', {
+        date: formatShortDate(selectedPoint.loggedAt, i18n.language),
+        weight: formatMeasurement(selectedPoint.weightKg, 'kg', i18n.language),
+      })
+    : null;
+
+  // Each thumbnail is named by the date of its entry (the entry's own date, not the upload time of an offline photo) and, when private or failed, says so: the label replaces the
+  // thumbnail's children for a screen reader, so the lock state has to be in it.
+  const photoDisplays = useMemo<PhotoDisplay[]>(() => {
+    const loggedAtByEntry = new Map(entries.map((entry) => [entry.id, entry.loggedAt]));
+    return (screenData?.photos ?? []).map((photo) => {
+      const date = formatShortDate(loggedAtByEntry.get(photo.progressEntryId) ?? photo.createdAt, i18n.language);
+      const failed = photoThumbState(photoSignedUrls[photo.id], failedPhotoIds.has(photo.id)) === 'failed';
+      const key = photo.sharedWithCoach ? (failed ? 'photoLabelFailed' : 'photoLabel') : failed ? 'photoLabelPrivateFailed' : 'photoLabelPrivate';
+      return { id: photo.id, photoPath: photo.photoPath, sharedWithCoach: photo.sharedWithCoach, label: t(`progress.screen.${key}`, { date }) };
+    });
+  }, [screenData, entries, photoSignedUrls, failedPhotoIds, t, i18n.language]);
+
+  const openLog = useCallback(() => setLogEntrySheetVisible(true), []);
+  const openPhoto = useCallback(
+    (id: string, photoPath: string, shared: boolean) =>
+      router.push({ pathname: '/progress/photo/[id]', params: { id, photoPath, sharedWithCoach: shared ? '1' : '0' } }),
+    [router],
+  );
+  const handleImageError = useCallback((id: string) => {
+    setPhotoSignedUrls((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+    setFailedPhotoIds((prev) => new Set(prev).add(id));
+  }, []);
+  async function handleRetry() {
+    setRetrying(true);
+    try {
+      await loadScreen();
+    } finally {
+      setRetrying(false);
+    }
+  }
+  async function handleRefresh() {
+    setRefreshing(true);
+    try {
+      await loadScreen();
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
+  // Story 36.5: one of four faces. The first load is the skeleton; later loads keep what is shown (a refocus no longer blanks the screen); a failed first load is the error face;
+  // no entry is the empty state.
+  const { state } = screenStateOf({ loading, hasLoadedOnce: screenData !== null, hasData: entries.length > 0, error: loadError, offline: !isConnected, retrying });
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        {/* Story 31.4: Progress is a pushed stack screen (no tab), reached from the Profile row, so it has the Back header the other pushed screens have. The title row is never
+            inside the skeleton. */}
+        <View style={styles.header}>
+          <BackControl kind="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
+          <Text variant="title" accessibilityRole="header" style={styles.headerTitle}>
+            {t('progress.screen.title')}
+          </Text>
+        </View>
+
         <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            { paddingBottom: insets.bottom + Spacing.three },
-          ]}>
-          {/* Story 31.4: Progress is a pushed stack screen (no tab), reached from the Profile row, so it has the Back header the other pushed screens
-              have (entries.tsx's header, calendar.tsx). */}
-          <View style={styles.screenHeader}>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} style={styles.backButton}>
-              <ThemedText type="default">←</ThemedText>
-            </Pressable>
-            <ThemedText type="subtitle" accessibilityRole="header" style={styles.screenHeaderTitle}>
-              {t('progress.screen.title')}
-            </ThemedText>
-          </View>
-
-          {pendingProgressEntryCount > 0 && (
-            <View style={styles.offlineBanner}>
-              <ThemedText type="small" style={styles.offlineBannerText}>
-                {t('progress.screen.offlineSyncPending')}
-              </ThemedText>
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacingTokens['7'] }]}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />}>
+          {pendingProgressEntryCount > 0 ? (
+            <View style={styles.padded}>
+              <Banner tone="warning" message={t('progress.screen.offlineSyncPending')} />
             </View>
-          )}
+          ) : null}
 
-          {usingCachedData && (
-            <View style={[styles.cachedBanner, { borderColor: theme.border }]}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('progress.screen.showingCachedData')}
-              </ThemedText>
+          {usingCachedData ? (
+            <View style={styles.padded}>
+              <Banner tone="warning" message={t('progress.screen.showingCachedData')} />
             </View>
-          )}
+          ) : null}
 
-          {loading && <ActivityIndicator style={styles.loadingIndicator} />}
+          {state === 'skeleton' ? <ProgressSkeleton /> : null}
 
-          {!loading && loadError && (
-            <View style={[styles.card, { borderColor: theme.border }]}>
-              <ThemedText type="small" style={styles.error}>
-                {t('progress.screen.errorLoadFailed')}
-              </ThemedText>
-              <Pressable accessibilityRole="button" onPress={() => void loadScreen()}>
-                <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-              </Pressable>
+          {state === 'error' ? (
+            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <ErrorFace title={t('progress.screen.errorLoadTitle')} body={t('progress.screen.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
             </View>
-          )}
+          ) : null}
 
-          {isEmpty && (
-            <View style={styles.emptyState}>
-              <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-                {t('progress.screen.emptyState')}
-              </ThemedText>
-              <View style={styles.emptyStateButton}>
-                <Button label={t('progress.screen.logAction')} onPress={() => setLogEntrySheetVisible(true)} />
-              </View>
+          {state === 'empty' ? (
+            <View style={styles.padded}>
+              <EmptyState
+                icon="chart-line"
+                title={t('progress.screen.emptyTitle')}
+                body={t('progress.screen.emptyState')}
+                action={{ label: t('progress.screen.logAction'), onPress: openLog }}
+                actionRef={logButtonRef}
+              />
             </View>
-          )}
+          ) : null}
 
-          {!loading && !loadError && !isEmpty && screenData && (
+          {state === 'content' && screenData ? (
             <>
-              <View style={[styles.headerRow, { borderColor: theme.border }]}>
-                <View style={styles.headerLeft}>
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('progress.screen.currentWeightLabel')}
-                  </ThemedText>
-                  <ThemedText type="subtitle">
-                    {currentWeight != null ? formatMeasurement(currentWeight, 'kg', i18n.language) : t('progress.screen.noWeightYet')}
-                  </ThemedText>
-                  {deltaKg != null && (
-                    <ThemedText type="small" style={{ color: deltaColor }}>
-                      {t('progress.screen.sinceStart', { delta: formatDelta(deltaKg, 'kg', i18n.language) })}
-                    </ThemedText>
-                  )}
-                </View>
-                <Pressable
-                  ref={logButtonRef}
-                  accessibilityRole="button"
-                  onPress={() => setLogEntrySheetVisible(true)}
-                  style={[styles.logButton, { backgroundColor: accent }]}>
-                  <ThemedText type="smallBold" style={{ color: getContrastTextColor(accent) }}>
-                    {t('progress.screen.logAction')}
-                  </ThemedText>
-                </Pressable>
-              </View>
+              <ProgressWeightBlock
+                label={t('progress.screen.currentWeightLabel')}
+                weight={currentWeight != null ? formatMeasurement(currentWeight, 'kg', i18n.language) : null}
+                noWeight={t('progress.screen.noWeightYet')}
+                delta={deltaKg != null ? t('progress.screen.sinceStart', { delta: formatDelta(deltaKg, 'kg', i18n.language) }) : null}
+                deltaRole={deltaRole}
+                logLabel={t('progress.screen.logAction')}
+                onLog={openLog}
+                logRef={logButtonRef}
+                stacked={progressHeaderStacks(fontScale)}
+              />
 
-              {chartPoints.length > 0 ? (
-                <View>
-                  <View
-                    style={[styles.chartContainer, { borderColor: theme.border }]}
-                    onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}>
-                    {chartWidth > 0 && (
-                      <Svg width={chartWidth} height={CHART_HEIGHT}>
-                        <Path d={chartPath} stroke={accent} strokeWidth={2} fill="none" />
-                        {chartPoints.map((point, index) => (
-                          <Circle
-                            key={`${point.loggedAt}-${index}`}
-                            cx={point.x}
-                            cy={point.y}
-                            r={10}
-                            fill={accent}
-                            onPress={() => setSelectedPointIndex(index)}
-                            accessibilityLabel={`${formatChartDate(point.loggedAt, i18n.language)}, ${formatMeasurement(point.weightKg, 'kg', i18n.language)}`}
-                          />
-                        ))}
-                      </Svg>
-                    )}
-                  </View>
-                  {selectedPoint && (
-                    <ThemedText type="small" themeColor="textSecondary" style={styles.chartTooltip}>
-                      {formatChartDate(selectedPoint.loggedAt, i18n.language)} · {formatMeasurement(selectedPoint.weightKg, 'kg', i18n.language)}
-                    </ThemedText>
-                  )}
-                </View>
+              {chartPoints.length > 0 && chartAxis ? (
+                <WeightChart
+                  path={chartPath}
+                  points={chartPoints}
+                  width={chartWidth}
+                  onWidth={setChartWidth}
+                  selectedIndex={selectedPointIndex}
+                  onSelect={setSelectedPointIndex}
+                  accessibilityLabel={chartLabel}
+                  tooltip={chartTooltip}
+                  accent={accent}
+                  axis={chartAxis}
+                />
               ) : (
-                <View style={[styles.chartEmpty, { borderColor: theme.border }]}>
-                  <ThemedText type="small" themeColor="textSecondary">
+                <View style={styles.chartEmpty}>
+                  <Text variant="body-small" themeColor="textSecondary">
                     {t('progress.screen.chartEmptyState')}
-                  </ThemedText>
+                  </Text>
                 </View>
               )}
 
-              {measurementRows.length > 0 && (
-                <View style={[styles.section, { borderTopColor: theme.border }]}>
-                  <ThemedText type="default">{t('progress.screen.measurementsTitle')}</ThemedText>
-                  {measurementRows.map((row) => (
-                    <View key={row.key} style={styles.measurementRow}>
-                      <ThemedText type="small">{row.label}</ThemedText>
-                      <ThemedText type="small" themeColor="textSecondary">
-                        {formatMeasurement(row.latest, 'cm', i18n.language)}
-                        {row.delta != null ? ` (${formatDelta(row.delta, 'cm', i18n.language)})` : ''}
-                      </ThemedText>
-                    </View>
-                  ))}
-                </View>
-              )}
+              <ProgressMeasurements title={t('progress.screen.measurementsTitle')} rows={measurementRows} />
 
-              <View style={[styles.section, { borderTopColor: theme.border }]}>
-                <ThemedText type="default">{t('progress.screen.photosTitle')}</ThemedText>
-                {screenData.photos.length === 0 ? (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('progress.screen.photosEmptyState')}
-                  </ThemedText>
-                ) : (
-                  <View style={styles.photoGrid}>
-                    {screenData.photos.map((photo) => (
-                      <Pressable
-                        key={photo.id}
-                        accessibilityRole="button"
-                        onPress={() =>
-                          router.push({
-                            pathname: '/progress/photo/[id]',
-                            params: {
-                              id: photo.id,
-                              photoPath: photo.photoPath,
-                              sharedWithCoach: photo.sharedWithCoach ? '1' : '0',
-                            },
-                          })
-                        }
-                        style={[styles.photoThumb, { backgroundColor: theme.surfaceElevated }]}>
-                        {photoSignedUrls[photo.id] && (
-                          <Image
-                            source={{ uri: photoSignedUrls[photo.id] }}
-                            style={styles.photoThumbImage}
-                            onError={() => {
-                              setPhotoSignedUrls((prev) => {
-                                const next = { ...prev };
-                                delete next[photo.id];
-                                return next;
-                              });
-                              setFailedPhotoIds((prev) => new Set(prev).add(photo.id));
-                            }}
-                          />
-                        )}
-                        {!photoSignedUrls[photo.id] && failedPhotoIds.has(photo.id) && (
-                          <View style={styles.photoThumbError}>
-                            <ThemedText type="small">⚠️</ThemedText>
-                          </View>
-                        )}
-                        {!photo.sharedWithCoach && (
-                          <View style={styles.lockBadge}>
-                            <ThemedText type="small">🔒</ThemedText>
-                          </View>
-                        )}
-                      </Pressable>
-                    ))}
-                  </View>
-                )}
+              <ProgressPhotos
+                title={t('progress.screen.photosTitle')}
+                emptyText={t('progress.screen.photosEmptyState')}
+                photos={photoDisplays}
+                signedUrls={photoSignedUrls}
+                failedIds={failedPhotoIds}
+                onOpen={openPhoto}
+                onImageError={handleImageError}
+              />
+
+              <View style={styles.viewAll}>
+                <Button variant="tertiary" label={t('progress.screen.viewAllEntries')} onPress={() => router.push('/progress/entries')} />
               </View>
-
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => router.push('/progress/entries')}
-                style={styles.viewAllLink}>
-                <ThemedText type="link">{t('progress.screen.viewAllEntries')}</ThemedText>
-              </Pressable>
             </>
-          )}
+          ) : null}
+
+          {state === 'content' || state === 'empty' ? (
+            <View style={styles.refresh}>
+              <RefreshRow updatedAt={updatedAt} onRefresh={() => void handleRefresh()} refreshing={refreshing} />
+            </View>
+          ) : null}
         </ScrollView>
       </SafeAreaView>
-      <LogEntrySheet
-        visible={logEntrySheetVisible}
-        onClose={() => setLogEntrySheetVisible(false)}
-        onSaved={handleEntrySaved}
-        returnFocusRef={logButtonRef}
-      />
-    </ThemedView>
+      <LogEntrySheet visible={logEntrySheetVisible} onClose={() => setLogEntrySheetVisible(false)} onSaved={handleEntrySaved} returnFocusRef={logButtonRef} />
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  screenHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
-  },
-  backButton: {
-    minWidth: 44,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  screenHeaderTitle: {
-    flex: 1,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-    gap: Spacing.one,
-  },
-  error: {
-    color: '#F87171',
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  emptyState: {
-    marginTop: Spacing.six,
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  emptyStateButton: {
-    minWidth: 200,
-  },
-  offlineBanner: {
-    backgroundColor: '#3A2A12',
-    borderWidth: 1,
-    borderColor: '#5C4420',
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  offlineBannerText: {
-    color: '#FBBF24',
-  },
-  cachedBanner: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.three,
-  },
-  headerLeft: {
-    gap: Spacing.half,
-  },
-  logButton: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-  },
-  chartContainer: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    overflow: 'hidden',
-  },
-  chartEmpty: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.four,
-    alignItems: 'center',
-  },
-  chartTooltip: {
-    marginTop: Spacing.one,
-    textAlign: 'center',
-  },
-  section: {
-    borderTopWidth: 1,
-    paddingTop: Spacing.three,
-    gap: Spacing.two,
-  },
-  measurementRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  photoGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: Spacing.two,
-  },
-  photoThumb: {
-    width: 72,
-    height: 72,
-    borderRadius: Spacing.one,
-    overflow: 'hidden',
-  },
-  photoThumbImage: {
-    width: '100%',
-    height: '100%',
-  },
-  photoThumbError: {
-    width: '100%',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  lockBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 2,
-  },
-  viewAllLink: {
-    alignItems: 'center',
-    paddingVertical: Spacing.two,
-  },
-});

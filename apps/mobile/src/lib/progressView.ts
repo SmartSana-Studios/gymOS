@@ -4,6 +4,9 @@ import type { ProgressEntryRow, ProgressScreenData } from '@/services/progress';
  * The pure view logic of the Progress screen (Story 36.4): the calculations that used to live inside `app/progress/index.tsx`, moved as the same text so a test can pin
  * them and the redesign of Story 36.5 cannot change a number or a rule by accident. Nothing here reads React, a theme, a service or the network: the screen passes the
  * entries in and draws what comes out. `formatDelta` and `formatMeasurement` stay in `lib/progressFormat.ts` (Story 33.2).
+ *
+ * Story 36.5 removed `formatChartDate` (the last raw date call of the screen: the dates are `formatShortDate` of `lib/localeFormat.ts` now) and added the rules the redesigned
+ * chart and photo grid need: `summarizeChart`, `nearestPointIndex`, `tooltipStart` and `photoThumbState`.
  */
 
 export const MEASUREMENT_FIELDS: { key: 'waistCm' | 'chestCm' | 'hipsCm' | 'armsCm' | 'thighsCm'; labelKey: string }[] = [
@@ -16,10 +19,6 @@ export const MEASUREMENT_FIELDS: { key: 'waistCm' | 'chestCm' | 'hipsCm' | 'arms
 
 export const CHART_HEIGHT = 160;
 export const CHART_PADDING = 16;
-
-export function formatChartDate(value: string, locale: string): string {
-  return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });
-}
 
 export interface ChartPoint {
   x: number;
@@ -111,4 +110,65 @@ export function summarizeWeight(entries: ProgressEntryRow[], startingWeightKg: n
   const baselineWeight = startingWeightKg ?? (weightEntries.length > 0 ? weightEntries[0].weightKg : null);
   const deltaKg = currentWeight != null && baselineWeight != null ? currentWeight - baselineWeight : null;
   return { currentWeight, baselineWeight, deltaKg };
+}
+
+export interface ChartSummary {
+  first: number;
+  latest: number;
+  /** Latest minus first. */
+  change: number;
+  lowest: number;
+  highest: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+/** What the chart says in words (its one sentence for assistive technology, its axis): the first and the latest weight on the line, their change, the two extremes and the
+ * first and last time. Null under two weights, exactly when `buildWeightChartGeometry` draws no line. The change is not `summarizeWeight`'s `deltaKg`: that one starts from
+ * the member's starting weight, this one from the first point the chart shows. */
+export function summarizeChart(entries: ProgressEntryRow[]): ChartSummary | null {
+  const weightEntries = entries.filter((entry): entry is ProgressEntryRow & { weightKg: number } => entry.weightKg != null);
+  if (weightEntries.length < 2) return null;
+  const weights = weightEntries.map((entry) => entry.weightKg);
+  const first = weightEntries[0];
+  const last = weightEntries[weightEntries.length - 1];
+  return {
+    first: first.weightKg,
+    latest: last.weightKg,
+    change: last.weightKg - first.weightKg,
+    lowest: Math.min(...weights),
+    highest: Math.max(...weights),
+    firstAt: first.loggedAt,
+    lastAt: last.loggedAt,
+  };
+}
+
+/** A tap on the plot picks the point nearest along the time axis (DESIGN "weight-chart": every point has the 44 pt hit area, so the whole plot is the target and no tap
+ * misses). The earlier point wins an exact tie. Null with no points. */
+export function nearestPointIndex(points: ChartPoint[], x: number): number | null {
+  let best: number | null = null;
+  let bestDistance = Infinity;
+  for (let index = 0; index < points.length; index += 1) {
+    const distance = Math.abs(points[index].x - x);
+    if (distance < bestDistance) {
+      best = index;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** Where the tooltip starts: centred on the point, held inside the plot, never below 0 (also when the tooltip is wider than the plot, or not measured yet). */
+export function tooltipStart(pointX: number, tooltipWidth: number, plotWidth: number): number {
+  const room = Math.max(0, plotWidth - tooltipWidth);
+  return Math.min(room, Math.max(0, pointX - tooltipWidth / 2));
+}
+
+export type PhotoThumbState = 'ready' | 'failed' | 'loading';
+
+/** What a photo thumbnail draws: the photo when it has a signed address (even if an earlier attempt failed: the address came back), the failure glyph when the address could
+ * not be had, a placeholder while it is still being asked for. */
+export function photoThumbState(uri: string | undefined, failed: boolean): PhotoThumbState {
+  if (uri) return 'ready';
+  return failed ? 'failed' : 'loading';
 }

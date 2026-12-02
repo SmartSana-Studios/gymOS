@@ -2,7 +2,7 @@
 title: '36-5 Progress redesign: weight line, measurements, photos (MA-15, archetype "Weight line")'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '23b0070d'
@@ -80,11 +80,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/progressView.ts` additions and `lib/largeFontLayout.ts` addition, tests first (every matrix rule)
-- [ ] `Button` `ref` and `EmptyState` `actionRef` (additive), locale keys
-- [ ] `WeightChart`, the `components/progress/*` pieces, the screen rewritten on them
-- [ ] source tests (extend, retarget three pins, tighten the allowlist pin), localeFormat ceiling, hex-allowlist; stage first, then show one new pin and one rule fail against the old behaviour
-- [ ] `docs/decisions.md`, `deferred-work.md` (device check to 38.1, weakest phone to 38.6, toast position, RTL mirror, stock image), `sprint-status.yaml` (`36-5` to `review`), spec closure, one local commit with "36-5" in the subject
+- [x] `lib/progressView.ts` additions and `lib/largeFontLayout.ts` addition, tests first (every matrix rule)
+- [x] `Button` `ref` and `EmptyState` `actionRef` (additive), locale keys
+- [x] `WeightChart`, the `components/progress/*` pieces, the screen rewritten on them
+- [x] source tests (extend, retarget three pins, tighten the allowlist pin), localeFormat ceiling, hex-allowlist; stage first, then show one new pin and one rule fail against the old behaviour
+- [x] `docs/decisions.md`, `deferred-work.md` (device check to 38.1, weakest phone to 38.6, toast position, RTL mirror, stock image), `sprint-status.yaml` (`36-5` to `review`), spec closure, one local commit with "36-5" in the subject
 
 **Acceptance Criteria:**
 - Given the Weight line archetype, when Progress loads with entries, then the weight line is the dominant element with the current weight at `hero-numeral` directly above it, the delta, "Log" as the one primary button, then measurements as divided rows, the photos block under a section header and a tertiary "View all entries"; Back keeps the same fallback.
@@ -97,7 +97,13 @@ context:
 
 ## Implementation Notes
 
-(filled at closure)
+Built in the right order: the spec and the sprint-status line were committed (`bceb30a8`) before any code. Then the pure rules and their tests first (`summarizeChart`, `nearestPointIndex`, `tooltipStart`, `photoThumbState`, `progressHeaderStacks`; 48 tests green), the additive `Button` `ref` and `EmptyState` `actionRef`, the locale keys, `WeightChart`, the four pieces and the style sheet, the screen, then the source pins. Real sizes: `app/progress/index.tsx` 560 to 423 lines (no `StyleSheet`, no hex), new `components/WeightChart.tsx` (about 120), `components/progress/*` (five files). Mobile suite 3780 to 3843 tests (126 files); typecheck, `check:i18n` (715 keys, parity) and lint (73 warnings, baseline 73, no new one) pass.
+
+Judgment calls (all in `deferred-work.md` for the owner): (1) the axis is a gutter with the highest and lowest weight (number only) plus the first and last date under the plot; (2) the tooltip sits in a reserved 32 pt strip above the plot instead of over the line; (3) the chart takes `accent` as a prop (the screen reads `useGymAccentColor()`), so every piece stays props-only under the existing scan; (4) the measurement change is the row's `meta` line; (5) thumbnails are dated by their entry's logged date; (6) the empty state's Log is the `EmptyState` secondary action; (7) `summarizeChart` is an addition to the helpers (the chart's first value is the first chart point, not the member's starting weight that `summarizeWeight` uses); (8) the toast is left where it is on Progress (accepted).
+
+Test edits beyond new tests (retargets, none weakened): `epic36Screens.source.test.ts` (the 36.4 pin on the raw date call now says there is none; the `DELTA_STATUS` pin reads the role and `colors.status[deltaRole].text` and checks `STATE_ROLE`; the focus-return pin reads `logRef` and `actionRef`; the hex-allowlist pin tightens to 14; `app/progress/index.tsx`, `WeightChart` and the pieces join `EPIC_36_FILES`), `lib/ui/feedback.source.test.ts` and `lib/ui/structure.source.test.ts` (Progress and its skeleton join the adopter lists), `lib/localeFormat.source.test.ts` (the `lib/progressView.ts` ceiling entry removed, total eight). `engagementGate.test.ts`, `decimalInput.source.test.ts` and `homeStreakLine.test.ts` are untouched and pass. New pins shown failing once (edits staged first): the old screen from HEAD fails 15 of the new and retargeted `epic36Screens.source.test.ts` pins, and a `<=` instead of `<` in `nearestPointIndex` fails the tie test.
+
+No `src/dev` or `__DEV__` file was touched (`Button` and `EmptyState` have no `__DEV__` block), so no DEV bundle request was needed. Device check to Story 38.1, weakest phone to 38.6, the other follow-ups in `deferred-work.md`.
 
 ## Spec Change Log
 

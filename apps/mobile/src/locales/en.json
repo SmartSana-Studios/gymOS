@@ -464,8 +464,8 @@
       "title": "Progress",
       "currentWeightLabel": "Current weight",
       "noWeightYet": "No weight logged yet",
-      "sinceStart": "({{delta}} since start)",
-      "logAction": "+ Log",
+      "sinceStart": "{{delta}} since start",
+      "logAction": "Log",
       "chartEmptyState": "Log at least two weight entries to see your trend chart.",
       "measurementsTitle": "Measurements",
       "waistLabel": "Waist",
@@ -479,7 +479,15 @@
       "emptyState": "Log your first entry to start tracking your progress.",
       "errorLoadFailed": "Couldn't load your progress. Check your connection and try again.",
       "offlineSyncPending": "Some entries haven't synced yet. They'll upload once you're back online.",
-      "showingCachedData": "Showing your last synced data. Reconnect to refresh."
+      "showingCachedData": "Showing your last synced data. Reconnect to refresh.",
+      "emptyTitle": "No entries yet",
+      "errorLoadTitle": "Couldn't load your progress",
+      "chartLabel": "Weight chart. From {{first}} to {{latest}}, a change of {{change}}.",
+      "chartPoint": "{{date}} · {{weight}}",
+      "photoLabel": "Photo, {{date}}",
+      "photoLabelPrivate": "Photo, {{date}}, not shared with your coach",
+      "photoLabelFailed": "Photo, {{date}}, couldn't load",
+      "photoLabelPrivateFailed": "Photo, {{date}}, not shared with your coach, couldn't load"
     },
     "photoDetail": {
       "shareLabel": "Share with coach",

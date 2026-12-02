@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, type GestureResponderEvent, type PressableProps } from 'react-native';
+import { useCallback, useMemo, useState, type Ref } from 'react';
+import { ActivityIndicator, Animated, Easing, Platform, Pressable, StyleSheet, type GestureResponderEvent, type HostInstance, type PressableProps } from 'react-native';
 
 import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Text } from '@/components/ui/Text';
@@ -47,6 +47,8 @@ export interface ButtonProps extends Omit<PressableProps, 'style' | 'children'> 
    * screens (Story 8.6) never mount GymAccentColorProvider, so they get the
    * context default (Brand.accent) automatically and never need this. */
   accentColor?: string;
+  /** Story 36.5: the native element, for a screen that returns the screen reader's focus to the control that opened a sheet (`BottomSheet` `returnFocusRef`). Additive. */
+  ref?: Ref<HostInstance>;
 }
 
 const styles = StyleSheet.create({

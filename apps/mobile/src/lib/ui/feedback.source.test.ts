@@ -264,6 +264,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/calendar.tsx',
     'app/goal.tsx',
     'app/leaderboard.tsx',
+    // Story 36.5: Progress (the banners, error face, empty state and Refresh row on the screen; the skeleton in its own file).
+    'app/progress/index.tsx',
     'components/BadgeTile.tsx',
     'components/CalendarGrid.tsx',
     'components/CalendarPanel.tsx',
@@ -292,6 +294,7 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/profile/ProfileIdentity.tsx',
     'components/profile/ProfileSkeleton.tsx',
     'components/profile/ProfileToast.tsx',
+    'components/progress/ProgressSkeleton.tsx',
   ];
 
   it('nothing outside components/ui and the design check page imports them, except the screen pieces listed', () => {
@@ -302,12 +305,13 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     expect(adopters).toEqual(ADOPTERS);
   });
 
-  it('the screen-state rule is called by Home (Story 34.6) and the two Classes lists (Story 35.2); each later screen story adds its screen here', () => {
+  it('the screen-state rule is called by Home (Story 34.6), the two Classes lists (Story 35.2) and Progress (Story 36.5); each later screen story adds its screen here', () => {
     const adopters = sourceFiles(SRC)
       .filter((file) => !file.endsWith('lib/screenState.ts'))
       .filter((file) => /from '@\/lib\/screenState'/.test(readFileSync(file, 'utf8')))
       .map((file) => file.slice(SRC.length));
-    expect(adopters).toEqual(['app/(tabs)/index.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
+    // Story 36.5: Progress adds its screen (first load, error, empty and kept-on-refresh through `screenStateOf`).
+    expect(adopters).toEqual(['app/(tabs)/index.tsx', 'app/progress/index.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
   });
 });
 

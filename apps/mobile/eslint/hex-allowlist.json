@@ -12,7 +12,6 @@
     "src/app/pay-session.tsx",
     "src/app/plan.tsx",
     "src/app/progress/entries.tsx",
-    "src/app/progress/index.tsx",
     "src/app/progress/photo/[id].tsx",
     "src/app/renew.tsx",
     "src/app/workout-plan.tsx"

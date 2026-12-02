@@ -464,8 +464,8 @@
       "title": "Progression",
       "currentWeightLabel": "Poids actuel",
       "noWeightYet": "Aucun poids enregistré",
-      "sinceStart": "({{delta}} depuis le début)",
-      "logAction": "+ Enregistrer",
+      "sinceStart": "{{delta}} depuis le début",
+      "logAction": "Enregistrer",
       "chartEmptyState": "Enregistrez au moins deux pesées pour voir votre courbe de progression.",
       "measurementsTitle": "Mesures",
       "waistLabel": "Taille",
@@ -479,7 +479,15 @@
       "emptyState": "Enregistrez votre première entrée pour commencer à suivre votre progression.",
       "errorLoadFailed": "Impossible de charger votre progression. Vérifiez votre connexion et réessayez.",
       "offlineSyncPending": "Certaines entrées n'ont pas encore été synchronisées. Elles seront envoyées dès que vous serez à nouveau en ligne.",
-      "showingCachedData": "Affichage des dernières données synchronisées. Reconnectez-vous pour actualiser."
+      "showingCachedData": "Affichage des dernières données synchronisées. Reconnectez-vous pour actualiser.",
+      "emptyTitle": "Aucune entrée pour le moment",
+      "errorLoadTitle": "Impossible de charger votre progression",
+      "chartLabel": "Courbe de poids. De {{first}} à {{latest}}, soit une variation de {{change}}.",
+      "chartPoint": "{{date}} · {{weight}}",
+      "photoLabel": "Photo, {{date}}",
+      "photoLabelPrivate": "Photo, {{date}}, non partagée avec votre coach",
+      "photoLabelFailed": "Photo, {{date}}, impossible à charger",
+      "photoLabelPrivateFailed": "Photo, {{date}}, non partagée avec votre coach, impossible à charger"
     },
     "photoDetail": {
       "shareLabel": "Partager avec le coach",
