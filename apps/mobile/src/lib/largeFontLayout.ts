@@ -42,3 +42,9 @@ export function entryRowStacks(fontScale: number): boolean {
 export function workoutRowStacks(fontScale: number): boolean {
   return fontScale > FONT_SCALE_STACK;
 }
+
+/** History (Story 36.9): above 130% the payment row's status chip drops under the amount and the date, plan and method line, at the start edge, so that line keeps the full row
+ * width instead of what is left beside a chip. */
+export function historyRowStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}

@@ -35,7 +35,6 @@ const FIRST_DAY_READ = /\b(?:weekInfo|getWeekInfo|firstDay)\b/;
 const CEILINGS: Record<string, { calls: number; story: string }> = {
   'lib/weeklyGoalSheet.ts': { calls: 1, story: '35.8' },
   'lib/homeView.ts': { calls: 1, story: '34.4 (the hero\'s "expires" date, formatDateOnly; 34.3 moved three here, 34.6 converted the other two)' },
-  'app/(tabs)/history/index.tsx': { calls: 2, story: '36.9' },
   'app/onboarding/plan.tsx': { calls: 1, story: '37.7' },
 };
 
@@ -44,8 +43,8 @@ const ALLOWED_WHOLE_FILES = new Set(['lib/localeFormat.ts', 'lib/sessionState.ts
 const files = sourceFiles(SRC);
 
 describe('no raw date or number call outside the formatting module', () => {
-  it('the table holds exactly the five calls the story leaves', () => {
-    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(5);
+  it('the table holds exactly the three calls the stories leave', () => {
+    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(3);
   });
 
   it('every file is within its ceiling, and a file not in the table has none', () => {
@@ -110,6 +109,20 @@ describe('the plan and the receipt hold no raw date call (Story 36.8)', () => {
     }
     expect(stripComments(readFileSync(join(SRC, 'lib/planDetailsView.ts'), 'utf8'))).toContain('formatShortDate(');
     expect(stripComments(readFileSync(join(SRC, 'lib/paymentReceiptView.ts'), 'utf8'))).toContain('formatTime(');
+  });
+});
+
+// Story 36.9: History moved its dates to the Story 33.1 patterns (`formatShortDate`, `formatTime`, `formatMonthYear`, through `lib/historyView.ts`), so the table above lost its two raw
+// calls (three are left: Story 35.8, 34.x and 37.7); the screen and the pure file hold none.
+describe('History holds no raw date call (Story 36.9)', () => {
+  it('neither the screen nor the view file has a raw date or number call, and the view uses the formatters', () => {
+    for (const name of ['app/(tabs)/history/index.tsx', 'lib/historyView.ts']) {
+      const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
+      expect(code.match(RAW_CALL), name).toBeNull();
+      expect(code, name).not.toContain('formatWithLocale(');
+    }
+    const view = stripComments(readFileSync(join(SRC, 'lib/historyView.ts'), 'utf8'));
+    for (const formatter of ['formatShortDate(', 'formatTime(', 'formatMonthYear(', 'formatFcfa(']) expect(view).toContain(formatter);
   });
 });
 

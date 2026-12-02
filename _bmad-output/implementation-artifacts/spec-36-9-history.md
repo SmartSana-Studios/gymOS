@@ -2,7 +2,7 @@
 title: '36-9 History (MA-11 "Divided list with summary line")'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '99bedfe0'
@@ -98,10 +98,10 @@ The additions that are not pure restyle, each tiny and listed: (1) a `BackContro
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/historyView.ts`, tests first (every matrix rule, English and French, month boundary built from local date parts so the test is timezone-safe); `historyRowStacks` and its test
-- [ ] locale keys, the pieces, the screen rewritten on them
-- [ ] source tests (extend, retarget the localeFormat table, tighten the allowlist pin); stage first, then show one new pin and one rule fail against the old behaviour
-- [ ] `docs/decisions.md`, `deferred-work.md` (device check to 38.1 with the `epic19-qa` states, weakest phone to 38.6, French read, judgment calls), `sprint-status.yaml` (`36-9` to `review`), spec closure, one local commit with "36-9" in the subject
+- [x] `lib/historyView.ts`, tests first (every matrix rule, English and French, month boundary built from local date parts so the test is timezone-safe); `historyRowStacks` and its test
+- [x] locale keys, the pieces, the screen rewritten on them
+- [x] source tests (extend, retarget the localeFormat table, tighten the allowlist pin); stage first, then show one new pin and one rule fail against the old behaviour
+- [x] `docs/decisions.md`, `deferred-work.md` (device check to 38.1 with the `epic19-qa` states, weakest phone to 38.6, French read, judgment calls), `sprint-status.yaml` (`36-9` to `review`), spec closure, one local commit with "36-9" in the subject
 
 **Acceptance Criteria:**
 - Given History opens, then the title is a `headline` header with one `body` summary line under it ("12 check-ins this month" / "Last payment 25,000 FCFA on 12 Oct", plural messages, `formatFcfa` and the Story 33.1 date patterns), above plain divided rows under month headers; the segmented control keeps its default (Check-ins) and order; "View Plan" is a `button-tertiary` to `/plan`.
@@ -112,6 +112,14 @@ The additions that are not pure restyle, each tiny and listed: (1) a `BackContro
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass with at least 4050 tests plus the new ones (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`98beca1c`) before any code. Then the pure `lib/historyView.ts` with its tests (19 tests) and `historyRowStacks`, the locale keys, the six prop-only pieces under `components/history/` (`HistoryHeader`, `HistoryList`, `HistoryCheckInRow`, `HistoryPaymentRow`, `HistorySkeleton`, `historyStyles`), the screen, then the source pins. Real sizes: `app/(tabs)/history/index.tsx` 629 to 443 lines (the loaders and handlers are kept as the same text, the old JSX, the `StyleSheet`, both date helpers and `durationParts` are gone; `durationParts` moved into the pure file as the same arithmetic). The added lines in the screen are exactly the ones the spec lists: `retryingTab` state and `retryFromFace`, `setLoadError(false)` and `setPaymentsLoadError(false)` at the start of the two refresh handlers, one `setUpdatedAt(Date.now())` and one `setPaymentsUpdatedAt(Date.now())` in the page loaders, `paymentsMemberFailed`, and the Back handler. Mobile suite 4050 to 4108 tests (131 files); typecheck, `check:i18n` (746 keys, parity) and lint (72 warnings, baseline 73, no new one) pass.
+
+Judgment calls (all in `deferred-work.md` for the owner): the segmented control keeps its existing order (the story says it "keeps its default and order"; the spine lists Check-ins first); a Back control was added; check-in rows have no chip (the list holds only synced check-ins); the Payments summary names the latest verified payment; the Check-ins count says "20+" when it is a lower bound; a failed Check-ins refresh keeps the rows and shows a banner; the Payments segment shows the error face when the member did not resolve; the payment's `currency` field is no longer printed; `history.payments.loading` was removed; the acceptance criteria's line two ("date and time, then plan · method") was followed over the DESIGN row note. One stripper trap avoided: no code comment holds a slash-star sequence. One test-authoring trap met and fixed: a literal no-break space written into a test string by an editor tool, replaced by \u escapes (and a scan that no literal one remains).
+
+Test edits beyond new tests (retargets, none weakened): `localeFormat.source.test.ts` (the `CEILINGS` table drops the History entry and its total goes from five to three; a new test pins the screen and the view hold no raw call), `lib/ui/feedback.source.test.ts` (the two adopter lists gain the screen, the list and the two pieces that adopt shared components, additive); `lib/largeFontLayout.test.ts` gains `historyRowStacks`. `payments.test.ts`, `payments.receiptActor.test.ts`, `sessionState*.test.ts` and `localeFormat.test.ts` pass unchanged. New pins shown failing once (edits staged first): the old screen from HEAD fails 7 of the new History pins (and two Profile scans, the hex-literal ratchet and two `CEILINGS` pins, which now list the screen), and a `paymentChip` that no longer reads a flagged session as "Failed" fails two unit tests and one source pin.
+
+No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed. Device check to Story 38.1, weakest phone to 38.6, the other follow-ups in `deferred-work.md`.
 
 ## Spec Change Log
 

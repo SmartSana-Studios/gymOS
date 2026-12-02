@@ -256,6 +256,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
     'app/(tabs)/classes/index.tsx',
+    // Story 36.9: History (the warning banner on the screen; the empty state, error face and Refresh row in the list; the skeleton and the status chip in their own files).
+    'app/(tabs)/history/index.tsx',
     // Story 36.8: the receipt (the error face; the skeleton and the status chip in their own files).
     'app/(tabs)/history/payment/[id].tsx',
     'app/(tabs)/index.tsx',
@@ -291,6 +293,9 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/StreakHero.tsx',
     'components/StreakToast.tsx',
     'components/WeeklyRingCard.tsx',
+    'components/history/HistoryList.tsx',
+    'components/history/HistoryPaymentRow.tsx',
+    'components/history/HistorySkeleton.tsx',
     'components/home/HomeDenialNotice.tsx',
     'components/home/HomeHero.tsx',
     'components/home/HomeLoadError.tsx',
@@ -329,7 +334,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     // Story 36.6: the entries list adds its screen.
     // Story 36.7: the workout plan adds its screen.
     // Story 36.8: the plan and the receipt add their screens.
-    expect(adopters).toEqual(['app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
+    // Story 36.9: History adds its screen and its list (the list reads the face type).
+    expect(adopters).toEqual(['app/(tabs)/history/index.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx', 'components/history/HistoryList.tsx']);
   });
 });
 

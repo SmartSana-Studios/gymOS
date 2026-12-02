@@ -109,6 +109,16 @@ const PLAN_PIECES = ['components/plan/PlanSkeleton.tsx', 'components/plan/PlanSu
 /** The payment receipt pieces (Story 36.8), all prop-only. */
 const RECEIPT_PIECES = ['components/receipt/ReceiptSkeleton.tsx', 'components/receipt/ReceiptSummary.tsx', 'components/receipt/receiptStyles.ts'] as const;
 
+/** The History pieces (Story 36.9), all prop-only. */
+const HISTORY_PIECES = [
+  'components/history/HistoryCheckInRow.tsx',
+  'components/history/HistoryHeader.tsx',
+  'components/history/HistoryList.tsx',
+  'components/history/HistoryPaymentRow.tsx',
+  'components/history/HistorySkeleton.tsx',
+  'components/history/historyStyles.ts',
+] as const;
+
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
   // Story 36.1: Profile (the screen composes, the hook holds the logic, the pieces are prop-only, the edit dirty check is pure).
@@ -146,6 +156,10 @@ const EPIC_36_FILES = [
   ...RECEIPT_PIECES,
   'lib/planDetailsView.ts',
   'lib/paymentReceiptView.ts',
+  // Story 36.9: History (the screen keeps the loaders and composes, the pieces are prop-only, the rules are pure).
+  'app/(tabs)/history/index.tsx',
+  ...HISTORY_PIECES,
+  'lib/historyView.ts',
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -1578,6 +1592,206 @@ describe('the Payment receipt (Story 36.8)', () => {
         'src/lib/localeFormat.test.ts',
       ],
       { cwd: fileURLToPath(new URL('../..', import.meta.url)) },
+    );
+    expect(result.status).toBe(0);
+  });
+});
+
+describe('History (Story 36.9)', () => {
+  const file = 'app/(tabs)/history/index.tsx';
+  const screen = stripComments(source(file));
+  const list = stripComments(source('components/history/HistoryList.tsx'));
+  const header = stripComments(source('components/history/HistoryHeader.tsx'));
+  const skeleton = stripComments(source('components/history/HistorySkeleton.tsx'));
+  const paymentRow = stripComments(source('components/history/HistoryPaymentRow.tsx'));
+  const checkInRow = stripComments(source('components/history/HistoryCheckInRow.tsx'));
+  const view = stripComments(source('lib/historyView.ts'));
+  type Catalogue = { history: { dateTime: string; refreshFailed: string; errorLoadBody: string; errorLoadOffline: string; summary: Record<string, string>; payments: Record<string, string>; checkins: Record<string, string> } };
+  const en = JSON.parse(source('locales/en.json')) as Catalogue;
+  const fr = JSON.parse(source('locales/fr.json')) as Catalogue;
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+
+  it('the pure rules are pure: the status constants, the money and date formatters and two types, no React, theme, Intl or raw date call, and no session is ever read', () => {
+    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual([
+      "import { isPaymentMethod, isPaymentStatus, PAYMENT_METHOD_LABEL_KEY, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';",
+      "import { formatFcfa, formatMonthYear, formatShortDate, formatTime } from '@/lib/localeFormat';",
+      "import type { StatusRole } from '@/lib/themeResolve';",
+      "import type { PaymentListRow } from '@/services/payments';",
+    ]);
+    expect(view).not.toMatch(/react|useTheme|toLocale|Intl\./);
+    // One money formatter: the amount is formatFcfa, never an amount joined to a currency.
+    expect(view).toContain('formatFcfa(row.amount, language)');
+    expect(view).toContain('formatFcfa(last.amount, language)');
+    expect(view).not.toMatch(/currency/);
+    // Free sessions never appear in Payments: the list is built from payment rows only, and neither the screen nor the rules read a session.
+    expect(`${screen}${view}`).not.toMatch(/sessionState|class_sessions|day_passes|from\('sessions/);
+  });
+
+  it('holds no old building block, hex literal (#F87171 is gone), raw date call, amount-and-currency join, label colon, flex weight or physical side', () => {
+    expect(screen).not.toMatch(/StyleSheet\.create|ThemedText|ThemedView|<Pressable|<FlatList|ActivityIndicator|toLocaleString|toLocaleDateString|formatCheckInTimestamp|formatPaymentDate|badgeColors|flex: 1\.2/);
+    expect(hexLiterals(source(file))).toEqual([]);
+    expect(source(file)).not.toContain('#F87171');
+    expect(physicalSides(source(file))).toEqual([]);
+    expect(screen).not.toMatch(/\$\{item\.amount\}|item\.currency|\}: \{|Label'\)\}:/);
+    for (const piece of HISTORY_PIECES) {
+      expect(hexLiterals(source(piece)), piece).toEqual([]);
+      expect(physicalSides(source(piece)), piece).toEqual([]);
+      expect(stripComments(source(piece)), piece).not.toMatch(/ThemedText|ThemedView|MaterialIcons|textAlign/);
+    }
+  });
+
+  it('components/history holds exactly the listed files, and they are prop-only', () => {
+    expect(readdirSync(path('components/history')).sort()).toEqual(HISTORY_PIECES.map((piece) => piece.replace('components/history/', '')).sort());
+    for (const piece of HISTORY_PIECES) expect(propOnlyViolations(source(piece)), piece).toEqual([]);
+  });
+
+  it('the screen composes the shared components: the segmented control keeps its order and its default and is byte-identical to HEAD', () => {
+    expect(screen).toContain("import { SegmentedControl } from '@/components/ui/SegmentedControl';");
+    expect(screen).toContain("useState<HistoryTab>('checkins')");
+    expect(screen.indexOf("{ value: 'payments' as const, label: t('history.tabPayments') }")).toBeGreaterThan(-1);
+    expect(screen.indexOf("{ value: 'payments' as const")).toBeLessThan(screen.indexOf("{ value: 'checkins' as const"));
+    expect(screen).toContain('onChange={setActiveTab}');
+    for (const piece of ['<HistoryHeader', '<SegmentedControl', '<HistoryList']) expect(screen).toContain(piece);
+    expect(header).toContain('<BackControl kind="back" onPress={onBack} />');
+    expect(header).toContain('<Text variant="headline" accessibilityRole="header"');
+    expect(header).toContain('variant="tertiary" size="compact" onPress={onViewPlan}');
+    expect(screen).toContain("router.push('/plan')");
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/components/ui/SegmentedControl.tsx', 'src/lib/ui/segmentedSpec.ts'], { cwd });
+    expect(result.status).toBe(0);
+  });
+
+  it('the title row, the summary row and the segmented control are outside the list and the skeleton, which holds no control', () => {
+    expect(screen.indexOf('<HistoryHeader')).toBeLessThan(screen.indexOf('<SegmentedControl'));
+    expect(screen.indexOf('<SegmentedControl')).toBeLessThan(screen.indexOf('<HistoryList'));
+    expect(skeleton).not.toMatch(/BackControl|Button|SegmentedControl|Pressable|onPress|Banner|<Text\b/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+    expect(list).toContain("if (state === 'skeleton') return <HistorySkeleton />;");
+    expect(list).not.toMatch(/SegmentedControl|BackControl/);
+    // One list per segment, remounted by key, so the two never share an instance or a scroll offset.
+    expect(screen).toContain('key="payments"');
+    expect(screen).toContain('key="checkins"');
+  });
+
+  it('keeps the loaders, the cursors, the page size and the lazy Payments load as the same text, with only the added updatedAt line', () => {
+    for (const line of [
+      'const PAGE_SIZE = 20;',
+      "'attendance_events'",
+      ".select('id, checked_in_at, checked_out_at')",
+      ".order('checked_in_at', { ascending: false })",
+      '`checked_in_at.lt.${after.checkedInAt},and(checked_in_at.eq.${after.checkedInAt},id.lt.${after.id})`',
+      'const rows = await loadPaymentsPage(id, after, PAGE_SIZE);',
+      'return [...prev, ...rows.filter((row) => !seen.has(row.id))];',
+      'setHasMore(rows.length === PAGE_SIZE);',
+      'setPaymentsHasMore(rows.length === PAGE_SIZE);',
+      ".is('deactivated_at', null)",
+      "supabase.from('gyms').select('name').single(),",
+      "if (activeTab === 'payments' && memberId && !paymentsLoaded) {",
+      'if (!memberId || busy || !hasMore || initialLoading) return;',
+      'if (!memberId || paymentsBusy || !paymentsHasMore || paymentsInitialLoading) return;',
+      'void loadPaymentsPageInternal(memberId, null, true).finally(() => setPaymentsInitialLoading(false));',
+      "router.push('/checkin')",
+    ]) {
+      expect(screen, line).toContain(line);
+    }
+    expect(screen.match(/setUpdatedAt\(Date\.now\(\)\)/g)).toHaveLength(1);
+    expect(screen.match(/setPaymentsUpdatedAt\(Date\.now\(\)\)/g)).toHaveLength(1);
+    // The refresh handlers keep their mutual-exclusion guards.
+    for (const guard of ['if (!memberId || busy) return;', 'if (!memberId || paymentsBusy) return;']) expect(screen, guard).toContain(guard);
+    // Nothing new is read: no count call and no second table.
+    expect(screen).not.toMatch(/count:|head: true/);
+    expect([...screen.matchAll(/\.from\('(\w+)'\)/g)].map((m) => m[1]).sort()).toEqual(['attendance_events', 'gyms', 'members']);
+  });
+
+  it('chooses its face per segment with the shared rule, shows the error face with the offline sentence, and keeps loaded pages on a failed refresh with a banner', () => {
+    expect(screen.match(/screenStateOf\(/g)).toHaveLength(2);
+    expect(screen).toContain("retrying: retryingTab === 'checkins'");
+    expect(screen).toContain("retrying: retryingTab === 'payments'");
+    expect(screen).toContain('errorBody={historyErrorBody(isConnected, t)}');
+    expect(screen).toContain('<Banner tone="warning" message={t(\'history.refreshFailed\')} />');
+    expect(screen).toContain('face.refreshFailed');
+    expect(list).toContain('<ErrorFace title={errorTitle} body={errorBody} onRetry={onRetry} retrying={retrying} />');
+    expect(list).toContain('<EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} action={emptyAction} />');
+    expect(screen).toContain("emptyAction={{ label: t('history.checkins.checkInButton'), onPress: () => router.push('/checkin') }}");
+    // The Payments segment shows the error face when the member did not resolve, and its retry reloads the member.
+    expect(screen).toContain('const paymentsMemberFailed = memberId === null && !initialLoading && loadError;');
+    expect(screen).toContain("retryFromFace('payments', memberId ? handlePaymentsInitialRetry : loadInitial)");
+  });
+
+  it('the list is month sections of plain divided rows with pull to refresh, the next-page spinner or inline retry, and the Refresh row at the end; rows are memoised', () => {
+    expect(list).toContain('<SectionList');
+    expect(list).toContain('<SectionHeader title={section.title} />');
+    expect(list).toContain('stickySectionHeadersEnabled={false}');
+    expect(list).toContain('refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}');
+    expect(list).toContain('<RefreshRow updatedAt={updatedAt} onRefresh={onRefresh} refreshing={refreshing} />');
+    expect(list).toContain('paddingBottom: insets.bottom + BottomTabInset + spacingTokens');
+    expect(list).toContain('const stacked = historyRowStacks(fontScale);');
+    expect(list).toContain('accessibilityRole="alert"');
+    expect(paymentRow).toContain('memo(HistoryPaymentRowBase)');
+    expect(checkInRow).toContain('memo(HistoryCheckInRowBase)');
+    expect(paymentRow).toContain('stackTrailing={stacked}');
+    expect(paymentRow).toContain('accessibilityLabel={label}');
+    expect(paymentRow).toContain('<StatusChip role={chipRole} label={chipLabel} />');
+    // A check-in row has no detail: no press, no caret.
+    expect(checkInRow).not.toMatch(/onPress|trailing|caret/);
+    // A payment opens its receipt, as before.
+    expect(screen).toContain('router.push(`/history/payment/${id}`)');
+  });
+
+  it('the payment chip reads Failed for a flagged session, the summary lines come from loaded rows through the formatters, and the row texts are catalogue messages', () => {
+    expect(view).toContain("if (row.isSession && row.status === 'flagged') return { role: PAYMENT_STATUS_COLORS.flagged, label: t('payments.status.failed') };");
+    expect(view).toContain("t('history.summary.lastPayment', { amount: formatFcfa(last.amount, language), date: formatShortDate(last.createdAt, language) })");
+    expect(view).toContain("t('history.payments.meta', { when: whenText(row.createdAt, language, t), plan: planText(row, t), method })");
+    expect(view).toContain("t('history.dateTime', { date: formatShortDate(value, language), time: formatTime(value, language) })");
+    expect(view).not.toMatch(/\$\{t\(|\+ ['"`]/);
+    expect(screen).toContain('checkInsSummary(checkIns, hasMore, t)');
+    expect(screen).toContain('paymentsSummary(payments, i18n.language, t)');
+    expect(screen).toContain('hasData: checkIns.length > 0');
+  });
+
+  it('the new keys exist in English and French with the same placeholders, and the key with no reader left is gone', () => {
+    const reads: [string, (c: Catalogue) => string | undefined][] = [
+      ['history.dateTime', (c) => c.history.dateTime],
+      ['history.refreshFailed', (c) => c.history.refreshFailed],
+      ['history.errorLoadBody', (c) => c.history.errorLoadBody],
+      ['history.errorLoadOffline', (c) => c.history.errorLoadOffline],
+      ['summary.checkins_one', (c) => c.history.summary.checkins_one],
+      ['summary.checkins_other', (c) => c.history.summary.checkins_other],
+      ['summary.checkinsAtLeast', (c) => c.history.summary.checkinsAtLeast],
+      ['summary.lastPayment', (c) => c.history.summary.lastPayment],
+      ['checkins.checkedIn', (c) => c.history.checkins.checkedIn],
+      ['checkins.meta', (c) => c.history.checkins.meta],
+      ['checkins.errorLoadTitle', (c) => c.history.checkins.errorLoadTitle],
+      ['checkins.emptyTitle', (c) => c.history.checkins.emptyTitle],
+      ['payments.meta', (c) => c.history.payments.meta],
+      ['payments.rowLabel', (c) => c.history.payments.rowLabel],
+      ['payments.errorLoadTitle', (c) => c.history.payments.errorLoadTitle],
+      ['payments.emptyTitle', (c) => c.history.payments.emptyTitle],
+    ];
+    for (const [name, read] of reads) {
+      const english = read(en);
+      const french = read(fr);
+      expect(english, `en ${name}`).toBeTruthy();
+      expect(french, `fr ${name}`).toBeTruthy();
+      expect(holes(french as string), name).toEqual(holes(english as string));
+    }
+    expect(holes(en.history.payments.meta)).toEqual(['method', 'plan', 'when']);
+    expect(holes(en.history.payments.rowLabel)).toEqual(['amount', 'meta', 'status']);
+    expect(holes(en.history.summary.lastPayment)).toEqual(['amount', 'date']);
+    for (const catalogue of [en, fr]) expect(catalogue.history.payments.loading, 'loading').toBeUndefined();
+  });
+
+  it('the screen left the hex allowlist (9 to 8) and the list only shrank', () => {
+    const allowlist = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(allowlist).not.toContain('src/app/(tabs)/history/index.tsx');
+    expect(allowlist.length).toBeLessThanOrEqual(8);
+  });
+
+  it('the payment service, the status constants, the session rules and the formatter stay byte-identical to HEAD', () => {
+    const result = spawnSync(
+      'git',
+      ['diff', '--quiet', 'HEAD', '--', 'src/services/payments.ts', 'src/services/payments.receiptActor.test.ts', 'src/constants/payment-status.ts', 'src/lib/sessionState.ts', 'src/lib/localeFormat.ts', 'src/lib/localeFormat.test.ts'],
+      { cwd },
     );
     expect(result.status).toBe(0);
   });

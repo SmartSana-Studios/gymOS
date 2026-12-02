@@ -345,19 +345,36 @@
     "viewPlan": "View Plan",
     "tabPayments": "Payments",
     "tabCheckins": "Check-ins",
+    "dateTime": "{{date}} at {{time}}",
+    "refreshFailed": "Couldn't refresh. Showing what loaded before.",
+    "errorLoadBody": "Check your connection and try again.",
+    "errorLoadOffline": "You're offline. Reconnect and try again.",
+    "summary": {
+      "checkins_one": "{{count}} check-in this month",
+      "checkins_other": "{{count}} check-ins this month",
+      "checkinsAtLeast": "{{count}}+ check-ins this month",
+      "lastPayment": "Last payment {{amount}} on {{date}}"
+    },
     "payments": {
       "empty": "No payments on record yet.",
       "planUnavailable": "Plan unavailable",
-      "loading": "Loading your payments…",
       "errorLoadFailed": "Couldn't load your payments. Check your connection and try again.",
       "registrationFee": "Registration fee",
-      "sessionLabel": "Paid session"
+      "sessionLabel": "Paid session",
+      "meta": "{{when}} · {{plan}} · {{method}}",
+      "rowLabel": "{{amount}}, {{status}}, {{meta}}",
+      "errorLoadTitle": "Couldn't load your payments",
+      "emptyTitle": "No payments yet"
     },
     "checkins": {
       "empty": "No check-ins yet. Scan the QR at your gym to get started.",
       "checkInButton": "Check In",
       "durationFormat": "{{hours}}h {{minutes}}m",
-      "errorLoadFailed": "Couldn't load your check-ins. Check your connection and try again."
+      "errorLoadFailed": "Couldn't load your check-ins. Check your connection and try again.",
+      "checkedIn": "Checked in",
+      "meta": "{{when}} · {{gym}}",
+      "errorLoadTitle": "Couldn't load your check-ins",
+      "emptyTitle": "No check-ins yet"
     }
   },
   "plan": {

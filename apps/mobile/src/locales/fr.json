@@ -345,19 +345,36 @@
     "viewPlan": "Voir le forfait",
     "tabPayments": "Paiements",
     "tabCheckins": "Enregistrements",
+    "dateTime": "{{date}} à {{time}}",
+    "refreshFailed": "Impossible d'actualiser. Affichage de ce qui était chargé.",
+    "errorLoadBody": "Vérifiez votre connexion et réessayez.",
+    "errorLoadOffline": "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
+    "summary": {
+      "checkins_one": "{{count}} enregistrement ce mois-ci",
+      "checkins_other": "{{count}} enregistrements ce mois-ci",
+      "checkinsAtLeast": "{{count}}+ enregistrements ce mois-ci",
+      "lastPayment": "Dernier paiement de {{amount}} le {{date}}"
+    },
     "payments": {
       "empty": "Aucun paiement enregistré pour le moment.",
       "planUnavailable": "Forfait non disponible",
-      "loading": "Chargement de vos paiements…",
       "errorLoadFailed": "Impossible de charger vos paiements. Vérifiez votre connexion et réessayez.",
       "registrationFee": "Frais d'inscription",
-      "sessionLabel": "Séance"
+      "sessionLabel": "Séance",
+      "meta": "{{when}} · {{plan}} · {{method}}",
+      "rowLabel": "{{amount}}, {{status}}, {{meta}}",
+      "errorLoadTitle": "Impossible de charger vos paiements",
+      "emptyTitle": "Aucun paiement"
     },
     "checkins": {
       "empty": "Aucun enregistrement pour le moment. Scannez le QR code de votre salle pour commencer.",
       "checkInButton": "Enregistrement",
       "durationFormat": "{{hours}} h {{minutes}} min",
-      "errorLoadFailed": "Impossible de charger vos enregistrements. Vérifiez votre connexion et réessayez."
+      "errorLoadFailed": "Impossible de charger vos enregistrements. Vérifiez votre connexion et réessayez.",
+      "checkedIn": "Enregistrement",
+      "meta": "{{when}} · {{gym}}",
+      "errorLoadTitle": "Impossible de charger vos enregistrements",
+      "emptyTitle": "Aucun enregistrement"
     }
   },
   "plan": {
