@@ -1,19 +1,24 @@
 import { StyleSheet } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { spacingTokens } from '@/constants/tokens';
 
-// Story 36.10: the old Renew and Pay for session styling, moved here unchanged so the two screens share one copy while the story only extracts. Story 36.11 restyles
-// the payment views and removes this file with its one hex literal and its hex-allowlist entry.
+/** Story 36.11: the one shared StyleSheet of Renew, Pay for session and their pieces, in tokens only (no colour, no physical side). It replaces the old 36.10 file with its one
+ * red hex literal. `FormFrame` insets the scroll content and the pinned action by `screen-margin` itself; every block outside it pads itself with `padded`, so no inset is
+ * added twice. */
 export const paymentStyles = StyleSheet.create({
-  card: {
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  error: {
-    color: '#F87171',
-  },
+  container: { flex: 1 },
+  safeArea: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['1'], paddingStart: spacingTokens['screen-margin'], paddingEnd: spacingTokens['1'], minHeight: spacingTokens['touch-min'] },
+  headerTitle: { flex: 1 },
+  padded: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['2'] },
+  face: { gap: spacingTokens['4'], alignItems: 'flex-start' },
+  amountBlock: { gap: spacingTokens['2'] },
+  body: { gap: spacingTokens['5'] },
+  phoneBlock: { gap: spacingTokens['2'] },
+  messageBlock: { gap: spacingTokens['2'] },
+  errorLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
+  errorIcon: { paddingTop: 2 },
+  errorText: { flex: 1 },
+  actions: { gap: spacingTokens['2'] },
+  skeletonGroup: { gap: spacingTokens['3'] },
 });

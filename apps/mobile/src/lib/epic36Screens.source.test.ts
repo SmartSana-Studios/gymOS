@@ -119,14 +119,15 @@ const HISTORY_PIECES = [
   'components/history/historyStyles.ts',
 ] as const;
 
-/** The payment pieces (Story 36.10), all prop-only; the phase machine itself stays in the two screens and is pinned in `paymentPhases.source.test.ts`. */
+/** The payment pieces (Story 36.10, redrawn in 36.11), all prop-only; the phase machine itself stays in the two screens and is pinned in `paymentPhases.source.test.ts`. */
 const PAYMENT_PIECES = [
   'components/payment/PaymentAmountBlock.tsx',
-  'components/payment/PaymentErrorCard.tsx',
+  'components/payment/PaymentErrorFace.tsx',
   'components/payment/PaymentFailure.tsx',
   'components/payment/PaymentInitiateError.tsx',
   'components/payment/PaymentPayerPhone.tsx',
   'components/payment/PaymentPhaseMessage.tsx',
+  'components/payment/PaymentSkeleton.tsx',
   'components/payment/PaymentSuccess.tsx',
   'components/payment/paymentStyles.ts',
 ] as const;
@@ -172,18 +173,17 @@ const EPIC_36_FILES = [
   'app/(tabs)/history/index.tsx',
   ...HISTORY_PIECES,
   'lib/historyView.ts',
-] as const;
-
-/** Files a story only extracted: they still hold the old building blocks and the one old hex literal, so the restyle scans over EPIC_36_FILES (no ThemedText, no hex, start
- * and end only) do not apply yet. They get the scans that already hold: they exist, have no literal sentence and no MaterialIcons. Story 36.11 restyles the payment views
- * and moves these files into EPIC_36_FILES. The phase machine and the prop-only rule of the pieces are pinned in `paymentPhases.source.test.ts`. */
-const EXTRACTED_ONLY_FILES = [
-  // Story 36.10: Renew and Pay for session (each screen keeps its phase machine as the same text, the pieces are prop-only).
+  // Story 36.11: Renew and Pay for session, restyled (each screen keeps its phase machine as the same text, the pieces are prop-only, the timeline is a shared component over a pure table).
   'app/renew.tsx',
   'app/pay-session.tsx',
   ...PAYMENT_PIECES,
+  'components/ui/Timeline.tsx',
+  'lib/paymentTimeline.ts',
+  'lib/ui/timelineSpec.ts',
 ] as const;
-const SCANNED_FOR_BASICS = [...EPIC_36_FILES, ...EXTRACTED_ONLY_FILES];
+
+// Story 36.11 moved the payment screens and pieces (extracted-only in 36.10) into EPIC_36_FILES, so the restyle scans cover them. Nothing is extracted-only any more.
+const SCANNED_FOR_BASICS = [...EPIC_36_FILES];
 
 describe('the Epic 36 screen files', () => {
   it.each(SCANNED_FOR_BASICS)('%s exists', (file) => {
@@ -1557,8 +1557,9 @@ describe('the Payment receipt (Story 36.8)', () => {
     expect(summary.indexOf('<GymLogo')).toBeLessThan(summary.indexOf('<AmountText'));
     expect(summary.indexOf('<AmountText')).toBeLessThan(summary.indexOf('<StatusChip'));
     expect(summary).toContain('<GymLogo uri={gymLogoUrl} size={40} />');
-    expect(summary).toContain('<AmountText value={amount.value} digits={amount.digits} separators={amount.separators} unit={amount.unit} />');
-    expect(summary).toContain('<View accessible accessibilityLabel={amountSpoken}>');
+    // Story 36.11 retarget: AmountText derives its counts and carries the one joined label itself, so the receipt's own wrapper and the counts it passed are gone.
+    expect(summary).toContain('<AmountText value={amount.value} unit={amount.unit} label={amountSpoken} />');
+    expect(summary).not.toMatch(/accessible\b|digits=|separators=/);
     expect(summary).toContain('<Text variant="body-strong"');
     expect(summary).not.toMatch(/<Card\b|hero/i);
     expect(screen).toContain('amountSpoken={spokenAmountFcfa(t, receipt.amount, i18n.language)}');
@@ -1817,5 +1818,169 @@ describe('History (Story 36.9)', () => {
       { cwd },
     );
     expect(result.status).toBe(0);
+  });
+});
+
+describe('Renew and Pay for session: the amount block and the timeline (Story 36.11)', () => {
+  type Node = { [key: string]: string | Node };
+  const en = JSON.parse(source('locales/en.json')) as { renew: Node; paySession: Node; paymentTimeline: Node };
+  const fr = JSON.parse(source('locales/fr.json')) as { renew: Node; paySession: Node; paymentTimeline: Node };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+  const read = (tree: Node, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node as Node | undefined)?.[part], tree);
+  const SCREENS = [
+    { file: 'app/renew.tsx', ns: 'renew' },
+    { file: 'app/pay-session.tsx', ns: 'paySession' },
+  ] as const;
+
+  describe.each(SCREENS)('$file', ({ file, ns }) => {
+    const screen = stripComments(source(file));
+
+    it('draws the title row (title at the start, Close at the end calling router.back()) outside the skeleton and the faces, then the frame with the pinned action', () => {
+      expect(screen).toContain(`<Text variant="heading" accessibilityRole="header" style={paymentStyles.headerTitle}>`);
+      expect(screen).toContain('<BackControl kind="close" onPress={() => router.back()} />');
+      expect(screen.indexOf('<BackControl')).toBeLessThan(screen.indexOf('<PaymentSkeleton'));
+      expect(screen.indexOf('<BackControl')).toBeLessThan(screen.indexOf('<FormFrame action={action}>'));
+      expect(screen).toContain("<SafeAreaView style={paymentStyles.safeArea} edges={['top', 'left', 'right']}>");
+      expect(screen).not.toMatch(/ActivityIndicator|<Pressable|←|ThemedText|ThemedView|StyleSheet/);
+    });
+
+    it('orders the frame: amount block, payer phone, timeline, then the calm line, the success text or the failure text', () => {
+      const order = ['<PaymentAmountBlock', '<PaymentPayerPhone', '<Timeline ', '<PaymentPhaseMessage', '<PaymentSuccess', '<PaymentFailure'].map((tag) => screen.indexOf(tag, screen.indexOf('<FormFrame')));
+      expect(order.every((at) => at > -1)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+    });
+
+    it('shows the price through formatFcfa parts and one spoken sentence, never the plan price and currency as plain text', () => {
+      expect(screen).toContain('amountParts(plan.planPrice, i18n.language)');
+      expect(screen).toContain('spokenAmountFcfa(t, plan.planPrice, i18n.language)');
+      expect(screen).not.toMatch(/\$\{plan\.planPrice\}|\{plan\.planCurrency\}|currency: plan/);
+    });
+
+    it('derives the timeline from the existing phase only, restarts the pulse by phase, and announces each phase change', () => {
+      expect(screen).toContain('paymentTimelineSteps(phase, payerPhone.trim(), t)');
+      expect(screen).toContain('<Timeline steps={timelineSteps} runKey={paymentPulseKey(phase)} />');
+      expect(screen).toContain("useAnnounceOnChange(phase, announcementKey ? t(announcementKey) : '');");
+      // No new payment state, effect or timer: the screen still has the one phase state, the realtime effect and the still-waiting timer.
+      expect(screen.match(/useEffect\(/g)).toHaveLength(2);
+      expect(screen.match(/setTimeout\(/g)).toHaveLength(1);
+      expect(screen.match(/setInterval\(/g)).toHaveLength(1);
+    });
+
+    it('a refusal is one Banner above the button (neutral for a suspended gym, warning otherwise), never an inline red line', () => {
+      expect(screen).toContain("tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'}");
+      expect(screen.indexOf('<PaymentInitiateError')).toBeLessThan(screen.indexOf("loading={phase === 'sending'}"));
+    });
+
+    it('the not-approved and success phases pin their buttons: Try again, and Done or Scan now', () => {
+      expect(screen).toContain("<Button label={t('common.tryAgain')} onPress={handleTryAgain} />");
+      expect(screen).toContain(ns === 'renew' ? "<Button label={t('renew.success.doneButton')} onPress={handleDone} />" : "<Button label={t('paySession.success.scanButton')} onPress={handleScanNow} />");
+    });
+  });
+
+  it('Renew shows no expiry date and no status (the screen does not read either)', () => {
+    const screen = stripComments(source('app/renew.tsx'));
+    expect(screen).not.toMatch(/expiry|expiresAt|planStatus|plan\.status|StatusChip|statusLabelKey/i);
+  });
+
+  it('Pay for session adds only the covers-the-day and lapse lines, under the plan line, and the pay button reads the amount through formatFcfa', () => {
+    const screen = stripComments(source('app/pay-session.tsx'));
+    expect(screen.indexOf("t('paySession.coversDay')")).toBeGreaterThan(screen.indexOf('<PaymentAmountBlock'));
+    expect(screen.indexOf("t('home.sessions.lapseCaption'")).toBeGreaterThan(screen.indexOf("t('paySession.coversDay')"));
+    expect(screen).toContain("t('paySession.confirmButton', { amount: plan ? formatFcfa(plan.planPrice, i18n.language) : '' })");
+    expect(holes(en.paySession.confirmButton as string)).toEqual(['amount']);
+    expect(holes(fr.paySession.confirmButton as string)).toEqual(['amount']);
+  });
+
+  it('the faces: warning with Back for a load failure and no plan, info "See the front desk" with Back and no retry for not available', () => {
+    const renew = stripComments(source('app/renew.tsx'));
+    const pay = stripComments(source('app/pay-session.tsx'));
+    expect(renew.match(/tone="warning"/g)).toHaveLength(2);
+    expect(renew).not.toContain('tone="info"');
+    expect(pay.match(/tone="warning"/g)).toHaveLength(1);
+    expect(pay.match(/tone="info"/g)).toHaveLength(1);
+    expect(pay.slice(pay.indexOf('tone="info"') - 300, pay.indexOf('tone="info"'))).toContain("paySession.errors.notAvailableTitle");
+    expect(pay.slice(pay.indexOf('tone="info"'), pay.indexOf('tone="info"') + 200)).not.toContain('onRetry');
+    for (const screen of [renew, pay]) expect(screen.match(/backLabel=\{t\('common.back'\)\}/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('the shared Timeline: 24-point nodes, the spec, one accessible element per step with title, state word and line, a finite pulse only on the active node, start-edge rail', () => {
+    const timeline = stripComments(source('components/ui/Timeline.tsx'));
+    expect(timeline).toContain("from '@/lib/ui/timelineSpec'");
+    expect(timeline).toContain('useFinitePulse({ low: TIMELINE_PULSE_LOW, runKey })');
+    expect(timeline).toContain('accessibilityLabel={line ? `${label}. ${line}` : label}');
+    expect(timeline).toContain('{spec.pulses ? <PulsingNode state={state} runKey={runKey} /> : <NodeGlyph state={state} />}');
+    expect(timeline).not.toMatch(/supabase|@\/services\/|expo-router|\bt\(|useTranslation/);
+    const spec = stripComments(source('lib/ui/timelineSpec.ts'));
+    expect(spec).not.toMatch(/react-native|from 'react'/);
+    const table = stripComments(source('lib/paymentTimeline.ts'));
+    expect(table).not.toMatch(/react-native|from 'react'|supabase|@\/services\//);
+  });
+
+  it('the pieces draw only from the shared components: the amount through AmountText with one label, the faces through ErrorFace, the refusal through Banner, the failure moves the focus', () => {
+    expect(stripComments(source('components/payment/PaymentAmountBlock.tsx'))).toContain('<AmountText value={amount.value} unit={amount.unit} label={amountSpoken} />');
+    expect(stripComments(source('components/payment/PaymentErrorFace.tsx'))).toContain('<ErrorFace title={title} body={body} tone={tone} onRetry={onRetry} />');
+    expect(stripComments(source('components/payment/PaymentInitiateError.tsx'))).toContain('<Banner tone={tone} message={message} />');
+    const failure = stripComments(source('components/payment/PaymentFailure.tsx'));
+    expect(failure).toContain('focusElement(ref);');
+    expect(failure).toContain('accessibilityRole="header"');
+    expect(stripComments(source('components/payment/PaymentSkeleton.tsx'))).toContain('<SkeletonGroup');
+  });
+
+  it('AmountText derives its counts from the value, takes the unit width, carries one joined label and honours fits; the error face has an info tone', () => {
+    const amount = stripComments(source('components/ui/AmountText.tsx'));
+    expect(amount).toContain('amountCounts(value)');
+    expect(amount).toContain('unitEm');
+    expect(amount).toContain('accessibilityLabel={label ?? `${value} ${unit}`}');
+    expect(amount).toContain("fit !== null && fit.fits && fit.unitPlacement === 'inline'");
+    expect(amount).toMatch(/digits\?: number;\s*separators\?: number;/);
+    expect(stripComments(source('components/ui/ErrorFace.tsx'))).toContain('errorFaceSpec(theme.colors, tone)');
+  });
+
+  it('the copy: no exclamation mark, the timeline texts in both languages with the same holes, and the keys nothing reads are gone', () => {
+    for (const catalogue of [en, fr]) {
+      expect(catalogue.renew.success && (catalogue.renew.success as Node).title).not.toMatch(/!/);
+      expect(catalogue.renew.plan).toBeUndefined();
+      expect(catalogue.renew.price).toBeUndefined();
+      expect(catalogue.paySession.plan).toBeUndefined();
+      expect(catalogue.paySession.price).toBeUndefined();
+      expect((catalogue.renew.pending as Node).title).toBeUndefined();
+      expect((catalogue.renew.pending as Node).description).toBeUndefined();
+      expect((catalogue.paySession.pending as Node).title).toBeUndefined();
+      expect((catalogue.paySession.pending as Node).description).toBeUndefined();
+    }
+    expect(read(en.renew, 'success.title')).toBe('Renewal complete');
+    expect(read(en.paySession, 'success.title')).toBe('Paid session confirmed');
+    expect(read(en.paymentTimeline, 'steps.sent')).toBe('Request sent');
+    expect(read(en.paymentTimeline, 'steps.approve')).toBe('Approve on your phone');
+    expect(read(en.paymentTimeline, 'steps.confirmed')).toBe('Confirmed');
+    expect(read(en.paymentTimeline, 'lines.approve')).toBe('Confirm the payment in your mobile money prompt. You can leave this screen; the payment continues.');
+    expect(read(en.renew, 'pending.stillWaiting')).toBe('Still waiting for confirmation. This can take a minute.');
+    expect(read(en.paySession, 'pending.stillWaiting')).toBe('Still waiting for confirmation. This can take a minute.');
+    const keys = ['steps.sent', 'steps.approve', 'steps.confirmed', 'lines.sending', 'lines.sent', 'lines.approve', 'lines.notApproved', 'lines.received', 'states.done', 'states.inProgress', 'states.waiting', 'states.notYet', 'states.notApproved', 'stepLabel', 'announce.sent'];
+    for (const key of keys) {
+      const english = read(en.paymentTimeline, key);
+      const french = read(fr.paymentTimeline, key);
+      expect(typeof english, `en ${key}`).toBe('string');
+      expect(typeof french, `fr ${key}`).toBe('string');
+      expect(holes(french as string), key).toEqual(holes(english as string));
+    }
+    expect(holes(read(en.paymentTimeline, 'lines.sending') as string)).toEqual(['phone']);
+    expect(holes(read(en.paymentTimeline, 'stepLabel') as string)).toEqual(['state', 'title']);
+    expect(JSON.stringify(en.paymentTimeline)).not.toMatch(/Do not close/i);
+  });
+
+  it('every key the screens now read exists in both catalogues, and no key of these namespaces is left unread', () => {
+    const screens = `${source('app/renew.tsx')}${source('app/pay-session.tsx')}${source('lib/paymentTimeline.ts')}`;
+    const flat = (tree: Node, prefix: string): string[] =>
+      Object.entries(tree).flatMap(([name, value]) => (typeof value === 'string' ? [`${prefix}.${name}`] : flat(value, `${prefix}.${name}`)));
+    for (const key of [...flat(en.renew, 'renew'), ...flat(en.paySession, 'paySession'), ...flat(en.paymentTimeline, 'paymentTimeline')]) {
+      expect(screens, key).toContain(key);
+    }
+  });
+
+  it('the hex allowlist holds no payment file and only shrank (7 before, 6 now)', () => {
+    const allowlist = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(allowlist).not.toContain('src/components/payment/paymentStyles.ts');
+    expect(allowlist.length).toBeLessThanOrEqual(6);
   });
 });

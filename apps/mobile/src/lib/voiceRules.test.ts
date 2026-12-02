@@ -53,8 +53,7 @@ export function voiceViolations(key: string, value: string): Rule[] {
 
 /** Today's offenders, the shrinking allowlist. A trailing `*` matches every key that starts with what comes before it. */
 export const VOICE_ALLOWLIST: readonly string[] = [
-  // Story 36.11
-  'renew.success.title',
+  // Story 36.11 removed 'renew.success.title' (the exclamation mark is gone in English and French), so its entry left the list.
   // Story 36.8 removed 'plan.billingLabel' (the row labelled "Billing" is gone from the plan screen), so its entry left the list.
   // Owner-ruled (left for the owner): the sentence says badges do not "unlock" anything.
   'engage.badges.grantsNothing',
@@ -113,9 +112,6 @@ describe('the rule itself (UX-DR153)', () => {
   });
 
   it('the allowlist is exactly the story list and each entry still offends today', () => {
-    expect(VOICE_ALLOWLIST).toEqual([
-      'renew.success.title',
-      'engage.badges.grantsNothing',
-    ]);
+    expect(VOICE_ALLOWLIST).toEqual(['engage.badges.grantsNothing']);
   });
 });

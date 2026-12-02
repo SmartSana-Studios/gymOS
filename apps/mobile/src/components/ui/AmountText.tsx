@@ -1,18 +1,21 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { Text } from '@/components/ui/Text';
-import { amountFit, UNIT_GAP } from '@/lib/numeralFit';
+import { amountCounts, amountFit, UNIT_GAP } from '@/lib/numeralFit';
 
 export interface AmountTextProps {
   /** The already formatted digits ("120,000"); `formatFcfa` (Story 33.1) supplies it. */
   value: string;
-  /** Count of digits in `value`. */
-  digits: number;
-  /** Count of separators in `value`. */
-  separators: number;
+  /** Story 36.11: optional overrides. The counts are derived from `value` (`amountCounts`), so one string is the one source; pass them only to measure something else. */
+  digits?: number;
+  separators?: number;
   /** The currency unit, already translated ("FCFA"). */
   unit: string;
+  /** Story 36.11: the real width of `unit` in em when it is not "FCFA" (the 32.3 default, 2.42), so the inline-or-below choice uses the unit's own width. */
+  unitEm?: number;
+  /** Story 36.11: what a screen reader says for the amount and its unit as one element ("25,000 francs CFA"); defaults to the value and the unit. */
+  label?: string;
   /** Skips measuring when the caller already knows the width. */
   availableWidth?: number;
 }
@@ -21,16 +24,22 @@ export interface AmountTextProps {
  * Story 32.3 (UX-DR24): a payment amount, the number in `display-numeral` and
  * the unit in `heading`, on the number's baseline when it fits and on its own
  * line below when not (`amountFit`). Until the width is measured the unit sits
- * below, which is always safe.
+ * below, which is always safe. Story 36.11: the whole amount is one accessible element
+ * (`label`, or the value and the unit), the counts come from `value`, and `unitEm` takes the
+ * unit's real width.
  */
-export function AmountText({ value, digits, separators, unit, availableWidth }: AmountTextProps) {
+export function AmountText({ value, digits, separators, unit, unitEm, label, availableWidth }: AmountTextProps) {
   const { fontScale } = useWindowDimensions();
   const [measured, setMeasured] = useState<number | null>(null);
   const width = availableWidth ?? measured;
 
+  const counts = useMemo(() => amountCounts(value), [value]);
   const fit =
-    width === null ? null : amountFit({ digits, separators, fontScale, availableWidth: width });
-  const inline = fit?.unitPlacement === 'inline';
+    width === null
+      ? null
+      : amountFit({ digits: digits ?? counts.digits, separators: separators ?? counts.separators, fontScale, availableWidth: width, unitEm });
+  // The unit shares the line only when the whole amount fits there; a number that cannot fit even shrunk keeps the unit below.
+  const inline = fit !== null && fit.fits && fit.unitPlacement === 'inline';
 
   function onLayout(event: LayoutChangeEvent) {
     const next = event.nativeEvent.layout.width;
@@ -39,6 +48,8 @@ export function AmountText({ value, digits, separators, unit, availableWidth }: 
 
   return (
     <View
+      accessible
+      accessibilityLabel={label ?? `${value} ${unit}`}
       onLayout={onLayout}
       style={inline ? { flexDirection: 'row', alignItems: 'baseline', gap: UNIT_GAP } : undefined}
     >

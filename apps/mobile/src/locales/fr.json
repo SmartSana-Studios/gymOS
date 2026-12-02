@@ -565,32 +565,30 @@
   },
   "renew": {
     "title": "Renouveler l'adhésion",
-    "plan": "Forfait",
-    "price": "Prix",
     "payerPhone": "Paiement avec",
     "payerPhoneHint": "Utilise votre numéro enregistré par défaut — modifiez-le si vous payez depuis un autre téléphone.",
     "confirmButton": "Confirmer le renouvellement",
     "sendingPaymentRequest": "Envoi de la demande de paiement…",
     "pending": {
-      "title": "Demande de paiement envoyée",
-      "description": "Vérifiez votre téléphone et approuvez l'invite pour terminer votre renouvellement.",
-      "stillWaiting": "En attente de confirmation… cela peut prendre une minute.",
+      "stillWaiting": "En attente de confirmation. Cela peut prendre une minute.",
       "failed": "Ce paiement n'a pas été approuvé. Vous pouvez réessayer."
     },
     "success": {
-      "title": "Renouvellement terminé !",
+      "title": "Renouvellement terminé",
       "description": "Votre adhésion a été renouvelée.",
       "doneButton": "Terminé"
     },
     "errors": {
-      "loadFailed": "Impossible de charger votre forfait. Vérifiez votre connexion et réessayez.",
+      "loadFailed": "Vérifiez votre connexion et réessayez.",
       "noActivePlan": "Aucun forfait enregistré. Contactez votre salle.",
       "notEligible": "Votre adhésion n'a pas besoin d'être renouvelée pour le moment.",
       "paymentAlreadyPending": "Vous avez déjà une demande de paiement en cours. Vérifiez votre téléphone ou patientez un instant.",
       "initiateFailed": "Un problème est survenu. Réessayez.",
       "gymCredentialsUnavailable": "La connexion de paiement de votre salle ne fonctionne pas actuellement. Voir l'accueil pour renouveler en espèces.",
       "mobileMoneyDisabled": "Le renouvellement par mobile money n'est pas disponible actuellement. Voir l'accueil pour renouveler en espèces.",
-      "payerPhoneInvalid": "Entrez un numéro de téléphone valide"
+      "payerPhoneInvalid": "Entrez un numéro de téléphone valide",
+      "loadTitle": "Impossible de charger votre forfait",
+      "noPlanTitle": "Aucun forfait à renouveler"
     }
   },
   "suspended": {
@@ -606,16 +604,12 @@
   },
   "paySession": {
     "title": "Payer une séance",
-    "plan": "Forfait",
-    "price": "Prix",
     "payerPhone": "Paiement avec",
     "payerPhoneHint": "Utilise votre numéro enregistré par défaut — modifiez-le si vous payez depuis un autre téléphone.",
-    "confirmButton": "Payer {{amount}} {{currency}}",
+    "confirmButton": "Payer {{amount}}",
     "sendingPaymentRequest": "Envoi de la demande de paiement…",
     "pending": {
-      "title": "Demande de paiement envoyée",
-      "description": "Vérifiez votre téléphone et validez la demande pour payer votre séance.",
-      "stillWaiting": "En attente de confirmation… cela peut prendre une minute.",
+      "stillWaiting": "En attente de confirmation. Cela peut prendre une minute.",
       "failed": "Ce paiement n'a pas été approuvé. Vous pouvez réessayer."
     },
     "success": {
@@ -624,7 +618,7 @@
       "scanButton": "Scanner maintenant"
     },
     "errors": {
-      "loadFailed": "Impossible de charger votre abonnement. Vérifiez votre connexion et réessayez.",
+      "loadFailed": "Vérifiez votre connexion et réessayez.",
       "notAvailable": "Le paiement d'une séance dans l'application n'est pas disponible pour le moment. Rendez-vous à l'accueil.",
       "chargingDisabled": "Cette salle ne facture pas à la séance pour le moment.",
       "planNotPerSession": "Votre abonnement ne nécessite pas de séance payante.",
@@ -633,9 +627,36 @@
       "noProvider": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",
       "mobileMoneyDisabled": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",
       "initiateFailed": "Une erreur s'est produite. Réessayez.",
-      "payerPhoneInvalid": "Entrez un numéro de téléphone valide"
+      "payerPhoneInvalid": "Entrez un numéro de téléphone valide",
+      "loadTitle": "Impossible de charger votre abonnement",
+      "notAvailableTitle": "Rendez-vous à l'accueil"
     },
     "coversDay": "Couvre toute la journée."
+  },
+  "paymentTimeline": {
+    "steps": {
+      "sent": "Demande envoyée",
+      "approve": "Approuvez sur votre téléphone",
+      "confirmed": "Confirmé"
+    },
+    "lines": {
+      "sending": "Envoi vers {{phone}}",
+      "sent": "Envoyée vers {{phone}}",
+      "approve": "Confirmez le paiement dans l'invite de votre mobile money. Vous pouvez quitter cet écran ; le paiement continue.",
+      "notApproved": "Non approuvé",
+      "received": "Paiement reçu"
+    },
+    "states": {
+      "done": "terminé",
+      "inProgress": "en cours",
+      "waiting": "en attente de vous",
+      "notYet": "pas encore",
+      "notApproved": "non approuvé"
+    },
+    "stepLabel": "{{title}}, {{state}}",
+    "announce": {
+      "sent": "Demande envoyée. Approuvez le paiement sur votre téléphone."
+    }
   },
   "engage": {
     "ring": {

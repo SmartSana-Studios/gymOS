@@ -1,6 +1,9 @@
-import { Card } from '@/components/ui/Card';
+import { View } from 'react-native';
+
+import { Icon } from '@/components/ui/Icon';
 import { PhoneInput } from '@/components/ui/PhoneInput';
-import { ThemedText } from '@/components/themed-text';
+import { Text } from '@/components/ui/Text';
+import { useTheme } from '@/hooks/use-theme';
 
 import { paymentStyles } from './paymentStyles';
 
@@ -14,22 +17,29 @@ type PaymentPayerPhoneProps = {
   error: string | null;
 };
 
-/** The payer phone card: label, the phone input, the hint and the validation error (Story 36.10, old styling). */
+/** The payer phone row: label, the phone input (unchanged), the hint, and the validation error as a danger line with a glyph and words (a field error is one of the few reds,
+ * never colour alone), polite to a screen reader. Props only. */
 export function PaymentPayerPhone({ label, hint, value, onChange, disabled, error }: PaymentPayerPhoneProps) {
+  const { colors } = useTheme();
   return (
-    <Card style={paymentStyles.card}>
-      <ThemedText type="small" themeColor="textSecondary">
+    <View style={paymentStyles.phoneBlock}>
+      <Text variant="body-small-strong" themeColor="textSecondary">
         {label}
-      </ThemedText>
+      </Text>
       <PhoneInput countries="tara-money" value={value} onChange={(v) => onChange(v ?? '')} disabled={disabled} />
-      <ThemedText type="small" themeColor="textSecondary">
+      <Text variant="body-small" themeColor="textSecondary">
         {hint}
-      </ThemedText>
-      {error && (
-        <ThemedText type="small" style={paymentStyles.error}>
-          {error}
-        </ThemedText>
-      )}
-    </Card>
+      </Text>
+      {error ? (
+        <View style={paymentStyles.errorLine} accessibilityLiveRegion="polite">
+          <View style={paymentStyles.errorIcon}>
+            <Icon name="warning-circle" size="sm" color="status-danger-text" />
+          </View>
+          <Text variant="body-small" style={[paymentStyles.errorText, { color: colors.status.danger.text }]}>
+            {error}
+          </Text>
+        </View>
+      ) : null}
+    </View>
   );
 }

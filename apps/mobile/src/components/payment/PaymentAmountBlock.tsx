@@ -1,38 +1,32 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { Card } from '@/components/ui/Card';
-import { ThemedText } from '@/components/themed-text';
+import { AmountText } from '@/components/ui/AmountText';
+import { Text } from '@/components/ui/Text';
+import type { AmountParts } from '@/lib/paymentReceiptView';
 
 import { paymentStyles } from './paymentStyles';
 
 type PaymentAmountBlockProps = {
-  planLabel: string;
+  /** The price split from `formatFcfa`; null draws no numeral. */
+  amount: AmountParts | null;
+  /** The whole price as a sentence ("25,000 francs CFA"): the numeral is read as this one element. */
+  amountSpoken: string;
   planName: string;
-  priceLabel: string;
-  /** The price as the screen shows it: the plan price, a space, the plan currency. */
-  priceText: string;
-  /** Lines under the two rows (Pay for session adds what the payment covers). */
+  /** Lines under the plan line (Pay for session adds what the payment covers). */
   children?: ReactNode;
 };
 
-/** The plan card at the top of Renew and Pay for session: plan name and price (Story 36.10, old styling; 36.11 redraws it as the amount block). */
-export function PaymentAmountBlock({ planLabel, planName, priceLabel, priceText, children }: PaymentAmountBlockProps) {
+/** MA-30 and MA-17 (UX-DR128, UX-DR129): the type-only amount block on `background` (not the hero module): the price in `display-numeral` with its unit in `heading` on one line
+ * (the 32.3 fit rule), and the plan line under it. Props only. */
+export function PaymentAmountBlock({ amount, amountSpoken, planName, children }: PaymentAmountBlockProps) {
   return (
-    <Card style={paymentStyles.card}>
-      <View style={paymentStyles.row}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {planLabel}
-        </ThemedText>
-        <ThemedText type="default">{planName}</ThemedText>
-      </View>
-      <View style={paymentStyles.row}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {priceLabel}
-        </ThemedText>
-        <ThemedText type="default">{priceText}</ThemedText>
-      </View>
+    <View style={paymentStyles.amountBlock}>
+      {amount ? <AmountText value={amount.value} unit={amount.unit} label={amountSpoken} /> : null}
+      <Text variant="body" themeColor="textSecondary">
+        {planName}
+      </Text>
       {children}
-    </Card>
+    </View>
   );
 }

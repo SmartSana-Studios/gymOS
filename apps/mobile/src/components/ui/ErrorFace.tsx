@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/hooks/use-theme';
-import { errorFaceSpec } from '@/lib/ui/feedbackSpec';
+import { errorFaceSpec, type ErrorFaceTone } from '@/lib/ui/feedbackSpec';
 
 /**
  * Story 32.10 (UX-DR80, UX-DR143; DESIGN.md "Error face"): what a failed block
@@ -24,6 +24,8 @@ export interface ErrorFaceProps {
   onRetry?: () => void;
   /** The retry button is showing its work (spinner, width kept). */
   retrying?: boolean;
+  /** Story 36.11: `info` for a face that is not a failure ("See the front desk"); the default `warning` is the recoverable load error. Never danger. */
+  tone?: ErrorFaceTone;
 }
 
 const styles = StyleSheet.create({
@@ -31,10 +33,10 @@ const styles = StyleSheet.create({
   action: { alignSelf: 'flex-start' },
 });
 
-function ErrorFaceBase({ title, body, onRetry, retrying }: ErrorFaceProps) {
+function ErrorFaceBase({ title, body, onRetry, retrying, tone = 'warning' }: ErrorFaceProps) {
   const theme = useTheme();
   const { t } = useTranslation();
-  const spec = errorFaceSpec(theme.colors);
+  const spec = errorFaceSpec(theme.colors, tone);
   const blockStyle = useMemo(() => [styles.block, { gap: spec.gap }], [spec.gap]);
   return (
     <View style={blockStyle}>

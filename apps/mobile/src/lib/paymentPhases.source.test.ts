@@ -54,11 +54,12 @@ function hexLiterals(code: string): string[] {
 
 const PAYMENT_PIECES = [
   'components/payment/PaymentAmountBlock.tsx',
-  'components/payment/PaymentErrorCard.tsx',
+  'components/payment/PaymentErrorFace.tsx',
   'components/payment/PaymentFailure.tsx',
   'components/payment/PaymentInitiateError.tsx',
   'components/payment/PaymentPayerPhone.tsx',
   'components/payment/PaymentPhaseMessage.tsx',
+  'components/payment/PaymentSkeleton.tsx',
   'components/payment/PaymentSuccess.tsx',
   'components/payment/paymentStyles.ts',
 ] as const;
@@ -191,9 +192,17 @@ describe('Pay for session (MA-17) keeps its own pending lookup, eligibility and 
     expect(code).toMatch(/function handleStatusChange\(status: string\) \{[\s\S]*?if \(!active\) return;/);
   });
 
-  it('scanning goes to the scanner with a replace, and the phase cards stay in one polite live region', () => {
+  it('scanning goes to the scanner with a replace', () => {
     expect(code).toContain("router.replace('/checkin');");
-    expect(code).toContain('<View accessibilityLiveRegion="polite" style={styles.liveRegion}>');
+  });
+
+  // Story 36.11 retarget: the polite live region around the phase cards is replaced by the announcement of each phase change (one way to say it, never both), which is a
+  // stricter pin than the live region was: the hook, the four moments and the screen's own texts.
+  it('says each phase change through announce, not through a live region around the phase cards', () => {
+    expect(code).not.toContain('accessibilityLiveRegion="polite" style={styles.liveRegion}');
+    expect(code).not.toMatch(/liveRegion/);
+    expect(code).toContain('useAnnounceOnChange(phase, announcementKey ? t(announcementKey) : \'\');');
+    for (const key of ['paymentTimeline.announce.sent', 'paySession.pending.stillWaiting', 'paySession.success.title', 'paySession.pending.failed']) expect(code, key).toContain(`'${key}'`);
   });
 
   it('no longer borrows a Renew key', () => {
@@ -218,15 +227,12 @@ describe('the payment views are prop-only (Story 36.10)', () => {
     expect(physicalSides(source(piece))).toEqual([]);
   });
 
-  it('the one hex literal of the old styling lives in paymentStyles.ts, and nowhere else', () => {
-    expect(hexLiterals(source('components/payment/paymentStyles.ts'))).toEqual(['#F87171']);
-    for (const piece of PAYMENT_PIECES.filter((p) => !p.endsWith('paymentStyles.ts'))) {
-      expect(hexLiterals(source(piece)), piece).toEqual([]);
-    }
+  // Story 36.11 retarget: the one old hex literal (#F87171) is gone with the old styling, so the pin goes from "only in paymentStyles.ts" to "nowhere", and the allowlist
+  // holds none of the payment files (it only shrinks).
+  it('no payment piece or screen holds a hex literal, and none is on the hex allowlist', () => {
+    for (const file of [...PAYMENT_PIECES, 'app/renew.tsx', 'app/pay-session.tsx']) expect(hexLiterals(source(file)), file).toEqual([]);
     const allowlist = JSON.parse(source('../eslint/hex-allowlist.json')) as { files: string[] };
-    expect(allowlist.files).toContain('src/components/payment/paymentStyles.ts');
-    expect(allowlist.files).not.toContain('src/app/renew.tsx');
-    expect(allowlist.files).not.toContain('src/app/pay-session.tsx');
+    expect(allowlist.files.filter((file) => /payment|renew|pay-session/.test(file))).toEqual([]);
   });
 
   it('the pieces take their text as props: every string reaches them translated', () => {
@@ -240,16 +246,16 @@ describe('Pay for session has its own copy keys (UX-DR129)', () => {
   type Node = { [key: string]: string | Node };
   const en = JSON.parse(source('locales/en.json')) as { paySession: Node };
   const fr = JSON.parse(source('locales/fr.json')) as { paySession: Node };
+  // Story 36.11 retarget: the plan, price and pending title and description keys went with the old cards (nothing reads them); the two faces gained their titles.
   const OWN_KEYS = [
-    'plan',
-    'price',
     'payerPhone',
     'payerPhoneHint',
     'sendingPaymentRequest',
-    'pending.title',
     'pending.stillWaiting',
     'pending.failed',
     'errors.payerPhoneInvalid',
+    'errors.loadTitle',
+    'errors.notAvailableTitle',
   ] as const;
   const read = (tree: Node, key: string): unknown => key.split('.').reduce<unknown>((node, part) => (node as Node | undefined)?.[part], tree);
   const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();

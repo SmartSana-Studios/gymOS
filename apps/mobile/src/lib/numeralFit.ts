@@ -22,6 +22,11 @@ export const BARLOW_800_METRICS = Object.freeze({
 /** Gap between the number and an inline unit, in points. */
 export const UNIT_GAP = 8;
 
+/** Story 36.11: the digit and separator counts of an already formatted amount ("120,000" has 6 digits and 1 separator), so a caller passes only the string. A sign is neither. */
+export function amountCounts(value: string): { digits: number; separators: number } {
+  return { digits: (value.match(/\d/g) ?? []).length, separators: value.replace(/[\d\-−]/g, '').length };
+}
+
 export interface AmountFitInput {
   /** Count of digits in the formatted amount ("120,000" has 6). */
   digits: number;

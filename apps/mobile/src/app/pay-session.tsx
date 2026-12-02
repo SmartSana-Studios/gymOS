@@ -1,26 +1,35 @@
 import { initiatePaymentSchema } from '@gymos/types';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
 import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
-import { PaymentErrorCard } from '@/components/payment/PaymentErrorCard';
+import { PaymentErrorFace } from '@/components/payment/PaymentErrorFace';
 import { PaymentFailure } from '@/components/payment/PaymentFailure';
 import { PaymentInitiateError } from '@/components/payment/PaymentInitiateError';
 import { PaymentPayerPhone } from '@/components/payment/PaymentPayerPhone';
 import { PaymentPhaseMessage } from '@/components/payment/PaymentPhaseMessage';
+import { PaymentSkeleton } from '@/components/payment/PaymentSkeleton';
 import { PaymentSuccess } from '@/components/payment/PaymentSuccess';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { paymentStyles } from '@/components/payment/paymentStyles';
+import { BackControl } from '@/components/ui/BackControl';
+import { Button } from '@/components/ui/Button';
+import { FormFrame } from '@/components/ui/FormFrame';
+import { Text } from '@/components/ui/Text';
+import { Timeline } from '@/components/ui/Timeline';
 import * as Haptics from 'expo-haptics';
 
-import { Spacing } from '@/constants/theme';
 import { resolveRefusal, SESSION_LAPSE_DAYS } from '@/lib/sessionState';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
+import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
+import { useTheme } from '@/hooks/use-theme';
+import { formatFcfa } from '@/lib/localeFormat';
+import { paymentAnnouncementKey, paymentPulseKey, paymentTimelineSteps } from '@/lib/paymentTimeline';
+import { amountParts } from '@/lib/paymentReceiptView';
 import { subscribeToPaymentStatus, fetchPaymentStatus, type WatchedPaymentStatus } from '@/lib/realtime/paymentStatus';
+import { spokenAmountFcfa } from '@/lib/spoken';
 import { supabase } from '@/lib/supabase';
 import { isSubscriptionStatus } from '@/constants/subscription-status';
 import {
@@ -70,8 +79,9 @@ export default function PaySessionScreen() {
 }
 
 function PaySessionScreenContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
+  const { colors } = useTheme();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -286,126 +296,116 @@ function PaySessionScreenContent() {
     router.replace('/checkin');
   }
 
+  // Story 36.11: everything below only decides what is drawn, from the `phase` above; no effect, handler or timer is touched.
   const isWatching = phase === 'pending' || phase === 'stillWaiting';
+  const amount = useMemo(() => (plan ? amountParts(plan.planPrice, i18n.language) : null), [plan, i18n.language]);
+  const timelineSteps = useMemo(() => paymentTimelineSteps(phase, payerPhone.trim(), t), [phase, payerPhone, t]);
+  const announcementKey = paymentAnnouncementKey(phase, {
+    sent: 'paymentTimeline.announce.sent',
+    stillWaiting: 'paySession.pending.stillWaiting',
+    confirmed: 'paySession.success.title',
+    notApproved: 'paySession.pending.failed',
+  });
+  useAnnounceOnChange(phase, announcementKey ? t(announcementKey) : '');
+
+  // The primary action of the phase, pinned above the keyboard by the frame; a pending payment has none. The phase is announced by `useAnnounceOnChange` (UX-DR158), so the
+  // polite live region this screen used to wrap its phase cards in is gone: one way to say it, never both.
+  const action =
+    phase === 'verified' ? (
+      <Button label={t('paySession.success.scanButton')} onPress={handleScanNow} />
+    ) : phase === 'flagged' ? (
+      <>
+        <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
+        <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
+      </>
+    ) : isWatching ? null : (
+      <>
+        {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
+        <Button
+          label={
+            phase === 'sending'
+              ? t('paySession.sendingPaymentRequest')
+              : t('paySession.confirmButton', { amount: plan ? formatFcfa(plan.planPrice, i18n.language) : '' })
+          }
+          loading={phase === 'sending'}
+          onPress={() => void handleConfirm()}
+        />
+        {initiateError && (
+          <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
+        )}
+      </>
+    );
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[paymentStyles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={paymentStyles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row is never inside the skeleton or a face: the title at the start, Close at the END edge (this screen is a modal). */}
+        <View style={paymentStyles.header}>
+          <Text variant="heading" accessibilityRole="header" style={paymentStyles.headerTitle}>
+            {t('paySession.title')}
+          </Text>
+          <BackControl kind="close" onPress={() => router.back()} />
+        </View>
 
-        <ThemedText type="subtitle">{t('paySession.title')}</ThemedText>
-
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
+        {loading && <PaymentSkeleton />}
 
         {!loading && loadError && (
-          <PaymentErrorCard
-            message={t('paySession.errors.loadFailed')}
-            retryLabel={t('common.tryAgain')}
-            onRetry={() => void loadPaySession()}
-            backLabel={t('common.back')}
-            onBack={() => router.back()}
-          />
+          <View style={paymentStyles.padded}>
+            <PaymentErrorFace
+              title={t('paySession.errors.loadTitle')}
+              body={t('paySession.errors.loadFailed')}
+              tone="warning"
+              onRetry={() => void loadPaySession()}
+              backLabel={t('common.back')}
+              onBack={() => router.back()}
+            />
+          </View>
         )}
 
         {!loading && !loadError && notAvailable && (
-          <PaymentErrorCard message={t('paySession.errors.notAvailable')} backLabel={t('common.back')} onBack={() => router.back()} />
+          <View style={paymentStyles.padded}>
+            <PaymentErrorFace
+              title={t('paySession.errors.notAvailableTitle')}
+              body={t('paySession.errors.notAvailable')}
+              tone="info"
+              backLabel={t('common.back')}
+              onBack={() => router.back()}
+            />
+          </View>
         )}
 
         {!loading && !loadError && !notAvailable && plan && (
-          <>
-            <PaymentAmountBlock
-              planLabel={t('paySession.plan')}
-              planName={plan.planName}
-              priceLabel={t('paySession.price')}
-              priceText={`${plan.planPrice} ${plan.planCurrency}`}>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('paySession.coversDay')}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })}
-              </ThemedText>
-            </PaymentAmountBlock>
+          <FormFrame action={action}>
+            <View style={paymentStyles.body}>
+              <PaymentAmountBlock amount={amount} amountSpoken={spokenAmountFcfa(t, plan.planPrice, i18n.language)} planName={plan.planName}>
+                <Text variant="body-small" themeColor="textSecondary">
+                  {t('paySession.coversDay')}
+                </Text>
+                <Text variant="body-small" themeColor="textSecondary">
+                  {t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })}
+                </Text>
+              </PaymentAmountBlock>
 
-            {phase === 'idle' || phase === 'sending' ? (
-              <PaymentPayerPhone
-                label={t('paySession.payerPhone')}
-                hint={t('paySession.payerPhoneHint')}
-                value={payerPhone}
-                onChange={setPayerPhone}
-                disabled={phase === 'sending'}
-                error={payerPhoneError}
-              />
-            ) : null}
-
-            <View accessibilityLiveRegion="polite" style={styles.liveRegion}>
-            {phase === 'verified' ? (
-              <PaymentSuccess
-                title={t('paySession.success.title')}
-                description={t('paySession.success.description')}
-                actionLabel={t('paySession.success.scanButton')}
-                onAction={handleScanNow}
-              />
-            ) : phase === 'flagged' ? (
-              <PaymentFailure
-                message={t('paySession.pending.failed')}
-                retryLabel={t('common.tryAgain')}
-                onRetry={handleTryAgain}
-                backLabel={t('common.back')}
-                onBack={() => router.back()}
-              />
-            ) : isWatching ? (
-              <PaymentPhaseMessage
-                title={t('paySession.pending.title')}
-                description={t('paySession.pending.description')}
-                stillWaiting={phase === 'stillWaiting' ? t('paySession.pending.stillWaiting') : null}
-              />
-            ) : (
-              <>
-                {initiateError && <PaymentInitiateError message={initiateError} alert />}
-                <Button
-                  label={
-                    phase === 'sending'
-                      ? t('paySession.sendingPaymentRequest')
-                      : t('paySession.confirmButton', { amount: plan.planPrice, currency: plan.planCurrency })
-                  }
-                  loading={phase === 'sending'}
-                  onPress={() => void handleConfirm()}
+              {phase === 'idle' || phase === 'sending' ? (
+                <PaymentPayerPhone
+                  label={t('paySession.payerPhone')}
+                  hint={t('paySession.payerPhoneHint')}
+                  value={payerPhone}
+                  onChange={setPayerPhone}
+                  disabled={phase === 'sending'}
+                  error={payerPhoneError}
                 />
-                {initiateError && (
-                  <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-                )}
-              </>
-            )}
+              ) : null}
+
+              {timelineSteps ? <Timeline steps={timelineSteps} runKey={paymentPulseKey(phase)} /> : null}
+
+              {phase === 'stillWaiting' ? <PaymentPhaseMessage message={t('paySession.pending.stillWaiting')} /> : null}
+              {phase === 'verified' ? <PaymentSuccess title={t('paySession.success.title')} description={t('paySession.success.description')} /> : null}
+              {phase === 'flagged' ? <PaymentFailure message={t('paySession.pending.failed')} /> : null}
             </View>
-          </>
+          </FormFrame>
         )}
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  liveRegion: {
-    gap: Spacing.three,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-});

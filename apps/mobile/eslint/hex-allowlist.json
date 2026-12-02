@@ -6,7 +6,6 @@
     "src/app/onboarding/otp.tsx",
     "src/app/onboarding/phone.tsx",
     "src/app/onboarding/plan.tsx",
-    "src/app/onboarding/profile.tsx",
-    "src/components/payment/paymentStyles.ts"
+    "src/app/onboarding/profile.tsx"
   ]
 }

@@ -186,6 +186,29 @@ describe('error face (AC 3, UX-DR80)', () => {
   });
 });
 
+describe('error face info tone (Story 36.11)', () => {
+  it('the info tone is an info glyph in status-info-text, never danger, and the warning tone is unchanged', () => {
+    for (const [scheme, colors] of everyScheme()) {
+      const info = errorFaceSpec(colors, 'info');
+      expect(info.icon).toBe('info');
+      expect(ICON_NAMES).toContain(info.icon);
+      expect(info.iconColor, scheme).toBe(colors.status.info.text);
+      expect(info.iconColor, scheme).not.toBe(colors.status.danger.text);
+      expect(info.titleType).toBe('heading');
+      expect(info.bodyType).toBe('body');
+      expect(errorFaceSpec(colors, 'warning')).toBe(errorFaceSpec(colors));
+      expect(errorFaceSpec(colors, 'warning').icon).toBe('warning-circle');
+      expect(errorFaceSpec(colors, 'info')).toBe(info);
+    }
+  });
+
+  it('the info glyph is at least 3:1 on every ground in both themes', () => {
+    for (const [scheme, colors] of everyScheme()) {
+      for (const ground of GROUNDS(colors)) expect(contrastRatio(errorFaceSpec(colors, 'info').iconColor, ground), scheme).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe('empty state (AC 3, UX-DR79)', () => {
   it('is start-aligned with a 48-pt text-secondary glyph, a heading, a body in text-secondary and hero-top space', () => {
     for (const [scheme, colors] of everyScheme()) {

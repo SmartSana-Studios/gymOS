@@ -565,32 +565,30 @@
   },
   "renew": {
     "title": "Renew Membership",
-    "plan": "Plan",
-    "price": "Price",
     "payerPhone": "Paying with",
     "payerPhoneHint": "Defaults to your registered number — edit it if you're paying from a different phone.",
     "confirmButton": "Confirm Renewal",
     "sendingPaymentRequest": "Sending payment request…",
     "pending": {
-      "title": "Payment request sent",
-      "description": "Check your phone and approve the prompt to complete your renewal.",
-      "stillWaiting": "Still waiting for confirmation… this can take a minute.",
+      "stillWaiting": "Still waiting for confirmation. This can take a minute.",
       "failed": "This payment wasn't approved. You can try again."
     },
     "success": {
-      "title": "Renewal complete!",
+      "title": "Renewal complete",
       "description": "Your membership has been renewed.",
       "doneButton": "Done"
     },
     "errors": {
-      "loadFailed": "Couldn't load your plan. Check your connection and try again.",
+      "loadFailed": "Check your connection and try again.",
       "noActivePlan": "No plan on record yet. Contact your gym.",
       "notEligible": "Your membership doesn't need renewal right now.",
       "paymentAlreadyPending": "You already have a payment request in progress. Check your phone or wait a moment.",
       "initiateFailed": "Something went wrong. Try again.",
       "gymCredentialsUnavailable": "Your gym's payment connection isn't working right now. See front desk to renew with cash.",
       "mobileMoneyDisabled": "Mobile money renewal isn't available right now. See front desk to renew with cash.",
-      "payerPhoneInvalid": "Enter a valid phone number"
+      "payerPhoneInvalid": "Enter a valid phone number",
+      "loadTitle": "Couldn't load your plan",
+      "noPlanTitle": "No plan to renew"
     }
   },
   "suspended": {
@@ -606,16 +604,12 @@
   },
   "paySession": {
     "title": "Buy a paid session",
-    "plan": "Plan",
-    "price": "Price",
     "payerPhone": "Paying with",
     "payerPhoneHint": "Defaults to your registered number — edit it if you're paying from a different phone.",
-    "confirmButton": "Pay {{amount}} {{currency}}",
+    "confirmButton": "Pay {{amount}}",
     "sendingPaymentRequest": "Sending payment request…",
     "pending": {
-      "title": "Payment request sent",
-      "description": "Check your phone and approve the prompt to buy your paid session.",
-      "stillWaiting": "Still waiting for confirmation… this can take a minute.",
+      "stillWaiting": "Still waiting for confirmation. This can take a minute.",
       "failed": "This payment wasn't approved. You can try again."
     },
     "success": {
@@ -624,7 +618,7 @@
       "scanButton": "Scan now"
     },
     "errors": {
-      "loadFailed": "Couldn't load your plan. Check your connection and try again.",
+      "loadFailed": "Check your connection and try again.",
       "notAvailable": "Buying a paid session in the app isn't available right now. See the front desk.",
       "chargingDisabled": "This gym doesn't charge per session right now.",
       "planNotPerSession": "Your plan doesn't need a paid session.",
@@ -633,9 +627,36 @@
       "noProvider": "Mobile Money payment isn't available right now. See the front desk to pay with cash.",
       "mobileMoneyDisabled": "Mobile Money payment isn't available right now. See the front desk to pay with cash.",
       "initiateFailed": "Something went wrong. Try again.",
-      "payerPhoneInvalid": "Enter a valid phone number"
+      "payerPhoneInvalid": "Enter a valid phone number",
+      "loadTitle": "Couldn't load your plan",
+      "notAvailableTitle": "See the front desk"
     },
     "coversDay": "Covers the whole day."
+  },
+  "paymentTimeline": {
+    "steps": {
+      "sent": "Request sent",
+      "approve": "Approve on your phone",
+      "confirmed": "Confirmed"
+    },
+    "lines": {
+      "sending": "Sending to {{phone}}",
+      "sent": "Sent to {{phone}}",
+      "approve": "Confirm the payment in your mobile money prompt. You can leave this screen; the payment continues.",
+      "notApproved": "Not approved",
+      "received": "Payment received"
+    },
+    "states": {
+      "done": "done",
+      "inProgress": "in progress",
+      "waiting": "waiting for you",
+      "notYet": "not yet",
+      "notApproved": "not approved"
+    },
+    "stepLabel": "{{title}}, {{state}}",
+    "announce": {
+      "sent": "Request sent. Approve the payment on your phone."
+    }
   },
   "engage": {
     "ring": {

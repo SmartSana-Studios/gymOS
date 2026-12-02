@@ -302,6 +302,10 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/home/HomeOfflineBanner.tsx',
     'components/home/HomeSkeleton.tsx',
     'components/home/HomeToast.tsx',
+    // Story 36.11: Renew and Pay for session (the error face, the refusal banner and the skeleton, each in its own prop-only piece).
+    'components/payment/PaymentErrorFace.tsx',
+    'components/payment/PaymentInitiateError.tsx',
+    'components/payment/PaymentSkeleton.tsx',
     // Story 36.8: the plan's summary (the status chip) and skeleton; the receipt's summary (the status chip) and skeleton are listed below, after Progress.
     'components/plan/PlanSkeleton.tsx',
     'components/plan/PlanSummary.tsx',

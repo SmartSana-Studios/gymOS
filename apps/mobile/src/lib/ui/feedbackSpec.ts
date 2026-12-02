@@ -216,20 +216,27 @@ export interface ErrorFaceSpec {
 }
 
 const errorFaceCache = new WeakMap<ResolvedColors, ErrorFaceSpec>();
+const infoErrorFaceCache = new WeakMap<ResolvedColors, ErrorFaceSpec>();
 
-/** UX-DR80: a 32-pt `warning-circle` in `status-warning-text`, a `heading`, one `body` sentence and a secondary "Try again". */
-export function errorFaceSpec(colors: ResolvedColors): ErrorFaceSpec {
-  let spec = errorFaceCache.get(colors);
+/** The tone of an error face: `warning` (a recoverable load error, the default) or, since Story 36.11, `info` for a face that is not an error at all (Pay for session's "See the
+ * front desk"). Never danger. */
+export type ErrorFaceTone = 'warning' | 'info';
+
+/** UX-DR80: a 32-pt `warning-circle` in `status-warning-text`, a `heading`, one `body` sentence and a secondary "Try again". The `info` tone swaps the glyph for `info` in
+ * `status-info-text` and changes nothing else. */
+export function errorFaceSpec(colors: ResolvedColors, tone: ErrorFaceTone = 'warning'): ErrorFaceSpec {
+  const cache = tone === 'info' ? infoErrorFaceCache : errorFaceCache;
+  let spec = cache.get(colors);
   if (!spec) {
     spec = Object.freeze({
-      icon: 'warning-circle',
+      icon: tone === 'info' ? 'info' : 'warning-circle',
       iconSize: 'lg',
-      iconColor: colors.status[ERROR_FACE_ROLE].text,
+      iconColor: colors.status[tone === 'info' ? 'info' : ERROR_FACE_ROLE].text,
       titleType: 'heading',
       bodyType: 'body',
       gap: spacingTokens['3'],
     } as const);
-    errorFaceCache.set(colors, spec);
+    cache.set(colors, spec);
   }
   return spec;
 }

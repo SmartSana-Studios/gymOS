@@ -1,23 +1,31 @@
 import { initiatePaymentSchema } from '@gymos/types';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/ui/Button';
 import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
-import { PaymentErrorCard } from '@/components/payment/PaymentErrorCard';
+import { PaymentErrorFace } from '@/components/payment/PaymentErrorFace';
 import { PaymentFailure } from '@/components/payment/PaymentFailure';
 import { PaymentInitiateError } from '@/components/payment/PaymentInitiateError';
 import { PaymentPayerPhone } from '@/components/payment/PaymentPayerPhone';
 import { PaymentPhaseMessage } from '@/components/payment/PaymentPhaseMessage';
+import { PaymentSkeleton } from '@/components/payment/PaymentSkeleton';
 import { PaymentSuccess } from '@/components/payment/PaymentSuccess';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { paymentStyles } from '@/components/payment/paymentStyles';
+import { BackControl } from '@/components/ui/BackControl';
+import { Button } from '@/components/ui/Button';
+import { FormFrame } from '@/components/ui/FormFrame';
+import { Text } from '@/components/ui/Text';
+import { Timeline } from '@/components/ui/Timeline';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
+import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
+import { useTheme } from '@/hooks/use-theme';
+import { paymentAnnouncementKey, paymentPulseKey, paymentTimelineSteps } from '@/lib/paymentTimeline';
+import { amountParts } from '@/lib/paymentReceiptView';
 import { subscribeToPaymentStatus, fetchPaymentStatus, type WatchedPaymentStatus } from '@/lib/realtime/paymentStatus';
+import { spokenAmountFcfa } from '@/lib/spoken';
 import { supabase } from '@/lib/supabase';
 import {
   getGymTaraMoneyConnectionStatus,
@@ -59,8 +67,9 @@ export default function RenewScreen() {
 }
 
 function RenewScreenContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
+  const { colors } = useTheme();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -257,94 +266,98 @@ function RenewScreenContent() {
     router.back();
   }
 
+  // Story 36.11: everything below only decides what is drawn, from the `phase` above; no effect, handler or timer is touched.
   const isWatching = phase === 'pending' || phase === 'stillWaiting';
+  const amount = useMemo(() => (plan ? amountParts(plan.planPrice, i18n.language) : null), [plan, i18n.language]);
+  const timelineSteps = useMemo(() => paymentTimelineSteps(phase, payerPhone.trim(), t), [phase, payerPhone, t]);
+  const announcementKey = paymentAnnouncementKey(phase, {
+    sent: 'paymentTimeline.announce.sent',
+    stillWaiting: 'renew.pending.stillWaiting',
+    confirmed: 'renew.success.title',
+    notApproved: 'renew.pending.failed',
+  });
+  useAnnounceOnChange(phase, announcementKey ? t(announcementKey) : '');
+
+  // The primary action of the phase, pinned above the keyboard by the frame; a pending payment has none.
+  const action =
+    phase === 'verified' ? (
+      <Button label={t('renew.success.doneButton')} onPress={handleDone} />
+    ) : phase === 'flagged' ? (
+      <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
+    ) : isWatching ? null : (
+      <>
+        {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
+        <Button
+          label={phase === 'sending' ? t('renew.sendingPaymentRequest') : t('renew.confirmButton')}
+          loading={phase === 'sending'}
+          onPress={() => void handleConfirm()}
+        />
+      </>
+    );
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[paymentStyles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={paymentStyles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row is never inside the skeleton or a face: the title at the start, Close at the END edge (this screen is a modal). */}
+        <View style={paymentStyles.header}>
+          <Text variant="heading" accessibilityRole="header" style={paymentStyles.headerTitle}>
+            {t('renew.title')}
+          </Text>
+          <BackControl kind="close" onPress={() => router.back()} />
+        </View>
 
-        <ThemedText type="subtitle">{t('renew.title')}</ThemedText>
-
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
+        {loading && <PaymentSkeleton />}
 
         {!loading && loadError && (
-          <PaymentErrorCard message={t('renew.errors.loadFailed')} retryLabel={t('common.tryAgain')} onRetry={() => void loadRenew()} />
+          <View style={paymentStyles.padded}>
+            <PaymentErrorFace
+              title={t('renew.errors.loadTitle')}
+              body={t('renew.errors.loadFailed')}
+              tone="warning"
+              onRetry={() => void loadRenew()}
+              backLabel={t('common.back')}
+              onBack={() => router.back()}
+            />
+          </View>
         )}
 
-        {!loading && !loadError && noActivePlan && <PaymentErrorCard message={t('renew.errors.noActivePlan')} />}
+        {!loading && !loadError && noActivePlan && (
+          <View style={paymentStyles.padded}>
+            <PaymentErrorFace
+              title={t('renew.errors.noPlanTitle')}
+              body={t('renew.errors.noActivePlan')}
+              tone="warning"
+              backLabel={t('common.back')}
+              onBack={() => router.back()}
+            />
+          </View>
+        )}
 
         {!loading && !loadError && !noActivePlan && plan && (
-          <>
-            <PaymentAmountBlock
-              planLabel={t('renew.plan')}
-              planName={plan.planName}
-              priceLabel={t('renew.price')}
-              priceText={`${plan.planPrice} ${plan.planCurrency}`}
-            />
+          <FormFrame action={action}>
+            <View style={paymentStyles.body}>
+              <PaymentAmountBlock amount={amount} amountSpoken={spokenAmountFcfa(t, plan.planPrice, i18n.language)} planName={plan.planName} />
 
-            {phase === 'idle' || phase === 'sending' ? (
-              <PaymentPayerPhone
-                label={t('renew.payerPhone')}
-                hint={t('renew.payerPhoneHint')}
-                value={payerPhone}
-                onChange={setPayerPhone}
-                disabled={phase === 'sending'}
-                error={payerPhoneError}
-              />
-            ) : null}
-
-            {phase === 'verified' ? (
-              <PaymentSuccess
-                title={t('renew.success.title')}
-                description={t('renew.success.description')}
-                actionLabel={t('renew.success.doneButton')}
-                onAction={handleDone}
-              />
-            ) : phase === 'flagged' ? (
-              <PaymentFailure message={t('renew.pending.failed')} retryLabel={t('common.tryAgain')} onRetry={handleTryAgain} />
-            ) : isWatching ? (
-              <PaymentPhaseMessage
-                title={t('renew.pending.title')}
-                description={t('renew.pending.description')}
-                stillWaiting={phase === 'stillWaiting' ? t('renew.pending.stillWaiting') : null}
-              />
-            ) : (
-              <>
-                {initiateError && <PaymentInitiateError message={initiateError} />}
-                <Button
-                  label={phase === 'sending' ? t('renew.sendingPaymentRequest') : t('renew.confirmButton')}
-                  loading={phase === 'sending'}
-                  onPress={() => void handleConfirm()}
+              {phase === 'idle' || phase === 'sending' ? (
+                <PaymentPayerPhone
+                  label={t('renew.payerPhone')}
+                  hint={t('renew.payerPhoneHint')}
+                  value={payerPhone}
+                  onChange={setPayerPhone}
+                  disabled={phase === 'sending'}
+                  error={payerPhoneError}
                 />
-              </>
-            )}
-          </>
+              ) : null}
+
+              {timelineSteps ? <Timeline steps={timelineSteps} runKey={paymentPulseKey(phase)} /> : null}
+
+              {phase === 'stillWaiting' ? <PaymentPhaseMessage message={t('renew.pending.stillWaiting')} /> : null}
+              {phase === 'verified' ? <PaymentSuccess title={t('renew.success.title')} description={t('renew.success.description')} /> : null}
+              {phase === 'flagged' ? <PaymentFailure message={t('renew.pending.failed')} /> : null}
+            </View>
+          </FormFrame>
         )}
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-});

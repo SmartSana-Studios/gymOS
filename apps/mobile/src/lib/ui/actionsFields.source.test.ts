@@ -184,7 +184,7 @@ describe('the new files follow the revamp rules', () => {
     }
   });
 
-  it('no screen adopts Input or FormFrame yet, and SwitchRow only the leaderboard (Story 35.7); only the design check page and the library itself import them', () => {
+  it('no screen adopts Input yet and FormFrame only Renew and Pay for session (Story 36.11), and SwitchRow only the leaderboard (Story 35.7); only the design check page and the library itself import them', () => {
     // Story 35.7: the leaderboard's visibility row is the first screen to use SwitchRow; each later screen story adds its file here.
     const allowed = new Set(['dev/DesignCheck.tsx', 'components/ui/Input.tsx', 'components/ui/SwitchRow.tsx', 'components/ui/FormFrame.tsx']);
     // Story 36.2: Profile's Anonymous and notification switches are the next SwitchRow adopters and its edit-in-place name field is the first Input adopter.
@@ -192,10 +192,12 @@ describe('the new files follow the revamp rules', () => {
     const switchRowAdopters = new Set(['app/leaderboard.tsx', 'app/progress/photo/[id].tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
     // Story 36.3: the Log entry sheet's seven fields are the second Input adopter.
     const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx']);
+    // Story 36.11: Renew and Pay for session are the first FormFrame adopters (scroll, keyboard avoidance and the pinned primary action).
+    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx']);
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);
       if (allowed.has(rel)) continue;
-      const forbidden = ['FormFrame', ...(inputAdopters.has(rel) ? [] : ['Input']), ...(switchRowAdopters.has(rel) ? [] : ['SwitchRow'])];
+      const forbidden = [...(formFrameAdopters.has(rel) ? [] : ['FormFrame']), ...(inputAdopters.has(rel) ? [] : ['Input']), ...(switchRowAdopters.has(rel) ? [] : ['SwitchRow'])];
       expect(readFileSync(path, 'utf8'), rel).not.toMatch(new RegExp(`from '@/components/ui/(${forbidden.join('|')})'`));
     }
   });

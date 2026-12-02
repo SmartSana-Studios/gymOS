@@ -2,7 +2,7 @@
 title: '36-11 Renew and Pay for session: amount block and timeline (MA-30, MA-17, presentation only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '9653a2a8'
@@ -76,13 +76,13 @@ Only Flagged yields a failure node; only Idle yields no timeline; only the two w
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/paymentTimeline.ts` and `lib/ui/timelineSpec.ts` with tests (the table above for all six phases, Idle null, only Flagged a failure node, labels, announcements)
-- [ ] `components/ui/Timeline.tsx`; additive `ErrorFace` tone and `AmountText` props with tests; receipt wrapper removed
-- [ ] `components/payment/*` redrawn, `paymentStyles.ts` token-only; both screens rewritten around the same logic text; locale keys in en and fr (French flagged for a native read)
-- [ ] tests: retarget the listed pins, add the new ones; stage first, then show a new pin fail against the old screens and one against a mutation of the machine
-- [ ] diff the logic section of both screens against HEAD (only imports, JSX, derived values and the live-region line differ)
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (close the three 36.11 entries; device walk to 38.1, weakest phone to 38.6, follow-ups), `sprint-status.yaml` (`36-11` to `review`, one `last_updated` line), the story notes, one local commit with "36-11" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/paymentTimeline.ts` and `lib/ui/timelineSpec.ts` with tests (the table above for all six phases, Idle null, only Flagged a failure node, labels, announcements)
+- [x] `components/ui/Timeline.tsx`; additive `ErrorFace` tone and `AmountText` props with tests; receipt wrapper removed
+- [x] `components/payment/*` redrawn, `paymentStyles.ts` token-only; both screens rewritten around the same logic text; locale keys in en and fr (French flagged for a native read)
+- [x] tests: retarget the listed pins, add the new ones; stage first, then show a new pin fail against the old screens and one against a mutation of the machine
+- [x] diff the logic section of both screens against HEAD (only imports, JSX, derived values and the live-region line differ)
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (close the three 36.11 entries; device walk to 38.1, weakest phone to 38.6, follow-ups), `sprint-status.yaml` (`36-11` to `review`, one `last_updated` line), the story notes, one local commit with "36-11" in the subject
 
 **Acceptance Criteria:**
 - Given either screen loads, then the dominant element is the price through `formatFcfa` at `display-numeral` in a type-only block with the plan line under it (and on Pay for session "Covers the whole day" and the lapse caption), the title row has Close at the end calling `router.back()`, and the payer phone row, primary action, timeline and phase message sit in a scrollable `FormFrame` with the action above the keyboard; Renew shows no expiry date or status.
@@ -93,6 +93,16 @@ Only Flagged yields a failure node; only Idle yields no timeline; only the two w
 - Given the logic, then `paymentPhases.source.test.ts` still pins both machines as the same text, the services are byte-identical, and the existing payment tests pass unchanged.
 - Given the shared parts, then `AmountText` derives its counts from `value`, takes `unitEm`, exposes one joined label and uses `fits`, and the receipt wrapper is gone.
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
+
+## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`6d1f19e3`) before any code. Baseline before any edit: 4193 tests in 132 files, green. After: 4260 tests in 134 files (67 new). Real sizes: `app/renew.tsx` 350 to 363 lines, `app/pay-session.tsx` 411 to 411; new `components/ui/Timeline.tsx` (119), `lib/paymentTimeline.ts`, `lib/ui/timelineSpec.ts`, one new piece (`PaymentSkeleton`), `PaymentErrorCard` replaced by `PaymentErrorFace`. Typecheck, `check:i18n` (766 keys, parity) and lint (72 warnings, baseline 73, no error) pass. The diff of both screens against HEAD shows only imports and the rendered part (the machine, effects, timers, handlers and guards are the same text).
+
+Judgment calls: (1) the plan line is the plan name alone, so the old "Plan" and "Price" label keys and the pending title and description keys (their text is replaced by the step 2 line) were removed from `renew.*` and `paySession.*`; (2) the `paymentTimeline.*` copy is shared by both screens (the steps are identical) while success, not-approved and still-waiting text stay per screen; (3) the announcement and the focus move both run on a failure and Pay for session's live region went (one way to say it); a possible double reading is a 38.1 check; (4) the load faces retry through the old reload function, so the skeleton replaces the face while it retries (no new screen state) and there is no offline variant of the body; (5) `AmountText` keeps `digits` and `separators` as optional overrides so `src/dev/DesignCheck.tsx` is untouched (no DEV bundle request needed); (6) the tone of the refusal Banner is read from the message (`gym_suspended` text) at render, because the refusal handler is frozen; (7) `paymentStyles.ts` kept its name and became tokens only.
+
+Test edits beyond new tests (retargets, each equal or stricter): the receipt AmountText and wrapper pin in `epic36Screens.source.test.ts`; the Pay for session live-region pin, the paymentStyles hex pin, the piece list and the own-keys list in `paymentPhases.source.test.ts`; the `renew.success.title` entry of `VOICE_ALLOWLIST` in `voiceRules.test.ts`; the adopter lists in `actionsFields.source.test.ts` (FormFrame), `structure.source.test.ts` (BackControl) and `feedback.source.test.ts` (ErrorFace, Banner, Skeleton pieces); `EXTRACTED_ONLY_FILES` is gone (moved into `EPIC_36_FILES`). `services/payments.test.ts`, `payments.receiptActor.test.ts`, `sessionState.test.ts` and `sessionState.cover.test.ts` are untouched and pass. New pins shown failing once (edits staged first): the old screens from HEAD fail 18 of the new and retargeted pins; a mutated `STILL_WAITING_MS` and a failure node moved to step 3 fail the machine pin and the timeline table test.
+
+Not proved here: nothing is rendered in a test, so layout, the pulse, keyboard behaviour, contrast on a device, right-to-left and a screen reader's output are device checks (Story 38.1) and the weakest phone is 38.6, both in `deferred-work.md`.
 
 ## Spec Change Log
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { designSpineSource } from './designSpineTypography.testsupport';
-import { amountFit, BARLOW_800_METRICS, UNIT_GAP } from './numeralFit';
+import { amountCounts, amountFit, BARLOW_800_METRICS, UNIT_GAP } from './numeralFit';
 
 // Story 32.3 AC 3: the fit rule with the spine's own numbers.
 
@@ -67,5 +67,21 @@ describe('amountFit edges', () => {
     const fit = amountFit({ digits: 0, separators: 0, fontScale: 1, availableWidth: 320 });
     expect(fit.shrink).toBe(1);
     expect(fit.fits).toBe(true);
+  });
+});
+
+describe('amountCounts (Story 36.11: the counts come from the formatted string)', () => {
+  it('counts digits and separators of the grouped number, in English and French groupings', () => {
+    expect(amountCounts('120,000')).toEqual({ digits: 6, separators: 1 });
+    expect(amountCounts('25 000')).toEqual({ digits: 5, separators: 1 });
+    expect(amountCounts('1,250,000')).toEqual({ digits: 7, separators: 2 });
+    expect(amountCounts('500')).toEqual({ digits: 3, separators: 0 });
+  });
+
+  it('does not count a sign, and agrees with amountFit for the worked figure', () => {
+    expect(amountCounts('-25,000')).toEqual({ digits: 5, separators: 1 });
+    expect(amountCounts('−25,000')).toEqual({ digits: 5, separators: 1 });
+    const { digits, separators } = amountCounts('120,000');
+    expect(amountFit({ digits, separators, fontScale: 1, availableWidth: 500 }).unitPlacement).toBe('inline');
   });
 });

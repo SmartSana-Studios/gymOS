@@ -1,28 +1,15 @@
-import { Card } from '@/components/ui/Card';
-import { ThemedText } from '@/components/themed-text';
-
-import { paymentStyles } from './paymentStyles';
+import { Text } from '@/components/ui/Text';
 
 type PaymentPhaseMessageProps = {
-  title: string;
-  description: string;
-  /** The extra line of the still-waiting phase; null in the pending phase. */
-  stillWaiting: string | null;
+  /** The one calm line under the timeline once 45 s have passed ("Still waiting for confirmation"). */
+  message: string;
 };
 
-/** The card shown while a payment request is out (pending and still waiting) (Story 36.10, old styling). */
-export function PaymentPhaseMessage({ title, description, stillWaiting }: PaymentPhaseMessageProps) {
+/** The calm line of the still-waiting phase: neutral text, no timer, nothing else changes (UX-DR164). Props only. */
+export function PaymentPhaseMessage({ message }: PaymentPhaseMessageProps) {
   return (
-    <Card style={paymentStyles.card}>
-      <ThemedText type="default">{title}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {description}
-      </ThemedText>
-      {stillWaiting !== null && (
-        <ThemedText type="small" themeColor="textSecondary">
-          {stillWaiting}
-        </ThemedText>
-      )}
-    </Card>
+    <Text variant="body-small" themeColor="textSecondary">
+      {message}
+    </Text>
   );
 }
