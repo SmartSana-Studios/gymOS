@@ -284,7 +284,8 @@ describe('what the screens show', () => {
 
   it('every text of the share composition ignores the device font scale (a 360 by 640 pt capture must not overflow at large text sizes)', () => {
     const composition = read('components/ShareImageComposition.tsx');
-    const texts = composition.match(/<ThemedText\b/g) ?? [];
+    // Story 35.11: the composition's texts are React Native `Text` (no theme hook), not `ThemedText`; the rule is the same.
+    const texts = composition.match(/<Text\b/g) ?? [];
     expect(texts.length).toBeGreaterThan(0);
     expect(composition.match(/allowFontScaling=\{false\}/g)).toHaveLength(texts.length);
   });

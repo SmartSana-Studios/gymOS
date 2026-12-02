@@ -104,6 +104,9 @@ const EPIC_35_FILES = [
   'components/CelebrationMiniMonth.tsx',
   'components/celebrationBackdropImage.ts',
   'lib/celebrationLayout.ts',
+  // Story 35.11: the share image's composition (fixed dark) and its pure dark colour set and logo rule.
+  'components/ShareImageComposition.tsx',
+  'lib/shareImageStyle.ts',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -1033,8 +1036,6 @@ describe('the badge shelf keeps its structure (Story 35.9)', () => {
       'lib/shareImage.ts',
       'lib/shareImage.test.ts',
       'lib/shareFlow.ts',
-      'lib/shareFlow.test.ts',
-      'components/ShareImageComposition.tsx',
       'components/ShareImageHost.tsx',
       'components/ui/IconChip.tsx',
     ].map((rel) => `src/${rel}`);
@@ -1171,18 +1172,12 @@ describe('the milestone celebration keeps its structure (Story 35.10)', () => {
 
   it('the mini month takes its colours as a prop, the screen passes accent-fill and border, cells are 28 pt with no numerals and no tap target', () => {
     expect(mini).toContain('export interface MiniMonthColors');
-    expect(mini).toContain('colors?: MiniMonthColors');
-    expect(mini).toContain('const lit = colors?.lit ?? accent;');
-    expect(mini).toContain('const empty = colors?.empty ?? theme.colors.border;');
+    expect(mini).toContain('colors: MiniMonthColors');
+    expect(mini).toContain('const { lit, empty } = colors;');
     expect(mini).toContain('width: MINI_CELL_SIZE');
     expect(mini).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
     expect(mini).not.toMatch(/Pressable|onPress|<Text|Text\b.*from/);
     expect(screen).toContain('colors={{ lit: accent.fill, empty: colors.border }}');
-  });
-
-  it('the share path keeps today\'s look: ShareImageComposition passes no colours and is untouched (Story 35.11 passes the dark set)', () => {
-    const composition = stripComments(source('components/ShareImageComposition.tsx'));
-    expect(composition).toContain('<CelebrationMiniMonth key={index} rows={node.rows} />');
   });
 
   it('the new strings: none (every word is an existing key)', () => {
@@ -1197,12 +1192,119 @@ describe('the milestone celebration keeps its structure (Story 35.10)', () => {
       'services/milestones.test.ts',
       'hooks/use-home-celebration.ts',
       'hooks/use-share-image.ts',
-      'components/ShareImageComposition.tsx',
       'components/ShareImageHost.tsx',
       'lib/shareImage.ts',
       'lib/shareFlow.ts',
     ].map((rel) => `src/${rel}`);
     const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
     expect(result.status).toBe(0);
+  });
+});
+
+describe('the share image is fixed dark (Story 35.11)', () => {
+  const composition = stripComments(source('components/ShareImageComposition.tsx'));
+  const mini = stripComments(source('components/CelebrationMiniMonth.tsx'));
+  const style = stripComments(source('lib/shareImageStyle.ts'));
+  const builder = stripComments(source('lib/shareImage.ts'));
+  const host = stripComments(source('components/ShareImageHost.tsx'));
+
+  /** Every way a file reads the active theme: the hooks, their files, the themed legacy and shared components that read them, and the provider. */
+  const THEME_FOLLOWING = /useTheme|useScheme|useAccent\b|useGymAccentColor|useHighContrast|useColorScheme|use-theme|theme-context|use-color-scheme|ThemedText|ThemedView|IconChip|constants\/theme|components\/ui\/Text|components\/ui\/GymLogo/;
+
+  it('the composition reads no theme-following hook, no themed component and no legacy theme file', () => {
+    expect(composition).not.toMatch(THEME_FOLLOWING);
+  });
+
+  it('the share path of the mini month reads no theme-following hook either: its colours are a required prop', () => {
+    expect(mini).not.toMatch(THEME_FOLLOWING);
+    expect(mini).not.toMatch(/use-gym-accent-color/);
+    expect(mini).toContain('colors: MiniMonthColors');
+    expect(mini).not.toContain('colors?:');
+  });
+
+  it('the one context read is the gym colour (not a theme), and every colour is the dark set from shareColors', () => {
+    expect(composition).toContain("import { useGymBranding } from '@/hooks/use-gym-accent-color';");
+    expect(composition.match(/use[A-Z]\w*\(/g)?.filter((hook) => !['useCallback(', 'useEffect(', 'useMemo(', 'useState(', 'useGymBranding('].includes(hook))).toEqual([]);
+    expect(composition).toContain('const colors = shareColors(useGymBranding().hex);');
+    expect(composition).toContain('colors={{ lit: colors.lit, empty: colors.border }}');
+    expect(composition).toContain('tint={colors.onLit}');
+    expect(composition).toContain('backgroundColor: composition.background');
+    // No colour of its own: every `color` is read from the dark set.
+    expect([...composition.matchAll(/\b(?:color|backgroundColor|borderColor): ([^,}\]]+)/g)].map((m) => m[1].trim())).toEqual(
+      expect.arrayContaining(['colors.text', 'colors.textSecondary', 'colors.lit', 'colors.border', 'colors.logoBackground', 'composition.background']),
+    );
+    for (const [, value] of composition.matchAll(/\b(?:color|backgroundColor|borderColor): ([^,}\]]+)/g)) {
+      expect(value.trim()).toMatch(/^(colors\.\w+|composition\.background)$/);
+    }
+  });
+
+  it('the dark set is the token set\'s dark values: resolveColors dark with high contrast off, resolveAccent dark, never light and never a hook', () => {
+    expect(style).toContain("resolveColors('dark', false)");
+    expect(style).toContain("resolveAccent(key === '' ? null : key, 'dark')");
+    expect(style).not.toMatch(/'light'|-light|useTheme|useScheme|useAccent|useHighContrast|from 'react'/);
+    expect(style).toContain('export const SHARE_LOGO_MAX_SIZE = 120;');
+    expect(style).toContain('export const SHARE_LOGO_MIN_SIZE = 48;');
+    expect(style).toContain('Math.max(SHARE_LOGO_MIN_SIZE, Math.min(SHARE_LOGO_MAX_SIZE, Math.floor(room)))');
+    expect(builder).toContain("export const SHARE_BACKGROUND = colorTokens['background-dark'];");
+    expect(builder).toContain('width: SHARE_POINT_WIDTH, height: SHARE_POINT_HEIGHT, background: SHARE_BACKGROUND');
+  });
+
+  it('every text ignores the device font scale and is drawn from the scale with Bold Text off; the numeral is celebration-numeral on one line', () => {
+    const texts = composition.match(/<Text\b/g) ?? [];
+    expect(texts).toHaveLength(5);
+    expect(composition.match(/allowFontScaling=\{false\}/g)).toHaveLength(texts.length);
+    expect(composition).toContain("'celebration-numeral': resolveTypography('celebration-numeral')");
+    expect(composition).not.toMatch(/useBoldText|resolveTypography\([^)]*,/);
+    expect(composition).toMatch(/<Text key=\{index\} allowFontScaling=\{false\} numberOfLines=\{1\} style=\{\[TEXT\['celebration-numeral'\]/);
+    expect(composition).toContain("textAlign: 'center'");
+  });
+
+  it('the logo keeps the settle protocol and is sized by the pure rule on surface-raised-dark with radius sm, unclipped', () => {
+    expect(composition).toContain('const dropped = currentLogo !== null && failedUri === currentLogo;');
+    expect(composition).toContain('onLoad={onLogo.loaded} onError={onLogo.failed}');
+    expect(composition).toContain('setFailedUri(currentLogo);');
+    expect(composition).toContain('if (!hasLogo) settle();');
+    expect(composition).toContain('const logoSize = useMemo(() => shareLogoSize(composition), [composition]);');
+    expect(composition).toContain('resizeMode="contain"');
+    expect(composition).toContain('borderRadius: SHARE_LOGO_RADIUS, backgroundColor: colors.logoBackground');
+  });
+
+  it('the badge glyph is a 72 pt box on the lit colour with the border hairline and a tinted Icon', () => {
+    expect(composition).toContain('<Icon name={node.icon} size="xl" tint={colors.onLit} />');
+    expect(composition).toContain('{ backgroundColor: colors.lit, borderColor: colors.border }');
+    expect(style).toContain('export const SHARE_GLYPH_BOX = 72;');
+  });
+
+  it('the image carries no GymOS mark, member name, phone, email or payment data, and no literal sentence', () => {
+    expect(composition).not.toMatch(/gymos|wordmark|watermark|memberName|displayName|\bphone\b|\bemail\b|payment|\bamount\b|\bprice\b/i);
+    expect(literalSentences(source('components/ShareImageComposition.tsx'))).toEqual([]);
+    expect(literalSentences(source('lib/shareImageStyle.ts'))).toEqual([]);
+  });
+
+  it('the host still wraps the composition in the dark scope (a second line of defence, not the one the image depends on)', () => {
+    expect(host).toContain('<ThemeScope scheme="dark" ignoreHighContrast>');
+  });
+
+  it('the share logic and its tests are byte-identical to HEAD (shareFlow.test.ts changed one pin, in this story, and is not listed)', () => {
+    const files = [
+      'lib/shareImage.ts',
+      'lib/shareImage.test.ts',
+      'lib/shareFlow.ts',
+      'hooks/use-share-image.ts',
+      'hooks/use-share-context.ts',
+      'components/ShareImageHost.tsx',
+      'components/ui/IconChip.tsx',
+      'lib/celebrationView.ts',
+      'lib/celebrationView.test.ts',
+      'services/milestones.ts',
+      'services/badges.ts',
+      'lib/badgesView.ts',
+    ].map((rel) => `src/${rel}`);
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
+    expect(result.status).toBe(0);
+  });
+
+  it('the new strings: none (every word is an existing key)', () => {
+    expect(literalSentences(source('components/ShareImageComposition.tsx'))).toEqual([]);
   });
 });

@@ -2,7 +2,7 @@
 title: '35-11 Share image: fixed dark composition (MA-20, MA-21 share path)'
 type: 'feature'
 created: '2026-12-02'
-status: 'ready-for-dev'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e1711c9e80b452b151edb1555fec69445076a500'
@@ -62,10 +62,10 @@ No new key (the image's words are the existing `engage.celebration.*` and `engag
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/shareImageStyle.ts`, `.test.ts` -- `shareColors` (dark set, pale, dark and missing gym colour; frozen; same object for the same colour; high contrast never read; every value equals the `-dark` token) and `shareLogoSize` (cap 120, floor 48, milestone and badge, months of 4, 5 and 6 rows, a total that never exceeds 640 minus padding at the worst case, with and without a logo node); run once with a wrong cap or a theme-following colour to show a test can fail
-- [ ] `CelebrationMiniMonth`, `ShareImageComposition` -- build and wire as above
-- [ ] source tests and the allowlist check above -- retarget; extend `epic35Screens.source.test.ts`; stage the edits with `git add` before the mutation proof (reintroduce `useTheme` into the composition and see the pin fail, then restore)
-- [ ] `docs/decisions.md` (dated entry, newest first; no fragile line citations), `sprint-status.yaml` (`35-11-share-image-fixed-dark-composition` to `review`, one `# last_updated` line), `deferred-work.md` (close the 35.10 share-path item; device checks to 38.1; the redundant host `ThemeScope`), one local commit with "35-11" in the subject
+- [x] `lib/shareImageStyle.ts`, `.test.ts` -- `shareColors` (dark set, pale, dark and missing gym colour; frozen; same object for the same colour; high contrast never read; every value equals the `-dark` token) and `shareLogoSize` (cap 120, floor 48, milestone and badge, months of 4, 5 and 6 rows, a total that never exceeds 640 minus padding at the worst case, with and without a logo node); run once with a wrong cap or a theme-following colour to show a test can fail
+- [x] `CelebrationMiniMonth`, `ShareImageComposition` -- build and wire as above
+- [x] source tests and the allowlist check above -- retarget; extend `epic35Screens.source.test.ts`; stage the edits with `git add` before the mutation proof (reintroduce `useTheme` into the composition and see the pin fail, then restore)
+- [x] `docs/decisions.md` (dated entry, newest first; no fragile line citations), `sprint-status.yaml` (`35-11-share-image-fixed-dark-composition` to `review`, one `# last_updated` line), `deferred-work.md` (close the 35.10 share-path item; device checks to 38.1; the redundant host `ThemeScope`), one local commit with "35-11" in the subject
 
 **Acceptance Criteria:**
 - Given a milestone or a badge is shared from a Light or a Dark phone, in English or French, with or without a logo, then the image is composed at 360 by 640, captured at 1080 by 1920, dark with the token set's dark values, lit days and badge glyph in the gym colour adjusted for dark or `accent-fill-dark`, the logo up to 120, the numeral in `celebration-numeral`, and nothing private or GymOS-branded on it.
@@ -74,6 +74,8 @@ No new key (the image's words are the existing `engage.celebration.*` and `engag
 - Given the commands under Verification, then they pass, lint warnings not up (73 or fewer); `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: built from the spec by one agent in two phases (spec, then code). `lib/shareImage.ts` already had `SHARE_BACKGROUND = colorTokens['background-dark']` and no share file was in the hex allowlist, so those two epic lines were already true and are now pinned. For the owner: the image is dark by construction (a pure dark colour set, no theme hook; the host's `ThemeScope` stays but nothing depends on it); the logo is now unclipped on `surface-raised-dark` up to 120 (a pure rule shrinks it toward 48 when a six-week month needs the room), no longer a 48 pt circle; the composition is on React Native `Text` with the type scale, never Bold Text, never font scaling. Existing pins retargeted, not weakened: `shareFlow.test.ts` counts `<Text` instead of `<ThemedText` for the font-scale rule (the one edit to a share test, no expected value changed), the 35.9 and 35.10 byte-identity lists drop `ShareImageComposition.tsx` (and the 35.9 list `shareFlow.test.ts`), the 35.10 mini month pins follow the required `colors` prop; `shareImage.test.ts` is unedited. `CelebrationMiniMonth` lost its fallback. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1.
 
 ## Spec Change Log
 

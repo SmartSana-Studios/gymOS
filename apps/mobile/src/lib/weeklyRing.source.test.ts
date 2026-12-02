@@ -71,6 +71,8 @@ const SCREEN_FILES = [
   'components/CelebrationBackdrop.tsx',
   'components/celebrationBackdropImage.ts',
   'lib/celebrationLayout.ts',
+  // Story 35.11: the share image's pure dark colour set and logo rule. Same rules: no sentence, no date construction.
+  'lib/shareImageStyle.ts',
   // Story 31.1: the Shield chip, explainer sheet, notice row, comeback card and stamp segments, their view model and the device store of dismissed
   // notices. Same rules: no sentence, no date construction (the one date step goes through lib/calendarGrid.ts), and no Shield or comeback figure
   // derived on the device (the scan below).
