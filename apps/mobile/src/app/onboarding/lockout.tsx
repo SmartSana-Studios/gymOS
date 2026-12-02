@@ -1,14 +1,17 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/a11y';
+import { lockoutAnnouncement, lockoutCountdownText, lockoutRegionHeight, lockoutSpokenCountdown } from '@/lib/otpView';
 import { supabase } from '@/lib/supabase';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
 
@@ -45,13 +48,6 @@ async function readLockoutHint(): Promise<{ phone: string; lockedUntil: string }
   }
 }
 
-function formatCountdown(totalSeconds: number): string {
-  const clamped = Math.max(0, totalSeconds);
-  const m = Math.floor(clamped / 60).toString().padStart(2, '0');
-  const s = (clamped % 60).toString().padStart(2, '0');
-  return `${m}:${s}`;
-}
-
 /** MA-04. No back button rendered, and the Android hardware-back gesture
  * is intercepted here (the Stack.Screen's `gestureEnabled: false`,
  * onboarding/_layout.tsx, only blocks the iOS swipe gesture). The
@@ -62,7 +58,10 @@ function formatCountdown(totalSeconds: number): string {
  * route param (e.g. the app was killed and relaunched mid-lockout). */
 export default function LockoutScreen() {
   const { t } = useTranslation();
+  const { colors } = useTheme();
   const router = useRouter();
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { phone: contextPhone } = useOnboardingProgress();
   const params = useLocalSearchParams<{ lockedUntil?: string }>();
   // `resolvedPhone` is derived, not stored: it is the context phone when we
@@ -133,52 +132,84 @@ export default function LockoutScreen() {
     }
   }, [expired, resolvedPhone]);
 
+  // The two announcements of the lockout: when it starts and when it expires, once each, never per second (the numeral below is not a live region).
+  const startAnnounced = useRef(false);
+  useEffect(() => {
+    const moment = lockoutAnnouncement(startAnnounced.current, remainingSeconds, lockedUntil !== null);
+    if (moment === 'start') {
+      startAnnounced.current = true;
+      announce(t('onboarding.lockout.announceStart', { countdown: lockoutSpokenCountdown(t, remainingSeconds) }));
+    } else if (moment === 'expired') {
+      startAnnounced.current = false;
+      announce(t('onboarding.lockout.announceExpired'));
+    }
+  }, [remainingSeconds, lockedUntil, t]);
+
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {/* The safe area takes all four edges once; there is no frame and no second inset. */}
       <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="title" style={styles.icon}>
-          🔒
-        </ThemedText>
-        <ThemedText type="subtitle" style={styles.centered}>
-          {t('onboarding.lockout.title')}
-        </ThemedText>
-        <ThemedText type="default" themeColor="textSecondary" style={styles.centered}>
-          {t('onboarding.lockout.explanation')}
-        </ThemedText>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          {/* The region is 80% of the free height with the block centred in it, so the block's centre is at 40%; a minimum, so a large font grows it and the screen scrolls. */}
+          <View style={[styles.region, { minHeight: lockoutRegionHeight(windowHeight, insets.top, insets.bottom) }]}>
+            <View style={styles.block}>
+              <Icon name="lock-simple" size="xl" />
+              <Text variant="heading" accessibilityRole="header" style={styles.centered}>
+                {t('onboarding.lockout.title')}
+              </Text>
+              <Text variant="body" themeColor="textSecondary" style={styles.centered}>
+                {t('onboarding.lockout.explanation')}
+              </Text>
 
-        {!expired && (
-          <ThemedText type="default" style={styles.centered}>
-            {t('onboarding.lockout.countdown', { countdown: formatCountdown(remainingSeconds) })}
-          </ThemedText>
-        )}
+              {!expired && (
+                <Text
+                  variant="hero-numeral"
+                  accessible
+                  accessibilityRole="timer"
+                  accessibilityLabel={lockoutSpokenCountdown(t, remainingSeconds)}
+                  style={styles.centered}>
+                  {lockoutCountdownText(remainingSeconds)}
+                </Text>
+              )}
 
-        <View style={styles.button}>
-          <Button label={t('onboarding.lockout.tryAgain')} disabled={!expired} onPress={() => router.replace('/onboarding/phone')} />
-        </View>
+              <View style={styles.button}>
+                <Button label={t('onboarding.lockout.tryAgain')} disabled={!expired} onPress={() => router.replace('/onboarding/phone')} />
+              </View>
+            </View>
+          </View>
+        </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
+  screen: {
     flex: 1,
   },
   safeArea: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.two,
   },
-  icon: {
-    fontSize: 48,
+  scrollContent: {
+    flexGrow: 1,
+    paddingHorizontal: spacingTokens['screen-margin'],
+  },
+  region: {
+    width: '100%',
+    maxWidth: spacingTokens['content-max-width'],
+    alignSelf: 'center',
+    justifyContent: 'center',
+    paddingVertical: spacingTokens['4'],
+  },
+  block: {
+    alignItems: 'center',
+    gap: spacingTokens['3'],
   },
   centered: {
     textAlign: 'center',
   },
   button: {
-    marginTop: Spacing.three,
-    width: '100%',
+    marginTop: spacingTokens['3'],
+    alignSelf: 'stretch',
   },
 });

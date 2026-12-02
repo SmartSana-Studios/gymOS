@@ -60,7 +60,8 @@
     "lockout": {
       "title": "Too many attempts",
       "explanation": "Wait 5 minutes, then try again. Contact your gym if you need help sooner.",
-      "countdown": "Try again in {{countdown}}",
+      "announceStart": "Too many attempts. Try again in {{countdown}}.",
+      "announceExpired": "You can try again now.",
       "tryAgain": "Try again"
     },
     "profile": {

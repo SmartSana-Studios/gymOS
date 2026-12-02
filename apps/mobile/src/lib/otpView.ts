@@ -1,6 +1,7 @@
 import { parsePhoneNumberFromString } from 'libphonenumber-js';
 
 import { formatCountdown } from '@/lib/localeFormat';
+import { spokenCountdown, type SpokenTranslate } from '@/lib/spoken';
 import type { InputFlags } from '@/lib/ui/inputSpec';
 
 /**
@@ -161,4 +162,48 @@ export function resendCountdownText(seconds: number): string {
 /** The countdown line shows only while the seconds run; at zero the button stands alone. */
 export function resendLineVisible(seconds: number): boolean {
   return seconds > 0;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+// The lockout screen (Story 37.4, MA-04)
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+/** MA-04: the centred block's vertical centre is at 40% of the free height, so the region it is centred in is 80% of it. */
+export const LOCKOUT_REGION_SHARE = 0.8;
+
+/** "04:59": two-digit minutes and seconds (the old screen's `formatCountdown`, moved unchanged: the same arithmetic, so a clamped negative shows "00:00"). */
+export function lockoutCountdownText(totalSeconds: number): string {
+  const clamped = Math.max(0, totalSeconds);
+  const m = Math.floor(clamped / 60).toString().padStart(2, '0');
+  const s = (clamped % 60).toString().padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+/** UX-DR159: what a screen reader says for the numeral ("4 minutes 59 seconds"), the shared spoken form so it exists once. */
+export function lockoutSpokenCountdown(t: SpokenTranslate, totalSeconds: number): string {
+  return spokenCountdown(t, totalSeconds);
+}
+
+export type LockoutAnnouncement = 'start' | 'expired' | 'none';
+
+/**
+ * UX-DR159: the lockout is announced exactly twice, once when it starts and once when it expires, and never per second. A start is the first moment a lock exists with seconds
+ * left; an expiry is only the end of a lock whose start was announced, so a lock that was already over on arrival, the first frame (zero seconds before the first tick) and a
+ * resync that finds no lock say nothing.
+ */
+export function lockoutAnnouncement(startAnnounced: boolean, remainingSeconds: number, hasLock: boolean): LockoutAnnouncement {
+  if (!hasLock) return 'none';
+  if (!startAnnounced) return remainingSeconds > 0 ? 'start' : 'none';
+  return remainingSeconds <= 0 ? 'expired' : 'none';
+}
+
+/** The free height: the window less the top and bottom safe areas, never below 0 (a non-finite input counts as 0). */
+export function lockoutFreeHeight(windowHeight: number, topInset: number, bottomInset: number): number {
+  const free = (Number.isFinite(windowHeight) ? windowHeight : 0) - (Number.isFinite(topInset) ? topInset : 0) - (Number.isFinite(bottomInset) ? bottomInset : 0);
+  return Math.max(0, free);
+}
+
+/** The height of the region the lockout block is centred in: 80% of the free height, so the block's centre is at 40%. Used as a minimum, so a tall block (a large font) grows it and the screen scrolls. */
+export function lockoutRegionHeight(windowHeight: number, topInset: number, bottomInset: number): number {
+  return Math.round(lockoutFreeHeight(windowHeight, topInset, bottomInset) * LOCKOUT_REGION_SHARE);
 }

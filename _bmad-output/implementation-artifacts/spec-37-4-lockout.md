@@ -2,7 +2,7 @@
 title: '37-4 Lockout (MA-04, presentation only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'bc48dc8c'
@@ -64,12 +64,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: the Lockout section of `lib/otpView.ts` and its tests
-- [ ] locale keys in en and fr (French flagged for a native read); `lockout.tsx` redrawn with the frozen logic as the same text
-- [ ] tests: the `Lockout (Story 37.4)` block in `lib/epic37Screens.source.test.ts`, the retargeted pins; stage first, then show a new pin fail against the old screen and one against a mutation (a raw `accessibilityLiveRegion`, a changed `router.replace` target, a dropped `BackHandler` swallow, a `FormFrame`)
-- [ ] diff the frozen logic of `lockout.tsx` against HEAD (the same text apart from the draw and the announcements named above)
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-4` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-4" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: the Lockout section of `lib/otpView.ts` and its tests
+- [x] locale keys in en and fr (French flagged for a native read); `lockout.tsx` redrawn with the frozen logic as the same text
+- [x] tests: the `Lockout (Story 37.4)` block in `lib/epic37Screens.source.test.ts`, the retargeted pins; stage first, then show a new pin fail against the old screen and one against a mutation (a raw `accessibilityLiveRegion`, a changed `router.replace` target, a dropped `BackHandler` swallow, a `FormFrame`)
+- [x] diff the frozen logic of `lockout.tsx` against HEAD (the same text apart from the draw and the announcements named above)
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-4` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-4" in the subject
 
 **Acceptance Criteria:**
 - Given the lockout screen, then the dominant element is the countdown "MM:SS" alone at `hero-numeral`; the block is centred horizontally with its vertical centre at 40% of the free height; top to bottom: a 48-pt `lock-simple`, "Too many attempts" at `heading`, the sentence, the numeral, and a primary "Try again" disabled until the countdown ends.
@@ -81,6 +81,12 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`500cbf93`) before any code. Baseline before any edit: 4520 tests in 143 files, green. After: 4552 tests in 143 files (32 new: 15 in `lib/otpView.test.ts` for the lockout rules, the `Lockout (Story 37.4)` block of `lib/epic37Screens.source.test.ts` is 13, and the four scans of `lockout.tsx` added to `EPIC_37_FILES`, 4). Typecheck, `check:i18n` (794 keys, parity) and lint (72 warnings, baseline 73, none in a touched file) pass. No new files besides the spec: the rules went into `lib/otpView.ts` (as the epic names) and the tests into the existing two files. Rewritten: `app/onboarding/lockout.tsx`; locale files (`countdown` out, `announceStart` and `announceExpired` in). `lockout.tsx` was never on the hex allowlist, so the allowlist is unchanged.
+
+Judgment calls: see the decisions entry and the three `deferred-work.md` entries of 37.4 (French first draft, the two-digit "MM:SS" kept as the epic writes it, the pre-existing one-frame enabled flash left because the logic is frozen, the resync dead end restyled only, the `timer` role to confirm on a device). Test edits beyond new tests (retargets, each stricter): `lockout.tsx` leaves the two byte-identical lists of `epic37Screens.source.test.ts` (the MA-02 list and the MA-03 list; its subject is deliberately changed and its logic is now pinned text by text, with the layout, `otp.tsx`, `phone.tsx`, the context, `supabase.ts`, `use-session.tsx` and `i18n.ts` in a new byte-identical pin). New pins shown failing (edits staged first): the old screen from HEAD passes every frozen-logic pin and fails six draw pins; a raw `accessibilityLiveRegion`, a changed `router.replace` target, a `BackHandler` that returns false and a third `announce` each fail exactly their own pin; all restored.
+
+Not proved here: nothing is rendered in a test, so the 40% position, the scroll at 200%, the announcements, the `timer` role and the first-paint behaviour are device checks (Story 38.1), the weakest phone is 38.6, both in `deferred-work.md`.
 
 ## Spec Change Log
 

@@ -79,6 +79,8 @@ const EPIC_37_FILES = [
   'app/onboarding/otp.tsx',
   'components/ui/OtpInput.tsx',
   'lib/otpView.ts',
+  // Story 37.4: the lockout screen (MA-04; the screen keeps the lockout logic as the same text, the rules are pure and in the same file as the code screen's).
+  'app/onboarding/lockout.tsx',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -286,7 +288,6 @@ describe('Language and phone (Story 37.1)', () => {
       'src/lib/languageSync.ts',
       'src/lib/supabase.ts',
       'src/hooks/use-session.tsx',
-      'src/app/onboarding/lockout.tsx',
     ];
     const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd });
     expect(result.status).toBe(0);
@@ -643,7 +644,7 @@ describe('Verification code (Story 37.3)', () => {
   });
 
   it('the sequencing guard, the lockout screen, the onboarding context and the other onboarding logic are byte-identical to HEAD (the layout keeps its phone === null redirect for the code step)', () => {
-    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/lockout.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/onboarding-context.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
+    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/onboarding-context.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
     const cwd = fileURLToPath(new URL('../..', import.meta.url));
     expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
     expect(stripComments(source('app/onboarding/_layout.tsx'))).toContain("if ((pathname.startsWith('/onboarding/otp') || pathname.startsWith('/onboarding/lockout')) && phone === null) {");
@@ -661,5 +662,122 @@ describe('Verification code (Story 37.3)', () => {
     expect(en.onboarding.otp.errorIncorrect).toBe("That code isn't right. Try again.");
     expect(en.onboarding.otp.errorOffline).toBe((JSON.parse(source('locales/en.json')) as { onboarding: { phone: Node } }).onboarding.phone.errorOffline);
     expect(holes(en.onboarding.otp.codeLabel as string)).toEqual(['count']);
+  });
+});
+
+describe('Lockout (Story 37.4)', () => {
+  const screen = stripComments(source('app/onboarding/lockout.tsx'));
+  const view = stripComments(source('lib/otpView.ts'));
+  const layout = stripComments(source('app/onboarding/_layout.tsx'));
+  type Node = { [key: string]: string | Node };
+  const en = JSON.parse(source('locales/en.json')) as { onboarding: { lockout: Node } };
+  const fr = JSON.parse(source('locales/fr.json')) as { onboarding: { lockout: Node } };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+
+  it('the hint storage is the same text: the key, the best-effort persist and read', () => {
+    expect(screen).toContain("const LOCKOUT_STORAGE_KEY = 'gymos.onboarding.lockout';");
+    expect(screen).toContain('await AsyncStorage.setItem(LOCKOUT_STORAGE_KEY, JSON.stringify({ phone, lockedUntil }));');
+    expect(screen).toContain('await AsyncStorage.removeItem(LOCKOUT_STORAGE_KEY);');
+    expect(screen).toContain('const raw = await AsyncStorage.getItem(LOCKOUT_STORAGE_KEY);');
+    expect(screen).toContain('return raw ? JSON.parse(raw) : null;');
+  });
+
+  it('Android back is swallowed, with its cleanup, and the iOS swipe stays off in the layout', () => {
+    expect(screen).toMatch(/useEffect\(\(\) => \{\s*const subscription = BackHandler\.addEventListener\('hardwareBackPress', \(\) => true\);\s*return \(\) => subscription\.remove\(\);\s*\}, \[\]\);/);
+    expect(layout).toContain('<Stack.Screen name="lockout" options={{ gestureEnabled: false }} />');
+  });
+
+  it('the phone is the context phone or the hint, the hint fills a missing lockedUntil, and the server result wins on resync (set and persist, or clear)', () => {
+    expect(screen).toContain('const resolvedPhone = contextPhone ?? hintPhone;');
+    expect(screen).toContain('setLockedUntil((current) => current ?? new Date(hint.lockedUntil));');
+    expect(screen).toContain("supabase.rpc('check_otp_resend_allowed', { p_phone: resolvedPhone })");
+    expect(screen).toContain('const result = Array.isArray(data) ? data[0] : data;');
+    expect(screen).toMatch(/if \(result\?\.locked_until\) \{\s*setLockedUntil\(new Date\(result\.locked_until\)\);\s*void persistLockoutHint\(resolvedPhone, result\.locked_until\);\s*\} else \{\s*setLockedUntil\(null\);\s*void persistLockoutHint\(resolvedPhone, null\);\s*\}/);
+    expect(screen.match(/supabase\.rpc\(/g)).toHaveLength(1);
+  });
+
+  it('the countdown is derived from the wall-clock lockedUntil on every tick, once a second, and cleared', () => {
+    expect(screen).toMatch(/const tick = \(\) => \{\s*const seconds = Math\.ceil\(\(lockedUntil\.getTime\(\) - Date\.now\(\)\) \/ 1000\);\s*setRemainingSeconds\(Math\.max\(0, seconds\)\);\s*\};\s*tick\(\);\s*const timer = setInterval\(tick, 1000\);\s*return \(\) => clearInterval\(timer\);/);
+  });
+
+  it('expiry, the cleared hint and Try again are the same text; the resync dead end gets no new affordance', () => {
+    expect(screen).toContain('const expired = remainingSeconds <= 0 && lockedUntil !== null;');
+    expect(screen).toMatch(/if \(expired && resolvedPhone\) \{\s*void persistLockoutHint\(resolvedPhone, null\);\s*\}/);
+    expect(screen).toContain("<Button label={t('onboarding.lockout.tryAgain')} disabled={!expired} onPress={() => router.replace('/onboarding/phone')} />");
+    expect(screen.match(/router\.(replace|push)\(/g)).toHaveLength(1);
+    expect(screen.match(/<Button\b/g)).toHaveLength(1);
+    expect(screen).toContain('{!expired && (');
+    expect(screen).not.toMatch(/setTimeout|retry|Retry/);
+  });
+
+  it('the countdown text is the pure function and nothing is formatted in the screen', () => {
+    expect(screen).not.toContain('function formatCountdown');
+    expect(screen).toContain('{lockoutCountdownText(remainingSeconds)}');
+    expect(view).toContain("const m = Math.floor(clamped / 60).toString().padStart(2, '0');");
+    expect(view).toContain("const s = (clamped % 60).toString().padStart(2, '0');");
+  });
+
+  it('the numeral is alone in hero-numeral (no old prefix), carries the static spoken label and is never a live region', () => {
+    expect(screen).toMatch(/<Text\s+variant="hero-numeral"\s+accessible\s+accessibilityRole="timer"\s+accessibilityLabel=\{lockoutSpokenCountdown\(t, remainingSeconds\)\}/);
+    expect(screen).not.toMatch(/accessibilityLiveRegion|liveRegionProps|<LiveAlert\b/);
+    expect(screen).not.toContain("t('onboarding.lockout.countdown'");
+    expect(view).toContain('return spokenCountdown(t, totalSeconds);');
+  });
+
+  it('the lockout is announced twice through announce, by the pure rule, with a ref so the start is spoken once', () => {
+    expect(screen).toContain("import { announce } from '@/lib/a11y';");
+    expect(screen).toContain('const startAnnounced = useRef(false);');
+    expect(screen).toContain('lockoutAnnouncement(startAnnounced.current, remainingSeconds, lockedUntil !== null)');
+    expect(screen).toContain("announce(t('onboarding.lockout.announceStart', { countdown: lockoutSpokenCountdown(t, remainingSeconds) }));");
+    expect(screen).toContain("announce(t('onboarding.lockout.announceExpired'));");
+    expect(screen.match(/\bannounce\(/g)).toHaveLength(2);
+  });
+
+  it('the block: a 48 lock-simple glyph, the title as a heading header, the sentence at body, the shared primary button; no emoji, no back control, no frame', () => {
+    expect(screen).toContain('<Icon name="lock-simple" size="xl" />');
+    expect(screen).toContain('<Text variant="heading" accessibilityRole="header"');
+    expect(screen).toContain('<Text variant="body" themeColor="textSecondary"');
+    expect(screen).not.toMatch(/\p{Extended_Pictographic}/u);
+    expect(screen).not.toMatch(/BackControl|FormFrame|ThemedText|ThemedView|MaterialIcons/);
+  });
+
+  it('the block is centred with its centre at 40% of the free height: a minimum region of 80%, the insets applied once, a scroll for a tall block', () => {
+    expect(screen).toContain('minHeight: lockoutRegionHeight(windowHeight, insets.top, insets.bottom)');
+    expect(screen).toContain('const { height: windowHeight } = useWindowDimensions();');
+    expect(screen.match(/<SafeAreaView/g)).toHaveLength(1);
+    expect(screen).not.toMatch(/edges=/);
+    expect(screen).toContain('<ScrollView contentContainerStyle={styles.scrollContent}>');
+    expect(screen).toMatch(/region: \{[^}]*justifyContent: 'center'/);
+    expect(screen).toMatch(/block: \{\s*alignItems: 'center'/);
+    // The insets are read only to compute the height, never as padding.
+    expect(screen).not.toMatch(/padding\w*: insets|insets\.\w+ \+|paddingBottom|paddingTop:/);
+    expect(view).toContain('export const LOCKOUT_REGION_SHARE = 0.8;');
+  });
+
+  it('the lockout stays on the platform accent and the other onboarding logic is byte-identical to HEAD', () => {
+    expect(screen).not.toMatch(/GymAccentColorProvider|useGymAccentColor/);
+    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/otp.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/onboarding-context.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+  });
+
+  it('lockout.tsx is not on the hex allowlist and holds no hex literal', () => {
+    const allowlist = JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] };
+    expect(allowlist.files).not.toContain('src/app/onboarding/lockout.tsx');
+    expect(hexLiterals(source('app/onboarding/lockout.tsx'))).toEqual([]);
+  });
+
+  it('the new copy is in both languages with the same placeholders and the old prefix key is gone', () => {
+    const keys = (tree: { onboarding: { lockout: Node } }) => Object.keys(tree.onboarding.lockout).sort();
+    expect(keys(fr)).toEqual(keys(en));
+    expect(keys(en)).toEqual(['announceExpired', 'announceStart', 'explanation', 'title', 'tryAgain']);
+    for (const key of keys(en)) {
+      expect(holes(fr.onboarding.lockout[key] as string), key).toEqual(holes(en.onboarding.lockout[key] as string));
+    }
+    expect(holes(en.onboarding.lockout.announceStart as string)).toEqual(['countdown']);
+    expect(en.onboarding.lockout.countdown).toBeUndefined();
+    expect(fr.onboarding.lockout.countdown).toBeUndefined();
+    // The sentence of the epic is unchanged.
+    expect(en.onboarding.lockout.explanation).toBe('Wait 5 minutes, then try again. Contact your gym if you need help sooner.');
   });
 });

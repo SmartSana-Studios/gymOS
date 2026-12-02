@@ -60,7 +60,8 @@
     "lockout": {
       "title": "Trop de tentatives",
       "explanation": "Patientez 5 minutes, puis réessayez. Contactez votre salle si vous avez besoin d'aide plus tôt.",
-      "countdown": "Nouvelle tentative dans {{countdown}}",
+      "announceStart": "Trop de tentatives. Nouvelle tentative possible dans {{countdown}}.",
+      "announceExpired": "Vous pouvez réessayer maintenant.",
       "tryAgain": "Réessayer"
     },
     "profile": {

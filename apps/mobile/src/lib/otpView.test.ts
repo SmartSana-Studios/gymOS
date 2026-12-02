@@ -1,9 +1,16 @@
+import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
 
 import { BARLOW_800_METRICS } from '@/lib/numeralFit';
 import { NUMERAL_MAX_FONT_SCALE, typographyTokens } from '@/constants/typography';
 import { formatCountdown } from '@/lib/localeFormat';
 import {
+  LOCKOUT_REGION_SHARE,
+  lockoutAnnouncement,
+  lockoutCountdownText,
+  lockoutFreeHeight,
+  lockoutRegionHeight,
+  lockoutSpokenCountdown,
   maskPhone,
   OTP_BOX_INPUT_FLAGS,
   OTP_ERROR_KEYS,
@@ -19,6 +26,9 @@ import {
   type OtpErrorKind,
 } from '@/lib/otpView';
 import { inputState } from '@/lib/ui/inputSpec';
+import type { SpokenTranslate } from '@/lib/spoken';
+import en from '@/locales/en.json';
+import fr from '@/locales/fr.json';
 
 // Story 37.3 (UX-DR50, UX-DR103, UX-DR105, UX-DR109, UX-DR143): the pure rules of the code screen.
 
@@ -135,5 +145,123 @@ describe('the resend row (UX-DR109)', () => {
     expect(resendLineVisible(60)).toBe(true);
     expect(resendLineVisible(1)).toBe(true);
     expect(resendLineVisible(0)).toBe(false);
+  });
+});
+
+// Story 37.4 (UX-DR98, UX-DR110, UX-DR159; EXPERIENCE MA-04): the pure rules of the lockout screen.
+
+function translator(lng: 'en' | 'fr'): SpokenTranslate {
+  const i18n = createInstance();
+  void i18n.init({ lng, fallbackLng: 'en', resources: { en: { translation: en }, fr: { translation: fr } }, interpolation: { escapeValue: false }, initAsync: false });
+  return (key, options) => i18n.t(key, options as never) as unknown as string;
+}
+
+describe('lockoutCountdownText (the old formatCountdown, moved unchanged)', () => {
+  it('is two-digit minutes and seconds', () => {
+    expect(lockoutCountdownText(299)).toBe('04:59');
+    expect(lockoutCountdownText(300)).toBe('05:00');
+    expect(lockoutCountdownText(60)).toBe('01:00');
+    expect(lockoutCountdownText(59)).toBe('00:59');
+    expect(lockoutCountdownText(5)).toBe('00:05');
+  });
+
+  it('a zero or negative value shows 00:00', () => {
+    expect(lockoutCountdownText(0)).toBe('00:00');
+    expect(lockoutCountdownText(-12)).toBe('00:00');
+  });
+});
+
+describe('lockoutSpokenCountdown (one catalogue ICU message with plural forms, English and French)', () => {
+  const tEn = translator('en');
+  const tFr = translator('fr');
+
+  it('59 seconds, one minute, zero and five minutes in English', () => {
+    expect(lockoutSpokenCountdown(tEn, 59)).toBe('59 seconds');
+    expect(lockoutSpokenCountdown(tEn, 60)).toBe('1 minute');
+    expect(lockoutSpokenCountdown(tEn, 0)).toBe('0 seconds');
+    expect(lockoutSpokenCountdown(tEn, 300)).toBe('5 minutes');
+    expect(lockoutSpokenCountdown(tEn, 299)).toBe('4 minutes 59 seconds');
+    expect(lockoutSpokenCountdown(tEn, 61)).toBe('1 minute 1 second');
+  });
+
+  it('the same cases in French', () => {
+    expect(lockoutSpokenCountdown(tFr, 59)).toMatch(/^59 secondes$/);
+    expect(lockoutSpokenCountdown(tFr, 60)).toBe('1 minute');
+    expect(lockoutSpokenCountdown(tFr, 0)).toMatch(/^0 seconde/);
+    expect(lockoutSpokenCountdown(tFr, 300)).toBe('5 minutes');
+    expect(lockoutSpokenCountdown(tFr, 299)).toBe('4 minutes 59 secondes');
+  });
+
+  it('the two announcements carry the spoken countdown in one message', () => {
+    expect(tEn('onboarding.lockout.announceStart', { countdown: lockoutSpokenCountdown(tEn, 300) })).toBe('Too many attempts. Try again in 5 minutes.');
+    expect(tEn('onboarding.lockout.announceExpired')).toBe('You can try again now.');
+    expect(tFr('onboarding.lockout.announceStart', { countdown: lockoutSpokenCountdown(tFr, 300) })).toContain('5 minutes');
+  });
+});
+
+describe('lockoutAnnouncement (exactly twice: start and expiry)', () => {
+  it('announces the start on the first tick with seconds left', () => {
+    expect(lockoutAnnouncement(false, 300, true)).toBe('start');
+  });
+
+  it('says nothing second by second while the lock runs', () => {
+    expect(lockoutAnnouncement(true, 299, true)).toBe('none');
+    expect(lockoutAnnouncement(true, 1, true)).toBe('none');
+  });
+
+  it('announces the expiry once the seconds reach zero after a start', () => {
+    expect(lockoutAnnouncement(true, 0, true)).toBe('expired');
+  });
+
+  it('says nothing on the first frame (zero seconds before the first tick) or for a lock already over on arrival', () => {
+    expect(lockoutAnnouncement(false, 0, true)).toBe('none');
+  });
+
+  it('says nothing when there is no lock (a resync that finds none), even with stale seconds', () => {
+    expect(lockoutAnnouncement(false, 120, false)).toBe('none');
+    expect(lockoutAnnouncement(true, 0, false)).toBe('none');
+  });
+
+  it('a whole lockout run speaks exactly twice', () => {
+    let started = false;
+    const spoken: string[] = [];
+    for (const [seconds, lock] of [[0, true], [300, true], [299, true], [2, true], [1, true], [0, true], [0, true]] as const) {
+      const moment = lockoutAnnouncement(started, seconds, lock);
+      if (moment === 'start') started = true;
+      if (moment === 'expired') started = false;
+      if (moment !== 'none') spoken.push(moment);
+    }
+    expect(spoken).toEqual(['start', 'expired']);
+  });
+});
+
+describe('the lockout block position (centre at 40% of the free height)', () => {
+  it('the region is 80% of the free height, so a block centred in it has its centre at 40%', () => {
+    expect(LOCKOUT_REGION_SHARE).toBe(0.8);
+    expect(lockoutRegionHeight(800, 0, 0)).toBe(640);
+    expect(lockoutRegionHeight(800, 50, 30)).toBe(576);
+    expect(lockoutFreeHeight(800, 50, 30)).toBe(720);
+    expect(lockoutRegionHeight(568, 20, 0)).toBe(Math.round(548 * 0.8));
+  });
+
+  it('a degenerate window never goes negative', () => {
+    expect(lockoutRegionHeight(0, 50, 30)).toBe(0);
+    expect(lockoutRegionHeight(Number.NaN, 0, 0)).toBe(0);
+  });
+});
+
+describe('the lockout numeral fits (hero-numeral, "MM:SS": four digits and one separator)', () => {
+  const token = typographyTokens['hero-numeral'];
+
+  it('is a numeral style, capped at 130%', () => {
+    expect(token.numeral).toBe(true);
+  });
+
+  it('at 130% the widest text is under the 280 pt column at 320, and so on one line without shrinking', () => {
+    const width = (4 * BARLOW_800_METRICS.digitEm + BARLOW_800_METRICS.separatorEm) * token.fontSize * NUMERAL_MAX_FONT_SCALE;
+    expect(width).toBeLessThanOrEqual(280);
+    // The shared numeral rule would shrink to 0.6 before wrapping; even that minimum is not needed here.
+    expect(width * 0.6).toBeLessThan(width);
+    expect(token.lineHeight).toBeGreaterThan(0);
   });
 });
