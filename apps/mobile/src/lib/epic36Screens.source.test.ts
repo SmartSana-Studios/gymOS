@@ -119,6 +119,18 @@ const HISTORY_PIECES = [
   'components/history/historyStyles.ts',
 ] as const;
 
+/** The payment pieces (Story 36.10), all prop-only; the phase machine itself stays in the two screens and is pinned in `paymentPhases.source.test.ts`. */
+const PAYMENT_PIECES = [
+  'components/payment/PaymentAmountBlock.tsx',
+  'components/payment/PaymentErrorCard.tsx',
+  'components/payment/PaymentFailure.tsx',
+  'components/payment/PaymentInitiateError.tsx',
+  'components/payment/PaymentPayerPhone.tsx',
+  'components/payment/PaymentPhaseMessage.tsx',
+  'components/payment/PaymentSuccess.tsx',
+  'components/payment/paymentStyles.ts',
+] as const;
+
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
   // Story 36.1: Profile (the screen composes, the hook holds the logic, the pieces are prop-only, the edit dirty check is pure).
@@ -162,16 +174,27 @@ const EPIC_36_FILES = [
   'lib/historyView.ts',
 ] as const;
 
+/** Files a story only extracted: they still hold the old building blocks and the one old hex literal, so the restyle scans over EPIC_36_FILES (no ThemedText, no hex, start
+ * and end only) do not apply yet. They get the scans that already hold: they exist, have no literal sentence and no MaterialIcons. Story 36.11 restyles the payment views
+ * and moves these files into EPIC_36_FILES. The phase machine and the prop-only rule of the pieces are pinned in `paymentPhases.source.test.ts`. */
+const EXTRACTED_ONLY_FILES = [
+  // Story 36.10: Renew and Pay for session (each screen keeps its phase machine as the same text, the pieces are prop-only).
+  'app/renew.tsx',
+  'app/pay-session.tsx',
+  ...PAYMENT_PIECES,
+] as const;
+const SCANNED_FOR_BASICS = [...EPIC_36_FILES, ...EXTRACTED_ONLY_FILES];
+
 describe('the Epic 36 screen files', () => {
-  it.each(EPIC_36_FILES)('%s exists', (file) => {
+  it.each(SCANNED_FOR_BASICS)('%s exists', (file) => {
     expect(existsSync(path(file))).toBe(true);
   });
 
-  it.each(EPIC_36_FILES)('%s has no literal sentence', (file) => {
+  it.each(SCANNED_FOR_BASICS)('%s has no literal sentence', (file) => {
     expect(literalSentences(source(file))).toEqual([]);
   });
 
-  it.each(EPIC_36_FILES)('%s imports no MaterialIcons', (file) => {
+  it.each(SCANNED_FOR_BASICS)('%s imports no MaterialIcons', (file) => {
     expect(materialIconsImports(source(file))).toEqual([]);
   });
 });

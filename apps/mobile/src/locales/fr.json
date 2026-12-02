@@ -606,9 +606,17 @@
   },
   "paySession": {
     "title": "Payer une séance",
+    "plan": "Forfait",
+    "price": "Prix",
+    "payerPhone": "Paiement avec",
+    "payerPhoneHint": "Utilise votre numéro enregistré par défaut — modifiez-le si vous payez depuis un autre téléphone.",
     "confirmButton": "Payer {{amount}} {{currency}}",
+    "sendingPaymentRequest": "Envoi de la demande de paiement…",
     "pending": {
-      "description": "Vérifiez votre téléphone et validez la demande pour payer votre séance."
+      "title": "Demande de paiement envoyée",
+      "description": "Vérifiez votre téléphone et validez la demande pour payer votre séance.",
+      "stillWaiting": "En attente de confirmation… cela peut prendre une minute.",
+      "failed": "Ce paiement n'a pas été approuvé. Vous pouvez réessayer."
     },
     "success": {
       "title": "Séance payée",
@@ -624,7 +632,8 @@
       "alreadyInProgress": "Vous avez déjà un paiement de séance en cours. Vérifiez votre téléphone ou patientez un instant.",
       "noProvider": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",
       "mobileMoneyDisabled": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",
-      "initiateFailed": "Une erreur s'est produite. Réessayez."
+      "initiateFailed": "Une erreur s'est produite. Réessayez.",
+      "payerPhoneInvalid": "Entrez un numéro de téléphone valide"
     },
     "coversDay": "Couvre toute la journée."
   },

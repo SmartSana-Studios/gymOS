@@ -6,8 +6,13 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { PhoneInput } from '@/components/ui/PhoneInput';
+import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
+import { PaymentErrorCard } from '@/components/payment/PaymentErrorCard';
+import { PaymentFailure } from '@/components/payment/PaymentFailure';
+import { PaymentInitiateError } from '@/components/payment/PaymentInitiateError';
+import { PaymentPayerPhone } from '@/components/payment/PaymentPayerPhone';
+import { PaymentPhaseMessage } from '@/components/payment/PaymentPhaseMessage';
+import { PaymentSuccess } from '@/components/payment/PaymentSuccess';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import * as Haptics from 'expo-haptics';
@@ -246,7 +251,7 @@ function PaySessionScreenContent() {
 
     const phoneCheck = initiatePaymentSchema.shape.phoneNumber.safeParse(payerPhone.trim());
     if (!phoneCheck.success) {
-      setPayerPhoneError(t('renew.errors.payerPhoneInvalid'));
+      setPayerPhoneError(t('paySession.errors.payerPhoneInvalid'));
       return;
     }
 
@@ -299,113 +304,74 @@ function PaySessionScreenContent() {
         {loading && <ActivityIndicator style={styles.loadingIndicator} />}
 
         {!loading && loadError && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('paySession.errors.loadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadPaySession()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-            <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-          </Card>
+          <PaymentErrorCard
+            message={t('paySession.errors.loadFailed')}
+            retryLabel={t('common.tryAgain')}
+            onRetry={() => void loadPaySession()}
+            backLabel={t('common.back')}
+            onBack={() => router.back()}
+          />
         )}
 
         {!loading && !loadError && notAvailable && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('paySession.errors.notAvailable')}
-            </ThemedText>
-            <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-          </Card>
+          <PaymentErrorCard message={t('paySession.errors.notAvailable')} backLabel={t('common.back')} onBack={() => router.back()} />
         )}
 
         {!loading && !loadError && !notAvailable && plan && (
           <>
-            <Card style={styles.card}>
-              <View style={styles.row}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.plan')}
-                </ThemedText>
-                <ThemedText type="default">{plan.planName}</ThemedText>
-              </View>
-              <View style={styles.row}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.price')}
-                </ThemedText>
-                <ThemedText type="default">
-                  {plan.planPrice} {plan.planCurrency}
-                </ThemedText>
-              </View>
+            <PaymentAmountBlock
+              planLabel={t('paySession.plan')}
+              planName={plan.planName}
+              priceLabel={t('paySession.price')}
+              priceText={`${plan.planPrice} ${plan.planCurrency}`}>
               <ThemedText type="small" themeColor="textSecondary">
                 {t('paySession.coversDay')}
               </ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })}
               </ThemedText>
-            </Card>
+            </PaymentAmountBlock>
 
             {phase === 'idle' || phase === 'sending' ? (
-              <Card style={styles.card}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.payerPhone')}
-                </ThemedText>
-                <PhoneInput
-                  countries="tara-money"
-                  value={payerPhone}
-                  onChange={(v) => setPayerPhone(v ?? '')}
-                  disabled={phase === 'sending'}
-                />
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.payerPhoneHint')}
-                </ThemedText>
-                {payerPhoneError && (
-                  <ThemedText type="small" style={styles.error}>
-                    {payerPhoneError}
-                  </ThemedText>
-                )}
-              </Card>
+              <PaymentPayerPhone
+                label={t('paySession.payerPhone')}
+                hint={t('paySession.payerPhoneHint')}
+                value={payerPhone}
+                onChange={setPayerPhone}
+                disabled={phase === 'sending'}
+                error={payerPhoneError}
+              />
             ) : null}
 
             <View accessibilityLiveRegion="polite" style={styles.liveRegion}>
             {phase === 'verified' ? (
-              <Card style={styles.card}>
-                <ThemedText type="default">{t('paySession.success.title')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('paySession.success.description')}
-                </ThemedText>
-                <Button label={t('paySession.success.scanButton')} onPress={handleScanNow} />
-              </Card>
+              <PaymentSuccess
+                title={t('paySession.success.title')}
+                description={t('paySession.success.description')}
+                actionLabel={t('paySession.success.scanButton')}
+                onAction={handleScanNow}
+              />
             ) : phase === 'flagged' ? (
-              <Card style={styles.card}>
-                <ThemedText type="small" style={styles.error}>
-                  {t('renew.pending.failed')}
-                </ThemedText>
-                <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
-                <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-              </Card>
+              <PaymentFailure
+                message={t('paySession.pending.failed')}
+                retryLabel={t('common.tryAgain')}
+                onRetry={handleTryAgain}
+                backLabel={t('common.back')}
+                onBack={() => router.back()}
+              />
             ) : isWatching ? (
-              <Card style={styles.card}>
-                <ThemedText type="default">{t('renew.pending.title')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('paySession.pending.description')}
-                </ThemedText>
-                {phase === 'stillWaiting' && (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('renew.pending.stillWaiting')}
-                  </ThemedText>
-                )}
-              </Card>
+              <PaymentPhaseMessage
+                title={t('paySession.pending.title')}
+                description={t('paySession.pending.description')}
+                stillWaiting={phase === 'stillWaiting' ? t('paySession.pending.stillWaiting') : null}
+              />
             ) : (
               <>
-                {initiateError && (
-                  <ThemedText type="small" style={styles.error} accessibilityRole="alert">
-                    {initiateError}
-                  </ThemedText>
-                )}
+                {initiateError && <PaymentInitiateError message={initiateError} alert />}
                 <Button
                   label={
                     phase === 'sending'
-                      ? t('renew.sendingPaymentRequest')
+                      ? t('paySession.sendingPaymentRequest')
                       : t('paySession.confirmButton', { amount: plan.planPrice, currency: plan.planCurrency })
                   }
                   loading={phase === 'sending'}
@@ -441,16 +407,5 @@ const styles = StyleSheet.create({
   },
   loadingIndicator: {
     marginTop: Spacing.four,
-  },
-  card: {
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  error: {
-    color: '#F87171',
   },
 });

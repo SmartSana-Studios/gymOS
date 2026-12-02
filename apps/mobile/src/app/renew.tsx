@@ -2,12 +2,17 @@ import { initiatePaymentSchema } from '@gymos/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { PhoneInput } from '@/components/ui/PhoneInput';
+import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
+import { PaymentErrorCard } from '@/components/payment/PaymentErrorCard';
+import { PaymentFailure } from '@/components/payment/PaymentFailure';
+import { PaymentInitiateError } from '@/components/payment/PaymentInitiateError';
+import { PaymentPayerPhone } from '@/components/payment/PaymentPayerPhone';
+import { PaymentPhaseMessage } from '@/components/payment/PaymentPhaseMessage';
+import { PaymentSuccess } from '@/components/payment/PaymentSuccess';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
@@ -270,99 +275,49 @@ function RenewScreenContent() {
         {loading && <ActivityIndicator style={styles.loadingIndicator} />}
 
         {!loading && loadError && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('renew.errors.loadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadRenew()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-          </Card>
+          <PaymentErrorCard message={t('renew.errors.loadFailed')} retryLabel={t('common.tryAgain')} onRetry={() => void loadRenew()} />
         )}
 
-        {!loading && !loadError && noActivePlan && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('renew.errors.noActivePlan')}
-            </ThemedText>
-          </Card>
-        )}
+        {!loading && !loadError && noActivePlan && <PaymentErrorCard message={t('renew.errors.noActivePlan')} />}
 
         {!loading && !loadError && !noActivePlan && plan && (
           <>
-            <Card style={styles.card}>
-              <View style={styles.row}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.plan')}
-                </ThemedText>
-                <ThemedText type="default">{plan.planName}</ThemedText>
-              </View>
-              <View style={styles.row}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.price')}
-                </ThemedText>
-                <ThemedText type="default">
-                  {plan.planPrice} {plan.planCurrency}
-                </ThemedText>
-              </View>
-            </Card>
+            <PaymentAmountBlock
+              planLabel={t('renew.plan')}
+              planName={plan.planName}
+              priceLabel={t('renew.price')}
+              priceText={`${plan.planPrice} ${plan.planCurrency}`}
+            />
 
             {phase === 'idle' || phase === 'sending' ? (
-              <Card style={styles.card}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.payerPhone')}
-                </ThemedText>
-                <PhoneInput
-                  countries="tara-money"
-                  value={payerPhone}
-                  onChange={(v) => setPayerPhone(v ?? '')}
-                  disabled={phase === 'sending'}
-                />
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.payerPhoneHint')}
-                </ThemedText>
-                {payerPhoneError && (
-                  <ThemedText type="small" style={styles.error}>
-                    {payerPhoneError}
-                  </ThemedText>
-                )}
-              </Card>
+              <PaymentPayerPhone
+                label={t('renew.payerPhone')}
+                hint={t('renew.payerPhoneHint')}
+                value={payerPhone}
+                onChange={setPayerPhone}
+                disabled={phase === 'sending'}
+                error={payerPhoneError}
+              />
             ) : null}
 
             {phase === 'verified' ? (
-              <Card style={styles.card}>
-                <ThemedText type="default">{t('renew.success.title')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.success.description')}
-                </ThemedText>
-                <Button label={t('renew.success.doneButton')} onPress={handleDone} />
-              </Card>
+              <PaymentSuccess
+                title={t('renew.success.title')}
+                description={t('renew.success.description')}
+                actionLabel={t('renew.success.doneButton')}
+                onAction={handleDone}
+              />
             ) : phase === 'flagged' ? (
-              <Card style={styles.card}>
-                <ThemedText type="small" style={styles.error}>
-                  {t('renew.pending.failed')}
-                </ThemedText>
-                <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
-              </Card>
+              <PaymentFailure message={t('renew.pending.failed')} retryLabel={t('common.tryAgain')} onRetry={handleTryAgain} />
             ) : isWatching ? (
-              <Card style={styles.card}>
-                <ThemedText type="default">{t('renew.pending.title')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.pending.description')}
-                </ThemedText>
-                {phase === 'stillWaiting' && (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('renew.pending.stillWaiting')}
-                  </ThemedText>
-                )}
-              </Card>
+              <PaymentPhaseMessage
+                title={t('renew.pending.title')}
+                description={t('renew.pending.description')}
+                stillWaiting={phase === 'stillWaiting' ? t('renew.pending.stillWaiting') : null}
+              />
             ) : (
               <>
-                {initiateError && (
-                  <ThemedText type="small" style={styles.error}>
-                    {initiateError}
-                  </ThemedText>
-                )}
+                {initiateError && <PaymentInitiateError message={initiateError} />}
                 <Button
                   label={phase === 'sending' ? t('renew.sendingPaymentRequest') : t('renew.confirmButton')}
                   loading={phase === 'sending'}
@@ -391,16 +346,5 @@ const styles = StyleSheet.create({
   },
   loadingIndicator: {
     marginTop: Spacing.four,
-  },
-  card: {
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  error: {
-    color: '#F87171',
   },
 });

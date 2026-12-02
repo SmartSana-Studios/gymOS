@@ -606,9 +606,17 @@
   },
   "paySession": {
     "title": "Buy a paid session",
+    "plan": "Plan",
+    "price": "Price",
+    "payerPhone": "Paying with",
+    "payerPhoneHint": "Defaults to your registered number — edit it if you're paying from a different phone.",
     "confirmButton": "Pay {{amount}} {{currency}}",
+    "sendingPaymentRequest": "Sending payment request…",
     "pending": {
-      "description": "Check your phone and approve the prompt to buy your paid session."
+      "title": "Payment request sent",
+      "description": "Check your phone and approve the prompt to buy your paid session.",
+      "stillWaiting": "Still waiting for confirmation… this can take a minute.",
+      "failed": "This payment wasn't approved. You can try again."
     },
     "success": {
       "title": "Paid session confirmed",
@@ -624,7 +632,8 @@
       "alreadyInProgress": "You already have a paid session payment in progress. Check your phone or wait a moment.",
       "noProvider": "Mobile Money payment isn't available right now. See the front desk to pay with cash.",
       "mobileMoneyDisabled": "Mobile Money payment isn't available right now. See the front desk to pay with cash.",
-      "initiateFailed": "Something went wrong. Try again."
+      "initiateFailed": "Something went wrong. Try again.",
+      "payerPhoneInvalid": "Enter a valid phone number"
     },
     "coversDay": "Covers the whole day."
   },

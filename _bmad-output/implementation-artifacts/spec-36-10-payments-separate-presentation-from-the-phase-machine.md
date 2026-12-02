@@ -2,7 +2,7 @@
 title: '36-10 Payments: separate presentation from the phase machine (MA-30, MA-17, extraction only)'
 type: 'refactor'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e6458445'
@@ -58,12 +58,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] `components/payment/*` and the screens: replace the JSX with the pieces, remove the moved styles and unused imports, keep all logic text; hex-allowlist swap
-- [ ] `locales/en.json`, `fr.json`: the nine `paySession.*` keys; Pay for session reads them; a script proves the values equal the old `renew.*` values
-- [ ] `lib/paymentPhases.source.test.ts` (new), `lib/epic36Screens.source.test.ts` (extend); stage first, then show a new pin fail against the old screens and one against a mutation of the machine
-- [ ] diff the logic section of both screens against HEAD (only the JSX, imports, styles and keys differ)
-- [ ] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (device walk to 38.1 with the Epic 19 kit, weakest phone to 38.6, what 36.11 inherits), `sprint-status.yaml` (`36-10` to `review`, one `last_updated` line), the story notes, one local commit with "36-10" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] `components/payment/*` and the screens: replace the JSX with the pieces, remove the moved styles and unused imports, keep all logic text; hex-allowlist swap
+- [x] `locales/en.json`, `fr.json`: the nine `paySession.*` keys; Pay for session reads them; a script proves the values equal the old `renew.*` values
+- [x] `lib/paymentPhases.source.test.ts` (new), `lib/epic36Screens.source.test.ts` (extend); stage first, then show a new pin fail against the old screens and one against a mutation of the machine
+- [x] diff the logic section of both screens against HEAD (only the JSX, imports, styles and keys differ)
+- [x] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (device walk to 38.1 with the Epic 19 kit, weakest phone to 38.6, what 36.11 inherits), `sprint-status.yaml` (`36-10` to `review`, one `last_updated` line), the story notes, one local commit with "36-10" in the subject
 
 **Acceptance Criteria:**
 - Given the two screens, when their presentation is extracted, then `components/payment/` holds the amount block, payer phone row, phase message, initiate-error line, success view and failure view taking props and callbacks only, and nothing that decides a phase moved or changed (diffed against HEAD and pinned as text).
@@ -74,7 +74,14 @@ context:
 
 ## Implementation Notes
 
-(filled at closure)
+Built in the right order: the spec and the sprint-status line were committed (`5c31c415`) before any code. Baseline before any edit: the mobile suite was green at 4108 tests in 131 files. Real sizes, before to after: `app/renew.tsx` 406 to 350 lines, `app/pay-session.tsx` 456 to 411; new `components/payment/` with seven pieces and `paymentStyles.ts`, new `lib/paymentPhases.source.test.ts` (55 tests). Mobile suite 4108 to 4193 tests (132 files); typecheck, `check:i18n` (755 keys, parity) and lint (72 warnings, baseline 73, no error, none new on the touched files) pass.
+
+Judgment calls: (1) the brief for this run said the phase machine moves into a hook; the story's acceptance criteria say everything that decides a phase "stays in the two screen files, byte for byte" and the new source test reads both screen files, so the machine stayed and only the presentation moved (a diff of the logic section of both files against HEAD shows only the imports and one key differ); (2) `paySession.errors.payerPhoneInvalid` is a ninth borrowed key beyond the eight the story lists, moved because the screen borrowed it too and the criterion is that Pay for session no longer borrows Renew's keys; the nine values were checked by script as word for word equal to the old `renew.*` values in English and French, and Renew's keys are unchanged; (3) the price still renders as the plan price, a space and the currency (the instruction to use `formatFcfa` for money applies to the amount block of 36.11, because changing the text now would change what is visible in an extraction story; recorded in `deferred-work.md` as inherited by 36.11); (4) the pieces keep `ThemedText`, `Card` and the one `#F87171` in a shared `paymentStyles.ts` (the Profile 36.1 precedent), so `hex-allowlist.json` swaps two entries for one (it shrinks), and because the restyle scans over `EPIC_36_FILES` would reject them the new files join a separate `EXTRACTED_ONLY_FILES` list in `epic36Screens.source.test.ts` that gets the exists, no-sentence and no-`MaterialIcons` scans only (36.11 moves them across).
+
+Test edits beyond new tests: one addition in `lib/epic36Screens.source.test.ts` (the `PAYMENT_PIECES` and `EXTRACTED_ONLY_FILES` lists and the three basic scans now run over them as well); nothing retargeted, nothing weakened. `services/payments.test.ts`, `payments.receiptActor.test.ts`, `sessionState.test.ts`, `sessionState.cover.test.ts`, `accessibility.source.test.ts`, `checkinScreen.source.test.ts` and `voiceRules.test.ts` are untouched and pass. New pins shown failing once (edits staged first): the old `pay-session.tsx` from HEAD fails three of the new pins (no old presentation, no `renew.` key, the nine own keys read); a changed `45_000`, a dropped `'session'` purpose and a `supabase` import in a piece each fail the matching pin.
+
+No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed. Device walk to Story 38.1, weakest phone to 38.6, what 36.11 inherits (`deferred-work.md`).
+
 
 ## Spec Change Log
 

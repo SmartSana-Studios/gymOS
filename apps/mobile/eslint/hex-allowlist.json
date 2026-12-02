@@ -7,7 +7,6 @@
     "src/app/onboarding/phone.tsx",
     "src/app/onboarding/plan.tsx",
     "src/app/onboarding/profile.tsx",
-    "src/app/pay-session.tsx",
-    "src/app/renew.tsx"
+    "src/components/payment/paymentStyles.ts"
   ]
 }
