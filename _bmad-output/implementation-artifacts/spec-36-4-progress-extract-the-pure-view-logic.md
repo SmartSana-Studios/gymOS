@@ -2,7 +2,7 @@
 title: '36-4 Progress: extract the pure view logic (MA-15, extraction only)'
 type: 'refactor'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '629597da'
@@ -66,10 +66,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/progressView.ts` and `lib/progressView.test.ts` -- test first, every matrix row, green before the screen moves
-- [ ] `app/progress/index.tsx` imports the module; remove the inline definitions; map the role to the same status token
-- [ ] `lib/epic36Screens.source.test.ts` (extend), `lib/localeFormat.source.test.ts` (retarget the one ceiling key); stage first, then show one new pin fail against the old screen and one rule fail against a regression
-- [ ] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (device check to 38.1, weakest phone to 38.6, what 36.5 inherits), `sprint-status.yaml` (`36-4` to `review`, one `last_updated` line), the story notes, one local commit with "36-4" in the subject
+- [x] `lib/progressView.ts` and `lib/progressView.test.ts` -- test first, every matrix row, green before the screen moves
+- [x] `app/progress/index.tsx` imports the module; remove the inline definitions; map the role to the same status token
+- [x] `lib/epic36Screens.source.test.ts` (extend), `lib/localeFormat.source.test.ts` (retarget the one ceiling key); stage first, then show one new pin fail against the old screen and one rule fail against a regression
+- [x] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (device check to 38.1, weakest phone to 38.6, what 36.5 inherits), `sprint-status.yaml` (`36-4` to `review`, one `last_updated` line), the story notes, one local commit with "36-4" in the subject
 
 **Acceptance Criteria:**
 - Given the helpers listed in Story 36.4, when they move, then they live in `lib/progressView.ts` as pure functions with the same bodies, `resolveDeltaColor` returns `success` or `neutral`, and the screen imports them.
@@ -79,6 +79,14 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass with at least 3743 tests plus the new ones (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order this time: the spec and the sprint-status line were committed (`f80c69e0`) before any code. Then the pure module and its test first (26 tests green before the screen moved), the screen, the source pins. Real sizes: `app/progress/index.tsx` 651 to 560 lines, new `lib/progressView.ts` (114) and `lib/progressView.test.ts`. Mobile suite 3743 to 3780 tests (126 files); typecheck, `check:i18n` (707 keys, parity, no new key) and lint (73 warnings, baseline 73, no new one on the touched files) pass.
+
+Judgment calls: (1) `summarizeWeight` is an addition to the epic's list of helpers: the same three expressions as in the screen, moved so the delta that feeds the rule is tested too; (2) the screen keeps a tiny `DELTA_STATUS` map from role to the two status tokens, so the visible colours are exactly the old ones; (3) `formatDelta` was already extracted by Story 33.2 and stays in `lib/progressFormat.ts`.
+
+Test edits beyond new tests: one retarget in `lib/localeFormat.source.test.ts` (the ceiling entry for the one raw `toLocaleDateString` call moves from `app/progress/index.tsx` to `lib/progressView.ts`, same count, same total, nothing weakened). `engagementGate.test.ts`, `decimalInput.source.test.ts` and `homeStreakLine.test.ts` are untouched and pass. New pins shown failing once (edits staged first): the old screen from HEAD fails two of the new `epic36Screens.source.test.ts` pins, and a flipped delta comparison fails two `progressView.test.ts` tests and the rule pin.
+
+No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed. Device check to Story 38.1, weakest phone to 38.6, what 36.5 inherits (`deferred-work.md`).
 
 ## Spec Change Log
 

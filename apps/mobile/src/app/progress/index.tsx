@@ -15,7 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { getContrastTextColor } from '@/lib/color-contrast';
 import { formatDelta, formatMeasurement } from '@/lib/progressFormat';
-import type { ResolvedColors } from '@/lib/themeResolve';
+import { buildMeasurementRows, buildWeightChartGeometry, CHART_HEIGHT, formatChartDate, resolveDeltaColor, summarizeWeight } from '@/lib/progressView';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { supabase } from '@/lib/supabase';
@@ -23,100 +23,12 @@ import {
   getCachedProgressPayload,
   getCurrentMember,
   loadProgressScreenData,
-  type ProgressEntryRow,
   type ProgressScreenData,
 } from '@/services/progress';
 
-const MEASUREMENT_FIELDS: { key: 'waistCm' | 'chestCm' | 'hipsCm' | 'armsCm' | 'thighsCm'; labelKey: string }[] = [
-  { key: 'waistCm', labelKey: 'progress.screen.waistLabel' },
-  { key: 'chestCm', labelKey: 'progress.screen.chestLabel' },
-  { key: 'hipsCm', labelKey: 'progress.screen.hipsLabel' },
-  { key: 'armsCm', labelKey: 'progress.screen.armsLabel' },
-  { key: 'thighsCm', labelKey: 'progress.screen.thighsLabel' },
-];
-
-const CHART_HEIGHT = 160;
-const CHART_PADDING = 16;
-
-function formatChartDate(value: string, locale: string): string {
-  return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });
-}
-
-interface ChartPoint {
-  x: number;
-  y: number;
-  loggedAt: string;
-  weightKg: number;
-}
-
-// Story 10.3 Task 5: this codebase has no charting library anywhere
-// (confirmed via `grep -iE "chart|victory|skia|svg" apps/mobile/package.json`
-// returning zero matches before this story) -- EXPERIENCE.md MA-15
-// explicitly leaves the choice to the implementer, "no new dependency
-// mandated." `react-native-svg` was added (`npx expo install`, letting Expo
-// resolve the SDK-57-compatible version) and this draws a single polyline +
-// tappable point markers directly, rather than pulling in a full charting
-// library for one simple line series. Recorded in docs/decisions.md.
-function buildWeightChartGeometry(entries: ProgressEntryRow[], width: number): { path: string; points: ChartPoint[] } {
-  const weightEntries = entries.filter((entry): entry is ProgressEntryRow & { weightKg: number } => entry.weightKg != null);
-  if (weightEntries.length < 2) return { path: '', points: [] };
-
-  const times = weightEntries.map((entry) => new Date(entry.loggedAt).getTime());
-  const weights = weightEntries.map((entry) => entry.weightKg);
-  const minTime = Math.min(...times);
-  const maxTime = Math.max(...times);
-  const minWeight = Math.min(...weights);
-  const maxWeight = Math.max(...weights);
-  const timeSpan = maxTime - minTime || 1;
-  const weightSpan = maxWeight - minWeight || 1;
-  const innerWidth = width - CHART_PADDING * 2;
-  const innerHeight = CHART_HEIGHT - CHART_PADDING * 2;
-
-  const points: ChartPoint[] = weightEntries.map((entry, index) => ({
-    x: CHART_PADDING + ((times[index] - minTime) / timeSpan) * innerWidth,
-    y: CHART_PADDING + innerHeight - ((entry.weightKg - minWeight) / weightSpan) * innerHeight,
-    loggedAt: entry.loggedAt,
-    weightKg: entry.weightKg,
-  }));
-
-  const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
-  return { path, points };
-}
-
-interface MeasurementRow {
-  key: string;
-  label: string;
-  latest: number;
-  delta: number | null;
-}
-
-function buildMeasurementRows(entries: ProgressEntryRow[], t: (key: string) => string): MeasurementRow[] {
-  const rows: MeasurementRow[] = [];
-  for (const field of MEASUREMENT_FIELDS) {
-    const values = entries.map((entry) => entry[field.key]).filter((value): value is number => value != null);
-    if (values.length < 2) continue;
-    const latest = values[values.length - 1];
-    const previous = values[values.length - 2];
-    rows.push({ key: field.key, label: t(field.labelKey), latest, delta: latest - previous });
-  }
-  return rows;
-}
-
-// EXPERIENCE.md:924 "never red on this screen" -- reuses the existing
-// green/gray hex values from subscription-status.ts's STATUS_COLORS rather
-// than inventing new ones. `build_muscle` reads a weight *increase* as
-// "toward goal" -- this schema's only numeric trend is body weight (no
-// muscle-mass/body-fat metric exists), an imperfect but the only available
-// proxy; recorded in the story's Dev Notes ("Why build_muscle Maps to a
-// Weight Increase").
-function resolveDeltaColor(goal: ProgressScreenData['goal'], deltaKg: number | null, colors: ResolvedColors): string {
-  const good = colors.status[STATUS_COLORS.active].text;
-  const quiet = colors.status[STATUS_COLORS.no_plan].text;
-  if (deltaKg == null) return quiet;
-  if (goal === 'lose_weight') return deltaKg < 0 ? good : quiet;
-  if (goal === 'build_muscle') return deltaKg > 0 ? good : quiet;
-  return quiet;
-}
+// Story 36.4: the calculations (the chart geometry, the measurement rows, the delta rule, the weight summary) live in lib/progressView.ts, pure and tested. The delta rule returns
+// a role and this screen maps it to the same status tokens it always read: green toward the goal, the quiet grey otherwise, never red (EXPERIENCE MA-15).
+const DELTA_STATUS = { success: STATUS_COLORS.active, neutral: STATUS_COLORS.no_plan } as const;
 
 /** MA-15. On mount, resolves the caller's own member id (`getCurrentMember`,
  * reused from `services/progress.ts`) then `loadProgressScreenData`. AC #3:
@@ -290,11 +202,8 @@ function ProgressScreenContent() {
   }
 
   const entries = screenData?.entries ?? [];
-  const weightEntries = entries.filter((entry): entry is ProgressEntryRow & { weightKg: number } => entry.weightKg != null);
-  const currentWeight = weightEntries.length > 0 ? weightEntries[weightEntries.length - 1].weightKg : null;
-  const baselineWeight = screenData?.startingWeightKg ?? (weightEntries.length > 0 ? weightEntries[0].weightKg : null);
-  const deltaKg = currentWeight != null && baselineWeight != null ? currentWeight - baselineWeight : null;
-  const deltaColor = resolveDeltaColor(screenData?.goal ?? null, deltaKg, theme.colors);
+  const { currentWeight, deltaKg } = summarizeWeight(entries, screenData?.startingWeightKg);
+  const deltaColor = theme.colors.status[DELTA_STATUS[resolveDeltaColor(screenData?.goal ?? null, deltaKg)]].text;
 
   const { path: chartPath, points: chartPoints } = buildWeightChartGeometry(entries, chartWidth || 300);
   const selectedPoint = selectedPointIndex != null ? chartPoints[selectedPointIndex] : null;

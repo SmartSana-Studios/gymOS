@@ -96,6 +96,8 @@ const EPIC_36_FILES = [
   'components/LogEntrySheet.tsx',
   'components/LogEntryPhotoField.tsx',
   'lib/logEntryForm.ts',
+  // Story 36.4: the pure view logic of Progress.
+  'lib/progressView.ts',
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -541,5 +543,84 @@ describe('the Log entry sheet (Story 36.3)', () => {
   it('the scanners see what they look for in the sheet (positive controls)', () => {
     expect(hexLiterals("color: '#F87171'")).toHaveLength(1);
     expect(propOnlyViolations("import { logProgressEntry } from '@/services/progress';")).toEqual(['forbidden import']);
+  });
+});
+
+describe('the Progress pure view logic (Story 36.4)', () => {
+  const view = stripComments(source('lib/progressView.ts'));
+  const screen = stripComments(source('app/progress/index.tsx'));
+
+  it('is pure: no React, react-native, expo, supabase, offline context or theme import, and a service only as a type', () => {
+    const imports = [...view.matchAll(/^import\s+(?:type\s+)?[^;]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[0]);
+    expect(imports).toEqual(["import type { ProgressEntryRow, ProgressScreenData } from '@/services/progress'"]);
+    expect(view).not.toMatch(/\bfetch\s*\(|\bsupabase\b|useState|useEffect|StyleSheet|\bconsole\./);
+  });
+
+  it('holds the moved definitions as the same text', () => {
+    expect(view).toContain("export const CHART_HEIGHT = 160;");
+    expect(view).toContain("export const CHART_PADDING = 16;");
+    expect(view).toContain("return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });");
+    expect(view).toContain('if (weightEntries.length < 2) return { path: \'\', points: [] };');
+    expect(view).toContain('x: CHART_PADDING + ((times[index] - minTime) / timeSpan) * innerWidth,');
+    expect(view).toContain('y: CHART_PADDING + innerHeight - ((entry.weightKg - minWeight) / weightSpan) * innerHeight,');
+    expect(view).toContain("const path = points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');");
+    expect(view).toContain('if (values.length < 2) continue;');
+    expect(view).toContain('rows.push({ key: field.key, label: t(field.labelKey), latest, delta: latest - previous });');
+    expect(view).toContain('const baselineWeight = startingWeightKg ?? (weightEntries.length > 0 ? weightEntries[0].weightKg : null);');
+  });
+
+  it('the delta rule returns a role name, never a colour, and has no danger branch', () => {
+    const rule = view.slice(view.indexOf('export function resolveDeltaColor'), view.indexOf('export interface WeightSummary'));
+    expect(rule).toContain("): DeltaRole {");
+    expect(rule).toContain("if (goal === 'lose_weight') return deltaKg < 0 ? 'success' : 'neutral';");
+    expect(rule).toContain("if (goal === 'build_muscle') return deltaKg > 0 ? 'success' : 'neutral';");
+    expect(view).toContain("export type DeltaRole = 'success' | 'neutral';");
+    expect(hexLiterals(view)).toEqual([]);
+    expect(view).not.toMatch(/danger|STATUS_COLORS|colors\./);
+  });
+
+  it('the screen imports the helpers and no longer defines them', () => {
+    expect(screen).toMatch(/import \{[^}]*\bbuildWeightChartGeometry\b[^}]*\} from '@\/lib\/progressView';/);
+    for (const name of ['MEASUREMENT_FIELDS', 'CHART_PADDING', 'formatChartDate', 'buildWeightChartGeometry', 'buildMeasurementRows', 'resolveDeltaColor', 'summarizeWeight']) {
+      expect(screen, name).not.toMatch(new RegExp(`(?:function|const|interface)\\s+${name}\\b`));
+    }
+    expect(screen).not.toMatch(/\.toLocaleDateString|\.toFixed\(|weightEntries/);
+  });
+
+  it('the screen maps the role to the same status tokens it read before: green toward the goal, the quiet grey otherwise', () => {
+    expect(screen).toContain('const DELTA_STATUS = { success: STATUS_COLORS.active, neutral: STATUS_COLORS.no_plan } as const;');
+    expect(screen).toContain('theme.colors.status[DELTA_STATUS[resolveDeltaColor(screenData?.goal ?? null, deltaKg)]].text');
+  });
+
+  it('the screen data flow is the same text: member lookup, cache fallback, request-id guard, refetch on focus, point reset and signed photo URLs', () => {
+    for (const line of [
+      'const requestId = ++requestIdRef.current;',
+      'const isCurrent = () => requestIdRef.current === requestId;',
+      'member = await getCurrentMember(userId);',
+      'const cached = getCachedProgressPayload(member.memberId);',
+      'const { data } = await loadProgressScreenData(member.memberId);',
+      'const cached = member ? getCachedProgressPayload(member.memberId) : null;',
+      'useFocusEffect(',
+      'void loadScreen();',
+      'if (prevScreenData !== screenData) {',
+      'setSelectedPointIndex(null);',
+      'const missing = screenData.photos.filter((photo) => !(photo.id in photoSignedUrls));',
+      'missing.map(async (photo) => [photo.id, await getProgressPhotoSignedUrl(photo.photoPath)] as const),',
+      "router.push('/progress/entries')",
+    ]) {
+      expect(screen, line).toContain(line);
+    }
+  });
+
+  it('the Progress services and the three logic libraries are still byte-identical to HEAD', () => {
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/services/progress.ts', 'src/lib/progressFormat.ts', 'src/lib/photo-upload.ts', 'src/lib/offline-sync-context.tsx', 'src/lib/decimalInput.ts'], {
+      cwd: fileURLToPath(new URL('../..', import.meta.url)),
+    });
+    expect(result.status).toBe(0);
+  });
+
+  it('the scanners see what they look for in the module (positive controls)', () => {
+    expect(hexLiterals("const quiet = '#9CA3AF';")).toHaveLength(1);
+    expect(literalSentences("const label = 'Since the start';")).toHaveLength(1);
   });
 });

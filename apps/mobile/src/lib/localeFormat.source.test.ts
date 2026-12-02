@@ -38,7 +38,7 @@ const CEILINGS: Record<string, { calls: number; story: string }> = {
   'app/(tabs)/history/index.tsx': { calls: 2, story: '36.9' },
   'app/(tabs)/history/payment/[id].tsx': { calls: 1, story: '36.8' },
   'app/plan.tsx': { calls: 1, story: '36.8' },
-  'app/progress/index.tsx': { calls: 1, story: '36.5' },
+  'lib/progressView.ts': { calls: 1, story: '36.5 (formatChartDate moved here from app/progress/index.tsx in 36.4)' },
   'app/progress/entries.tsx': { calls: 1, story: '36.6' },
   'app/onboarding/plan.tsx': { calls: 1, story: '37.7' },
 };
