@@ -2,7 +2,6 @@
   "note": "Files under src/ that still carry a hex or rgba() literal (Story 32.2, FR-252). The hex-literal lint rule is off for these files only. The list can only shrink: src/lib/hexLiterals.test.ts fails if an entry no longer has a literal, so delete the entry when the last literal goes. Story 38.3 drives it to empty. Do not add a file here; use a token from src/constants/tokens.ts.",
   "files": [
     "src/app/onboarding/body-profile.tsx",
-    "src/app/onboarding/otp.tsx",
     "src/app/onboarding/plan.tsx",
     "src/app/onboarding/profile.tsx"
   ]

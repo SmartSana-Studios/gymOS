@@ -75,6 +75,10 @@ const EPIC_37_FILES = [
   'components/ui/CountryPickerModal.tsx',
   'components/ui/CountryRow.tsx',
   'lib/countrySearch.ts',
+  // Story 37.3: the code screen (MA-03; the screen keeps the verification as the same text, the boxes are a prop-only part, the rules are pure).
+  'app/onboarding/otp.tsx',
+  'components/ui/OtpInput.tsx',
+  'lib/otpView.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -282,7 +286,6 @@ describe('Language and phone (Story 37.1)', () => {
       'src/lib/languageSync.ts',
       'src/lib/supabase.ts',
       'src/hooks/use-session.tsx',
-      'src/app/onboarding/otp.tsx',
       'src/app/onboarding/lockout.tsx',
     ];
     const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd });
@@ -306,7 +309,7 @@ describe('Language and phone (Story 37.1)', () => {
   it('phone.tsx left the hex allowlist and the allowlist only shrank', () => {
     const allowlist = JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] };
     expect(allowlist.files).not.toContain('src/app/onboarding/phone.tsx');
-    expect(allowlist.files.length).toBeLessThanOrEqual(4);
+    expect(allowlist.files.length).toBeLessThanOrEqual(3);
   });
 
   it('the new copy is in both languages with the same placeholders, the old language keys are gone, and the example line is one message', () => {
@@ -477,5 +480,186 @@ describe('Country picker (Story 37.2)', () => {
     expect(fr.phoneInput.noCountryFound).toBeUndefined();
     expect(en.phoneInput.noCountryMatches).toBe('No country matches');
     expect(Object.keys(fr.phoneInput).sort()).toEqual(Object.keys(en.phoneInput).sort());
+  });
+});
+
+describe('Verification code (Story 37.3)', () => {
+  const screen = stripComments(source('app/onboarding/otp.tsx'));
+  const boxes = stripComments(source('components/ui/OtpInput.tsx'));
+  const view = stripComments(source('lib/otpView.ts'));
+  type Node = { [key: string]: string | Node };
+  const en = JSON.parse(source('locales/en.json')) as { onboarding: { otp: Node } };
+  const fr = JSON.parse(source('locales/fr.json')) as { onboarding: { otp: Node } };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+  const between = (from: string, to: string) => screen.slice(screen.indexOf(from), screen.indexOf(to));
+
+  it('the constants and the countdown effect are the same text', () => {
+    expect(screen).toContain('const CODE_LENGTH = 6;');
+    expect(screen).toContain('const INITIAL_COUNTDOWN_SECONDS = 60;');
+    expect(screen).toMatch(
+      /useEffect\(\(\) => \{\s*if \(countdown <= 0\) return;\s*const timer = setInterval\(\(\) => setCountdown\(\(c\) => Math\.max\(0, c - 1\)\), 1000\);\s*return \(\) => clearInterval\(timer\);\s*\}, \[countdown\]\);/,
+    );
+  });
+
+  it('verifyCode takes the code as an argument and keeps its calls in today\'s order: verifyOtp, the display_name lookup, setOtpVerified, then the replace to goal or profile', () => {
+    const flow = between('async function verifyCode(codeToVerify: string) {', 'function handleCodeChange');
+    expect(flow).toMatch(/if \(!phone\) return;\s*setVerifying\(true\);\s*setError\(null\);/);
+    expect(flow).toMatch(/supabase\.auth\.verifyOtp\(\{\s*phone,\s*token: codeToVerify,\s*type: 'sms',\s*\}\)/);
+    expect(flow).toContain('if (verifyError || !data.session) {');
+    expect(flow).toMatch(/\.from\('users'\)\s*\.select\('display_name'\)\s*\.eq\('id', data\.session\.user\.id\)\s*\.single\(\);/);
+    expect(flow.indexOf('verifyOtp')).toBeLessThan(flow.indexOf(".from('users')"));
+    expect(flow).toMatch(/setOtpVerified\(true\);\s*router\.replace\(userRow\?\.display_name \? '\/onboarding\/goal' : '\/onboarding\/profile'\);/);
+    expect(flow.indexOf('setOtpVerified(true)')).toBeGreaterThan(flow.indexOf(".from('users')"));
+    expect(flow).toMatch(/\} finally \{\s*setVerifying\(false\);\s*\}/);
+    expect(screen.match(/supabase\.auth\.verifyOtp\(/g)).toHaveLength(1);
+    expect(screen.match(/router\.replace\(/g)).toHaveLength(2);
+  });
+
+  it('a wrong code clears the code and gives the wrong-code feedback; a user-lookup failure keeps the code; a thrown error clears it with no shake', () => {
+    const flow = between('async function verifyCode(codeToVerify: string) {', 'function handleCodeChange');
+    expect(flow).toMatch(/if \(verifyError \|\| !data\.session\) \{\s*showError\('incorrect'\);\s*setCode\(''\);\s*playWrongCodeFeedback\(\);\s*return;\s*\}/);
+    expect(flow).toMatch(/if \(userError\) \{\s*showError\(otpFailureKind\(isConnectedRef\.current\)\);\s*return;\s*\}/);
+    expect(flow).toMatch(/\} catch \{\s*showError\(otpFailureKind\(isConnectedRef\.current\)\);\s*setCode\(''\);\s*\}/);
+    expect(flow).not.toContain('playShake');
+  });
+
+  it('handleCodeChange is the same text: strip non-digits, slice to six, set, auto-submit on the sixth when not verifying', () => {
+    expect(screen).toMatch(
+      /function handleCodeChange\(next: string\) \{\s*const digits = next\.replace\(\/\[\^0-9\]\/g, ''\)\.slice\(0, CODE_LENGTH\);\s*setCode\(digits\);\s*if \(digits\.length === CODE_LENGTH && !verifying\) \{\s*void verifyCode\(digits\);\s*\}\s*\}/,
+    );
+  });
+
+  it('handleResend keeps its guard, its calls in order, the lockout replace and the restart as the same text', () => {
+    const flow = between('async function handleResend() {', 'const errorMessage');
+    expect(flow).toMatch(/if \(countdown > 0 \|\| !phone \|\| resending\) return;\s*setResending\(true\);/);
+    expect(flow).toContain("supabase.rpc('record_otp_resend', { p_phone: phone })");
+    expect(flow).toContain('const result = Array.isArray(resendResult) ? resendResult[0] : resendResult;');
+    expect(flow).toMatch(/if \(rpcError \|\| !result\) \{\s*showError\(otpFailureKind\(isConnectedRef\.current\)\);\s*return;\s*\}/);
+    expect(flow).toMatch(/if \(!result\.allowed\) \{\s*router\.replace\(\{ pathname: '\/onboarding\/lockout', params: \{ lockedUntil: result\.locked_until \?\? '' \} \}\);\s*return;\s*\}/);
+    expect(flow.indexOf('record_otp_resend')).toBeLessThan(flow.indexOf('signInWithOtp'));
+    expect(flow).toMatch(/supabase\.auth\.signInWithOtp\(\{ phone \}\);\s*if \(otpError\) \{\s*showError\(otpFailureKind\(isConnectedRef\.current\)\);\s*return;\s*\}\s*setCountdown\(INITIAL_COUNTDOWN_SECONDS\);\s*setCode\(''\);/);
+    expect(flow).toMatch(/\} finally \{\s*setResending\(false\);\s*\}/);
+    expect(screen.match(/signInWithOtp\(/g)).toHaveLength(1);
+  });
+
+  it('the shake keeps its four timings; the haptic is the Warning notification, called once, behind the pure feedback choice', () => {
+    expect(screen).toMatch(
+      /Animated\.timing\(shake, \{ toValue: 8, duration: 50, useNativeDriver: true \}\),\s*Animated\.timing\(shake, \{ toValue: -8, duration: 50, useNativeDriver: true \}\),\s*Animated\.timing\(shake, \{ toValue: 8, duration: 50, useNativeDriver: true \}\),\s*Animated\.timing\(shake, \{ toValue: 0, duration: 50, useNativeDriver: true \}\),/,
+    );
+    expect(screen).toContain('const feedback = wrongCodeFeedback(reduceMotion);');
+    expect(screen).toContain('if (feedback.shake) playShake();');
+    expect(screen).toContain('if (feedback.haptic) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});');
+    expect(screen.match(/playShake\(\);/g)).toHaveLength(1);
+    expect(screen.match(/Haptics\./g)).toHaveLength(2);
+    expect(screen).toContain('const reduceMotion = useReduceMotion();');
+    expect(view).toContain('return reduceMotion ? FEEDBACK.reduced : FEEDBACK.full;');
+  });
+
+  it('there is exactly one TextInput, hidden, number-pad, capped by length and not editable while verifying; no second field and no per-box input', () => {
+    expect(boxes.match(/<TextInput\b/g)).toHaveLength(1);
+    expect(boxes).toContain('keyboardType="number-pad"');
+    expect(boxes).toContain('maxLength={length}');
+    expect(boxes).toContain('editable={editable}');
+    expect(boxes).toContain('hiddenInput: { position: \'absolute\', opacity: 0, height: 1, width: 1 }');
+    expect(screen).toContain('editable={!verifying}');
+    expect(screen).toContain('autoFocus');
+    expect(screen).not.toMatch(/<TextInput\b/);
+  });
+
+  it('the input is the one field assistive technology sees (named, with its error as the hint); the boxes and their row are hidden from it', () => {
+    expect(boxes).toContain('accessibilityLabel={accessibilityLabel}');
+    expect(boxes).toContain('accessibilityHint={accessibilityHint}');
+    expect(boxes).toContain('<Pressable onPress={() => inputRef.current?.focus()} accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">');
+    expect(screen).toContain("accessibilityLabel={t('onboarding.otp.codeLabel', { count: CODE_LENGTH })}");
+    expect(screen).toContain('accessibilityHint={errorMessage ?? undefined}');
+    // One target, not six: no Pressable per box.
+    expect(boxes.match(/<Pressable\b/g)).toHaveLength(1);
+  });
+
+  it('the one-time-code hints are on (an [ASSUMPTION] the owner checks on a device) and are the only autofill props', () => {
+    expect(boxes).toContain('textContentType="oneTimeCode"');
+    expect(boxes).toContain('autoComplete="sms-otp"');
+  });
+
+  it('the boxes are always left to right, on the shared input look, never disabled by opacity, with the digit in the numeral style and the ring on the next box', () => {
+    expect(boxes).toContain("direction: 'ltr'");
+    expect(boxes).toContain("import { inputSpec } from '@/lib/ui/inputSpec';");
+    expect(boxes).toContain('inputSpec(OTP_BOX_INPUT_FLAGS[state], theme.colors, accent)');
+    expect(boxes).toContain('<Text variant="stat-numeral"');
+    expect(boxes).toContain('const metrics = otpBoxMetrics(windowWidth, length);');
+    expect(boxes).toContain('<FocusRing visible={focus.focused && i === active} radius={radiusTokens.control} />');
+    expect(boxes).toContain('otpBoxState(i, value.length, { disabled: !editable, invalid })');
+    expect(boxes).not.toMatch(/opacity: (?!0\b)|GymAccentColorProvider|useGymAccentColor\b/);
+    expect(propOnlyViolations(source('components/ui/OtpInput.tsx'))).toEqual([]);
+  });
+
+  it('the screen sits in the shared frame with no pinned action, the back control at the start, a headline title with the header role, and the inset applied once', () => {
+    expect(screen).toContain('<FormFrame>');
+    expect(screen).toContain('<BackControl kind="back" onPress={() => router.back()} />');
+    expect(screen).toContain('<Text variant="headline" accessibilityRole="header">');
+    expect(screen).toContain("edges={['top', 'left', 'right']}");
+    expect(screen).not.toMatch(/ScrollView|useSafeAreaInsets|ThemedText|ThemedView|Pressable/);
+    expect(screen).not.toMatch(/GymAccentColorProvider|useGymAccentColor/);
+  });
+
+  it('the masked line is spoken as the last four digits, and the status line is at least 24 high, never a fixed height', () => {
+    expect(screen).toContain("accessibilityLabel={t('onboarding.otp.subtitleSentToSpoken', { lastDigits: phoneLastDigits(phone) })}");
+    expect(screen).toContain('statusLine: { minHeight: 24, justifyContent: \'center\' }');
+    expect(screen).not.toMatch(/\bheight: 24\b/);
+  });
+
+  it('every failure speaks through LiveAlert (never a raw live region), the wrong code is the only danger line, and the same words are announced again on a second failure', () => {
+    expect(screen).toContain('<LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>');
+    expect(screen).not.toContain('accessibilityLiveRegion');
+    expect(screen).toContain('<Icon name="warning-circle"');
+    expect(screen).toContain("errorTone === 'warning' ? colors.status.warning.text : colors.status.danger.text");
+    expect(screen).toMatch(/function showError\(kind: OtpErrorKind\) \{\s*setError\(kind\);\s*setErrorAttempt\(\(attempt\) => attempt \+ 1\);\s*\}/);
+    expect(screen).toContain('const boxesInvalid = error === \'incorrect\' && code.length === 0;');
+    // No raw message string is ever set as the error any more.
+    expect(screen).not.toMatch(/setError\(t\(/);
+  });
+
+  it('the connectivity flag is read at the moment a call fails (a ref kept current), for all four failure points', () => {
+    expect(screen).toContain('const isConnectedRef = useRef(isConnected);');
+    expect(screen).toMatch(/useEffect\(\(\) => \{\s*isConnectedRef\.current = isConnected;\s*\}, \[isConnected\]\);/);
+    expect(screen.match(/showError\(otpFailureKind\(isConnectedRef\.current\)\);/g)).toHaveLength(4);
+  });
+
+  it('the resend row is a tertiary button disabled while counting with a spinner while sending, and a countdown line that is not a live region', () => {
+    expect(screen).toContain('<Button variant="tertiary" label={t(\'onboarding.otp.resendLink\')} disabled={countdown > 0} loading={resending} onPress={handleResend} />');
+    expect(screen).toContain('{resendLineVisible(countdown) ? (');
+    expect(screen).toContain("t('onboarding.otp.resendIn', { countdown: resendCountdownText(countdown) })");
+    expect(screen).toContain("t('onboarding.otp.resendIn', { countdown: spokenCountdown(t, countdown) })");
+    expect(screen).toContain('flexWrap: \'wrap\'');
+    expect(screen).not.toMatch(/formatCountdown|padStart/);
+  });
+
+  it('otp.tsx left the hex allowlist, the old red is gone, and the allowlist only shrank', () => {
+    const allowlist = JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] };
+    expect(allowlist.files).not.toContain('src/app/onboarding/otp.tsx');
+    expect(allowlist.files.length).toBeLessThanOrEqual(3);
+    expect(source('app/onboarding/otp.tsx')).not.toContain('#F87171');
+    expect(hexLiterals(source('app/onboarding/otp.tsx'))).toEqual([]);
+  });
+
+  it('the sequencing guard, the lockout screen, the onboarding context and the other onboarding logic are byte-identical to HEAD (the layout keeps its phone === null redirect for the code step)', () => {
+    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/lockout.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/onboarding-context.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
+    const cwd = fileURLToPath(new URL('../..', import.meta.url));
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+    expect(stripComments(source('app/onboarding/_layout.tsx'))).toContain("if ((pathname.startsWith('/onboarding/otp') || pathname.startsWith('/onboarding/lockout')) && phone === null) {");
+  });
+
+  it('the new copy is in both languages with the same placeholders, the old countdown key is gone and the wrong-code sentence is the epic\'s', () => {
+    const keys = (tree: { onboarding: { otp: Node } }) => Object.keys(tree.onboarding.otp).sort();
+    expect(keys(fr)).toEqual(keys(en));
+    for (const key of ['subtitleSentToSpoken', 'codeLabel', 'resendIn', 'errorOffline', 'errorIncorrect', 'errorNetwork', 'subtitleSentTo', 'title', 'resendLink']) {
+      expect(typeof en.onboarding.otp[key], key).toBe('string');
+      expect(holes(fr.onboarding.otp[key] as string), key).toEqual(holes(en.onboarding.otp[key] as string));
+    }
+    expect(en.onboarding.otp.resendCountdown).toBeUndefined();
+    expect(fr.onboarding.otp.resendCountdown).toBeUndefined();
+    expect(en.onboarding.otp.errorIncorrect).toBe("That code isn't right. Try again.");
+    expect(en.onboarding.otp.errorOffline).toBe((JSON.parse(source('locales/en.json')) as { onboarding: { phone: Node } }).onboarding.phone.errorOffline);
+    expect(holes(en.onboarding.otp.codeLabel as string)).toEqual(['count']);
   });
 });

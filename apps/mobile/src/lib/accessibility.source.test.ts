@@ -107,13 +107,13 @@ describe('system settings and Increase Contrast (AC 4)', () => {
 describe('haptics are today\'s and none is in a shared component (AC 4, UX-DR105)', () => {
   const files = sourceFiles(SRC).filter((file) => readFileSync(file, 'utf8').includes('expo-haptics'));
 
-  it('exactly the four screens that use them today (Check In through its scanner hook, Story 34.7)', () => {
+  it('exactly the five screens that use them (Check In through its scanner hook, Story 34.7; the code screen, Story 37.3)', () => {
     expect(files.map(rel).sort()).toEqual(
-      ['hooks/use-checkin-scanner.ts', 'app/celebration/[milestoneId].tsx', 'app/goal.tsx', 'app/pay-session.tsx'].sort(),
+      ['hooks/use-checkin-scanner.ts', 'app/celebration/[milestoneId].tsx', 'app/goal.tsx', 'app/pay-session.tsx', 'app/onboarding/otp.tsx'].sort(),
     );
   });
 
-  it('exactly the six calls of today, by file and kind', () => {
+  it('exactly the seven calls (today\'s six and the wrong-code Warning of Story 37.3), by file and kind', () => {
     const calls = Object.fromEntries(
       files.map((file) => [
         rel(file),
@@ -127,6 +127,7 @@ describe('haptics are today\'s and none is in a shared component (AC 4, UX-DR105
       'app/celebration/[milestoneId].tsx': ['notificationAsync:Success'],
       'app/goal.tsx': ['impactAsync:Light'],
       'app/pay-session.tsx': ['notificationAsync:Success', 'notificationAsync:Error'],
+      'app/onboarding/otp.tsx': ['notificationAsync:Warning'],
     });
   });
 

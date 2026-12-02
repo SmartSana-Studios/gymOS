@@ -49,10 +49,13 @@
     "otp": {
       "title": "Enter the code",
       "subtitleSentTo": "Sent to {{maskedPhone}}",
-      "resendCountdown": "Resend code ({{countdown}})",
+      "subtitleSentToSpoken": "Sent to the number ending in {{lastDigits}}",
+      "codeLabel": "Verification code, {{count}} digits",
+      "resendIn": "Resend in {{countdown}}",
       "resendLink": "Resend code",
-      "errorIncorrect": "Incorrect code. Try again.",
-      "errorNetwork": "Couldn't verify the code. Check your connection."
+      "errorIncorrect": "That code isn't right. Try again.",
+      "errorNetwork": "Couldn't verify the code. Check your connection.",
+      "errorOffline": "You're offline. Connect to continue."
     },
     "lockout": {
       "title": "Too many attempts",

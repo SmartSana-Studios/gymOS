@@ -195,8 +195,9 @@ describe('the new files follow the revamp rules', () => {
     // Story 37.2: the country picker's search field is the third Input adopter.
     const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx', 'components/ui/CountryPickerModal.tsx']);
     // Story 36.11: Renew and Pay for session are the first FormFrame adopters (scroll, keyboard avoidance and the pinned primary action).
-    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx']);
+    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx']);
     // Story 37.1: Phone (MA-02) is the third FormFrame adopter (Continue pinned above the keyboard).
+    // Story 37.3: the code screen (MA-03) is the fourth (no pinned action: the frame gives it the scroll, the tap persistence and the bottom inset once).
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);
       if (allowed.has(rel)) continue;

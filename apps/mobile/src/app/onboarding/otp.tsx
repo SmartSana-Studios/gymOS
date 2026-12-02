@@ -1,61 +1,63 @@
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Animated, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { parsePhoneNumberFromString } from 'libphonenumber-js';
 
+import { BackControl } from '@/components/ui/BackControl';
+import { Button } from '@/components/ui/Button';
+import { FormFrame } from '@/components/ui/FormFrame';
+import { Icon } from '@/components/ui/Icon';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { OtpInput } from '@/components/ui/OtpInput';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { supabase } from '@/lib/supabase';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { useTheme } from '@/hooks/use-theme';
+import { useOfflineSync } from '@/lib/offline-sync-context';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
+import {
+  maskPhone,
+  OTP_ERROR_KEYS,
+  otpErrorTone,
+  otpFailureKind,
+  phoneLastDigits,
+  resendCountdownText,
+  resendLineVisible,
+  wrongCodeFeedback,
+  type OtpErrorKind,
+} from '@/lib/otpView';
+import { spokenCountdown } from '@/lib/spoken';
+import { supabase } from '@/lib/supabase';
 
 const CODE_LENGTH = 6;
 const INITIAL_COUNTDOWN_SECONDS = 60;
 
-// Cameroon's own "+237" is 4 chars -- the only fallback length this app ever
-// had before Story 16.2, kept as the fallback for the (should-be-unreachable)
-// case where `phone` somehow fails to parse here, since it already passed
-// E.164 validation upstream (phone.tsx/phoneEntrySchema) before reaching this
-// screen.
-const FALLBACK_COUNTRY_CODE_LENGTH = 4;
-
-function maskPhone(phone: string): string {
-  // "Sent to +237 ***** XXXX" (country code + last 4 digits shown, rest
-  // masked) -- EXPERIENCE.md MA-03. Country code must stay visible: masking
-  // it too (as an earlier version of this function did) contradicted both
-  // locale files' own helper text ("+237 6 XX XX XX XX") and this
-  // function's own original comment (Review finding, 2026-07-17). Works on
-  // the raw E.164 digit string, not a formatted display value (this app has
-  // no phone formatting library).
-  //
-  // Story 16.2: the country-code length can no longer be hardcoded to 4 --
-  // that assumed every number was Cameroon's "+237". Derived per-number from
-  // its actual parsed calling code (`+1` is 2 chars, `+33`/`+254` are 3-4),
-  // falling back to the old constant only if parsing unexpectedly fails.
-  const parsedCallingCodeLength = parsePhoneNumberFromString(phone)?.countryCallingCode.length;
-  // +1 for the leading "+" itself, which isn't part of countryCallingCode.
-  const countryCodeLength = parsedCallingCodeLength !== undefined ? parsedCallingCodeLength + 1 : FALLBACK_COUNTRY_CODE_LENGTH;
-  const visibleStart = phone.slice(0, countryCodeLength);
-  const visibleEnd = phone.slice(-4);
-  const masked = phone.slice(countryCodeLength, -4).replace(/\d/g, '*');
-  return `${visibleStart}${masked}${visibleEnd}`;
-}
-
-function formatCountdown(seconds: number): string {
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const s = (seconds % 60).toString().padStart(2, '0');
-  return `${m}:${s}`;
-}
+const styles = StyleSheet.create({
+  screen: { flex: 1 },
+  safeArea: { flex: 1 },
+  header: { paddingStart: spacingTokens['2'], minHeight: spacingTokens['touch-min'], justifyContent: 'center', alignItems: 'flex-start' },
+  body: { gap: spacingTokens['4'] },
+  // At least 24 high (never fixed, so a wrapped line at 200% grows it): the spinner or the error, so nothing jumps when either appears.
+  statusLine: { minHeight: 24, justifyContent: 'center' },
+  errorLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
+  errorIcon: { paddingTop: 2 },
+  errorText: { flex: 1 },
+  resendRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacingTokens['3'], rowGap: spacingTokens['2'] },
+});
 
 export default function OtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  const { colors } = useTheme();
+  const reduceMotion = useReduceMotion();
+  const { isConnected } = useOfflineSync();
   const { phone, setOtpVerified } = useOnboardingProgress();
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<OtpErrorKind | null>(null);
+  // Bumped on every failure, so the same words are announced again on a second one.
+  const [errorAttempt, setErrorAttempt] = useState(0);
   const [verifying, setVerifying] = useState(false);
   const [countdown, setCountdown] = useState(INITIAL_COUNTDOWN_SECONDS);
   const [resending, setResending] = useState(false);
@@ -65,6 +67,16 @@ export default function OtpScreen() {
   // initialiser runs once and the value is never reassigned, so the
   // Animated.Value's identity is as stable as the ref's was.
   const [shake] = useState(() => new Animated.Value(0));
+  // The connectivity flag at the moment a call fails, not at the moment this render was made.
+  const isConnectedRef = useRef(isConnected);
+  useEffect(() => {
+    isConnectedRef.current = isConnected;
+  }, [isConnected]);
+
+  function showError(kind: OtpErrorKind) {
+    setError(kind);
+    setErrorAttempt((attempt) => attempt + 1);
+  }
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -79,6 +91,13 @@ export default function OtpScreen() {
       Animated.timing(shake, { toValue: 8, duration: 50, useNativeDriver: true }),
       Animated.timing(shake, { toValue: 0, duration: 50, useNativeDriver: true }),
     ]).start();
+  }
+
+  // Story 37.3 (UX-DR103, UX-DR105): a wrong code shakes unless Reduce Motion is on, and plays the Warning haptic either way.
+  function playWrongCodeFeedback() {
+    const feedback = wrongCodeFeedback(reduceMotion);
+    if (feedback.shake) playShake();
+    if (feedback.haptic) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
   }
 
   // Takes the code to verify as an argument rather than reading the `code`
@@ -97,9 +116,9 @@ export default function OtpScreen() {
       });
 
       if (verifyError || !data.session) {
-        setError(t('onboarding.otp.errorIncorrect'));
+        showError('incorrect');
         setCode('');
-        playShake();
+        playWrongCodeFeedback();
         return;
       }
 
@@ -115,16 +134,15 @@ export default function OtpScreen() {
         .single();
 
       if (userError) {
-        setError(t('onboarding.otp.errorNetwork'));
+        showError(otpFailureKind(isConnectedRef.current));
         return;
       }
 
       setOtpVerified(true);
       router.replace(userRow?.display_name ? '/onboarding/goal' : '/onboarding/profile');
     } catch {
-      setError(t('onboarding.otp.errorNetwork'));
+      showError(otpFailureKind(isConnectedRef.current));
       setCode('');
-      playShake();
     } finally {
       setVerifying(false);
     }
@@ -168,7 +186,7 @@ export default function OtpScreen() {
       const result = Array.isArray(resendResult) ? resendResult[0] : resendResult;
 
       if (rpcError || !result) {
-        setError(t('onboarding.otp.errorNetwork'));
+        showError(otpFailureKind(isConnectedRef.current));
         return;
       }
 
@@ -187,7 +205,7 @@ export default function OtpScreen() {
       // story doesn't add).
       const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
       if (otpError) {
-        setError(t('onboarding.otp.errorNetwork'));
+        showError(otpFailureKind(isConnectedRef.current));
         return;
       }
       setCountdown(INITIAL_COUNTDOWN_SECONDS);
@@ -197,66 +215,69 @@ export default function OtpScreen() {
     }
   }
 
+  const errorMessage = error ? t(OTP_ERROR_KEYS[error]) : null;
+  const errorTone = error ? otpErrorTone(error) : null;
+  const errorColor = errorTone === 'warning' ? colors.status.warning.text : colors.status.danger.text;
+  // A wrong code marks the boxes while nothing has been typed since; the first edit returns them to normal.
+  const boxesInvalid = error === 'incorrect' && code.length === 0;
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      {/* The safe area takes top, left and right; the form frame carries the bottom inset, so it is applied once. */}
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <View style={styles.header}>
+          <BackControl kind="back" onPress={() => router.back()} />
+        </View>
 
-        <ThemedText type="subtitle">{t('onboarding.otp.title')}</ThemedText>
-        {phone && (
-          <ThemedText type="default" themeColor="textSecondary">
-            {t('onboarding.otp.subtitleSentTo', { maskedPhone: maskPhone(phone) })}
-          </ThemedText>
-        )}
+        <FormFrame>
+          <View style={styles.body}>
+            <Text variant="headline" accessibilityRole="header">
+              {t('onboarding.otp.title')}
+            </Text>
+            {phone && (
+              <Text variant="body" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.subtitleSentToSpoken', { lastDigits: phoneLastDigits(phone) })}>
+                {t('onboarding.otp.subtitleSentTo', { maskedPhone: maskPhone(phone) })}
+              </Text>
+            )}
 
-        <OtpInput
-          value={code}
-          onChangeText={handleCodeChange}
-          length={CODE_LENGTH}
-          editable={!verifying}
-          autoFocus
-          shakeValue={shake}
-        />
+            <OtpInput
+              value={code}
+              onChangeText={handleCodeChange}
+              length={CODE_LENGTH}
+              editable={!verifying}
+              autoFocus
+              shakeValue={shake}
+              invalid={boxesInvalid}
+              accessibilityLabel={t('onboarding.otp.codeLabel', { count: CODE_LENGTH })}
+              accessibilityHint={errorMessage ?? undefined}
+            />
 
-        {verifying && <ActivityIndicator />}
-        {error && (
-          <ThemedText type="small" style={styles.error}>
-            {error}
-          </ThemedText>
-        )}
+            <View style={styles.statusLine}>
+              {verifying ? (
+                <ActivityIndicator color={colors.textSecondary} />
+              ) : errorMessage ? (
+                <LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>
+                  <View style={styles.errorIcon}>
+                    <Icon name="warning-circle" size="sm" color={errorTone === 'warning' ? 'status-warning-text' : 'status-danger-text'} />
+                  </View>
+                  <Text variant="body-small" style={[styles.errorText, { color: errorColor }]}>
+                    {errorMessage}
+                  </Text>
+                </LiveAlert>
+              ) : null}
+            </View>
 
-        <Pressable disabled={countdown > 0 || resending} onPress={handleResend} accessibilityRole="button">
-          <ThemedText type="link" themeColor={countdown > 0 || resending ? 'textSecondary' : 'text'}>
-            {countdown > 0
-              ? t('onboarding.otp.resendCountdown', { countdown: formatCountdown(countdown) })
-              : t('onboarding.otp.resendLink')}
-          </ThemedText>
-        </Pressable>
+            <View style={styles.resendRow}>
+              <Button variant="tertiary" label={t('onboarding.otp.resendLink')} disabled={countdown > 0} loading={resending} onPress={handleResend} />
+              {resendLineVisible(countdown) ? (
+                <Text variant="body-small" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.resendIn', { countdown: spokenCountdown(t, countdown) })}>
+                  {t('onboarding.otp.resendIn', { countdown: resendCountdownText(countdown) })}
+                </Text>
+              ) : null}
+            </View>
+          </View>
+        </FormFrame>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  error: {
-    color: '#F87171',
-    textAlign: 'center',
-  },
-});

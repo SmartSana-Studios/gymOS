@@ -2,7 +2,7 @@
 title: '37-3 Verification code (MA-03, presentation only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'e88c578e'
@@ -77,12 +77,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/otpView.ts` (maskPhone moved unchanged, the rules) and its test
-- [ ] locale keys in en and fr (French flagged for a native read); `OtpInput.tsx` rewritten; `otp.tsx` redrawn with the frozen logic as the same text; the hex allowlist entry removed
-- [ ] tests: the `Verification code (Story 37.3)` block in `lib/epic37Screens.source.test.ts`, the retargeted pins; stage first, then show a new pin fail against the old screen and one against a mutation (a second `TextInput`, a raw `accessibilityLiveRegion`, a changed `verifyOtp` argument, the shake not gated by Reduce Motion)
-- [ ] diff the frozen logic of `otp.tsx` against HEAD (the same text apart from the error and feedback calls named above)
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-3` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-3" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/otpView.ts` (maskPhone moved unchanged, the rules) and its test
+- [x] locale keys in en and fr (French flagged for a native read); `OtpInput.tsx` rewritten; `otp.tsx` redrawn with the frozen logic as the same text; the hex allowlist entry removed
+- [x] tests: the `Verification code (Story 37.3)` block in `lib/epic37Screens.source.test.ts`, the retargeted pins; stage first, then show a new pin fail against the old screen and one against a mutation (a second `TextInput`, a raw `accessibilityLiveRegion`, a changed `verifyOtp` argument, the shake not gated by Reduce Motion)
+- [x] diff the frozen logic of `otp.tsx` against HEAD (the same text apart from the error and feedback calls named above)
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-3` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-3" in the subject
 
 **Acceptance Criteria:**
 - Given the code screen, then the dominant element is the six boxes under a `headline` title, with the shared back control, the masked phone line (one message, the digits and the mask as today), a status line at least 24 high and the resend row; the boxes are 44 by 56 with a gap of 8 (304), 40 wide under 360 pt (280), on the shared input look with a filled box on the 2-pt accent border, digits in `stat-numeral` that fit at 130%.
@@ -95,6 +95,14 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`5a4c5e9a`) before any code. Baseline before any edit: 4471 tests in 142 files, green (the previous story's closing figure). After: 4520 tests in 143 files (49 new: `lib/otpView.test.ts` 19, the `Verification code (Story 37.3)` block of `lib/epic37Screens.source.test.ts` 18, and the four scans of the three files added to `EPIC_37_FILES`, 12). Typecheck, `check:i18n` (793 keys, parity) and lint (72 warnings, baseline 73, none in a touched file) pass. New files: `lib/otpView.ts`, `lib/otpView.test.ts`; rewritten: `app/onboarding/otp.tsx` and `components/ui/OtpInput.tsx`; the locale files; the hex allowlist loses `otp.tsx`.
+
+Judgment calls: see the decisions entry and the three `deferred-work.md` entries of 37.3 (the Warning haptic, the shake kept for a wrong code only, the offline line, the unchanged masked output against the epic's spaced example, no Verify button, the French first draft, the hidden input's device reachability). Test edits beyond new tests (retargets, each equal or stricter): the byte-identical list of `epic37Screens.source.test.ts` no longer lists `otp.tsx` (its subject is deliberately changed, now pinned by the new block; `lockout.tsx`, the layout, `phone.tsx`, the context and `supabase.ts` stay in a new byte-identical pin) and the hex allowlist limit goes from 4 to 3; `accessibility.source.test.ts` lists the one new haptic call in `otp.tsx` in its exact lists (still none in a shared component); the `BackControl` and `FormFrame` adopter lists gain `otp.tsx`. New pins shown failing (edits staged first): the old screen from HEAD fails ten of the new pins; a second `TextInput`, a raw `accessibilityLiveRegion`, `type: 'email'` in the `verifyOtp` call and an ungated shake each fail exactly their own pin; all restored. The frozen logic was diffed against HEAD: the same text except the error and feedback calls named in the spec.
+
+Not proved here: nothing is rendered in a test, so layout, the shake, the haptic, focus, announcements, whether VoiceOver and TalkBack reach the 1 by 1 hidden input, and whether the SMS autofill fills and submits are device checks (Story 38.1), the weakest phone is 38.6, both in `deferred-work.md`.
+
+Verification run: the mobile suite 4520 tests in 143 files pass; `bash scripts/ci-local.sh --only static` PASS (100 s, no landing-gate flake); `--only unit` PASS (75 s); the sprint-status validator reports valid. No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed.
 
 ## Spec Change Log
 
