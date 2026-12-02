@@ -453,6 +453,10 @@
       "changePhoto": "Change photo",
       "removePhoto": "Remove photo",
       "save": "Save entry",
+      "saved": "Entry saved",
+      "saveHelper": "Add at least one value or a photo",
+      "photoLabel": "Photo",
+      "photoAdded": "Photo added",
       "errorSaveFailed": "Couldn't save your entry. Check your connection and try again.",
       "errorInvalidInput": "Check the values you entered and try again."
     },

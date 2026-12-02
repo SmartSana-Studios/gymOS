@@ -92,6 +92,10 @@ const EPIC_36_FILES = [
   'lib/profileStats.ts',
   'lib/profileLayout.ts',
   'hooks/use-announce-on-change.ts',
+  // Story 36.3: the Log entry sheet (it owns a service, so it is not prop-only), its prop-only photo field and its pure rules.
+  'components/LogEntrySheet.tsx',
+  'components/LogEntryPhotoField.tsx',
+  'lib/logEntryForm.ts',
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -395,7 +399,7 @@ describe('the Profile redesign (Story 36.2)', () => {
   });
 });
 
-describe('the frozen files are untouched (Story 36.1, 36.2)', () => {
+describe('the frozen files are untouched (Story 36.1, 36.2, 36.3)', () => {
   it('the services, the pure modules the hook reads and the language and theme logic are byte-identical to HEAD', () => {
     const files = [
       'src/services/leaderboard.ts',
@@ -406,7 +410,11 @@ describe('the frozen files are untouched (Story 36.1, 36.2)', () => {
       'src/lib/streakReminder.ts',
       'src/lib/weeklyGoalSheet.ts',
       'src/lib/badgesView.ts',
-      'src/components/LogEntrySheet.tsx',
+      // Story 36.3: LogEntrySheet.tsx left this list (it is restyled; its logic is pinned as text in 'the Log entry sheet' below) and the four files it calls join it.
+      'src/services/progress.ts',
+      'src/lib/photo-upload.ts',
+      'src/lib/offline-sync-context.tsx',
+      'src/lib/decimalInput.ts',
       'src/components/LeaderboardNotice.tsx',
       // Story 36.2: the language and theme logic is not touched (the Appearance control and the leaderboard view model, which the spec named, are edited or read only).
       'src/hooks/use-theme.ts',
@@ -417,5 +425,121 @@ describe('the frozen files are untouched (Story 36.1, 36.2)', () => {
     ];
     const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
     expect(result.status).toBe(0);
+  });
+});
+
+describe('the Log entry sheet (Story 36.3)', () => {
+  const sheet = stripComments(source('components/LogEntrySheet.tsx'));
+  const photo = stripComments(source('components/LogEntryPhotoField.tsx'));
+
+  it('keeps its props and gains only the optional returnFocusRef', () => {
+    expect(sheet).toMatch(/export interface LogEntrySheetProps \{\s*visible: boolean;\s*onClose: \(\) => void;\s*onSaved: \(\) => void;\s*returnFocusRef\?: RefObject<HostInstance \| null>;\s*\}/);
+    expect(sheet).toContain('export function LogEntrySheet({ visible, onClose, onSaved, returnFocusRef }: LogEntrySheetProps)');
+  });
+
+  it('the save logic is the same text: the stable client entry id, the online and offline calls, the "at least one" rule and the picker', () => {
+    expect(sheet).toContain('const [clientEntryId, setClientEntryId] = useState(() => Crypto.randomUUID());');
+    // The id is regenerated in exactly one place, reset(), which runs only after a successful save (and on Close).
+    expect(sheet.match(/setClientEntryId\(Crypto\.randomUUID\(\)\)/g)).toHaveLength(1);
+    expect(sheet).toContain('const result = await logProgressEntry(fields, clientEntryId);');
+    expect(sheet).toContain('const result = await queueOfflineProgressEntry(fields, clientEntryId);');
+    expect(sheet).toContain('if (isConnected) {');
+    expect(sheet).toContain('if (!hasAnyField || saving) return;');
+    expect(sheet).toContain("note: trimmedNote === '' ? null : trimmedNote,");
+    expect(sheet).toContain('onPick={() => openPhotoPicker(handlePickPhoto, t)}');
+    for (const key of ['weightKg', 'waistCm', 'chestCm', 'hipsCm', 'armsCm', 'thighsCm']) expect(sheet).toContain(`${key}: decimalForSchema(${key}),`);
+    // A save that fails keeps the typed values: reset() is only reached after both branches succeeded.
+    expect(sheet.indexOf('reset();\n      onSaved();')).toBeGreaterThan(sheet.indexOf('queueOfflineProgressEntry(fields, clientEntryId)'));
+    expect(sheet).toContain('function handleClose() {\n    if (saving) return;\n    reset();\n    onClose();\n  }');
+  });
+
+  it('is the shared BottomSheet, full height, above the keyboard, with Close inert while saving, and no Modal of its own', () => {
+    expect(sheet).toContain('<BottomSheet');
+    for (const prop of ['visible={visible}', 'onClose={handleClose}', "title={t('progress.logEntry.title')}", 'returnFocusRef={returnFocusRef}', 'closeDisabled={saving}', 'fullHeight', 'avoidKeyboard', 'footer={footer}']) {
+      expect(sheet, prop).toContain(prop);
+    }
+    expect(sheet).not.toMatch(/<Modal|SafeAreaView|ScrollView|ThemedText|ThemedView|TextInput\b/);
+  });
+
+  it('fields are in order, each a shared Input with its label, the decimal keypad from one place and the measurements under a flush section header', () => {
+    expect(sheet.match(/keyboardType="decimal-pad"/g)).toHaveLength(1);
+    const order = [
+      "numberField('weightKg')",
+      "t('progress.screen.measurementsTitle')",
+      '{columns === 2',
+      "t('progress.logEntry.noteLabel')",
+      '<LogEntryPhotoField',
+      "t('common.cancel')",
+    ].map((needle) => sheet.indexOf(needle));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(sheet).toContain('<SectionHeader title={t(\'progress.screen.measurementsTitle\')} flush />');
+    expect(sheet).toContain('const columns = measurementColumns(width, fontScale);');
+    expect(sheet).toContain('placeholder={t(\'progress.logEntry.notePlaceholder\')}');
+    expect(sheet).toMatch(/<Input\s+label=\{t\('progress\.logEntry\.noteLabel'\)\}[\s\S]*?multiline/);
+  });
+
+  it('Save is the primary button in the pinned footer, disabled with its helper, spinning while saving; Cancel is tertiary and ignored while saving', () => {
+    expect(sheet).toContain("<Button label={t('progress.logEntry.save')} disabled={!hasAnyField} loading={saving} onPress={handleSave} accessibilityHint={hasAnyField ? undefined : helper} />");
+    expect(sheet).toContain("const helper = t('progress.logEntry.saveHelper');");
+    expect(sheet).toContain("<Button label={t('common.cancel')} variant=\"tertiary\" disabled={saving} onPress={handleClose} />");
+  });
+
+  it('invalid values are checked before anything is sent: the danger error under each field, focus to the first, announced; a failed save is a warning banner with the values kept', () => {
+    const save = sheet.slice(sheet.indexOf('async function handleSave()'));
+    expect(save.indexOf('invalidEntryFields(')).toBeGreaterThan(-1);
+    expect(save.indexOf('invalidEntryFields(')).toBeLessThan(save.indexOf('setSaving(true)'));
+    expect(save).toContain('fieldRefs.current[invalid[0]]?.focus();');
+    expect(save).toContain("announce(t('progress.logEntry.errorInvalidInput'));");
+    expect(sheet).toContain('error={fieldErrors.includes(field) ? invalidMessage : null}');
+    expect(sheet).toContain('<Banner tone="warning"');
+    expect(sheet).toContain("t('progress.logEntry.errorSaveFailed')");
+  });
+
+  it('online it confirms with a toast raised right after onSaved (never while the sheet stays open); offline it raises none', () => {
+    expect(sheet).toContain('const toast = useToast();');
+    expect(sheet).toContain("if (isConnected) toast.show(t('progress.logEntry.saved'));");
+    expect(sheet.indexOf('onSaved();')).toBeLessThan(sheet.indexOf('toast.show('));
+    expect(sheet.match(/toast\.show\(/g)).toHaveLength(1);
+    // The one shared host is mounted once at the root, above every route and every sheet's owner.
+    const layout = stripComments(source('app/_layout.tsx'));
+    expect(layout).toContain("import { ToastHost } from '@/components/ui/Toast';");
+    expect(layout.match(/<ToastHost>/g)).toHaveLength(1);
+    expect(layout.indexOf('<ToastHost>')).toBeLessThan(layout.indexOf('<RootNavigator />'));
+  });
+
+  it('the photo field is prop-only, a compact secondary Add photo, a 72 pt thumbnail with two tertiary actions, the shared permission notice and one inline line', () => {
+    expect(propOnlyViolations(source('components/LogEntryPhotoField.tsx'))).toEqual([]);
+    expect(photo).toContain('variant="secondary" size="compact"');
+    expect(photo.match(/variant="tertiary" size="compact"/g)).toHaveLength(2);
+    expect(photo).toContain('LOG_ENTRY_PHOTO_SIZE');
+    expect(photo).toContain('radiusTokens.sm');
+    expect(photo).toContain('<PermissionNotice message={t(LOG_ENTRY_PHOTO_ERROR_KEYS.permission_denied)} />');
+    expect(photo).toContain('<Icon name="warning-circle"');
+  });
+
+  it('no file the sheet calls was edited: the services, the photo upload, the offline context and the decimal reader are byte-identical (see the frozen list)', () => {
+    expect(sheet).toContain("from '@/services/progress'");
+    expect(sheet).toContain("from '@/lib/photo-upload'");
+    expect(sheet).toContain("from '@/lib/offline-sync-context'");
+  });
+
+  it('LogEntrySheet left the hex allowlist (its one red literal is now a token) and the list only shrank', () => {
+    const list = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(list).not.toContain('src/components/LogEntrySheet.tsx');
+    expect(list.length).toBeLessThanOrEqual(15);
+  });
+
+  it('the hosts keep their props: Profile and Progress pass visible, onClose and onSaved, and Progress also returns focus to its Log control', () => {
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain('<LogEntrySheet visible={profile.logEntrySheetVisible} onClose={profile.closeLogEntry} onSaved={profile.closeLogEntry} />');
+    const progress = stripComments(source('app/progress/index.tsx'));
+    expect(progress).toContain('returnFocusRef={logButtonRef}');
+    expect(progress).toContain('ref={logButtonRef}');
+    expect(progress).toContain('onSaved={handleEntrySaved}');
+  });
+
+  it('the scanners see what they look for in the sheet (positive controls)', () => {
+    expect(hexLiterals("color: '#F87171'")).toHaveLength(1);
+    expect(propOnlyViolations("import { logProgressEntry } from '@/services/progress';")).toEqual(['forbidden import']);
   });
 });

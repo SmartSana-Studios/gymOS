@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Animated, Easing, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { Animated, Easing, KeyboardAvoidingView, Modal, PanResponder, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SheetHeader } from '@/components/ui/SheetHeader';
@@ -9,7 +9,7 @@ import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
 import { focusElement } from '@/lib/a11y';
 import { useScheme } from '@/lib/theme-context';
-import { canDismiss, createSheetRegistry, dismissOnRelease, dragOffset, SHEET_MAX_HEIGHT_RATIO, shouldUnmountAfterExit, sheetLook, sheetMotion } from '@/lib/ui/sheetSpec';
+import { canDismiss, createSheetRegistry, dismissOnRelease, dragOffset, shouldUnmountAfterExit, sheetKeyboardBehavior, sheetLook, sheetMotion, sheetSize } from '@/lib/ui/sheetSpec';
 
 /**
  * Story 32.11 (UX-DR13, UX-DR90, UX-DR157, UX-DR158; DESIGN.md "Bottom sheet",
@@ -37,6 +37,14 @@ import { canDismiss, createSheetRegistry, dismissOnRelease, dragOffset, SHEET_MA
  *
  * The content scrolls when it is taller than 90% of the window. Only the header
  * takes the swipe, so a scrolling body never fights the gesture.
+ *
+ * Story 36.3 (Epic 32 closure item), three additive props, none of which changes a
+ * sheet that does not pass them: `fullHeight` (as tall as a sheet may be, and it
+ * shrinks for the keyboard), `avoidKeyboard` (a sheet that holds a field sits above the
+ * keyboard: `KeyboardAvoidingView`, padding on iOS and a shorter window on Android) and
+ * `footer` (a block pinned under the scrolling body, such as a Save button, so it stays
+ * reachable above the keyboard). A toast raised while a sheet stays open would be drawn
+ * under the sheet's window: see `SHEET_EXIT_MS` in `lib/ui/sheetSpec.ts` for the rule.
  */
 export interface BottomSheetProps {
   visible: boolean;
@@ -47,6 +55,12 @@ export interface BottomSheetProps {
   returnFocusRef?: RefObject<HostInstance | null>;
   /** Close is inert while something is saving: the control, the scrim, the swipe and the grabber. Android back is left to the platform. */
   closeDisabled?: boolean;
+  /** Story 36.3: the sheet asks for its full height (90% of the window) and gives way to the keyboard. For a form. */
+  fullHeight?: boolean;
+  /** Story 36.3: lifts the sheet above the keyboard. Set it on every sheet that holds a field. */
+  avoidKeyboard?: boolean;
+  /** Story 36.3: pinned under the scrolling body (a primary action), inset by the bottom safe area. */
+  footer?: ReactNode;
   testID?: string;
 }
 
@@ -55,6 +69,8 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', top: 0, bottom: 0, start: 0, end: 0 },
   sheet: { overflow: 'visible', paddingTop: spacingTokens['1'] },
   body: { flexGrow: 0, flexShrink: 1 },
+  bodyFull: { flexGrow: 1, flexShrink: 1 },
+  footer: { gap: spacingTokens['2'], paddingTop: spacingTokens['3'] },
 });
 
 // One level only: every sheet in the app asks this registry before it opens.
@@ -63,7 +79,7 @@ const registry = createSheetRegistry();
 const NEEDS_ELEVATION = Platform.OS === 'android' && Number(Platform.Version) < 28;
 const FOCUS_DELAY_MS = 120;
 
-export function BottomSheet({ visible, onClose, title, children, returnFocusRef, closeDisabled, testID }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, title, children, returnFocusRef, closeDisabled, fullHeight = false, avoidKeyboard = false, footer, testID }: BottomSheetProps) {
   const id = useId();
   const theme = useTheme();
   const scheme = useScheme();
@@ -181,7 +197,7 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
         borderTopColor: look.borderTopColor,
         boxShadow: look.boxShadow,
         paddingHorizontal: look.paddingHorizontal,
-        maxHeight: windowHeight * SHEET_MAX_HEIGHT_RATIO,
+        ...sheetSize(windowHeight, fullHeight),
         opacity: reduceMotion ? progress : 1,
         transform: [
           { translateY: reduceMotion ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [windowHeight, 0] }) },
@@ -190,9 +206,15 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
       },
       NEEDS_ELEVATION && look.legacyElevation > 0 ? { elevation: look.legacyElevation } : null,
     ],
-    [look, windowHeight, reduceMotion, progress, drag],
+    [look, windowHeight, fullHeight, reduceMotion, progress, drag],
   );
-  const contentStyle = useMemo(() => ({ paddingTop: spacingTokens['2'], paddingBottom: insets.bottom + spacingTokens['4'], gap: spacingTokens['3'] }), [insets.bottom]);
+  const hasFooter = footer !== undefined && footer !== null;
+  // With a footer the body stops short of the bottom inset; the footer carries it, so it is never added twice.
+  const contentStyle = useMemo(
+    () => ({ paddingTop: spacingTokens['2'], paddingBottom: hasFooter ? spacingTokens['3'] : insets.bottom + spacingTokens['4'], gap: spacingTokens['3'] }),
+    [insets.bottom, hasFooter],
+  );
+  const footerStyle = useMemo(() => [styles.footer, { paddingBottom: insets.bottom + spacingTokens['4'] }], [insets.bottom]);
 
   return (
     <Modal
@@ -203,7 +225,7 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
       navigationBarTranslucent
       onRequestClose={onClose}
       onShow={handleShow}>
-      <View style={styles.root} testID={testID}>
+      <KeyboardAvoidingView style={styles.root} testID={testID} enabled={avoidKeyboard} behavior={sheetKeyboardBehavior(Platform.OS)}>
         <Animated.View style={scrimStyle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={requestClose} />
         </Animated.View>
@@ -215,11 +237,12 @@ export function BottomSheet({ visible, onClose, title, children, returnFocusRef,
             latest.current.sheetHeight = event.nativeEvent.layout.height;
           }}>
           <SheetHeader title={title} onClose={requestClose} titleRef={titleRef} closeDisabled={closeDisabled} panHandlers={pan.panHandlers} />
-          <ScrollView style={styles.body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
+          <ScrollView style={fullHeight ? styles.bodyFull : styles.body} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={contentStyle}>
             {children}
           </ScrollView>
+          {hasFooter ? <View style={footerStyle}>{footer}</View> : null}
         </Animated.View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

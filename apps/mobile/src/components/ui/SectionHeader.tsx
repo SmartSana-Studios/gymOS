@@ -25,6 +25,8 @@ export interface SectionHeaderProps {
   onSeeAll?: () => void;
   /** What a screen reader says for "See all" when the visible words are not enough ("See all classes"). */
   seeAllLabel?: string;
+  /** Story 36.3: no horizontal inset, for a header inside a host that already insets its content by `screen-margin` (a sheet), so the two are never added. */
+  flush?: boolean;
 }
 
 const styles = StyleSheet.create({
@@ -40,8 +42,10 @@ const styles = StyleSheet.create({
   title: { flex: 1 },
   action: { justifyContent: 'center', minHeight: TOUCH_MIN.ios, borderRadius: radiusTokens.control },
   underline: { textDecorationLine: 'underline' },
+  flush: { paddingHorizontal: 0 },
 });
 
+const FLUSH_CONTAINER = [styles.container, styles.flush];
 const ACTION_SLOP = hitSlopFor(TOUCH_MIN.android, TOUCH_MIN.ios, Platform.OS);
 
 function SeeAll({ onPress, label }: { onPress: () => void; label?: string }) {
@@ -66,10 +70,10 @@ function SeeAll({ onPress, label }: { onPress: () => void; label?: string }) {
   );
 }
 
-function SectionHeaderBase({ title, onSeeAll, seeAllLabel }: SectionHeaderProps) {
+function SectionHeaderBase({ title, onSeeAll, seeAllLabel, flush }: SectionHeaderProps) {
   const { i18n } = useTranslation();
   return (
-    <View style={styles.container}>
+    <View style={flush ? FLUSH_CONTAINER : styles.container}>
       <Text
         variant="label"
         themeColor="textSecondary"

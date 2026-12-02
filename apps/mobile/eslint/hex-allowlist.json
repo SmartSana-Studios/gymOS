@@ -15,7 +15,6 @@
     "src/app/progress/index.tsx",
     "src/app/progress/photo/[id].tsx",
     "src/app/renew.tsx",
-    "src/app/workout-plan.tsx",
-    "src/components/LogEntrySheet.tsx"
+    "src/app/workout-plan.tsx"
   ]
 }

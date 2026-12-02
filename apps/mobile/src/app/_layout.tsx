@@ -19,6 +19,7 @@ import { ANALYTICS_EVENT } from '@gymos/types';
 
 import { LaunchOverlay } from '@/components/LaunchOverlay';
 import { ThemeCrossFade } from '@/components/ThemeCrossFade';
+import { ToastHost } from '@/components/ui/Toast';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { SessionProvider, useSession } from '@/hooks/use-session';
@@ -261,9 +262,13 @@ function RootLayout() {
               not just tolerated. */}
           <OfflineSyncProvider>
             <ThemedChrome>
-              <LaunchOverlay />
-              <RootNavigator />
-              <ThemeCrossFade />
+              {/* Story 36.3: the one shared toast host (Story 32.10), mounted once here so a sheet or a screen can call useToast().show(). The Log entry sheet's
+                  "Entry saved" is the first caller; the four hand-rolled tab toasts are swapped by their own stories. */}
+              <ToastHost>
+                <LaunchOverlay />
+                <RootNavigator />
+                <ThemeCrossFade />
+              </ToastHost>
             </ThemedChrome>
           </OfflineSyncProvider>
         </SessionProvider>

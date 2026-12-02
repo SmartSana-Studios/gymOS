@@ -151,3 +151,35 @@ export function createSheetRegistry(): SheetRegistry {
     current: () => open,
   };
 }
+
+/**
+ * Story 36.3 (Epic 32 closure item: "a `BottomSheet` that holds a field is not covered by the keyboard"; UX-DR84, UX-DR158): the rules a sheet that holds fields needs,
+ * as pure data. A sheet opened with `fullHeight` is as tall as a sheet may be (`SHEET_MAX_HEIGHT_RATIO` of the window) and may still shrink, so when the keyboard
+ * pushes the sheet up it gives its body the height it loses instead of growing past the top of the window; one opened with `avoidKeyboard` sits above the keyboard.
+ */
+export interface SheetSize {
+  /** Set only for a full-height sheet: the height it asks for. */
+  readonly height?: number;
+  readonly maxHeight: number;
+  /** 1 for a full-height sheet (it gives way to the keyboard); 0 for a content-height one, which never needed to. */
+  readonly flexShrink: number;
+}
+
+/** The sheet's height rule for a window `windowHeight` points tall. A content-height sheet keeps today's `maxHeight`; a full-height one asks for it and may shrink. */
+export function sheetSize(windowHeight: number, fullHeight: boolean): SheetSize {
+  const maxHeight = windowHeight * SHEET_MAX_HEIGHT_RATIO;
+  return fullHeight ? { height: maxHeight, maxHeight, flexShrink: 1 } : { maxHeight, flexShrink: 0 };
+}
+
+/** How a sheet that holds a field makes room for the keyboard: padding on iOS, a shorter window on Android (React Native's own recommendation for each). */
+export function sheetKeyboardBehavior(platform: string): 'padding' | 'height' {
+  return platform === 'ios' ? 'padding' : 'height';
+}
+
+/**
+ * Epic 32 closure item "a toast raised while a sheet is open is seen": the sheet is a `Modal`, a window of its own above the toast layer, so a toast raised while the
+ * sheet stays open is drawn under it and the member never sees it. The rule instead: a sheet that confirms something closes itself in the same tick it raises the toast
+ * (`onClose` or `onSaved`, then `show`). The toast outlives the sheet's exit by a wide margin (it stays at least 5 s, the exit takes `duration-quick`), so it is seen
+ * the moment the exit ends. A failure that must be read while the sheet stays open is a `Banner` inside the sheet, never a toast. This is the figure the test compares.
+ */
+export const SHEET_EXIT_MS = motionDurations.quick;

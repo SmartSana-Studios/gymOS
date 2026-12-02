@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Circle, Path, Svg } from 'react-native-svg';
 
@@ -148,6 +148,8 @@ function ProgressScreenContent() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [logEntrySheetVisible, setLogEntrySheetVisible] = useState(false);
+  // Story 36.3: the header's Log control, so the screen reader's focus returns to it when the sheet closes.
+  const logButtonRef = useRef<HostInstance>(null);
   const [chartWidth, setChartWidth] = useState(0);
   const [selectedPointIndex, setSelectedPointIndex] = useState<number | null>(null);
   const [photoSignedUrls, setPhotoSignedUrls] = useState<Record<string, string>>({});
@@ -375,6 +377,7 @@ function ProgressScreenContent() {
                   )}
                 </View>
                 <Pressable
+                  ref={logButtonRef}
                   accessibilityRole="button"
                   onPress={() => setLogEntrySheetVisible(true)}
                   style={[styles.logButton, { backgroundColor: accent }]}>
@@ -502,6 +505,7 @@ function ProgressScreenContent() {
         visible={logEntrySheetVisible}
         onClose={() => setLogEntrySheetVisible(false)}
         onSaved={handleEntrySaved}
+        returnFocusRef={logButtonRef}
       />
     </ThemedView>
   );

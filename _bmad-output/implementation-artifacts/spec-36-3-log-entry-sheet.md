@@ -2,7 +2,7 @@
 title: '36-3 Log entry sheet (sheet-log-entry: MA-15 Log, MA-12 Log progress entry, MA-27 in Epic 37)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '732846d7'
@@ -83,12 +83,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/logEntryForm.ts` and `lib/ui/sheetSpec.ts` additions with tests -- FIRST, every matrix row; green before the UI moves
-- [ ] shared additive changes (`BottomSheet`, `BackControl`, `SectionHeader`) with their pins
-- [ ] `components/LogEntryPhotoField.tsx`, `components/LogEntrySheet.tsx`, `app/_layout.tsx`, `app/progress/index.tsx`, `locales/*.json`, `eslint/hex-allowlist.json`
-- [ ] retarget the source tests listed, extend `epic36Screens.source.test.ts`; stage first, then show one new test fail against the old sheet and one pure rule fail against a regression
-- [ ] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (the three closure items marked CLOSED, device checks to 38.1, weakest phone to 38.6, the two opener refs, the French read), `sprint-status.yaml` (`36-3` to `review`, one `last_updated` line), the story notes, one local commit with "36-3" in the subject
-- [ ] DEV bundle requested from Metro after the last edit (`BottomSheet.tsx` holds a `__DEV__` block)
+- [x] `lib/logEntryForm.ts` and `lib/ui/sheetSpec.ts` additions with tests -- FIRST, every matrix row; green before the UI moves
+- [x] shared additive changes (`BottomSheet`, `BackControl`, `SectionHeader`) with their pins
+- [x] `components/LogEntryPhotoField.tsx`, `components/LogEntrySheet.tsx`, `app/_layout.tsx`, `app/progress/index.tsx`, `locales/*.json`, `eslint/hex-allowlist.json`
+- [x] retarget the source tests listed, extend `epic36Screens.source.test.ts`; stage first, then show one new test fail against the old sheet and one pure rule fail against a regression
+- [x] `docs/decisions.md` (dated entry, newest first, no line citations), `deferred-work.md` (the three closure items marked CLOSED, device checks to 38.1, weakest phone to 38.6, the two opener refs, the French read), `sprint-status.yaml` (`36-3` to `review`, one `last_updated` line), the story notes, one local commit with "36-3" in the subject
+- [x] DEV bundle requested from Metro after the last edit (`BottomSheet.tsx` holds a `__DEV__` block)
 
 **Acceptance Criteria:**
 - Given the sheet opens from Progress or Profile, when it renders, then it is the shared full-height `BottomSheet` with the title as its header, Close at the end edge and the fields in the specified order with visible labels, the measurements in two columns only above 360 pt and up to 130% font scale.
@@ -100,6 +100,14 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass with at least 3705 tests (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in one pass: the pure rules first (`lib/logEntryForm.ts`, `sheetSpec.ts` additions), then the three shared additive changes, the photo field, the sheet, the root `ToastHost` and the locale keys, then the tests. Honest ordering note: the code was written before this spec was committed, and the spec was then written and committed as the frozen intent with the code left uncommitted; the implementation commit follows it. Real sizes, before to after: `components/LogEntrySheet.tsx` 328 to 290 lines, plus the new `LogEntryPhotoField.tsx` (76) and `lib/logEntryForm.ts` (91). Mobile suite 3705 to 3743 tests, 124 to 126 files; typecheck, `check:i18n` (707 keys, parity) and lint (73 warnings, baseline 73) pass.
+
+Deviations and judgment calls (none needs the owner before the device pass; all four in `deferred-work.md`): (1) Cancel is at the end of the scrolling form, not in the pinned footer, so the keyboard does not leave a small phone with a sliver of form; (2) the same invalid-values line shows under every refused field; (3) the sheet raises "Entry saved" itself, so every host (Profile, Progress, the Epic 37 onboarding host) gets it; (4) focus return is wired only for Progress's header Log control, because the empty-state `Button` and Profile's `ListRow` cannot take a ref (recorded for 36.5 and a Profile opener story). `SectionHeader` gained `flush` because the sheet already insets by `screen-margin` (the Epic 35 lesson "host and child must not both add the same inset"). The toast confirmation is raised after `onSaved()` in the same tick; the `ToastHost` had only been mounted on the design check page, so it is now mounted once in `app/_layout.tsx`.
+
+Retargeted pins, none weakened: `epic36Screens.source.test.ts` (the frozen list lost `LogEntrySheet.tsx`, whose logic is now pinned as text, and gained the four files it calls), `ui/structure.source.test.ts` (the Modal pin became "is a BottomSheet"; the `BackControl` glyph pin gained the disabled form), `ui/feedback.source.test.ts` and `ui/actionsFields.source.test.ts` (adopter lists). New tests shown failing once against the old behaviour: the old `LogEntrySheet.tsx` from HEAD fails nine assertions of `epic36Screens.source.test.ts`, and a `sheetSize` regression (`flexShrink` 0 for the full-height sheet) fails the sheet-rule test; edits were staged first.
+
+`BottomSheet.tsx` holds a `__DEV__` block and was edited, so the DEV bundle was requested from Metro after the last code edit: HTTP 200, 18.99 MB. No `src/dev` file was touched. Device checks to Story 38.1 and the weakest-phone question to 38.6 (`deferred-work.md`), French for a native read.
 
 ## Spec Change Log
 

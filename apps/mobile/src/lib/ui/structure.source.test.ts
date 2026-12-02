@@ -266,7 +266,9 @@ describe('BackControl (AC 4)', () => {
     expect(back).toContain('t(spec.labelKey)');
     expect(back).toContain('backControlSpec(kind, Platform.OS)');
     expect(back).toContain('width: spec.hit, height: spec.hit');
-    expect(back).toContain('<Icon name={spec.icon} size={spec.iconSize} color="text-primary" />');
+    // Story 36.3: a disabled control also looks it (the glyph drops to text-tertiary); retargeted, not weakened: the enabled glyph is still text-primary.
+    expect(back).toContain("<Icon name={spec.icon} size={spec.iconSize} color={disabled ? 'text-tertiary' : 'text-primary'} />");
+    expect(back).toContain('accessibilityState={disabled ? { disabled: true } : undefined}');
   });
 
   it('replaces nothing yet: no screen imports it', () => {
@@ -338,12 +340,22 @@ describe('BottomSheet and SheetHeader (AC 5)', () => {
     expect(header).toContain('<Text variant="heading">');
   });
 
-  it('keeps the goal sheet and the existing Modal sheet as they are', () => {
-    for (const rel of ['components/LogEntrySheet.tsx']) {
-      const text = read(rel);
-      expect(text, rel).toContain('<Modal');
-      expect(text, rel).not.toContain('BottomSheet');
-    }
+  it('the Log entry sheet (Story 36.3) is a BottomSheet, no longer a hand-rolled Modal', () => {
+    const text = read('components/LogEntrySheet.tsx');
+    expect(text).toContain('<BottomSheet');
+    expect(text).not.toMatch(/<Modal|SafeAreaView/);
+  });
+
+  it('a sheet that holds a field is lifted above the keyboard, can be full height and can pin its primary action (Story 36.3, additive props)', () => {
+    expect(sheet).toContain('<KeyboardAvoidingView style={styles.root} testID={testID} enabled={avoidKeyboard} behavior={sheetKeyboardBehavior(Platform.OS)}>');
+    expect(sheet).toContain('...sheetSize(windowHeight, fullHeight),');
+    expect(sheet).toContain('{hasFooter ? <View style={footerStyle}>{footer}</View> : null}');
+    // The bottom inset is added once: by the footer when there is one, by the body otherwise.
+    expect(sheet).toContain("paddingBottom: hasFooter ? spacingTokens['3'] : insets.bottom + spacingTokens['4']");
+    // None of the three changes a sheet that does not pass it.
+    expect(sheet).toContain('fullHeight = false, avoidKeyboard = false, footer,');
+    // The keyboard-avoiding wrapper is the one `react-native` already ships: still no new dependency.
+    expect(sheet).toContain('KeyboardAvoidingView');
   });
 
   it('the badge detail sheet (Story 35.9) is a BottomSheet, no longer a hand-rolled Modal', () => {

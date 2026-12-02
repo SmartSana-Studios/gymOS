@@ -189,7 +189,8 @@ describe('the new files follow the revamp rules', () => {
     const allowed = new Set(['dev/DesignCheck.tsx', 'components/ui/Input.tsx', 'components/ui/SwitchRow.tsx', 'components/ui/FormFrame.tsx']);
     // Story 36.2: Profile's Anonymous and notification switches are the next SwitchRow adopters and its edit-in-place name field is the first Input adopter.
     const switchRowAdopters = new Set(['app/leaderboard.tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
-    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx']);
+    // Story 36.3: the Log entry sheet's seven fields are the second Input adopter.
+    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx']);
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);
       if (allowed.has(rel)) continue;

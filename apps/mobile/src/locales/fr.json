@@ -453,6 +453,10 @@
       "changePhoto": "Changer la photo",
       "removePhoto": "Supprimer la photo",
       "save": "Enregistrer l'entrée",
+      "saved": "Entrée enregistrée",
+      "saveHelper": "Ajoutez au moins une valeur ou une photo",
+      "photoLabel": "Photo",
+      "photoAdded": "Photo ajoutée",
       "errorSaveFailed": "Impossible d'enregistrer votre entrée. Vérifiez votre connexion et réessayez.",
       "errorInvalidInput": "Vérifiez les valeurs saisies et réessayez."
     },

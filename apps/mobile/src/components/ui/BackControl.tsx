@@ -26,7 +26,7 @@ export interface BackControlProps {
   onPress: () => void;
   /** Overrides "Back" or "Close" (a screen that says "Close the log"). */
   accessibilityLabel?: string;
-  /** Inert while something is saving. */
+  /** Inert while something is saving. Story 36.3 (Epic 32 closure item): it also looks it, the glyph drops to `text-tertiary` (as a disabled button's label does). */
   disabled?: boolean;
   testID?: string;
 }
@@ -51,7 +51,7 @@ function BackControlBase({ kind, onPress, accessibilityLabel, disabled, testID }
       onBlur={focus.onBlur}
       testID={testID}
       style={({ pressed }) => [styles.control, { width: spec.hit, height: spec.hit }, pressed ? { backgroundColor: theme.colors.surface } : null]}>
-      <Icon name={spec.icon} size={spec.iconSize} color="text-primary" />
+      <Icon name={spec.icon} size={spec.iconSize} color={disabled ? 'text-tertiary' : 'text-primary'} />
       <FocusRing visible={focus.focused} radius={radiusTokens.full} />
     </Pressable>
   );

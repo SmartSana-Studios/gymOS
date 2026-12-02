@@ -258,6 +258,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/(tabs)/classes/index.tsx',
     'app/(tabs)/index.tsx',
     'app/(tabs)/streak/index.tsx',
+    // Story 36.3: the one ToastHost, mounted at the root.
+    'app/_layout.tsx',
     'app/badges.tsx',
     'app/calendar.tsx',
     'app/goal.tsx',
@@ -272,6 +274,9 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/ComebackCard.tsx',
     'components/LeaderboardHomeCard.tsx',
     'components/LeaderboardNotice.tsx',
+    // Story 36.3: the Log entry sheet (a warning banner, the toast, the permission notice) and its photo field.
+    'components/LogEntryPhotoField.tsx',
+    'components/LogEntrySheet.tsx',
     'components/ShieldNoticeRow.tsx',
     'components/StreakHero.tsx',
     'components/StreakToast.tsx',

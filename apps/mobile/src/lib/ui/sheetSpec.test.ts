@@ -9,14 +9,19 @@ import {
   createSheetRegistry,
   dismissOnRelease,
   dragOffset,
+  SHEET_EXIT_MS,
   SHEET_GRABBER,
+  SHEET_MAX_HEIGHT_RATIO,
+  sheetKeyboardBehavior,
   sheetLook,
   sheetMotion,
+  sheetSize,
   shouldUnmountAfterExit,
   SWIPE_DISMISS_RATIO,
   SWIPE_DISMISS_VELOCITY,
   swipeDismisses,
 } from './sheetSpec';
+import { toastDurationMs, TOAST_MIN_MS } from '@/lib/toastTiming';
 
 // Story 32.11 AC 5 (UX-DR13, UX-DR90, UX-DR157, UX-DR103): the sheet's look in both themes, its motion (and the reduced plan), the swipe rule and the one-level rule.
 
@@ -179,5 +184,27 @@ describe('shouldUnmountAfterExit', () => {
     expect(shouldUnmountAfterExit(false, false, true)).toBe(false); // interrupted: the sheet is opening again
     expect(shouldUnmountAfterExit(true, true, true)).toBe(false); // shown again before the exit ended
     expect(shouldUnmountAfterExit(true, false, false)).toBe(false); // unmounted meanwhile
+  });
+});
+
+describe('a sheet that holds a field (Story 36.3, Epic 32 closure item)', () => {
+  it('a content-height sheet keeps its maxHeight and never shrinks; a full-height one asks for it and gives way to the keyboard', () => {
+    expect(sheetSize(800, false)).toEqual({ maxHeight: 720, flexShrink: 0 });
+    expect(sheetSize(800, true)).toEqual({ height: 720, maxHeight: 720, flexShrink: 1 });
+    expect(sheetSize(800, true).maxHeight).toBeCloseTo(800 * SHEET_MAX_HEIGHT_RATIO);
+  });
+
+  it('lifts the sheet with padding on iOS and a shorter window on Android', () => {
+    expect(sheetKeyboardBehavior('ios')).toBe('padding');
+    expect(sheetKeyboardBehavior('android')).toBe('height');
+  });
+
+  it('a toast raised in the tick a sheet closes outlives the sheet\'s exit, so it is seen; a toast raised while a sheet stays open is under its window and is not', () => {
+    expect(SHEET_EXIT_MS).toBe(motionDurations.quick);
+    expect(toastDurationMs('Entry saved')).toBeGreaterThan(SHEET_EXIT_MS * 10);
+    // The shortest a toast ever stays is far longer than the longest exit, even with Reduce Motion (a fade at the same duration).
+    expect(sheetMotion('exit', true).durationMs).toBeLessThanOrEqual(SHEET_EXIT_MS);
+    expect(sheetMotion('exit', false).durationMs).toBeLessThanOrEqual(SHEET_EXIT_MS);
+    expect(TOAST_MIN_MS).toBeGreaterThan(SHEET_EXIT_MS);
   });
 });

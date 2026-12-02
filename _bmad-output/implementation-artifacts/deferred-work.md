@@ -2529,7 +2529,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 36.2 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 36.3
-  summary: a `BottomSheet` that holds a field is not covered by the keyboard (avoidance, or the rule that a sheet cannot host an input is written down and tested), a toast raised while a sheet is open is seen, and `BackControl` has a disabled look for the save in flight (32.10, 32.11).
+  summary: CLOSED 2026-12-02 by 36-3 (`BottomSheet` takes `avoidKeyboard`, `fullHeight` and `footer`, with `sheetSize` and `sheetKeyboardBehavior` pure and tested; the toast rule is written in `sheetSpec.ts` and tested against `toastDurationMs` (a sheet closes and raises its toast in the same tick, a failure it must show while open is a `Banner`), and the shared `ToastHost` is now mounted once at the root; `BackControl` draws a `text-tertiary` glyph when disabled; docs/decisions.md 36.3; the keyboard on a device is a Story 38.1 check). Was: a `BottomSheet` that holds a field is not covered by the keyboard (avoidance, or the rule that a sheet cannot host an input is written down and tested), a toast raised while a sheet is open is seen, and `BackControl` has a disabled look for the save in flight (32.10, 32.11).
   evidence: found by the Epic 32 closure review and verified against the code at aef6f407; carried into the Story 36.3 acceptance criteria.
 - source_spec: `_bmad-output/implementation-artifacts/epic-32-code-review.md`
   closes_in: Story 36.11
@@ -2710,3 +2710,27 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: Story 38.1
   summary: Two small judgment calls in 36.2 for the owner to confirm on a device: (1) the explicit "Change photo" button in the edit section is an addition beside the avatar tap (the avatar is still the photo button while editing), so the photo is a visible field as the spine's "name, photo" asks; (2) a name-save error and a photo upload error both show on the name field's error line, since the hook keeps one `editError`; only the photo-permission sentence moves to the permission notice. Splitting the error by kind would edit the hook's handlers and was not done.
   evidence: `components/profile/ProfileEditSection.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-3-log-entry-sheet.md`
+  closes_in: Story 38.1
+  summary: Story 36.3 rebuilt the Log entry sheet on the shared `BottomSheet`; the suite has no renderer, so the proof is source and pure tests. Device check, both themes, English and French: open the sheet from Profile ("Log progress entry") and from Progress ("Log"); the title is read first and the background is silent; with the keyboard open on iOS and on Android the focused field is visible and Save stays above the keyboard (the `KeyboardAvoidingView` behaviour and the footer inset are untested on a device); the measurements in two columns at 390 pt and in one at 320 pt and at 200% font scale; Save with nothing typed (disabled, helper read as its hint); a bad value (the danger error under the field, focus on the first, the message announced); save online (the sheet closes, the host refetches, the toast "Entry saved" is seen after the exit on Progress and on Profile); save in airplane mode (the sheet closes, no toast, the pending-sync banner on Progress); a failed save (the warning banner, the values kept); deny and allow photo permission ("Open settings"); the photo thumbnail with Change and Remove, stacked at 200%; Close, the scrim, a swipe and Android back are ignored while saving; focus returns to the Log control on Progress with a screen reader.
+  evidence: `lib/epic36Screens.source.test.ts` (the Log entry sheet block), `lib/logEntryForm.test.ts`, `lib/ui/sheetSpec.test.ts`, docs/decisions.md 36.3.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-3-log-entry-sheet.md`
+  closes_in: Story 38.6
+  summary: Weakest-phone question for the Log entry sheet: it renders seven `Input`s and one scroll body, and every keystroke re-renders the whole sheet (one component holds the seven `useState` values, as it always did). Measure typing latency and the keyboard open on the weakest phone; if it is not smooth, split each field into a memoised piece with a stable change handler (a per-field setter table) without touching the save logic.
+  evidence: `components/LogEntrySheet.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-3-log-entry-sheet.md`
+  closes_in: Story 36.5 (Progress openers) and a Profile opener story (owner to place)
+  summary: Focus return to the opener after the sheet closes is wired only for Progress's header "Log" control (`returnFocusRef`). The Progress empty-state `Button` and Profile's "Log progress entry" `ListRow` cannot take a ref today (`Button` spreads `PressableProps`, `ListRow` has no ref prop); adding one is a shared-component change. Story 36.5 rebuilds Progress and should pass the ref from whichever control opened the sheet; Profile needs a `ListRow` ref (additive) wired through `useProfile`. The Epic 37 host (MA-27) should pass its own.
+  evidence: `app/progress/index.tsx`, `components/profile/ProfileTrainingRows.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-3-log-entry-sheet.md`
+  closes_in: Story 38.1
+  summary: Native read of the French copy added in 36.3: `progress.logEntry.saved` "Entrée enregistrée" (`[ASSUMPTION: copy]` in English too), `saveHelper` "Ajoutez au moins une valeur ou une photo", `photoLabel` "Photo", `photoAdded` "Photo ajoutée".
+  evidence: `locales/fr.json`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-3-log-entry-sheet.md`
+  closes_in: Story 38.3 (owner to place)
+  summary: The shared `ToastHost` is now mounted at the root, so it and the four hand-rolled tab toasts (Home, Classes, Streak, Profile) can both draw a toast; today no screen raises both. Story 38.3 swaps the hand-rolled ones onto `useToast()` and should delete `ClassesToast`, `StreakToast`, `HomeToast` and `ProfileToast` with `use-focus-toast`. Also: the toast layer pads by `BottomTabInset`, so on a stack screen with no tab bar (Progress) the toast floats a tab-bar height above the bottom; accept or give the host a no-tab-bar mode.
+  evidence: `app/_layout.tsx`, `components/ui/Toast.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-36-3-log-entry-sheet.md`
+  closes_in: Story 38.1
+  summary: Judgment calls in 36.3 for the owner to confirm on a device: (1) Cancel sits at the end of the scrolling form, not in the pinned footer (a footer holding Save, its helper and Cancel would leave a small phone with a sliver of form above the keyboard); Close in the title row and the grabber are the always-visible exits; (2) the pre-save check shows the same "Check the values you entered and try again." line under every refused field, not one sentence per field; (3) "Entry saved" is raised by the sheet itself, so the Epic 37 onboarding host gets it too.
+  evidence: `components/LogEntrySheet.tsx`.
