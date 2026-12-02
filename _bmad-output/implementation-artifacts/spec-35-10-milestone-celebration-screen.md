@@ -2,9 +2,10 @@
 title: '35-10 Milestone celebration screen (MA-20)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: 'f8f401f6ceeb61313ebe0c03a6b9f52fb2ae2293'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-35-context.md'
@@ -70,10 +71,10 @@ No new key: every word is a key that exists (`engage.celebration.*`, `engage.cel
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/celebrationLayout.ts`, `.test.ts` -- the five exports and every matrix row (logo cap at 120 and below, content width at 360 and 1000, mini month at 639 / 640 and 1.29 / 1.3 and a null month, backdrop layers with and without an image, the numeral fit at 320, 360 and 412 and 1, 1.3 and 2, the 700 equality); run once with a wrong threshold to show a test can fail
-- [ ] `CountUpNumeral`, `CelebrationMiniMonth`, `CelebrationBackdrop`, `celebrationBackdropImage`, `app/celebration/[milestoneId].tsx` -- build and wire as above
-- [ ] source tests and the allowlist check above -- retarget; extend `epic35Screens.source.test.ts`
-- [ ] `docs/decisions.md` (dated entry, newest first; no fragile line citations), `sprint-status.yaml` (`35-10-milestone-celebration-screen` to `review`, one `# last_updated` line), `deferred-work.md` (the stock image and its licence, the duotone asset step, the screen-reader redundancy check, the share-path colours for 35.11, the device checks), one local commit with "35-10" in the subject
+- [x] `lib/celebrationLayout.ts`, `.test.ts` -- the five exports and every matrix row (logo cap at 120 and below, content width at 360 and 1000, mini month at 639 / 640 and 1.29 / 1.3 and a null month, backdrop layers with and without an image, the numeral fit at 320, 360 and 412 and 1, 1.3 and 2, the 700 equality); run once with a wrong threshold to show a test can fail
+- [x] `CountUpNumeral`, `CelebrationMiniMonth`, `CelebrationBackdrop`, `celebrationBackdropImage`, `app/celebration/[milestoneId].tsx` -- build and wire as above
+- [x] source tests and the allowlist check above -- retarget; extend `epic35Screens.source.test.ts`
+- [x] `docs/decisions.md` (dated entry, newest first; no fragile line citations), `sprint-status.yaml` (`35-10-milestone-celebration-screen` to `review`, one `# last_updated` line), `deferred-work.md` (the stock image and its licence, the duotone asset step, the screen-reader redundancy check, the share-path colours for 35.11, the device checks), one local commit with "35-10" in the subject
 
 **Acceptance Criteria:**
 - Given a pending milestone of 7, 30 or 100, when the screen opens in Light and Dark, English and French, with and without a logo, then it is full-bleed on `background` with no card, centred, in the order above, the numeral reaches the server's number and the buttons stack at 52 high.
@@ -82,6 +83,8 @@ No new key: every word is a key that exists (`engage.celebration.*`, `engage.cel
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: built from the spec by one agent in two phases (spec, then code); `lib/celebrationView.ts`, `services/milestones.ts`, `hooks/use-home-celebration.ts`, their tests and the share files are untouched (pinned by a `git diff --quiet` source test). For the owner: the numeral now counts up through `CountUpNumeral` (one text node, static label `view.numeral`) instead of a per-frame `setState`; the fade and scale stay on the frozen `motionPlan`; no new key and no hex-allowlist change (no celebration file was in it); the backdrop slot is `null` with no image file, and the duotone is part of the asset the owner supplies (the app never filters at run time); the emoji mascot text is no longer drawn (a zero-height empty slot stays); "See your badges" is a tertiary `Button` with the `link` role; `CelebrationMiniMonth` takes `colors` but keeps a theme fallback for the untouched share composition until 35.11. Existing pins retargeted, not weakened: the numeral pin (a hidden `ThemedText` became the labelled `CountUpNumeral`), the `Button` count (three to four) and the badges link (a `Pressable` to a tertiary `Button`) in `weeklyRing.source.test.ts`, the `GymLogo` adopter list in `structure.source.test.ts`, and the `CountUpNumeral` variant union in the Streak pin. `sprint_plan.py validate` needs `--status-file`. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1, weakest-phone feel to 38.6.
 
 ## Spec Change Log
 

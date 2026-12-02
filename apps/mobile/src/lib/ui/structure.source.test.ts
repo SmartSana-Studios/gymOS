@@ -17,6 +17,8 @@ const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leader
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
 // Story 35.8: the goal sheet is the first screen to use the shared SheetHeader itself (inside its expo-router form sheet, not BottomSheet).
 const SHEET_HEADER_ADOPTERS = ['app/goal.tsx'];
+// Story 35.10: the milestone celebration is the first screen file to draw the shared GymLogo itself (up to 120, unclipped on surface-raised); each later screen story adds its file here.
+const GYM_LOGO_ADOPTERS = ['app/celebration/[milestoneId].tsx'];
 const COMPONENTS = ['ListRow', 'SectionHeader', 'StatNumeral', 'Avatar', 'GymLogo', 'BackControl', 'BottomSheet', 'SheetHeader'] as const;
 const source = (name: (typeof COMPONENTS)[number]) => read(`components/ui/${name}.tsx`);
 
@@ -275,6 +277,7 @@ describe('BackControl (AC 4)', () => {
         if (name === 'BackControl' && BACK_CONTROL_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'SheetHeader' && SHEET_HEADER_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'ListRow' && LIST_ROW_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
+        if (name === 'GymLogo' && GYM_LOGO_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         expect(text, `${path} imports ${name}`).not.toMatch(new RegExp(`components/ui/${name}['"]`));
       }
     }

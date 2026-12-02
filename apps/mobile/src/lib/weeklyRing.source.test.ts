@@ -67,6 +67,10 @@ const SCREEN_FILES = [
   'components/CelebrationMiniMonth.tsx',
   'hooks/use-home-celebration.ts',
   'lib/celebrationView.ts',
+  // Story 35.10: the celebration's backdrop slot, its empty image slot and its pure layout rules. Same rules: no sentence, no date construction.
+  'components/CelebrationBackdrop.tsx',
+  'components/celebrationBackdropImage.ts',
+  'lib/celebrationLayout.ts',
   // Story 31.1: the Shield chip, explainer sheet, notice row, comeback card and stamp segments, their view model and the device store of dismissed
   // notices. Same rules: no sentence, no date construction (the one date step goes through lib/calendarGrid.ts), and no Shield or comeback figure
   // derived on the device (the scan below).
@@ -655,8 +659,8 @@ describe('the celebration screen (MA-20)', () => {
 
   it('Story 31.3: has Share (primary, with a spinner), Keep going and the See your badges link, all from the view model, and no sharing library of its own', () => {
     const route = stripped(ROUTE);
-    // Three Buttons: Share, Keep going and the inline [Try again]; the badges link is a Pressable text link.
-    expect(route.match(/<Button\b/g)).toHaveLength(3);
+    // Four Buttons: Share, Keep going, the inline [Try again] and (Story 35.10) the badges link, a tertiary Button with the link role.
+    expect(route.match(/<Button\b/g)).toHaveLength(4);
     expect(route).toContain('view.shareLabel');
     expect(route).toContain('view.continueLabel');
     expect(route).toContain('view.badgesLabel');
@@ -691,10 +695,14 @@ describe('the celebration screen (MA-20)', () => {
     expect(route).toMatch(/accessibilityRole="alert"/);
     expect(route).toMatch(/announceForAccessibility\(view\.a11y\)/);
     expect(route).toContain('focusElement(headlineRef)');
-    expect(route).toMatch(/accessibilityRole="none"/);
+    // Story 35.10: the route itself no longer holds a decorative numeral (it is the labelled CountUpNumeral); its decorative parts are the empty mascot slot and, in their
+    // own files, the backdrop and the mini month.
+    expect(route).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.mascotSlot}');
+    expect(stripped('components/CelebrationBackdrop.tsx')).toMatch(/accessibilityElementsHidden/);
     expect(stripped('components/CelebrationMiniMonth.tsx')).toMatch(/accessibilityRole="none"/);
-    // The numeral changes every frame of the count-up: a screen reader must not read the intermediate values (the sentence and the headline carry it).
-    expect(route).toMatch(/accessibilityRole="none" accessibilityElementsHidden importantForAccessibility="no" style=\{styles\.numeral\}/);
+    // Story 35.10: the numeral changes every frame of the count-up, so it is the CountUpNumeral: one text node with a static label holding the final value, never an
+    // intermediate number (this replaces the old pin of a numeral hidden from assistive tech).
+    expect(route).toContain('<CountUpNumeral value={view.milestone} label={view.numeral} variant="celebration-numeral" align="center" />');
   });
 
   it('the route guards come from the tested pure functions, and an unwanted Home redirect goes back or replaces, never stacks', () => {
@@ -713,7 +721,7 @@ describe('the celebration screen (MA-20)', () => {
 
   it('Story 31.3: the See your badges link calls close(\'badges\'), and the record and acknowledge start BEFORE the route is replaced with the shelf', () => {
     const route = stripped(ROUTE);
-    expect(route).toMatch(/<Pressable[^>]*accessibilityLabel=\{view\.badgesLabel\} onPress=\{\(\) => close\('badges'\)\}/);
+    expect(route).toContain(`<Button label={view.badgesLabel} variant="tertiary" accessibilityRole="link" onPress={() => close('badges')} />`);
     expect(route).toContain("onPress={() => close('continue')}");
     const body = route.slice(route.indexOf('const close = useCallback('), route.indexOf('useEffect(() => {\n    const subscription = BackHandler'));
     expect(body.indexOf('finishCelebration(CLOSE_DEPS')).toBeGreaterThan(-1);

@@ -98,6 +98,12 @@ const EPIC_35_FILES = [
   'components/BadgeTile.tsx',
   'components/Tile.tsx',
   'lib/badgeShelf.ts',
+  // Story 35.10: the milestone celebration, its mini month, its backdrop slot (empty, no image file) and the pure layout rules.
+  'app/celebration/[milestoneId].tsx',
+  'components/CelebrationBackdrop.tsx',
+  'components/CelebrationMiniMonth.tsx',
+  'components/celebrationBackdropImage.ts',
+  'lib/celebrationLayout.ts',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -394,7 +400,7 @@ describe('the Streak tab keeps its structure (Story 35.4)', () => {
     expect(lib).toContain("from '@/lib/homeStreakLine'");
     expect(lib).toContain('homeStreakNumeral(view, engagement)');
     expect(lib).not.toMatch(/streakWeeks/);
-    expect(numeral).toContain("variant?: 'hero-numeral' | 'display-numeral';");
+    expect(numeral).toContain("variant?: 'hero-numeral' | 'display-numeral' | 'celebration-numeral';");
     expect(numeral).toContain("variant = 'hero-numeral'");
     expect(numeral).toContain('typographyBehaviour(variant)');
     expect(numeral).toContain('resolveTypography(variant, bold)');
@@ -1046,5 +1052,157 @@ describe('the badge shelf keeps its structure (Story 35.9)', () => {
     expect(fr.engage.badges.errorTitle).toBeTruthy();
     expect(fr.engage.badges.errorBody).toBeTruthy();
     expect(fr.engage.badges.offline.banner).toBeTruthy();
+  });
+});
+
+describe('the milestone celebration keeps its structure (Story 35.10)', () => {
+  const screen = stripComments(source('app/celebration/[milestoneId].tsx'));
+  const mini = stripComments(source('components/CelebrationMiniMonth.tsx'));
+  const backdrop = stripComments(source('components/CelebrationBackdrop.tsx'));
+  const slot = stripComments(source('components/celebrationBackdropImage.ts'));
+  const layout = stripComments(source('lib/celebrationLayout.ts'));
+  const numeral = stripComments(source('components/CountUpNumeral.tsx'));
+
+  it('no file uses a legacy part: no ThemedText or ThemedView, no Card, no Pressable text link, no MaterialIcons, no rgba or hex, no emoji mascot text', () => {
+    for (const code of [screen, mini, backdrop, slot, layout]) {
+      expect(code).not.toMatch(/ThemedText|ThemedView|components\/ui\/Card|constants\/theme|MaterialIcons|<Pressable|rgba|ActivityIndicator/);
+    }
+    expect(screen).not.toContain('view.mascot');
+  });
+
+  it('the first frame is `background` only: one View with the background colour, never a spinner', () => {
+    expect(screen).toContain('if (!visible || !view) return <View style={[styles.container, { backgroundColor: colors.background }]} />;');
+    expect(screen).not.toMatch(/ActivityIndicator|Skeleton/);
+  });
+
+  it('the order: backdrop, mascot slot, logo, gym name, numeral, unit, headline, sub, mini month, share status, Share, Keep going, See your badges', () => {
+    const order = [
+      '<CelebrationBackdrop source={celebrationBackdropImage} />',
+      'styles.mascotSlot',
+      '<GymLogo uri={branding?.logoUrl} size={logoSize} />',
+      'view.gymName',
+      '<CountUpNumeral',
+      '{view.unit}',
+      '{view.headline}',
+      '{view.sub}',
+      '<CelebrationMiniMonth',
+      '{t(messageKey)}',
+      'view.shareLabel',
+      'view.continueLabel',
+      'view.badgesLabel',
+    ];
+    const body = screen.slice(screen.indexOf('return (\n    <View style={[styles.container'));
+    const at = order.map((piece) => body.indexOf(piece));
+    expect(at.every((index) => index > 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+  });
+
+  it('full-bleed with no card: the root is the background colour, the column is the shared 480 and every gap is a spacing token', () => {
+    expect(screen).toContain('<View style={[styles.container, { backgroundColor: colors.background }]}>');
+    expect(screen).toContain("maxWidth: spacingTokens['content-max-width']");
+    expect(screen).toContain("paddingHorizontal: spacingTokens['screen-margin']");
+    expect(screen).not.toMatch(/\bgap: \d|\bpadding\w*: \d{2}|borderRadius/);
+  });
+
+  it('the type: gym name subheading, unit label, headline title in a header-role View with the headline ref, sub body, all centred', () => {
+    expect(screen).toContain('<Text variant="subheading" themeColor="textSecondary" style={styles.centered}>');
+    expect(screen).toContain('<Text variant="label" themeColor="textSecondary" style={styles.centered}>');
+    expect(screen).toContain('<View ref={headlineRef} accessible accessibilityRole="header" accessibilityLabel={view.headline}>');
+    expect(screen).toContain('<Text variant="title" style={styles.centered}>');
+    expect(screen).toContain('<Text variant="body" themeColor="textSecondary" style={styles.centered}>');
+    expect(screen).toContain("textAlign: 'center'");
+    expect(screen).toContain('focusElement(headlineRef)');
+    expect(screen).toContain('AccessibilityInfo.announceForAccessibility(view.a11y)');
+  });
+
+  it('the numeral is one CountUpNumeral in celebration-numeral with the server\'s number and a static final-value label, and the route holds no numeral state or second count-up', () => {
+    expect(screen).toContain('<CountUpNumeral value={view.milestone} label={view.numeral} variant="celebration-numeral" align="center" />');
+    expect(screen).not.toMatch(/numeralAt|setNumeral|\[numeral,|progress\.|useCountUp|AnimatedCountInput|addListener/);
+    expect(screen.match(/new Animated\.Value/g)).toHaveLength(2);
+    expect(numeral).toContain("align?: 'start' | 'center';");
+    expect(numeral).toContain("align = 'start'");
+    expect(numeral).toContain("align === 'center' ? CENTERED : null");
+    expect(numeral).toContain('typographyBehaviour(variant)');
+  });
+
+  it('the motion is the frozen plan: the fade and scale on the native driver, the Success haptic once, no JavaScript driver', () => {
+    expect(screen).toContain('motionPlan(reduceMotion)');
+    expect(screen).toContain('useNativeDriver: true');
+    expect(screen).not.toContain('useNativeDriver: false');
+    expect(screen).toContain('if (plan.haptic) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)');
+    expect(screen.match(/notificationAsync\(/g)).toHaveLength(1);
+    expect(screen).toContain('const motionKnown = motionRead !== null;');
+  });
+
+  it('the logo is the shared GymLogo sized by the pure rule (cap 120), the mini month wanted by miniMonthWanted over showMiniCalendar', () => {
+    expect(screen).toContain('const logoSize = celebrationLogoSize(celebrationContentWidth(width));');
+    expect(screen).toContain('const miniWanted = miniMonthWanted(month, height, fontScale);');
+    expect(screen).not.toContain('showMiniCalendar');
+    expect(layout).toContain('export const LOGO_MAX_SIZE = 120;');
+    expect(layout).toContain('month !== null && showMiniCalendar(windowHeight, fontScale)');
+    expect(layout).toContain("from '@/lib/celebrationView'");
+  });
+
+  it('the mascot slot is a zero-height View, hidden from assistive tech, with no text in it', () => {
+    expect(screen).toContain('<View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.mascotSlot} />');
+    expect(screen).toMatch(/mascotSlot: \{\s*height: 0,\s*\}/);
+  });
+
+  it('the buttons: Share primary in its anchor View, Keep going by the frozen variant rule, See your badges a tertiary link; each closes as before', () => {
+    expect(screen).toContain('<View ref={shareButtonRef} collapsable={false}>');
+    expect(screen).toContain('<Button label={view.shareLabel} onPress={() => void share.share()} loading={share.status === \'sharing\'} />');
+    expect(screen).toContain("<Button label={view.continueLabel} variant={buttons.continueVariant} onPress={() => close('continue')} />");
+    expect(screen).toContain(`<Button label={view.badgesLabel} variant="tertiary" accessibilityRole="link" onPress={() => close('badges')} />`);
+    expect(screen).toContain('celebrationButtons(share.canShare)');
+    expect(screen).toContain("BackHandler.addEventListener('hardwareBackPress'");
+  });
+
+  it('the backdrop slot ships with no image file and draws nothing then; with one it is the image under the celebration scrim, hidden and untouchable', () => {
+    expect(slot).toContain('export const celebrationBackdropImage: ImageSource | number | null = null;');
+    expect(slot).not.toMatch(/require\(|import .* from '.*\.(png|jpg|jpeg|webp)'/);
+    expect(backdrop).toContain('backdropLayers(source !== null)');
+    expect(backdrop).toContain('if (!layers.image || source === null) return null;');
+    expect(backdrop).toContain('theme.colors.celebrationScrim');
+    expect(backdrop).toContain('pointerEvents="none"');
+    expect(backdrop).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
+    expect(backdrop).toContain('StyleSheet.absoluteFill');
+    expect(layout).toContain('hasImage ? { image: true, scrim: true } : { image: false, scrim: false }');
+  });
+
+  it('the mini month takes its colours as a prop, the screen passes accent-fill and border, cells are 28 pt with no numerals and no tap target', () => {
+    expect(mini).toContain('export interface MiniMonthColors');
+    expect(mini).toContain('colors?: MiniMonthColors');
+    expect(mini).toContain('const lit = colors?.lit ?? accent;');
+    expect(mini).toContain('const empty = colors?.empty ?? theme.colors.border;');
+    expect(mini).toContain('width: MINI_CELL_SIZE');
+    expect(mini).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
+    expect(mini).not.toMatch(/Pressable|onPress|<Text|Text\b.*from/);
+    expect(screen).toContain('colors={{ lit: accent.fill, empty: colors.border }}');
+  });
+
+  it('the share path keeps today\'s look: ShareImageComposition passes no colours and is untouched (Story 35.11 passes the dark set)', () => {
+    const composition = stripComments(source('components/ShareImageComposition.tsx'));
+    expect(composition).toContain('<CelebrationMiniMonth key={index} rows={node.rows} />');
+  });
+
+  it('the new strings: none (every word is an existing key)', () => {
+    expect(literalSentences(source('app/celebration/[milestoneId].tsx'))).toEqual([]);
+  });
+
+  it('the frozen celebration logic and its tests are byte-identical to HEAD', () => {
+    const files = [
+      'lib/celebrationView.ts',
+      'lib/celebrationView.test.ts',
+      'services/milestones.ts',
+      'services/milestones.test.ts',
+      'hooks/use-home-celebration.ts',
+      'hooks/use-share-image.ts',
+      'components/ShareImageComposition.tsx',
+      'components/ShareImageHost.tsx',
+      'lib/shareImage.ts',
+      'lib/shareFlow.ts',
+    ].map((rel) => `src/${rel}`);
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
+    expect(result.status).toBe(0);
   });
 });

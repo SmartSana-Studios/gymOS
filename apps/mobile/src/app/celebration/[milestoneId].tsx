@@ -2,20 +2,23 @@ import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Animated, BackHandler, Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { celebrationBackdropImage } from '@/components/celebrationBackdropImage';
+import { CelebrationBackdrop } from '@/components/CelebrationBackdrop';
 import { CelebrationMiniMonth } from '@/components/CelebrationMiniMonth';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { CountUpNumeral } from '@/components/CountUpNumeral';
 import { ShareImageHost } from '@/components/ShareImageHost';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { Spacing } from '@/constants/theme';
-import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
+import { GymLogo } from '@/components/ui/GymLogo';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { GymAccentColorProvider, useAccent } from '@/hooks/use-gym-accent-color';
 import { useReduceMotion } from '@/hooks/use-at-risk-pulse';
 import { useSession } from '@/hooks/use-session';
 import { useShareImage } from '@/hooks/use-share-image';
+import { useTheme } from '@/hooks/use-theme';
 import { focusElement } from '@/lib/a11y';
 import {
   buildCelebrationView,
@@ -28,29 +31,26 @@ import {
   finishCelebration,
   markShownAcked,
   motionPlan,
-  numeralAt,
   parseMilestoneParam,
   reduceMotionFrom,
   readShown,
   shouldOpenHome,
-  showMiniCalendar,
   writeShown,
   type ShownRead,
 } from '@/lib/celebrationView';
+import { celebrationContentWidth, celebrationLogoSize, miniMonthWanted } from '@/lib/celebrationLayout';
 import { shareMessageKey, shareRetryKey } from '@/lib/shareFlow';
 import type { ShareImageInput } from '@/lib/shareImage';
 import { getGymBranding, acknowledgeMilestone, type GymBranding } from '@/services/milestones';
 import { getMyVisitDays } from '@/services/visitDays';
 
-const MAX_WIDTH = 480;
-const CARD_MAX_WIDTH = 420;
-const LOGO_SIZE = 48;
-const CARD_RADIUS = 24;
-
 /** Story 30.7 (MA-20, FR-229): the milestone celebration, pushed once over Home (hooks/use-home-celebration.ts) with the milestone number as the route
  * parameter `milestoneId` and the gym-local day the server returned as `today`. Layout only: lib/celebrationView.ts decides what is shown, the motion
- * and every word. Dark background, no tab bar, no back arrow. Story 31.3 adds [Share] (primary), [Keep going] (secondary) and the [See your badges] link. [Keep going] and Android back close it;
- * swipe down does nothing (`gestureEnabled: false` in the root layout). A number the device has already shown, or one that is not a milestone, opens Home. */
+ * and every word. No tab bar, no back arrow. Story 31.3 adds [Share] (primary), [Keep going] (secondary) and the [See your badges] link. [Keep going] and Android back close it;
+ * swipe down does nothing (`gestureEnabled: false` in the root layout). A number the device has already shown, or one that is not a milestone, opens Home.
+ * Story 35.10 (UX-DR72, UX-DR136, "Celebration full-bleed"): full-bleed on `background` with no card, centred: the logo (up to 120) and the gym name, the numeral in
+ * `celebration-numeral` counting up on one text node (`CountUpNumeral`), the unit, the headline, the sub line, the optional mini month, the share status and three
+ * buttons. A backdrop slot sits behind everything (empty until the owner approves a stock image) and a zero-height mascot slot stays in the layout, empty. */
 export default function CelebrationScreen() {
   return (
     <GymAccentColorProvider>
@@ -66,12 +66,14 @@ function CelebrationContent() {
   const router = useRouter();
   const { session, gymId } = useSession();
   const params = useLocalSearchParams<{ milestoneId?: string; today?: string }>();
-  const { height, fontScale } = useWindowDimensions();
+  const { width, height, fontScale } = useWindowDimensions();
+  const { colors } = useTheme();
+  const accent = useAccent();
   const hookReduceMotion = useReduceMotion();
   const userId = session?.user.id ?? null;
   const milestone = parseMilestoneParam(params.milestoneId);
   const month = celebrationMonth(params.today);
-  const miniWanted = month !== null && showMiniCalendar(height, fontScale);
+  const miniWanted = miniMonthWanted(month, height, fontScale);
 
   const [shown, setShown] = useState<ShownRead | null>(null);
   const [branding, setBranding] = useState<GymBranding | null>(null);
@@ -181,36 +183,23 @@ function CelebrationContent() {
     return () => subscription.remove();
   }, [close]);
 
+  // The fade and the 0.96 scale come from the frozen plan on the native driver (no JavaScript per frame). The numeral counts up by itself: `CountUpNumeral` runs the
+  // 700 ms count-up on one text node, and shows the final value at once under Reduce Motion, as `motionPlan` says.
   const plan = useMemo(() => motionPlan(reduceMotion), [reduceMotion]);
   const [opacity] = useState(() => new Animated.Value(0));
   const [scale] = useState(() => new Animated.Value(1));
-  const [progress] = useState(() => new Animated.Value(0));
-  const [numeral, setNumeral] = useState<number | null>(null);
 
-  const target = view?.milestone ?? null;
   useEffect(() => {
-    if (!visible || target === null) return;
+    if (!visible) return;
     if (plan.haptic) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     scale.setValue(plan.scaleFrom);
     opacity.setValue(0);
     const animations = [Animated.timing(opacity, { toValue: 1, duration: plan.fadeMs, useNativeDriver: true })];
     if (plan.scaleFrom !== 1) animations.push(Animated.timing(scale, { toValue: 1, duration: plan.fadeMs, useNativeDriver: true }));
-    let listener: string | null = null;
-    if (plan.countUp) {
-      progress.setValue(0);
-      setNumeral(0);
-      listener = progress.addListener(({ value }) => setNumeral(numeralAt(value, target)));
-      animations.push(Animated.timing(progress, { toValue: 1, duration: plan.countUpMs, useNativeDriver: false }));
-    } else {
-      setNumeral(target);
-    }
     const run = Animated.parallel(animations);
     run.start();
-    return () => {
-      run.stop();
-      if (listener) progress.removeListener(listener);
-    };
-  }, [visible, target, plan, opacity, scale, progress]);
+    return () => run.stop();
+  }, [visible, plan, opacity, scale]);
 
   // Announced once as an alert; focus starts on the headline.
   const announced = useRef(false);
@@ -250,68 +239,63 @@ function CelebrationContent() {
   );
   const { buttonRef: shareButtonRef, captureViewRef: shareCaptureRef, ...share } = useShareImage(shareInput);
   const buttons = celebrationButtons(share.canShare);
+  const logoSize = celebrationLogoSize(celebrationContentWidth(width));
   const messageKey = shareMessageKey(share.status);
   const retryKey = shareRetryKey(share.status);
 
-  if (!visible || !view) return <ThemedView style={styles.container} />;
+  // The first frame is `background` and nothing else: never a spinner.
+  if (!visible || !view) return <View style={[styles.container, { backgroundColor: colors.background }]} />;
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <CelebrationBackdrop source={celebrationBackdropImage} />
       <SafeAreaView style={styles.safeArea}>
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <View style={styles.column}>
-            {view.mascot !== '' && <ThemedText style={styles.mascot}>{view.mascot}</ThemedText>}
-            <Animated.View style={[styles.cardWrap, { opacity, transform: [{ scale }] }]} accessibilityRole="alert" accessibilityLabel={view.a11y}>
-              <Card variant="flat" style={styles.card}>
-                {branding?.logoUrl ? (
-                  <Image source={{ uri: branding.logoUrl }} style={styles.logo} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />
-                ) : null}
-                {view.gymName !== '' && (
-                  <ThemedText type="smallBold" numberOfLines={1}>
-                    {view.gymName}
-                  </ThemedText>
-                )}
-                <ThemedText accessibilityRole="none" accessibilityElementsHidden importantForAccessibility="no" style={styles.numeral}>
-                  {String(numeral ?? view.milestone)}
-                </ThemedText>
-                <ThemedText type="smallBold" themeColor="textSecondary">
-                  {view.unit}
-                </ThemedText>
-                <View ref={headlineRef} accessible accessibilityRole="header" accessibilityLabel={view.headline}>
-                  <ThemedText type="subtitle" style={styles.centered}>
-                    {view.headline}
-                  </ThemedText>
-                </View>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.centered}>
-                  {view.sub}
-                </ThemedText>
-                {mini && <CelebrationMiniMonth rows={mini} />}
-              </Card>
-            </Animated.View>
+          <Animated.View style={[styles.column, { opacity, transform: [{ scale }] }]}>
+            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.mascotSlot} />
+            <View accessibilityRole="alert" accessibilityLabel={view.a11y} style={styles.block}>
+              <GymLogo uri={branding?.logoUrl} size={logoSize} />
+              {view.gymName !== '' && (
+                <Text variant="subheading" themeColor="textSecondary" style={styles.centered}>
+                  {view.gymName}
+                </Text>
+              )}
+              <CountUpNumeral value={view.milestone} label={view.numeral} variant="celebration-numeral" align="center" />
+              <Text variant="label" themeColor="textSecondary" style={styles.centered}>
+                {view.unit}
+              </Text>
+              <View ref={headlineRef} accessible accessibilityRole="header" accessibilityLabel={view.headline}>
+                <Text variant="title" style={styles.centered}>
+                  {view.headline}
+                </Text>
+              </View>
+              <Text variant="body" themeColor="textSecondary" style={styles.centered}>
+                {view.sub}
+              </Text>
+              {mini && <CelebrationMiniMonth rows={mini} colors={{ lit: accent.fill, empty: colors.border }} />}
+            </View>
             {messageKey && (
-              <View style={styles.buttonWrap}>
-                <ThemedText type="small" themeColor="textSecondary" accessibilityRole="alert" style={styles.centered}>
+              <View style={styles.buttons}>
+                <Text variant="body-small" themeColor="textSecondary" accessibilityRole="alert" style={styles.centered}>
                   {t(messageKey)}
-                </ThemedText>
+                </Text>
                 {retryKey && <Button label={t(retryKey)} variant="secondary" onPress={() => void share.share()} disabled={share.status === 'sharing'} />}
               </View>
             )}
-            <View style={styles.buttonWrap}>
+            <View style={styles.buttons}>
               {buttons.showShare && (
                 <View ref={shareButtonRef} collapsable={false}>
                   <Button label={view.shareLabel} onPress={() => void share.share()} loading={share.status === 'sharing'} />
                 </View>
               )}
               <Button label={view.continueLabel} variant={buttons.continueVariant} onPress={() => close('continue')} />
-              <Pressable accessibilityRole="link" accessibilityLabel={view.badgesLabel} onPress={() => close('badges')} style={styles.badgesLink}>
-                <ThemedText type="link">{view.badgesLabel}</ThemedText>
-              </Pressable>
+              <Button label={view.badgesLabel} variant="tertiary" accessibilityRole="link" onPress={() => close('badges')} />
             </View>
-          </View>
+          </Animated.View>
         </ScrollView>
       </SafeAreaView>
       <ShareImageHost composition={share.composition} captureRef={shareCaptureRef} onLogoSettled={share.onLogoSettled} />
-    </ThemedView>
+    </View>
   );
 }
 
@@ -321,55 +305,33 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.three,
+    paddingHorizontal: spacingTokens['screen-margin'],
   },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: Spacing.four,
+    paddingVertical: spacingTokens['6'],
   },
   column: {
     width: '100%',
-    maxWidth: MAX_WIDTH,
+    maxWidth: spacingTokens['content-max-width'],
     alignItems: 'center',
-    gap: Spacing.three,
+    gap: spacingTokens['4'],
   },
-  mascot: {
-    textAlign: 'center',
+  mascotSlot: {
+    height: 0,
   },
-  cardWrap: {
-    width: '100%',
-    maxWidth: CARD_MAX_WIDTH,
-  },
-  card: {
-    borderRadius: CARD_RADIUS,
-    padding: Spacing.four,
+  block: {
+    alignSelf: 'stretch',
     alignItems: 'center',
-    gap: Spacing.two,
-  },
-  logo: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-    borderRadius: LOGO_SIZE / 2,
-  },
-  numeral: {
-    fontFamily: 'Barlow_800ExtraBold',
-    fontSize: 96,
-    lineHeight: 104,
-    fontVariant: ['tabular-nums'],
+    gap: spacingTokens['3'],
   },
   centered: {
     textAlign: 'center',
   },
-  buttonWrap: {
-    width: '100%',
-    maxWidth: CARD_MAX_WIDTH,
-    gap: Spacing.two,
-  },
-  badgesLink: {
-    minHeight: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
+  buttons: {
+    alignSelf: 'stretch',
+    gap: spacingTokens['2'],
   },
 });
