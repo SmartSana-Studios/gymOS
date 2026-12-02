@@ -1,5 +1,5 @@
 import type { ExperienceLevelInput, MemberGoalInput } from '@gymos/types';
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 
 import type { MobileLocale } from '@/lib/i18n';
 
@@ -24,6 +24,8 @@ interface OnboardingProgressValue {
   setOtpVerified: (verified: boolean) => void;
   setGoal: (goal: MemberGoalInput) => void;
   setExperienceLevel: (experienceLevel: ExperienceLevelInput) => void;
+  /** Story 37.7: back to the empty state of a member who has just started (the plan step's Log out, so nothing of the signed-out member is left in memory). */
+  reset: () => void;
 }
 
 const OnboardingProgressContext = createContext<OnboardingProgressValue | null>(null);
@@ -34,6 +36,15 @@ export function OnboardingProgressProvider({ children }: { children: ReactNode }
   const [otpVerified, setOtpVerified] = useState(false);
   const [goal, setGoal] = useState<MemberGoalInput | null>(null);
   const [experienceLevel, setExperienceLevel] = useState<ExperienceLevelInput | null>(null);
+
+  // Story 37.7: stable, so the memoised value below changes only when a value does.
+  const reset = useCallback(() => {
+    setLanguage(null);
+    setPhone(null);
+    setOtpVerified(false);
+    setGoal(null);
+    setExperienceLevel(null);
+  }, []);
 
   const value = useMemo(
     () => ({
@@ -47,8 +58,9 @@ export function OnboardingProgressProvider({ children }: { children: ReactNode }
       setOtpVerified,
       setGoal,
       setExperienceLevel,
+      reset,
     }),
-    [language, phone, otpVerified, goal, experienceLevel],
+    [language, phone, otpVerified, goal, experienceLevel, reset],
   );
 
   return <OnboardingProgressContext.Provider value={value}>{children}</OnboardingProgressContext.Provider>;

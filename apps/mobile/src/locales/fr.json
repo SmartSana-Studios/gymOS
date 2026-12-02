@@ -100,18 +100,20 @@
     "plan": {
       "title": "Votre forfait d'adhésion",
       "note": "Ce forfait a été défini par votre salle. Contactez-la pour le modifier.",
-      "perMonth": "/ mois",
-      "perYear": "/ an",
+      "perMonth": "par mois",
+      "perYear": "par an",
       "durationDays_one": "{{count}} jour",
       "durationDays_other": "{{count}} jours",
       "noFixedDuration": "Pas de durée fixe",
-      "activeFrom": "Actif depuis : {{date}}",
-      "expires": "Expire le : {{date}}",
       "noExpiry": "Pas d'expiration",
-      "errorLoadFailed": "Impossible de charger votre forfait. Vérifiez votre connexion et réessayez.",
       "errorNoPlanAssigned": "Aucun forfait assigné pour le moment. Contactez votre coach ou le gérant de la salle.",
       "errorSaveFailed": "Impossible d'enregistrer votre profil. Vérifiez votre connexion et réessayez.",
-      "confirmButton": "Confirmer et commencer"
+      "confirmButton": "Confirmer et commencer",
+      "durationLabel": "Durée",
+      "activeFromLabel": "Actif depuis",
+      "expiresLabel": "Expire",
+      "priceSpokenPerMonth": "{{amount}} par mois",
+      "priceSpokenPerYear": "{{amount}} par an"
     },
     "optionLabel": "{{name}}, {{position}} sur {{count}}",
     "optionLabelDescribed": "{{name}}, {{description}}, {{position}} sur {{count}}"

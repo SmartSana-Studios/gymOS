@@ -100,18 +100,20 @@
     "plan": {
       "title": "Your membership plan",
       "note": "This plan was set by your gym. Contact them to make changes.",
-      "perMonth": "/ month",
-      "perYear": "/ year",
+      "perMonth": "per month",
+      "perYear": "per year",
       "durationDays_one": "{{count}} day",
       "durationDays_other": "{{count}} days",
       "noFixedDuration": "No fixed duration",
-      "activeFrom": "Active from: {{date}}",
-      "expires": "Expires: {{date}}",
       "noExpiry": "No expiry",
-      "errorLoadFailed": "Couldn't load your plan. Check your connection and try again.",
       "errorNoPlanAssigned": "No plan assigned yet. Contact your coach or gym manager.",
       "errorSaveFailed": "Couldn't save your profile. Check your connection and try again.",
-      "confirmButton": "Confirm and start"
+      "confirmButton": "Confirm and start",
+      "durationLabel": "Duration",
+      "activeFromLabel": "Active from",
+      "expiresLabel": "Expires",
+      "priceSpokenPerMonth": "{{amount}} per month",
+      "priceSpokenPerYear": "{{amount}} per year"
     },
     "optionLabel": "{{name}}, {{position}} of {{count}}",
     "optionLabelDescribed": "{{name}}, {{description}}, {{position}} of {{count}}"

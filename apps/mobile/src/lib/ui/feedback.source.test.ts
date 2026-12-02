@@ -270,6 +270,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/leaderboard.tsx',
     // Story 36.12: Notifications (the shared toast on the screen; the empty state and error face in the list, the skeleton in its own file).
     'app/notifications.tsx',
+    // Story 37.7: the plan step (the error face and the neutral no-plan banner; the skeleton in its own file).
+    'app/onboarding/plan.tsx',
     // Story 37.5: the profile step (the neutral permission notice for a denied photo permission).
     'app/onboarding/profile.tsx',
     // Story 36.8: the membership plan (the error face and the neutral no-subscription banner; the skeleton and the status chip in their own files).
@@ -313,6 +315,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/payment/PaymentInitiateError.tsx',
     'components/payment/PaymentSkeleton.tsx',
     // Story 36.8: the plan's summary (the status chip) and skeleton; the receipt's summary (the status chip) and skeleton are listed below, after Progress.
+    // Story 37.7: the onboarding plan step's skeleton.
+    'components/plan/OnboardingPlanSkeleton.tsx',
     'components/plan/PlanSkeleton.tsx',
     'components/plan/PlanSummary.tsx',
     // Story 36.2: Profile's error face, skeleton, toast and photo-permission notice.
@@ -346,7 +350,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     // Story 36.8: the plan and the receipt add their screens.
     // Story 36.9: History adds its screen and its list (the list reads the face type).
     // Story 36.12: Notifications adds its screen and its list.
-    expect(adopters).toEqual(['app/(tabs)/history/index.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/notifications.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx', 'components/history/HistoryList.tsx', 'components/notifications/NotificationsList.tsx']);
+    // Story 37.7: the onboarding plan step adds its screen.
+    expect(adopters).toEqual(['app/(tabs)/history/index.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/notifications.tsx', 'app/onboarding/plan.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx', 'components/history/HistoryList.tsx', 'components/notifications/NotificationsList.tsx']);
   });
 });
 

@@ -106,6 +106,9 @@ const WORKOUT_PIECES = [
 /** The membership plan pieces (Story 36.8), all prop-only. */
 const PLAN_PIECES = ['components/plan/PlanSkeleton.tsx', 'components/plan/PlanSummary.tsx', 'components/plan/planStyles.ts'] as const;
 
+/** Story 37.7: the onboarding plan step's two pieces share the folder, both prop-only (the folder listing below stays exact). */
+const ONBOARDING_PLAN_PIECES = ['components/plan/OnboardingPlanSkeleton.tsx', 'components/plan/OnboardingPlanSummary.tsx'] as const;
+
 /** The payment receipt pieces (Story 36.8), all prop-only. */
 const RECEIPT_PIECES = ['components/receipt/ReceiptSkeleton.tsx', 'components/receipt/ReceiptSummary.tsx', 'components/receipt/receiptStyles.ts'] as const;
 
@@ -1381,8 +1384,8 @@ describe('the Membership plan (Story 36.8)', () => {
   });
 
   it('components/plan holds exactly the listed files, and they and the shared detail rows are prop-only', () => {
-    expect(readdirSync(path('components/plan')).sort()).toEqual(PLAN_PIECES.map((file) => file.replace('components/plan/', '')).sort());
-    for (const file of [...PLAN_PIECES, 'components/DetailRowList.tsx']) expect(propOnlyViolations(source(file)), file).toEqual([]);
+    expect(readdirSync(path('components/plan')).sort()).toEqual([...PLAN_PIECES, ...ONBOARDING_PLAN_PIECES].map((file) => file.replace('components/plan/', '')).sort());
+    for (const file of [...PLAN_PIECES, ...ONBOARDING_PLAN_PIECES, 'components/DetailRowList.tsx']) expect(propOnlyViolations(source(file)), file).toEqual([]);
   });
 
   it('the rows, the summary and every face but the title row are inside one plain ScrollView; the title is a header with the close control at its END edge', () => {

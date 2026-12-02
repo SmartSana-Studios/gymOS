@@ -90,6 +90,12 @@ const EPIC_37_FILES = [
   'app/onboarding/goal.tsx',
   'app/onboarding/experience.tsx',
   'lib/onboardingOptions.ts',
+  // Story 37.7: the plan step (MA-08; the screen keeps the load and the confirm as the same text, the summary and the skeleton are prop-only, the rules are pure, the log out is shared).
+  'app/onboarding/plan.tsx',
+  'components/plan/OnboardingPlanSkeleton.tsx',
+  'components/plan/OnboardingPlanSummary.tsx',
+  'lib/logOut.ts',
+  'lib/onboardingPlanView.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -293,7 +299,6 @@ describe('Language and phone (Story 37.1)', () => {
       'src/app/pay-session.tsx',
       'src/components/payment/PaymentPayerPhone.tsx',
       'src/lib/i18n.ts',
-      'src/lib/onboarding-context.tsx',
       'src/lib/languageSync.ts',
       'src/lib/supabase.ts',
       'src/hooks/use-session.tsx',
@@ -653,7 +658,7 @@ describe('Verification code (Story 37.3)', () => {
   });
 
   it('the sequencing guard, the lockout screen, the onboarding context and the other onboarding logic are byte-identical to HEAD (the layout keeps its phone === null redirect for the code step)', () => {
-    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/onboarding-context.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
+    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
     const cwd = fileURLToPath(new URL('../..', import.meta.url));
     expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
     expect(stripComments(source('app/onboarding/_layout.tsx'))).toContain("if ((pathname.startsWith('/onboarding/otp') || pathname.startsWith('/onboarding/lockout')) && phone === null) {");
@@ -766,7 +771,7 @@ describe('Lockout (Story 37.4)', () => {
 
   it('the lockout stays on the platform accent and the other onboarding logic is byte-identical to HEAD', () => {
     expect(screen).not.toMatch(/GymAccentColorProvider|useGymAccentColor/);
-    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/otp.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/onboarding-context.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
+    const files = ['src/app/onboarding/_layout.tsx', 'src/app/onboarding/otp.tsx', 'src/app/onboarding/phone.tsx', 'src/lib/supabase.ts', 'src/hooks/use-session.tsx', 'src/lib/i18n.ts'];
     expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
   });
 
@@ -972,7 +977,6 @@ describe('Profile step and step progress (Story 37.5)', () => {
       'src/app/onboarding/phone.tsx',
       'src/app/onboarding/otp.tsx',
       'src/app/onboarding/lockout.tsx',
-      'src/lib/onboarding-context.tsx',
       'src/lib/supabase.ts',
       'src/hooks/use-session.tsx',
       'src/lib/i18n.ts',
@@ -1145,9 +1149,7 @@ describe('Goal and experience steps (Story 37.6)', () => {
   it('the screens, the guard, the context and the other onboarding screens\' logic are byte-identical to HEAD where the story does not edit them', () => {
     const files = [
       'src/app/onboarding/_layout.tsx',
-      'src/lib/onboarding-context.tsx',
       'src/app/onboarding/profile.tsx',
-      'src/app/onboarding/plan.tsx',
       'src/app/onboarding/language.tsx',
       'src/app/onboarding/phone.tsx',
       'src/app/onboarding/otp.tsx',
@@ -1181,3 +1183,206 @@ function readdirSyncRecursive(dir: string): string[] {
     return statSync(full).isDirectory() ? readdirSyncRecursive(full) : [full];
   });
 }
+
+describe('Plan step (Story 37.7)', () => {
+  const plan = stripComments(source('app/onboarding/plan.tsx'));
+  const summary = stripComments(source('components/plan/OnboardingPlanSummary.tsx'));
+  const skeleton = stripComments(source('components/plan/OnboardingPlanSkeleton.tsx'));
+  const view = stripComments(source('lib/onboardingPlanView.ts'));
+  const logOut = stripComments(source('lib/logOut.ts'));
+  const context = stripComments(source('lib/onboarding-context.tsx'));
+  const profileHook = stripComments(source('hooks/use-profile.ts'));
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+
+  it('keeps its constants, the Confirm disabled condition and the push to body-profile (never a replace) as the same text', () => {
+    expect(plan).toContain('const TOTAL_STEPS = 4;');
+    expect(plan).toContain('const CURRENT_STEP = 4;');
+    expect(plan).toContain("router.push('/onboarding/body-profile');");
+    expect(plan).toContain("<Button label={t('onboarding.plan.confirmButton')} disabled={!plan || !goal || !experienceLevel || loading} loading={submitting} onPress={handleConfirm} />");
+    expect(plan).toContain('if (!plan || !goal || !experienceLevel) return;');
+    expect(plan).not.toMatch(/router\.replace\('\/onboarding\/body-profile'\)/);
+  });
+
+  it('writes users.preferred_language first and members.onboarding_completed_at last, each with its zero-row guard, and never calls refreshSession', () => {
+    const users = plan.indexOf(".from('users')");
+    const members = plan.indexOf(".update({ goal, experience_level: experienceLevel, onboarding_completed_at: new Date().toISOString() })");
+    expect(users).toBeGreaterThan(-1);
+    expect(members).toBeGreaterThan(users);
+    expect([...plan.matchAll(/\.update\(/g)]).toHaveLength(2);
+    expect(plan).toContain(".update({ preferred_language: language ?? i18n.language })");
+    expect(plan).toContain('if (userResult.error || userResult.data.length === 0) {');
+    expect(plan).toContain('if (memberResult.error || memberResult.data.length === 0) {');
+    // The first failure returns before the second write is reached.
+    expect(plan.slice(users, members)).toMatch(/setSubmitError\(true\);\s*return;/);
+    expect(plan).not.toMatch(/refreshSession/);
+    expect(plan.indexOf("router.push('/onboarding/body-profile');")).toBeGreaterThan(members);
+  });
+
+  it('reads the plan as before: the caller\'s own non-deactivated member, then the active subscription with its plan, PGRST116 as the no-plan state, the narrowing guard', () => {
+    for (const needle of [
+      ".from('members')",
+      ".eq('user_id', userId)",
+      ".is('deactivated_at', null)",
+      ".order('created_at', { ascending: false })",
+      ".order('id', { ascending: false })",
+      ".from('subscriptions')",
+      ".select('start_date, expiry_date, plans(name, plan_type, price, currency, billing_interval, duration_days)')",
+      ".eq('member_id', memberRow.id)",
+      ".eq('status', 'active')",
+      "if (subscriptionError?.code === 'PGRST116') {",
+      'setNoPlanAssigned(true);',
+      'if (subscriptionError || !isSubscriptionRow(subscriptionData) || !subscriptionData.plans) {',
+      'function isSubscriptionRow(value: unknown): value is SubscriptionRowFromDb {',
+    ]) {
+      expect(plan, needle).toContain(needle);
+    }
+    expect([...plan.matchAll(/\.single\(\)/g)]).toHaveLength(2);
+  });
+
+  it('the only navigation calls are back, the push to body-profile and the replace to the language step after a signed-out Log out', () => {
+    expect([...plan.matchAll(/router\.(\w+)\(([^)]*)\)/g)].map((m) => `${m[1]} ${m[2]}`).sort()).toEqual(["back ", "push '/onboarding/body-profile'", "replace '/onboarding/language'"]);
+  });
+
+  it('is the Single-question step with a summary in the shared form frame with Confirm pinned, the shared back control, the step progress, a headline title that is a header and takes focus, and the inset applied once', () => {
+    expect(plan).toContain("<SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>");
+    expect(plan).toContain('<BackControl kind="back" onPress={() => router.back()} />');
+    expect(plan).toContain('<FormFrame');
+    expect(plan).toContain('<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />');
+    expect(plan).toContain('<Text ref={titleRef} variant="headline" accessibilityRole="header">');
+    expect(plan).toContain('const timer = setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);');
+    expect(plan).toContain('return () => clearTimeout(timer);');
+    expect(plan).not.toMatch(/ScrollView|KeyboardAvoidingView|useSafeAreaInsets|ActivityIndicator|Card\b|Pressable/);
+    expect(plan).not.toMatch(/stepIndicator/);
+  });
+
+  it('has four faces chosen by the shared rule: the skeleton (no spinner), the error face in the warning tone through LiveAlert with a retry that keeps the face up, the neutral no-plan banner and the content', () => {
+    expect(plan).toContain("state === 'skeleton' ? <OnboardingPlanSkeleton /> : null");
+    expect(plan).toContain('screenStateOf({ loading, hasLoadedOnce: plan !== null || noPlanAssigned, hasData: plan !== null, error: loadError, offline: !isConnected, retrying })');
+    expect(plan).toContain("<LiveAlert message={[t('plan.errorLoadTitle'), errorBody]} role=\"alert\">");
+    expect(plan).toContain('<ErrorFace title={t(\'plan.errorLoadTitle\')} body={errorBody} onRetry={() => void handleRetry()} retrying={retrying} />');
+    expect(plan).toContain('<Banner tone="neutral" message={t(\'onboarding.plan.errorNoPlanAssigned\')} />');
+    expect(plan).toContain("<Button label={t('common.tryAgain')} variant=\"secondary\" onPress={() => void loadPlan()} />");
+    expect(plan).toContain("<Button label={t('profile.logOut')} variant=\"tertiary\" onPress={handleLogOut} />");
+    expect(plan).toContain('setRetrying(true);');
+    expect(plan).toContain('await loadPlan();');
+    expect(plan).not.toMatch(/tone="danger"|color: 'red'|network error/i);
+  });
+
+  it('a failed save is under the button in the warning tone with a glyph and words, announced, and tapping the button again is the retry', () => {
+    expect(plan).toContain('{submitError ? (');
+    expect(plan).toContain('<LiveAlert message={saveError} style={styles.errorLine}>');
+    expect(plan).toContain('<Icon name="warning-circle" size="sm" color="status-warning-text" />');
+    expect(plan).toContain('{ color: colors.status.warning.text }');
+    expect(plan).toContain("const saveError = t('onboarding.plan.errorSaveFailed');");
+    // The line is inside the pinned action, after the button.
+    expect(plan.indexOf('{submitError ? (')).toBeGreaterThan(plan.indexOf('onPress={handleConfirm}'));
+    expect(plan.indexOf('{submitError ? (')).toBeLessThan(plan.indexOf('<View style={styles.body}>'));
+  });
+
+  it('the content is the name and the price as the summary, the plain detail rows (the shared DetailRowList, no Card) bled out by one screen margin so the inset is applied once, and the note', () => {
+    expect(plan).toContain("import { DetailRowList } from '@/components/DetailRowList';");
+    expect(plan).toContain('<OnboardingPlanSummary name={view.name} price={view.price} period={view.period} spoken={view.spoken} />');
+    expect(plan).toContain("rows: { marginHorizontal: -spacingTokens['screen-margin'] },");
+    expect(plan).toContain('<View style={styles.rows}>');
+    expect(plan).toContain('<DetailRowList rows={view.rows} />');
+    expect(plan).toContain('<Text variant="body-small" themeColor="textSecondary">');
+    expect(plan).toContain("t('onboarding.plan.note')");
+    expect(plan).toContain('const view = useMemo(() => (plan ? onboardingPlanView(plan, i18n.language, t) : null), [plan, i18n.language, t]);');
+  });
+
+  it('holds no raw date or number call, no price join and no old colon-join key; the date, the money and the spoken amount are the shared formatters inside the pure view', () => {
+    expect(plan).not.toMatch(/toLocale\w*String|Intl\.|formatDateOnly|\.price\b[^\n]*currency|\{plan\.price\}/);
+    expect(plan).not.toMatch(/onboarding\.plan\.(activeFrom|expires|perMonth|perYear)['"`]/);
+    expect(view).toContain("import { formatAmountDigits, formatFcfa, formatShortDate } from '@/lib/localeFormat';");
+    expect(view).toContain("import { spokenAmountFcfa } from '@/lib/spoken';");
+    expect(view).not.toMatch(/toLocale\w*String|Intl\./);
+    expect(view).toContain('if (isCfa(currency)) return formatFcfa(price, language);');
+    expect(view).toContain("annual ? 'onboarding.plan.perYear' : 'onboarding.plan.perMonth'");
+    expect(propOnlyViolations(view)).toEqual([]);
+  });
+
+  it('the summary is the plan name at title as a header and the price at hero-numeral with its period at body in text-secondary, the two together ONE accessible element with the spoken amount; props only, memoised', () => {
+    expect(summary).toContain('<Text variant="title" accessibilityRole="header">');
+    expect(summary).toContain('<View accessible accessibilityLabel={spoken} style={styles.price}>');
+    expect(summary).toContain('<Text variant="hero-numeral">{price}</Text>');
+    expect(summary).toContain('<Text variant="body" themeColor="textSecondary">');
+    expect(summary).toContain('export const OnboardingPlanSummary = memo(OnboardingPlanSummaryBase);');
+    expect(summary).not.toMatch(/numberOfLines|adjustsFontSizeToFit|ellipsize/);
+    expect(propOnlyViolations(summary)).toEqual([]);
+  });
+
+  it('the skeleton is one group shaped like the content (a name line, the price block, three rows), memoised, props only', () => {
+    expect([...skeleton.matchAll(/<SkeletonGroup\b/g)]).toHaveLength(1);
+    expect(skeleton).toContain('const ROWS = 3;');
+    expect(skeleton).toContain('export const OnboardingPlanSkeleton = memo(OnboardingPlanSkeletonBase);');
+    expect(skeleton).not.toMatch(/ActivityIndicator|Animated|useWindowDimensions/);
+    expect(propOnlyViolations(skeleton)).toEqual([]);
+  });
+
+  it('the Log out is the profile tab\'s confirm and cache clears in the same order, then the same sign-out and its failure alert, and calls its callback only after a sign-out that succeeded', () => {
+    expect(logOut).toContain("Alert.alert(t('profile.logOutConfirmTitle'), undefined, [");
+    expect(logOut).toContain("style: 'destructive'");
+    expect(logOut).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(\) => onSignedOut\?\.\(\)\)\s*\.catch\(\(\) => Alert\.alert\(t\('profile\.errorSaveFailed'\)\)\);/);
+    expect(logOut).toContain("{ text: t('common.cancel'), style: 'cancel' },");
+    // The same sequence the profile tab's hook holds (that hook is not edited here).
+    expect(profileHook).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\.signOut\(\)/);
+    expect(plan).toContain("import { confirmLogOut } from '@/lib/logOut';");
+    expect(plan).toMatch(/function handleLogOut\(\) \{\s*confirmLogOut\(t, \(\) => \{\s*router\.replace\('\/onboarding\/language'\);\s*reset\(\);\s*\}\);\s*\}/);
+  });
+
+  it('the onboarding context only gained a stable reset that puts all five values back; its other text is the same', () => {
+    expect(context).toContain('reset: () => void;');
+    expect(context).toMatch(/const reset = useCallback\(\(\) => \{\s*setLanguage\(null\);\s*setPhone\(null\);\s*setOtpVerified\(false\);\s*setGoal\(null\);\s*setExperienceLevel\(null\);\s*\}, \[\]\);/);
+    expect(context).toContain('[language, phone, otpVerified, goal, experienceLevel, reset],');
+    for (const kept of [
+      'const [language, setLanguage] = useState<MobileLocale | null>(null);',
+      'const [phone, setPhone] = useState<string | null>(null);',
+      'const [otpVerified, setOtpVerified] = useState(false);',
+      'const [goal, setGoal] = useState<MemberGoalInput | null>(null);',
+      'const [experienceLevel, setExperienceLevel] = useState<ExperienceLevelInput | null>(null);',
+      'setLanguage: (language: MobileLocale) => void;',
+      'setPhone: (phone: string) => void;',
+      'setOtpVerified: (verified: boolean) => void;',
+      'setGoal: (goal: MemberGoalInput) => void;',
+      'setExperienceLevel: (experienceLevel: ExperienceLevelInput) => void;',
+    ]) {
+      expect(context, kept).toContain(kept);
+    }
+  });
+
+  it('the guard, the other onboarding screens, the profile tab\'s hook, both gates and the shared parts the screen composes are byte-identical to HEAD', () => {
+    const files = [
+      'src/app/onboarding/_layout.tsx',
+      'src/app/onboarding/profile.tsx',
+      'src/app/onboarding/goal.tsx',
+      'src/app/onboarding/experience.tsx',
+      'src/app/onboarding/language.tsx',
+      'src/app/onboarding/phone.tsx',
+      'src/app/onboarding/otp.tsx',
+      'src/app/onboarding/lockout.tsx',
+      'src/app/onboarding/body-profile.tsx',
+      'src/hooks/use-profile.ts',
+      'src/app/suspended.tsx',
+      'src/app/awaiting-registration.tsx',
+      'src/components/ui/FormFrame.tsx',
+      'src/components/ui/ProgressSteps.tsx',
+      'src/components/ui/LiveAlert.tsx',
+      'src/components/ui/ListRow.tsx',
+      'src/components/DetailRowList.tsx',
+      'src/components/ui/ErrorFace.tsx',
+      'src/components/ui/Banner.tsx',
+      'src/components/ui/Button.tsx',
+      'src/components/ui/Skeleton.tsx',
+      'src/lib/screenState.ts',
+      'src/lib/supabase.ts',
+      'src/lib/i18n.ts',
+    ];
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+  });
+
+  it('the plan step is off the hex allowlist and the shared parts hold nothing of the old screen (no #F87171, no arrow glyph)', () => {
+    expect(source('../eslint/hex-allowlist.json')).not.toContain('onboarding/plan.tsx');
+    expect((JSON.parse(source('../eslint/hex-allowlist.json')) as { files: string[] }).files.length).toBeLessThanOrEqual(1);
+    expect(source('app/onboarding/plan.tsx')).not.toMatch(/#F87171|←/);
+  });
+});

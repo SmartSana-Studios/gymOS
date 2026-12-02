@@ -35,7 +35,6 @@ const FIRST_DAY_READ = /\b(?:weekInfo|getWeekInfo|firstDay)\b/;
 const CEILINGS: Record<string, { calls: number; story: string }> = {
   'lib/weeklyGoalSheet.ts': { calls: 1, story: '35.8' },
   'lib/homeView.ts': { calls: 1, story: '34.4 (the hero\'s "expires" date, formatDateOnly; 34.3 moved three here, 34.6 converted the other two)' },
-  'app/onboarding/plan.tsx': { calls: 1, story: '37.7' },
 };
 
 const ALLOWED_WHOLE_FILES = new Set(['lib/localeFormat.ts', 'lib/sessionState.ts']);
@@ -43,8 +42,8 @@ const ALLOWED_WHOLE_FILES = new Set(['lib/localeFormat.ts', 'lib/sessionState.ts
 const files = sourceFiles(SRC);
 
 describe('no raw date or number call outside the formatting module', () => {
-  it('the table holds exactly the three calls the stories leave', () => {
-    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(3);
+  it('the table holds exactly the two calls the stories leave (Story 37.7 converted the third, the onboarding plan step)', () => {
+    expect(Object.values(CEILINGS).reduce((sum, entry) => sum + entry.calls, 0)).toBe(2);
   });
 
   it('every file is within its ceiling, and a file not in the table has none', () => {

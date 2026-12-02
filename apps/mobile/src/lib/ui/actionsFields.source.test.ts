@@ -197,7 +197,8 @@ describe('the new files follow the revamp rules', () => {
     // Story 37.2: the country picker's search field is the third Input adopter.
     const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx', 'components/ui/CountryPickerModal.tsx', 'app/onboarding/profile.tsx']);
     // Story 36.11: Renew and Pay for session are the first FormFrame adopters (scroll, keyboard avoidance and the pinned primary action).
-    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx', 'app/onboarding/goal.tsx', 'app/onboarding/experience.tsx']);
+    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx', 'app/onboarding/goal.tsx', 'app/onboarding/experience.tsx', 'app/onboarding/plan.tsx']);
+    // Story 37.7: the plan step (MA-08) is the eighth FormFrame adopter (Confirm and start pinned, the plan scrolls).
     // Story 37.6: the goal and experience steps (MA-06 and MA-07) are the sixth and seventh FormFrame adopters (Continue pinned, the options scroll).
     // Story 37.1: Phone (MA-02) is the third FormFrame adopter (Continue pinned above the keyboard).
     // Story 37.5: the profile step (MA-05) is the fifth FormFrame adopter (Continue pinned) and the fourth Input adopter (the name field).

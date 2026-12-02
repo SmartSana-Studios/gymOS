@@ -2,7 +2,7 @@
 title: '37-7 Plan step (MA-08, presentation only, plus the one specified Log out)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '22e2f0da'
@@ -80,12 +80,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/onboardingPlanView.ts` and its test (monthly, annual, pay-per-session, `durationDays` null, expiry null, French spacing, non-CFA currency, the date-only no-shift, the error body, every key in en and fr)
-- [ ] locale keys in en and fr; `reset` in the context; `lib/logOut.ts`; the two prop-only components; `plan.tsx` redrawn with `loadPlan` and `handleConfirm` as the same text
-- [ ] tests: the `Plan step (Story 37.7)` block, the retargets, the adopter lists, the `CEILINGS` drop; stage first, then show a new pin fail against the old screen and against mutations (the two updates swapped, a `refreshSession`, a `router.replace` to body-profile, the gym accent hook, a hex literal, the rows not bled, a missing reset after sign-out)
-- [ ] diff the frozen logic of the screen against HEAD
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (close the 37.7 entry; follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-7` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-7" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/onboardingPlanView.ts` and its test (monthly, annual, pay-per-session, `durationDays` null, expiry null, French spacing, non-CFA currency, the date-only no-shift, the error body, every key in en and fr)
+- [x] locale keys in en and fr; `reset` in the context; `lib/logOut.ts`; the two prop-only components; `plan.tsx` redrawn with `loadPlan` and `handleConfirm` as the same text
+- [x] tests: the `Plan step (Story 37.7)` block, the retargets, the adopter lists, the `CEILINGS` drop; stage first, then show a new pin fail against the old screen and against mutations (the two updates swapped, a `refreshSession`, a `router.replace` to body-profile, the gym accent hook, a hex literal, the rows not bled, a missing reset after sign-out)
+- [x] diff the frozen logic of the screen against HEAD
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (close the 37.7 entry; follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-7` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-7" in the subject
 
 **Acceptance Criteria:**
 - Given the plan screen, then top to bottom: back, "Step 4 of 4", the title, the plan name at `title`, the price at `hero-numeral` with "per month" (or "per year") under it at `body`, plain detail rows (Duration, Active from, Expires or "No expiry") without a `Card`, the note at `body-small`, and Confirm and start pinned; the price is one catalog-independent `formatFcfa` string on one line, the old `{price} {currency} {suffix}` concatenation and the "Active from: {{date}}" and "Expires: {{date}}" keys are gone; a non-CFA currency keeps its code.
@@ -96,6 +96,14 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`6d7369e0`) before any code. Baseline: 4656 tests in 146 files, green at the previous story's commit (the first baseline run here overlapped my first edits and was discarded, so the figure is the previous story's recorded one). After: 4728 tests in 147 files (72 new: `lib/onboardingPlanView.test.ts` 37, the `Plan step (Story 37.7)` block 15 and the scans of the five files added to `EPIC_37_FILES` 20). Typecheck, `check:i18n` (799 keys, parity) and lint (72 warnings, baseline 73) pass. New files: `lib/onboardingPlanView.ts` and its test, `lib/logOut.ts`, `components/plan/OnboardingPlanSummary.tsx` and `OnboardingPlanSkeleton.tsx`; rewritten: `app/onboarding/plan.tsx`; additive: `lib/onboarding-context.tsx` (`reset`), the two locale files. `loadPlan`, `isSubscriptionRow` and `handleConfirm` were carried over as the same text (spliced by script, then pinned).
+
+Judgment calls: see the decisions entry and the three `deferred-work.md` entries of 37.7 (the Log out and the context reset, flagged for the owner; the profile tab and the gates keep their own copies of the sign-out until 37.10; "per month" for a pay-per-session plan as before; short dates "12 Oct"; non-CFA currency keeps its code; the note only with a loaded plan; the French first draft). The entry that named 37.7 in `deferred-work.md` is closed. The raw date call left the `localeFormat.source.test.ts` ceiling table and `plan.tsx` left the hex allowlist (one entry remains).
+
+Test edits beyond new tests (retargets and list changes, each equal or stricter): the five `git diff --quiet` lists of the 37.1, 37.3, 37.4, 37.5 and 37.6 blocks lost `lib/onboarding-context.tsx` (and the 37.6 list lost `plan.tsx`), because this story edits those two files; the new block pins the context's added `reset` and every one of its other lines as text, and pins everything the story must not touch byte-identical; the `CEILINGS` table and its total of `localeFormat.source.test.ts` (three calls became two); the exact-list pins of `feedback.source.test.ts` (importers of the feedback parts and `screenStateOf` adopters), `actionsFields.source.test.ts` (FormFrame adopters), `structure.source.test.ts` (BackControl adopters) and `epic36Screens.source.test.ts` (the exact `components/plan` folder listing) each gained the new file. New pins shown failing (edits staged first): the old plan screen from HEAD fails nine of the block's fifteen pins; fourteen mutations each fail at least one pin (a `refreshSession`, `push` to `replace`, a dropped `reset()`, rows not bled out, a dropped zero-row guard, a dropped active filter, a dropped title focus, a hex literal, a price not at `hero-numeral`, a price not one accessible element, a dropped cache clear, a callback never called, a reset that leaves the goal, the old price join); all restored.
+
+Not proved here: nothing is rendered in a test, so the layout (the price on one line at `hero-numeral`, the rows lining up with the title text after the negative margin, the dividers reaching the edges, the pinned Confirm and the save line under it, the skeleton's shape), the focus on the title, how VoiceOver and TalkBack read the price as one element, the real Log out landing on the language step and the cleared context are device checks (Story 38.1), the weakest phone is 38.6, both in `deferred-work.md`. The sequencing guard was not edited and was not exercised: after `reset()` it would itself redirect the plan route to the language step, so the explicit `router.replace` is belt and braces (both go to the same route). No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed.
 
 ## Spec Change Log
 
