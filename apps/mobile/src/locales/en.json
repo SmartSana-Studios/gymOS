@@ -894,6 +894,11 @@
       },
       "grantsNothing": "Badges are just for you. They don't unlock anything.",
       "error": "Couldn't load your badges. Pull down to refresh.",
+      "errorTitle": "Couldn't load your badges",
+      "errorBody": "Check your connection, then try again.",
+      "offline": {
+        "banner": "You're offline. Showing the badges saved on your phone."
+      },
       "sheet": {
         "close": "Close"
       },

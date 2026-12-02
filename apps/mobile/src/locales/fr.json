@@ -894,6 +894,11 @@
       },
       "grantsNothing": "Les badges sont pour vous. Ils ne débloquent rien.",
       "error": "Impossible de charger vos badges. Tirez pour actualiser.",
+      "errorTitle": "Impossible de charger vos badges",
+      "errorBody": "Vérifiez votre connexion, puis réessayez.",
+      "offline": {
+        "banner": "Vous êtes hors ligne. Les badges enregistrés sur votre téléphone s'affichent."
+      },
       "sheet": {
         "close": "Fermer"
       },

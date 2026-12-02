@@ -399,12 +399,18 @@ describe('the screen files', () => {
     expect(profile).toContain('useBadgeRows(engagementEnabled,');
   });
 
-  it('the tiles are two equal columns: a cell is half the row and never grows, so the lone fifth tile keeps its column (skeletons share the cell)', () => {
+  // Story 35.9 retargets this pin (the hero and the grid of the other four replace five equal tiles): the grid tiles are still equal columns, a cell is one share of its row
+  // (`flex: 1`), an odd last tile keeps the first column beside an empty cell, and the skeleton tiles share the same cells.
+  it('the grid tiles are equal columns: a cell is one share of its row, the lone odd tile keeps its column beside an empty cell (skeletons share the cell)', () => {
     const tile = read('components/BadgeTile.tsx');
-    expect(tile).toMatch(/cell: \{\s*width: '50%',/);
-    expect(tile).not.toMatch(/flexGrow|flexBasis/);
-    expect(tile.match(/style=\{styles\.cell\}/g)).toHaveLength(2);
-    expect(read('app/badges.tsx')).not.toMatch(/gap: Spacing\.three,\s*\},\s*errorCard/);
+    const screen = read('app/badges.tsx');
+    expect(screen).toMatch(/cell: \{\s*flex: 1,/);
+    expect(screen).not.toMatch(/flexBasis|width: '50%'/);
+    expect(screen).toContain('{row.length < columns ? <View style={styles.cell} /> : null}');
+    expect(screen.match(/style=\{styles\.cell\}/g)).toHaveLength(2);
+    expect(tile).toMatch(/skeletonCell: \{ flex: 1 \}/);
+    expect(tile.match(/style=\{styles\.skeletonCell\}/g)).toHaveLength(1);
+    expect(screen).not.toMatch(/gap: Spacing\.three,\s*\},\s*errorCard/);
   });
 
   it('both hooks decide through the tested pure functions', () => {

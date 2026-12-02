@@ -2,9 +2,10 @@
 title: '35-9 Badges: hero tile, shelf and detail sheet (MA-21)'
 type: 'feature'
 created: '2026-12-01'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: '6876e0fe52cf23687edcffd0faae7abd13014b04'
 context:
   - '{project-root}/_bmad-output/planning-artifacts/epics-mobile-revamp.md'
   - '{project-root}/_bmad-output/implementation-artifacts/epic-35-context.md'
@@ -61,11 +62,11 @@ New keys in both catalogues, parity passes, French flagged for a native read: `e
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `lib/badgeShelf.ts`, `.test.ts` -- the three functions and every matrix row (latest, tie, none, one, all five, each code exactly once across hero and grid, odd last tile, 1.3 and 1.31); run once with a wrong tie rule to show a test can fail
-- [ ] `Tile`, `BadgeTile`, `BadgeDetailSheet`, `app/badges.tsx` -- build and wire as above
-- [ ] `locales/en.json`, `fr.json` -- three keys, parity passes
+- [x] `lib/badgeShelf.ts`, `.test.ts` -- the three functions and every matrix row (latest, tie, none, one, all five, each code exactly once across hero and grid, odd last tile, 1.3 and 1.31); run once with a wrong tie rule to show a test can fail
+- [x] `Tile`, `BadgeTile`, `BadgeDetailSheet`, `app/badges.tsx` -- build and wire as above
+- [x] `locales/en.json`, `fr.json` -- three keys, parity passes
 - [ ] source tests and `hex-allowlist.json` above -- retarget; extend `epic35Screens.source.test.ts`
-- [ ] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`35-9-badges-hero-tile-shelf-and-detail-sheet` to `review`, one `# last_updated` line), `deferred-work.md` (Updated-time on the Refresh row; the iOS share sheet over the `Modal` item of Story 31.3 stays open for the device pass), one local commit with "35-9" in the subject
+- [x] `docs/decisions.md` (dated entry, newest first; recheck line citations), `sprint-status.yaml` (`35-9-badges-hero-tile-shelf-and-detail-sheet` to `review`, one `# last_updated` line), `deferred-work.md` (Updated-time on the Refresh row; the iOS share sheet over the `Modal` item of Story 31.3 stays open for the device pass), one local commit with "35-9" in the subject
 
 **Acceptance Criteria:**
 - Given a member with badges, when the shelf opens in Light and Dark, English and French, with 0, 1 and 5 earned, then the order, hero choice, summary gate, tile states, hit areas, roles and labels are as above, and earned counts, dates and progress figures equal today's.
@@ -73,6 +74,8 @@ New keys in both catalogues, parity passes, French flagged for a native read: `e
 - Given the commands under Verification, then they pass, lint warnings not up; `scripts/ci-local.sh --only static` may fail only on the known load-sensitive `scripts/landing-gate` timing tests.
 
 ## Implementation Notes
+
+Orchestrator read: built from the spec by a fresh agent on top of the already-staged `lib/badgeShelf.ts`, its test and `components/Tile.tsx`; the frozen badge logic, share files and `IconChip` are untouched (pinned by a `git diff --quiet` source test). For the owner: `BadgeTile` exports `BadgeGlyph` (reused by the sheet) and `BadgeShelfSkeleton`; the hero is the latest earned badge (first visit when nothing is earned, shown with its progress sentence, no summary); one column above 130% font scale; the Refresh row has no "Updated" time (no hook holds one); the offline banner follows `isConnected` only; the detail sheet is the shared `BottomSheet` and the iOS share-sheet-over-`Modal` question stays open for the device pass. One existing pin was retargeted, not weakened: `badgesView.test.ts` pinned BadgeTile as two `width: '50%'` cells, which the hero-plus-grid shape replaces; it now pins `flex: 1` grid cells, the empty cell beside an odd last tile and the shared skeleton cells (no badge-logic test was touched). `sprint_plan.py validate` needs `--status-file`. French strings need a native read. Per-story review skipped (lighter revamp cadence). Device checks to Story 38.1.
 
 ## Spec Change Log
 

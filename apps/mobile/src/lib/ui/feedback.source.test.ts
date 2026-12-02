@@ -252,14 +252,17 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   // Story 35.6: Streak (the Refresh row on the screen; the skeleton and the error face in the standing row).
   // Story 35.7: Leaderboard (the banner, empty state, error face, skeleton and Refresh row on the screen; the warning banner in the notice).
   // Story 35.8: Goal sheet (the error face and the skeleton).
+  // Story 35.9: Badges (the banner, error face and Refresh row on the screen; the skeleton in the tile file).
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
     'app/(tabs)/classes/index.tsx',
     'app/(tabs)/index.tsx',
     'app/(tabs)/streak/index.tsx',
+    'app/badges.tsx',
     'app/calendar.tsx',
     'app/goal.tsx',
     'app/leaderboard.tsx',
+    'components/BadgeTile.tsx',
     'components/CalendarGrid.tsx',
     'components/CalendarPanel.tsx',
     'components/ClassesAvailableList.tsx',

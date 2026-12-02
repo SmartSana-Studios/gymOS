@@ -58,6 +58,9 @@ const SCREEN_FILES = [
   'app/goal.tsx',
   'components/GoalOption.tsx',
   'lib/goalSheetLayout.ts',
+  // Story 35.9: the generic Tile (the badge shelf is its only user) and the pure hero, grid-row and column rules. Same rules: no sentence, no date work.
+  'components/Tile.tsx',
+  'lib/badgeShelf.ts',
   // Story 30.7: the milestone celebration, its mini month, its Home hook and view model. Same rules: no sentence in a screen file, no date construction
   // (the mini month goes through lib/calendarGrid.ts).
   'app/celebration/[milestoneId].tsx',

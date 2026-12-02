@@ -1,11 +1,11 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View, type HostInstance, type ViewInstance } from 'react-native';
+import type { RefObject } from 'react';
 
-import { ThemedText } from '@/components/themed-text';
+import { BadgeGlyph } from '@/components/BadgeTile';
+import { BottomSheet } from '@/components/ui/BottomSheet';
 import { Button } from '@/components/ui/Button';
-import { IconChip } from '@/components/ui/IconChip';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import type { BadgeSheetView } from '@/lib/badgesView';
 
 export interface BadgeDetailSheetProps {
@@ -18,82 +18,46 @@ export interface BadgeDetailSheetProps {
   onShare: () => void;
   onClose: () => void;
   /** The Share button's ref, so the iPad share sheet anchors to it. */
-  shareButtonRef: React.RefObject<import('react-native').ViewInstance | null>;
-}
-
-/** Story 31.3 (MA-21): the badge detail bottom sheet, modelled on ShieldExplainerSheet (RN `Modal`, slide up, the dimmed area, [Close] and the Android
- * back button close it). An earned badge shows the large chip, the name, the date and [Share]; a locked one shows the same without Share and with the
- * progress line. Layout only: `view` (lib/badgesView.ts) holds every word. */
-export function BadgeDetailSheet({ visible, view, message, retryLabel, sharing, onShare, onClose, shareButtonRef }: BadgeDetailSheetProps) {
-  const theme = useTheme();
-  return (
-    <Modal visible={visible && view !== null} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.root}>
-        <Pressable accessible={false} style={styles.backdrop} onPress={onClose} />
-        <SafeAreaView edges={['bottom', 'left', 'right']} style={[styles.sheet, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          {view && (
-            <View style={styles.content}>
-              <View style={styles.hero}>
-                <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                  <IconChip icon={view.glyph} tint={view.earned ? 'accent' : 'neutral'} size="large" />
-                </View>
-                <ThemedText type="subtitle" accessibilityRole="header" style={styles.centered}>
-                  {view.name}
-                </ThemedText>
-                {view.line !== '' && (
-                  <ThemedText type="default" themeColor="textSecondary" style={styles.centered}>
-                    {view.line}
-                  </ThemedText>
-                )}
-              </View>
-              {message && (
-                <View style={styles.message}>
-                  <ThemedText type="small" themeColor="textSecondary" accessibilityRole="alert" style={styles.centered}>
-                    {message}
-                  </ThemedText>
-                  {retryLabel && <Button label={retryLabel} variant="secondary" onPress={onShare} disabled={sharing} />}
-                </View>
-              )}
-              {view.showShare && (
-                <View ref={shareButtonRef} collapsable={false}>
-                  <Button label={view.shareLabel} onPress={onShare} loading={sharing} />
-                </View>
-              )}
-              <Button label={view.closeLabel} variant="secondary" onPress={onClose} />
-            </View>
-          )}
-        </SafeAreaView>
-      </View>
-    </Modal>
-  );
+  shareButtonRef: RefObject<ViewInstance | null>;
+  /** The tapped tile's ref: the screen reader's focus goes back to it when the sheet closes. */
+  returnFocusRef?: RefObject<HostInstance | null>;
 }
 
 const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  sheet: {
-    borderTopLeftRadius: 16,
-    borderTopRightRadius: 16,
-    borderWidth: 1,
-  },
-  content: {
-    padding: Spacing.four,
-    gap: Spacing.three,
-  },
-  hero: {
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  message: {
-    gap: Spacing.two,
-  },
+  glyph: { alignItems: 'flex-start' },
+  message: { gap: spacingTokens['2'] },
 });
+
+/** Story 31.3 (MA-21), rebuilt in Story 35.9 (UX-DR45): the badge detail on the shared `BottomSheet` (its title is the badge name, so focus lands on it; the scrim, the swipe,
+ * Android back and the header Close come from the shared sheet; `returnFocusRef` is the tapped tile). The body: the 72 pt glyph box, the line in `body` `text-secondary`, the
+ * share message (alert) with its Retry, Share only when `view.showShare` inside the `collapsable={false}` view that carries `shareButtonRef` (the iPad anchor), and one secondary
+ * Close. Layout only: `view` (lib/badgesView.ts) holds every word. */
+export function BadgeDetailSheet({ visible, view, message, retryLabel, sharing, onShare, onClose, shareButtonRef, returnFocusRef }: BadgeDetailSheetProps) {
+  if (!view) return null;
+  return (
+    <BottomSheet visible={visible} onClose={onClose} title={view.name} returnFocusRef={returnFocusRef}>
+      <View style={styles.glyph}>
+        <BadgeGlyph glyph={view.glyph} earned={view.earned} large />
+      </View>
+      {view.line !== '' ? (
+        <Text variant="body" themeColor="textSecondary">
+          {view.line}
+        </Text>
+      ) : null}
+      {message ? (
+        <View style={styles.message}>
+          <Text variant="body-small" themeColor="textSecondary" accessibilityRole="alert">
+            {message}
+          </Text>
+          {retryLabel ? <Button label={retryLabel} variant="secondary" onPress={onShare} disabled={sharing} /> : null}
+        </View>
+      ) : null}
+      {view.showShare ? (
+        <View ref={shareButtonRef} collapsable={false}>
+          <Button label={view.shareLabel} onPress={onShare} loading={sharing} />
+        </View>
+      ) : null}
+      <Button label={view.closeLabel} variant="secondary" onPress={onClose} />
+    </BottomSheet>
+  );
+}

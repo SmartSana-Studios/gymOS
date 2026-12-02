@@ -92,6 +92,12 @@ const EPIC_35_FILES = [
   'app/goal.tsx',
   'components/GoalOption.tsx',
   'lib/goalSheetLayout.ts',
+  // Story 35.9: the badge shelf, its tile, its detail sheet, the generic tile and the pure hero rule.
+  'app/badges.tsx',
+  'components/BadgeDetailSheet.tsx',
+  'components/BadgeTile.tsx',
+  'components/Tile.tsx',
+  'lib/badgeShelf.ts',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -869,5 +875,176 @@ describe('the goal sheet keeps its structure (Story 35.8)', () => {
     expect(en.engage.goal.loadError.title).toBe("Couldn't load");
     expect(fr.engage.goal.grabber).toBeTruthy();
     expect(fr.engage.goal.loadError.title).toBeTruthy();
+  });
+});
+
+describe('the badge shelf keeps its structure (Story 35.9)', () => {
+  const screen = stripComments(source('app/badges.tsx'));
+  const tile = stripComments(source('components/BadgeTile.tsx'));
+  const sheet = stripComments(source('components/BadgeDetailSheet.tsx'));
+  const base = stripComments(source('components/Tile.tsx'));
+  const shelf = stripComments(source('lib/badgeShelf.ts'));
+
+  it('no file uses a legacy part: no ThemedText or ThemedView, no Card, no Modal or rgba, no MaterialIcons', () => {
+    for (const code of [screen, tile, sheet, base]) {
+      expect(code).not.toMatch(/ThemedText|ThemedView|components\/ui\/Card|MaterialIcons|<Modal|rgba|ActivityIndicator/);
+    }
+  });
+
+  it('the screen keeps its logic: provider, hook inputs, share context and share image only while the sheet is open, the share message keys', () => {
+    expect(screen).toContain('<GymAccentColorProvider>');
+    expect(screen).toContain('useBadges(isConnected, session?.user.id ?? null, gymId)');
+    expect(screen).toContain('const openTile = sheetOpen ? lastTile : null;');
+    expect(screen).toContain('useShareContext(openTile?.earned === true, gymId, roomForCalendar)');
+    expect(screen).toContain('openTile?.earned');
+    expect(screen).toContain('buildSheetView(lastTile, t, share.canShare)');
+    expect(screen).toContain('shareMessageKey(share.status)');
+    expect(screen).toContain('shareRetryKey(share.status)');
+    expect(screen).toContain('<ShareImageHost');
+    expect(screen).not.toMatch(/get_my_badges|supabase|earnedCount|visitsRemaining|weeksProgress/);
+  });
+
+  it('the order: title row, offline banner, hero, summary, grid, footnote, Refresh row', () => {
+    const body = screen.slice(screen.indexOf('<ScrollView'));
+    const order = ['<Banner tone="warning"', '<BadgeTile tile={layout.hero} hero', '{layout.showSummary && view.summary', 'layout.gridRows.map', '{view.footnote}', '<RefreshRow'];
+    const at = order.map((piece) => body.indexOf(piece));
+    expect(at.every((index) => index > 0)).toBe(true);
+    expect([...at].sort((x, y) => x - y)).toEqual(at);
+    expect(screen.indexOf('<BackControl kind="back"')).toBeLessThan(screen.indexOf('<ScrollView'));
+    expect(screen).toContain('<Text variant="title" accessibilityRole="header">');
+    expect(screen).toContain('<Text variant="subheading" accessibilityRole="header">');
+    expect(screen).toContain('<RefreshRow onRefresh={onRefresh} refreshing={refreshing} />');
+    expect(screen).not.toMatch(/updatedAt/);
+    expect(screen).toContain('refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}');
+    expect(screen).toContain("maxWidth: spacingTokens['content-max-width']");
+  });
+
+  it('the summary is gated by showSummary (never "0 of N") and the offline banner by isConnected with the new key', () => {
+    expect(screen).toContain('{layout.showSummary && view.summary ? (');
+    expect(shelf).toContain('showSummary: (rows ?? []).some((row) => row.earned)');
+    expect(screen).toContain("view.face === 'tiles' && !isConnected ? <Banner tone=\"warning\" message={t('engage.badges.offline.banner')} />");
+  });
+
+  it('the hero and the grid come from shelfLayout, the columns from the font scale, and the hero is never repeated', () => {
+    expect(screen).toContain('const columns = shelfColumns(fontScale);');
+    expect(screen).toContain('shelfLayout(view.tiles, rows, columns)');
+    expect(screen).toContain('layout.gridRows.map((row) =>');
+    expect(screen).toContain('{row.length < columns ? <View style={styles.cell} /> : null}');
+    expect(screen).not.toContain('view.tiles.map');
+  });
+
+  it('a failed first load is the shared ErrorFace in an alert wrapper whose retry is refresh', () => {
+    expect(screen).toMatch(/<View accessibilityRole="alert" accessibilityLiveRegion="polite">\s*<ErrorFace title=\{t\('engage\.badges\.errorTitle'\)\} body=\{t\('engage\.badges\.errorBody'\)\} onRetry=\{onRefresh\} retrying=\{refreshing\} \/>/);
+    expect(screen).toContain('const onRefresh = useCallback(() => void refresh(), [refresh]);');
+    expect(screen).not.toContain('view.errorMessage');
+  });
+
+  it('loading is one SkeletonGroup of the hero block (160) and four tile blocks', () => {
+    expect(tile.match(/<SkeletonGroup/g)).toHaveLength(1);
+    expect(tile).toContain('<Skeleton shape="block" height={HERO_MIN_HEIGHT} />');
+    expect(tile).toContain('<Skeleton shape="block" height={GRID_SKELETON_HEIGHT} />');
+    expect(tile).toContain('const ONE_COLUMN = [[0], [1], [2], [3]] as const;');
+    expect(screen).toContain("view.face === 'loading' ? <BadgeShelfSkeleton columns={columns} />");
+  });
+
+  it('the hero is at least 160 high with a 72 pt glyph box and a headline name; the grid tile has a 48 pt box, body-strong and body-small', () => {
+    expect(tile).toContain('const HERO_MIN_HEIGHT = 160;');
+    expect(tile).toContain("hero: { box: 72, radius: 16, size: 'xl' as const }");
+    expect(tile).toContain("grid: { box: 48, radius: 10, size: 'md' as const }");
+    expect(tile).toContain("variant={hero ? 'headline' : 'body-strong'}");
+    expect(tile).toContain("variant={hero ? 'body' : 'body-small'}");
+    expect(tile).toContain('minHeight={hero ? HERO_MIN_HEIGHT : undefined}');
+  });
+
+  it('the earned dot is 20 pt at the end-top corner by top and end, a check on accent.onAccent; a locked glyph is an outline with no fill and text-secondary', () => {
+    expect(tile).toContain('const DOT = 20;');
+    expect(tile).toMatch(/dot: \{ position: 'absolute', top: spacingTokens\['2'\], end: spacingTokens\['2'\], width: DOT, height: DOT/);
+    expect(tile).toContain('<Icon name="check" size="xs" tint={accent.onAccent} />');
+    expect(tile).toContain('backgroundColor: accent.fill');
+    expect(tile).toContain('<IconChip icon={glyph} tint="accent" size={large ? \'large\' : \'tile\'} />');
+    expect(tile).toContain('borderColor: theme.colors.border');
+    expect(tile).toContain('<Icon name={glyph} size={look.size} color="text-secondary" />');
+    expect(tile).toContain("const quiet = tile.earned ? undefined : 'textSecondary';");
+    expect(tile).not.toMatch(/padlock|lock-key|'lock'|backgroundColor: 'transparent'/);
+  });
+
+  it('each tile is one accessibility element with the unchanged label, and the glyph and the dot are hidden', () => {
+    expect(tile).toContain('accessibilityLabel={tile.accessibilityLabel}');
+    expect(tile.match(/accessibilityElementsHidden importantForAccessibility="no-hide-descendants"/g)).toHaveLength(2);
+    expect(tile).toContain('export const BadgeTile = memo(BadgeTileBase);');
+  });
+
+  it('Tile is generic and prop-only: surface fill, lg radius, inset 16 inside the border, 2 pt accent or 1 pt border, a 44 floor, a button with the focus ring', () => {
+    expect(base).toContain("const TILE_INSET = spacingTokens['4'];");
+    expect(base).toContain('padding: TILE_INSET - borderWidth');
+    expect(base).toContain('borderRadius: radiusTokens.lg');
+    expect(base).toContain('const BORDER_REST = 1;');
+    expect(base).toContain('const BORDER_EARNED = 2;');
+    expect(base).toContain('borderColor: earned ? accent.fill : theme.colors.border');
+    expect(base).toContain("const TOUCH_MIN = spacingTokens['touch-min'];");
+    expect(base).toContain('backgroundColor: pressed ? theme.colors.surfaceRaised : theme.colors.surface');
+    expect(base).toContain("accessibilityRole={accessibilityRole ?? 'button'}");
+    expect(base).toContain('<FocusRing visible={focus.focused} radius={radiusTokens.lg} />');
+    expect(base).not.toMatch(/@\/lib\/badges|@\/hooks\/use-badges|useTranslation|selected/);
+    expect(base).toContain('export const Tile = memo(TileBase);');
+  });
+
+  it('the detail sheet is the shared BottomSheet titled with the name, returns focus to the tile, keeps the share anchor and Retry, Share only for view.showShare, one secondary Close', () => {
+    expect(sheet).toContain('<BottomSheet visible={visible} onClose={onClose} title={view.name} returnFocusRef={returnFocusRef}>');
+    expect(sheet).toContain('<BadgeGlyph glyph={view.glyph} earned={view.earned} large />');
+    expect(sheet).toContain('<Text variant="body" themeColor="textSecondary">');
+    expect(sheet).toContain('<Text variant="body-small" themeColor="textSecondary" accessibilityRole="alert">');
+    expect(sheet).toContain('<View ref={shareButtonRef} collapsable={false}>');
+    expect(sheet).toContain('{view.showShare ? (');
+    expect(sheet).toContain('<Button label={retryLabel} variant="secondary" onPress={onShare} disabled={sharing} />');
+    expect(sheet).toContain('<Button label={view.closeLabel} variant="secondary" onPress={onClose} />');
+    expect(screen).toContain('returnFocusRef.current = tileNodes.current[code] ?? null;');
+    expect(screen).toContain('returnFocusRef={returnFocusRef}');
+  });
+
+  it('the sheet keeps the last opened badge in state apart from a sheetOpen flag, so its content stays through the exit', () => {
+    expect(screen).toContain('const [openCode, setOpenCode] = useState<BadgeCode | null>(null);');
+    expect(screen).toContain('const [sheetOpen, setSheetOpen] = useState(false);');
+    expect(screen).toContain('const close = useCallback(() => setSheetOpen(false), []);');
+    expect(screen).toContain('visible={sheetOpen}');
+  });
+
+  it('the pure rule imports no react and no date work, and breaks a tie to the later code', () => {
+    expect(shelf).not.toMatch(/from 'react|from 'expo|@\/services|@\/hooks|new Date|Date\./);
+    expect(shelf).toContain('return BADGE_CODES.indexOf(row.code) > BADGE_CODES.indexOf(best.code);');
+    expect(shelf).toContain('return fontScale > FONT_SCALE_STACK ? 1 : 2;');
+  });
+
+  it('the frozen badge logic is byte-identical to HEAD', () => {
+    const files = [
+      'lib/badgesView.ts',
+      'lib/badgeCodes.ts',
+      'hooks/use-badges.ts',
+      'hooks/use-share-image.ts',
+      'hooks/use-share-context.ts',
+      'services/badges.ts',
+      'services/badges.test.ts',
+      'lib/shareImage.ts',
+      'lib/shareImage.test.ts',
+      'lib/shareFlow.ts',
+      'lib/shareFlow.test.ts',
+      'components/ShareImageComposition.tsx',
+      'components/ShareImageHost.tsx',
+      'components/ui/IconChip.tsx',
+    ].map((rel) => `src/${rel}`);
+    const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd: fileURLToPath(new URL('../..', import.meta.url)) });
+    expect(result.status).toBe(0);
+  });
+
+  it('the new strings are in both catalogues', () => {
+    type Badges = { errorTitle: string; errorBody: string; offline: { banner: string } };
+    const en = JSON.parse(source('locales/en.json')) as { engage: { badges: Badges } };
+    const fr = JSON.parse(source('locales/fr.json')) as { engage: { badges: Badges } };
+    expect(en.engage.badges.errorTitle).toBe("Couldn't load your badges");
+    expect(en.engage.badges.errorBody).toBe('Check your connection, then try again.');
+    expect(en.engage.badges.offline.banner).toBe("You're offline. Showing the badges saved on your phone.");
+    expect(fr.engage.badges.errorTitle).toBeTruthy();
+    expect(fr.engage.badges.errorBody).toBeTruthy();
+    expect(fr.engage.badges.offline.banner).toBeTruthy();
   });
 });

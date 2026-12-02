@@ -12,7 +12,7 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 
 /** Screens that have adopted `BackControl`, relative to `src`. */
 // Story 35.7: the leaderboard is the second.
-const BACK_CONTROL_ADOPTERS = ['app/calendar.tsx', 'app/leaderboard.tsx'];
+const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx'];
 // Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
 // Story 35.8: the goal sheet is the first screen to use the shared SheetHeader itself (inside its expo-router form sheet, not BottomSheet).
@@ -334,12 +334,19 @@ describe('BottomSheet and SheetHeader (AC 5)', () => {
     expect(header).toContain('<Text variant="heading">');
   });
 
-  it('keeps the goal sheet and the existing Modal sheets as they are', () => {
-    for (const rel of ['components/LogEntrySheet.tsx', 'components/BadgeDetailSheet.tsx']) {
+  it('keeps the goal sheet and the existing Modal sheet as they are', () => {
+    for (const rel of ['components/LogEntrySheet.tsx']) {
       const text = read(rel);
       expect(text, rel).toContain('<Modal');
       expect(text, rel).not.toContain('BottomSheet');
     }
+  });
+
+  it('the badge detail sheet (Story 35.9) is a BottomSheet, no longer a hand-rolled Modal', () => {
+    const text = read('components/BadgeDetailSheet.tsx');
+    expect(text).toContain('<BottomSheet');
+    expect(text).toContain('title={view.name}');
+    expect(text).not.toMatch(/<Modal|SafeAreaView|rgba/);
   });
 
   it('the Shield explainer (Story 35.5) is a BottomSheet, no longer a hand-rolled Modal', () => {
