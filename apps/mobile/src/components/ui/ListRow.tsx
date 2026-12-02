@@ -5,6 +5,7 @@ import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import type { IconName } from '@/constants/icons';
+import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
 import { listRowSpec, type ListRowSpec } from '@/lib/ui/structureSpec';
 
@@ -36,6 +37,11 @@ import { listRowSpec, type ListRowSpec } from '@/lib/ui/structureSpec';
  *
  * Story 35.6 added one more, `leadingNumeral` (a start-edge figure in `stat-numeral`, which the Text component caps at 130% font scale, such as the member's own
  * rank on the Streak tab). It sits before `leading` and the text column, never shrinks, and a row that does not pass it is unchanged.
+ *
+ * Story 36.8 added `variant="detail"` (UX-DR40; DESIGN.md "Label and value"): a static label-and-value row for the plan and receipt screens (and, in Story 37.7, the onboarding
+ * plan). `title` is the label (`body-small`, `text-secondary`, at the start) and `value` the value (`body-strong`, at the end); both wrap in full and neither ellipsises. A
+ * value too long to share the line with its label drops to a second line that starts at the start edge (the row wraps, so it needs no stacking rule at large font sizes). It
+ * takes no press, icon, caret or trailing control, and a row that does not pass `variant` is unchanged.
  */
 /** Epic 35 review fix: `stackTrailing` (set by the Classes lists above 130% font scale, `lib/classRowLayout.ts`) puts the `trailing` control on its own line under the
  * leading figure and the text column, at the start edge, instead of beside them, so the class name keeps the full row width. Additive: a row that does not pass it is unchanged. */
@@ -45,7 +51,11 @@ export interface BodyPress {
   label: string;
 }
 
+export type ListRowVariant = 'default' | 'detail';
+
 export interface ListRowProps {
+  /** Story 36.8: `detail` draws a static label-and-value row (`title` is the label, `value` the value). Default: the standard row. */
+  variant?: ListRowVariant;
   title: string;
   /** A second line in `body-small`, `text-secondary`. */
   meta?: string;
@@ -93,6 +103,10 @@ const styles = StyleSheet.create({
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
   stackTop: { flexDirection: 'row', alignItems: 'center' },
   stackTrailing: { alignSelf: 'flex-start' },
+  // Story 36.8, the `detail` variant: the label and the value share a line while they fit and wrap onto a second, start-aligned line when they do not.
+  detailWrap: { flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', rowGap: spacingTokens['1'] },
+  detailLabel: { flexShrink: 1 },
+  detailValue: { flexShrink: 1 },
 });
 
 const EXPANDED = Object.freeze({ expanded: true });
@@ -106,6 +120,8 @@ interface RowStyles {
   readonly contentLast: readonly [ViewStyle, ViewStyle, ViewStyle];
   readonly contentStacked: readonly [ViewStyle, ViewStyle, ViewStyle];
   readonly contentLastStacked: readonly [ViewStyle, ViewStyle, ViewStyle, ViewStyle];
+  readonly detail: readonly [ViewStyle, ViewStyle, ViewStyle];
+  readonly detailLast: readonly [ViewStyle, ViewStyle, ViewStyle, ViewStyle];
   readonly stackTop: readonly [ViewStyle, ViewStyle];
   readonly bodyPressed: readonly [ViewStyle, ViewStyle];
 }
@@ -133,6 +149,8 @@ function buildRowStyles(spec: ListRowSpec, minHeight: number): RowStyles {
     contentLast: [styles.content, content, styles.noDivider] as const,
     contentStacked: [styles.content, content, styles.stacked] as const,
     contentLastStacked: [styles.content, content, styles.noDivider, styles.stacked] as const,
+    detail: [styles.content, content, styles.detailWrap] as const,
+    detailLast: [styles.content, content, styles.noDivider, styles.detailWrap] as const,
     stackTop: [styles.stackTop, { gap: spec.gap }] as const,
     bodyPressed: [styles.text, { backgroundColor: spec.pressedBackground }] as const,
   });
@@ -155,6 +173,7 @@ function rowStyles(spec: ListRowSpec, minHeight?: number): RowStyles {
 }
 
 interface RowBodyProps {
+  detailRow: boolean;
   title: string;
   meta?: string;
   leading?: string;
@@ -189,9 +208,23 @@ function BodyPressable({ press, shared, children }: { press: BodyPress; shared: 
   );
 }
 
-function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle, stackTrailing, disabled }: RowBodyProps) {
+function RowBody({ detailRow, title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle, stackTrailing, disabled }: RowBodyProps) {
   const spec = listRowSpec(useTheme().colors);
   const shared = rowStyles(spec, minHeight);
+  if (detailRow) {
+    return (
+      <View style={divider ? shared.detail : shared.detailLast}>
+        <Text variant={spec.detailLabelType} themeColor="textSecondary" style={styles.detailLabel}>
+          {title}
+        </Text>
+        {value ? (
+          <Text variant={spec.detailValueType} style={styles.detailValue}>
+            {value}
+          </Text>
+        ) : null}
+      </View>
+    );
+  }
   const hasTrailing = trailing !== undefined && trailing !== null;
   const lines = (
     <>
@@ -295,6 +328,7 @@ function StaticRow({ accessibilityLabel, accessibilityRole, testID, ...body }: R
 }
 
 function ListRowBase({
+  variant = 'default',
   title,
   meta,
   leading,
@@ -310,13 +344,17 @@ function ListRowBase({
   truncateTitle = false,
   stackTrailing = false,
   disabled = false,
-  onPress,
+  onPress: onPressProp,
   accessibilityLabel,
   accessibilityRole,
   testID,
 }: ListRowProps) {
+  const detailRow = variant === 'detail';
+  // A detail row is never pressable: it ignores `onPress`.
+  const onPress = detailRow ? undefined : onPressProp;
   const hasTrailing = trailing !== undefined && trailing !== null;
   const body: RowBodyProps = {
+    detailRow,
     title,
     meta,
     leading,
@@ -327,7 +365,7 @@ function ListRowBase({
     icon,
     value,
     trailing,
-    showCaret: caret ?? (onPress !== undefined && !hasTrailing && !value),
+    showCaret: !detailRow && (caret ?? (onPress !== undefined && !hasTrailing && !value)),
     divider,
     truncateTitle,
     stackTrailing,

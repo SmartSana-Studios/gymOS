@@ -256,6 +256,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
     'app/(tabs)/classes/index.tsx',
+    // Story 36.8: the receipt (the error face; the skeleton and the status chip in their own files).
+    'app/(tabs)/history/payment/[id].tsx',
     'app/(tabs)/index.tsx',
     'app/(tabs)/streak/index.tsx',
     // Story 36.3: the one ToastHost, mounted at the root.
@@ -264,6 +266,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/calendar.tsx',
     'app/goal.tsx',
     'app/leaderboard.tsx',
+    // Story 36.8: the membership plan (the error face and the neutral no-subscription banner; the skeleton and the status chip in their own files).
+    'app/plan.tsx',
     // Story 36.6: the entries list (the connectivity banner, error face, empty state and Refresh row; the skeleton in its own file).
     'app/progress/entries.tsx',
     // Story 36.5: Progress (the banners, error face, empty state and Refresh row on the screen; the skeleton in its own file).
@@ -293,6 +297,9 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/home/HomeOfflineBanner.tsx',
     'components/home/HomeSkeleton.tsx',
     'components/home/HomeToast.tsx',
+    // Story 36.8: the plan's summary (the status chip) and skeleton; the receipt's summary (the status chip) and skeleton are listed below, after Progress.
+    'components/plan/PlanSkeleton.tsx',
+    'components/plan/PlanSummary.tsx',
     // Story 36.2: Profile's error face, skeleton, toast and photo-permission notice.
     'components/profile/ProfileEditSection.tsx',
     'components/profile/ProfileIdentity.tsx',
@@ -300,6 +307,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'components/profile/ProfileToast.tsx',
     'components/progress/ProgressEntriesSkeleton.tsx',
     'components/progress/ProgressSkeleton.tsx',
+    'components/receipt/ReceiptSkeleton.tsx',
+    'components/receipt/ReceiptSummary.tsx',
     'components/workout/WorkoutPlanSkeleton.tsx',
   ];
 
@@ -319,7 +328,8 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     // Story 36.5: Progress adds its screen (first load, error, empty and kept-on-refresh through `screenStateOf`).
     // Story 36.6: the entries list adds its screen.
     // Story 36.7: the workout plan adds its screen.
-    expect(adopters).toEqual(['app/(tabs)/index.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
+    // Story 36.8: the plan and the receipt add their screens.
+    expect(adopters).toEqual(['app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx']);
   });
 });
 

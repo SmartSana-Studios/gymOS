@@ -44,6 +44,16 @@ describe('listRowSpec (AC 1)', () => {
     expect(listRowSpec(colors).disabledTitle).toBe(colors.textTertiary);
   });
 
+  it('Story 36.8: the detail variant reads body-small for the label and body-strong for the value, and the row keeps its other values', () => {
+    for (const scheme of SCHEMES) {
+      const spec = listRowSpec(resolveColors(scheme));
+      expect(spec.detailLabelType).toBe('body-small');
+      expect(spec.detailValueType).toBe('body-strong');
+      expect(spec.titleType).toBe('body-strong');
+      expect(spec.valueType).toBe('body');
+    }
+  });
+
   it('is cached and frozen, so every row of a list shares one object', () => {
     const colors = resolveColors('light');
     expect(listRowSpec(colors)).toBe(listRowSpec(colors));

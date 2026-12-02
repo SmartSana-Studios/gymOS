@@ -55,8 +55,7 @@ export function voiceViolations(key: string, value: string): Rule[] {
 export const VOICE_ALLOWLIST: readonly string[] = [
   // Story 36.11
   'renew.success.title',
-  // Story 36.8
-  'plan.billingLabel',
+  // Story 36.8 removed 'plan.billingLabel' (the row labelled "Billing" is gone from the plan screen), so its entry left the list.
   // Owner-ruled (left for the owner): the sentence says badges do not "unlock" anything.
   'engage.badges.grantsNothing',
 ];
@@ -116,7 +115,6 @@ describe('the rule itself (UX-DR153)', () => {
   it('the allowlist is exactly the story list and each entry still offends today', () => {
     expect(VOICE_ALLOWLIST).toEqual([
       'renew.success.title',
-      'plan.billingLabel',
       'engage.badges.grantsNothing',
     ]);
   });

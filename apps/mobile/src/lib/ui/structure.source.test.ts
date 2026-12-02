@@ -12,7 +12,8 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 
 /** Screens that have adopted `BackControl`, relative to `src`. */
 // Story 35.7: the leaderboard is the second; Story 36.5: Progress is the fourth; Story 36.6: its entries list and photo viewer are the fifth and sixth.
-const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx', 'app/progress/index.tsx', 'app/progress/entries.tsx', 'app/progress/photo/[id].tsx', 'app/workout-plan.tsx'];
+// Story 36.8: the plan (a close control at the end of its title row) and the receipt (Back) are the eighth and ninth.
+const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx', 'app/progress/index.tsx', 'app/progress/entries.tsx', 'app/progress/photo/[id].tsx', 'app/workout-plan.tsx', 'app/plan.tsx', 'app/(tabs)/history/payment/[id].tsx'];
 // Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
 // Story 35.8: the goal sheet is the first screen to use the shared SheetHeader itself (inside its expo-router form sheet, not BottomSheet).
@@ -111,6 +112,24 @@ describe('ListRow (AC 1)', () => {
     expect(row).toContain('leading: { flexShrink: 0 }');
     expect(row.indexOf('{leadingNumeral ? (')).toBeLessThan(row.indexOf('{leading ? ('));
     expect(row.indexOf('{leading ? (')).toBeLessThan(row.indexOf('{bodyPress ? ('));
+  });
+
+  it('Story 36.8: variant="detail" is one more optional prop, a static label-and-value row that wraps, and a row that omits it is unchanged', () => {
+    expect(row).toContain("export type ListRowVariant = 'default' | 'detail';");
+    expect(row).toContain('variant?: ListRowVariant;');
+    expect(row).toContain("variant = 'default',");
+    expect(row).toContain("const detailRow = variant === 'detail';");
+    // The label is body-small text-secondary at the start, the value body-strong; neither is truncated.
+    const detail = row.slice(row.indexOf('if (detailRow) {'), row.indexOf('const hasTrailing = trailing !== undefined && trailing !== null;\n  const lines'));
+    expect(detail).toContain('<Text variant={spec.detailLabelType} themeColor="textSecondary" style={styles.detailLabel}>');
+    expect(detail).toContain('<Text variant={spec.detailValueType} style={styles.detailValue}>');
+    expect(detail).not.toMatch(/truncate|numberOfLines|ellipsizeMode/);
+    // A value too long for the line wraps to a second line at the start edge, with every style a shared constant (no per-row array).
+    expect(row).toContain("detailWrap: { flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', rowGap: spacingTokens['1'] }");
+    expect(row).toContain('detail: [styles.content, content, styles.detailWrap] as const,');
+    // It is never pressable and never draws a caret.
+    expect(row).toContain('const onPress = detailRow ? undefined : onPressProp;');
+    expect(row).toContain('showCaret: !detailRow && (caret ??');
   });
 
   it('Story 35.2: bodyPress makes the text column its own button with an expanded state and leaves trailing a separate control', () => {

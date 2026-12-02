@@ -1,20 +1,27 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card } from '@/components/ui/Card';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { isPaymentMethod, isPaymentStatus, PAYMENT_METHOD_LABEL_KEY, paymentStatusLabelKey } from '@/constants/payment-status';
+import { DetailRowList } from '@/components/DetailRowList';
+import { ReceiptSkeleton } from '@/components/receipt/ReceiptSkeleton';
+import { ReceiptSummary } from '@/components/receipt/ReceiptSummary';
+import { receiptStyles as styles } from '@/components/receipt/receiptStyles';
+import { BackControl } from '@/components/ui/BackControl';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { Text } from '@/components/ui/Text';
+import { BottomTabInset } from '@/constants/theme';
+import { spacingTokens } from '@/constants/tokens';
+import { useTheme } from '@/hooks/use-theme';
+import { amountParts, receiptRows, receiptStatus } from '@/lib/paymentReceiptView';
+import { screenStateOf } from '@/lib/screenState';
+import { spokenAmountFcfa } from '@/lib/spoken';
 import { supabase } from '@/lib/supabase';
 import { getPaymentReceipt, type PaymentReceipt } from '@/services/payments';
 
-function formatReceiptDate(value: string, locale: string): string {
-  return new Date(value).toLocaleDateString(locale, { dateStyle: 'medium' });
-}
+// Story 36.8: the rules the screen used to hold inline (the method and status words, the plan or session line, the dates) live in lib/paymentReceiptView.ts, pure and tested;
+// the screen keeps the load flow as the same text and composes the pieces under components/receipt and the shared detail rows. The receipt's content and `getPaymentReceipt` are not touched.
 
 /** MA-14. Nested child route of `(tabs)/history/` (Scope Notes) -- reached
  * via `router.push('/history/payment/${id}')` from the Payments tab (Task
@@ -32,10 +39,15 @@ export default function PaymentDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
 
   const [receipt, setReceipt] = useState<PaymentReceipt | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
+  // Story 36.8: the gym's logo (added to the existing gym-name read), and a retry started from the error face keeps the face up with its spinner while it runs.
+  const [gymLogoUrl, setGymLogoUrl] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
 
   const loadReceipt = useCallback(async () => {
     setLoading(true);
@@ -58,7 +70,7 @@ export default function PaymentDetailScreen() {
           .order('id', { ascending: false })
           .limit(1)
           .single(),
-        supabase.from('gyms').select('name').single(),
+        supabase.from('gyms').select('name, logo_url').single(),
       ]);
 
       if (memberResult.error || !memberResult.data || gymResult.error || !gymResult.data) {
@@ -79,6 +91,7 @@ export default function PaymentDetailScreen() {
         return;
       }
 
+      setGymLogoUrl(gymResult.data.logo_url);
       setReceipt(result);
     } catch {
       setLoadError(true);
@@ -91,115 +104,58 @@ export default function PaymentDetailScreen() {
     void loadReceipt();
   }, [loadReceipt]);
 
-  const methodLabel = receipt
-    ? isPaymentMethod(receipt.method)
-      ? t(PAYMENT_METHOD_LABEL_KEY[receipt.method])
-      : receipt.method
-    : null;
-  const statusLabel = receipt
-    ? receipt.isSession && receipt.status === 'flagged'
-      ? t('payments.status.failed')
-      : isPaymentStatus(receipt.status)
-        ? t(paymentStatusLabelKey[receipt.status])
-        : receipt.status
-    : null;
+  async function handleRetry() {
+    setRetrying(true);
+    try {
+      await loadReceipt();
+    } finally {
+      setRetrying(false);
+    }
+  }
+
+  // Story 36.8: the amount, the chip and the rows come from the pure rules, built once per receipt and language.
+  const amount = useMemo(() => (receipt ? amountParts(receipt.amount, i18n.language) : null), [receipt, i18n.language]);
+  const status = useMemo(() => (receipt ? receiptStatus(receipt, t) : null), [receipt, t]);
+  const rows = useMemo(() => (receipt ? receiptRows(receipt, i18n.language, t) : []), [receipt, i18n.language, t]);
+
+  // One of three faces (a receipt has no empty state). The first load is the skeleton; a failed load is the single error face with "Try again". The title row is never inside either.
+  const { state } = screenStateOf({ loading, hasLoadedOnce: receipt !== null, hasData: receipt !== null, error: loadError, retrying });
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row is never inside the skeleton. */}
+        <View style={styles.header}>
+          <BackControl kind="back" onPress={() => router.back()} />
+          <Text variant="heading" accessibilityRole="header" style={styles.headerTitle}>
+            {t('paymentDetail.title')}
+          </Text>
+        </View>
 
-        <ThemedText type="subtitle">{t('paymentDetail.title')}</ThemedText>
+        {/* Story 36.8: a plain scroll container (no logic), over the native tab bar this nested History route sits above. */}
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}>
+          {state === 'skeleton' ? <ReceiptSkeleton /> : null}
 
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
+          {state === 'error' ? (
+            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <ErrorFace title={t('paymentDetail.errorLoadTitle')} body={t('paymentDetail.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />
+            </View>
+          ) : null}
 
-        {!loading && loadError && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('paymentDetail.errorLoadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadReceipt()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-          </Card>
-        )}
-
-        {!loading && !loadError && receipt && (
-          <Card style={styles.card}>
-            <ThemedText type="default">
-              {t('paymentDetail.memberLabel')}: {receipt.memberName}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('paymentDetail.gymLabel')}: {receipt.gymName}
-            </ThemedText>
-            <ThemedText type="default">
-              {receipt.isRegistrationFee
-                ? t('paymentDetail.registrationFee')
-                : receipt.isSession
-                  ? `${t('paymentDetail.forLabel')}: ${t('paymentDetail.sessionFor')}${receipt.planName ? ` — ${receipt.planName}` : ''}`
-                  : `${t('paymentDetail.planLabel')}: ${receipt.planName ?? t('paymentDetail.planUnavailable')}`}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('paymentDetail.amountLabel')}: {receipt.amount} {receipt.currency}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('paymentDetail.methodLabel')}: {methodLabel}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('paymentDetail.dateLabel')}: {formatReceiptDate(receipt.createdAt, i18n.language)}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('paymentDetail.referenceLabel')}: {receipt.transactionRef ?? t('paymentDetail.noReference')}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('paymentDetail.actorLabel')}: {receipt.actorName ?? t('paymentDetail.unknownActor')}
-            </ThemedText>
-            {receipt.isSession && !receipt.sessionCoveredDay && receipt.sessionUsableUntil && (
-              <ThemedText type="default">
-                {t('paymentDetail.useByLabel')}: {formatReceiptDate(receipt.sessionUsableUntil, i18n.language)}
-              </ThemedText>
-            )}
-            {receipt.isSession && receipt.sessionCoveredDay && (
-              <ThemedText type="default">
-                {t('paymentDetail.usedOnLabel')}: {formatReceiptDate(receipt.sessionCoveredDay, i18n.language)}
-              </ThemedText>
-            )}
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('paymentDetail.statusLabel')}: {statusLabel}
-            </ThemedText>
-          </Card>
-        )}
+          {state === 'content' && receipt && status ? (
+            <>
+              <ReceiptSummary
+                gymName={receipt.gymName}
+                gymLogoUrl={gymLogoUrl}
+                amount={amount}
+                amountSpoken={spokenAmountFcfa(t, receipt.amount, i18n.language)}
+                status={status}
+              />
+              <DetailRowList rows={rows} />
+            </>
+          ) : null}
+        </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.two,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  card: {
-    gap: Spacing.two,
-    marginTop: Spacing.two,
-  },
-  error: {
-    color: '#F87171',
-  },
-});

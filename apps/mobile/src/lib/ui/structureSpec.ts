@@ -35,6 +35,9 @@ export interface ListRowSpec {
   readonly titleType: TypographyName;
   readonly metaType: TypographyName;
   readonly valueType: TypographyName;
+  /** Story 36.8: the `detail` variant's label (`body-small`, `text-secondary`) and value (`body-strong`). */
+  readonly detailLabelType: TypographyName;
+  readonly detailValueType: TypographyName;
   readonly caret: IconSize;
 }
 
@@ -59,6 +62,8 @@ export function listRowSpec(colors: ResolvedColors): ListRowSpec {
       titleType: 'body-strong',
       metaType: 'body-small',
       valueType: 'body',
+      detailLabelType: 'body-small',
+      detailValueType: 'body-strong',
       caret: 'sm',
     } as const);
     rowCache.set(colors, spec);

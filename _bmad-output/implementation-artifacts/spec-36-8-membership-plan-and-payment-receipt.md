@@ -2,7 +2,7 @@
 title: '36-8 Membership plan and payment receipt (MA-13 "Summary", MA-14 "Amount and status timeline", read-only form)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'c4e9bef9'
@@ -99,11 +99,11 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `ListRow` detail variant and its spec keys, tests first
-- [ ] `lib/planDetailsView.ts` and `lib/paymentReceiptView.ts`, tests first (every matrix rule, English and French)
-- [ ] locale keys, the pieces, both screens rewritten on them inside a `ScrollView`
-- [ ] source tests (extend, retarget the localeFormat table, tighten the allowlist pin, shrink the voice allowlist); stage first, then show one new pin and one rule fail against the old behaviour
-- [ ] `docs/decisions.md`, `deferred-work.md` (device check to 38.1 with the `epic19-qa` states, weakest phone to 38.6, French read, judgment calls), `sprint-status.yaml` (`36-8` to `review`), spec closure, one local commit with "36-8" in the subject
+- [x] `ListRow` detail variant and its spec keys, tests first
+- [x] `lib/planDetailsView.ts` and `lib/paymentReceiptView.ts`, tests first (every matrix rule, English and French)
+- [x] locale keys, the pieces, both screens rewritten on them inside a `ScrollView`
+- [x] source tests (extend, retarget the localeFormat table, tighten the allowlist pin, shrink the voice allowlist); stage first, then show one new pin and one rule fail against the old behaviour
+- [x] `docs/decisions.md`, `deferred-work.md` (device check to 38.1 with the `epic19-qa` states, weakest phone to 38.6, French read, judgment calls), `sprint-status.yaml` (`36-8` to `review`), spec closure, one local commit with "36-8" in the subject
 
 **Acceptance Criteria:**
 - Given `formatFcfa` of Story 33.1, then both screens import it (the plan through `planDetailsView`, the receipt through `paymentReceiptView`) and no second formatter or "{amount} {currency}" concatenation exists.
@@ -116,6 +116,14 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass with at least 3959 tests plus the new ones (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`247ac0f5`) before any code. Then the shared `ListRow` `variant="detail"` (an `if (detailRow)` branch in `RowBody`, one `detailWrap` style and two cached style tuples in the shared `rowStyles`, `detailLabelType` and `detailValueType` in `listRowSpec`; a detail row ignores `onPress` through one `const onPress = detailRow ? undefined : onPressProp`, so the existing `onPress && !bodyPress ? (` pin stays as it was), the two pure view files with their tests (34 tests), the locale keys, the pieces (`components/DetailRowList.tsx`, `components/plan/`, `components/receipt/`), both screens rewritten on them, then the source pins. Real sizes: `app/plan.tsx` 338 to 258 lines, `app/(tabs)/history/payment/[id].tsx` 205 to 169; the old JSX, both `StyleSheet`s, both date helpers, `PLAN_TYPE_LABEL_KEY` and the hex literal are gone, and `ACCESS_DESCRIPTION_KEY` moved to `lib/planDetailsView.ts` (the one non-pure-logic move; its text is unchanged). The load flows are the same text; the added lines are `retrying` state and `handleRetry` on both, `useOfflineSync` for `isConnected` on the plan, `logo_url` in the receipt's `gyms` select with one `gymLogoUrl` state. Mobile suite 3959 to 4050 tests (130 files); typecheck, `check:i18n` (731 keys, parity) and lint (72 warnings, baseline 73, no new one) pass.
+
+Judgment calls (all in `deferred-work.md` for the owner): the headline is the plan's name (the old screen showed the plan type word and never its name; `plan.type.*` now has no reader and is left in place); the title rows are `heading`; the pay-per-session plan keeps "No fixed duration" and "No expiry" and adds the two existing lines under its rows (spine and acceptance criteria differ, both kept); "Recorded by" only when there is an actor; the registration fee is a "For" row; the receipt date carries the time; the receipt no longer prints the `currency` field (always FCFA through `formatFcfa`); the no-subscription line is a neutral `Banner`; the "Gym", "Amount" and "Status" rows left with their keys. One stripper trap met and fixed: a code comment that wrote `components/plan/*` opened a block comment for the source tests' `stripComments`, silently swallowing the screen's code (the receipt tests passed vacuously until it was reworded); both screens' comments now avoid the sequence.
+
+Test edits beyond new tests (retargets, none weakened): `localeFormat.source.test.ts` (the `CEILINGS` table drops the two 36.8 entries and its total goes from seven to five; a new test pins both screens and both view files hold no raw call), `lib/ui/feedback.source.test.ts` (the two adopter lists gain the screens and the four pieces), `lib/ui/structure.source.test.ts` (the `BackControl` adopter list gains the two screens; a new `ListRow` detail-variant pin), `lib/ui/structureSpec.test.ts` (a new detail-keys test), `lib/voiceRules.test.ts` (the allowlist and its exact-list pin lose `plan.billingLabel`, which the story removes: the allowlist only shrinks). `payments.receiptActor.test.ts`, `sessionState.test.ts`, `sessionState.cover.test.ts` and `localeFormat.test.ts` pass unchanged. New pins shown failing once (edits staged first): the old screens from HEAD fail 11 of the new `epic36Screens.source.test.ts` pins (and the Profile "old building blocks" scan, which now lists the screens), and a `receiptStatus` that no longer reads a flagged session as "Failed" fails one unit test and one source pin.
+
+No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed. Device check to Story 38.1, weakest phone to 38.6, the other follow-ups in `deferred-work.md`.
 
 ## Spec Change Log
 

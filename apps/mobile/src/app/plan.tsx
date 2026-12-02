@@ -1,44 +1,33 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Card } from '@/components/ui/Card';
-import { Icon } from '@/components/ui/Icon';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { badgeColors } from '@/constants/status-roles';
+import { DetailRowList } from '@/components/DetailRowList';
+import { PlanSkeleton } from '@/components/plan/PlanSkeleton';
+import { PlanSummary } from '@/components/plan/PlanSummary';
+import { planStyles as styles } from '@/components/plan/planStyles';
+import { BackControl } from '@/components/ui/BackControl';
+import { Banner } from '@/components/ui/Banner';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { isSubscriptionStatus, STATUS_COLORS, statusLabelKey, type SubscriptionStatus } from '@/constants/subscription-status';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { useOfflineSync } from '@/lib/offline-sync-context';
+import { planDetailRows, planErrorBody, priceLine, sessionNotes, type PlanType } from '@/lib/planDetailsView';
+import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
 
-type PlanType = 'pay_per_session' | 'monthly' | 'coach_inclusive' | 'class_only';
+// Story 36.8: the rules the screen used to hold inline (the price sentence, the five rows, the access sentence, the two pay-per-session lines, the error body) live in
+// lib/planDetailsView.ts, pure and tested; the screen keeps the load flow as the same text and composes the pieces under components/plan and the shared detail rows.
+
 const PLAN_TYPES: readonly PlanType[] = ['pay_per_session', 'monthly', 'coach_inclusive', 'class_only'];
 function isPlanType(value: string): value is PlanType {
   return (PLAN_TYPES as readonly string[]).includes(value);
 }
-
-// Mirrors apps/dashboard/app/(dashboard)/plans/planLabels.ts's
-// PLAN_TYPE_LABEL_KEY/ACCESS_DESCRIPTION_KEY pattern -- new mobile-locale
-// keys, not imported directly (mobile locales are a separate file per
-// architecture.md). Keyed on `PlanType` (not `string`) so a new enum value
-// is a compile error here instead of silently falling back to "Monthly".
-const PLAN_TYPE_LABEL_KEY: Record<PlanType, string> = {
-  pay_per_session: 'plan.type.payPerSession',
-  monthly: 'plan.type.monthly',
-  coach_inclusive: 'plan.type.coachInclusive',
-  class_only: 'plan.type.classOnly',
-};
-
-const ACCESS_DESCRIPTION_KEY: Record<PlanType, string> = {
-  pay_per_session: 'plan.access.payPerSession',
-  monthly: 'plan.access.monthly',
-  coach_inclusive: 'plan.access.coachInclusive',
-  class_only: 'plan.access.classOnly',
-};
 
 interface PlanDetails {
   status: SubscriptionStatus;
@@ -95,14 +84,6 @@ function isSubscriptionRow(value: unknown): value is SubscriptionRowFromDb {
   );
 }
 
-// Date-only string ("YYYY-MM-DD") -- same local-Y/M/D construction as
-// onboarding/plan.tsx's/`(tabs)/index.tsx`'s `formatDateOnly`, duplicated
-// rather than shared since no date-utils module exists in this app yet.
-function formatDateOnly(value: string, locale: string): string {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(locale);
-}
-
 /** MA-13, reached as a modal route from Home/History (Scope Note #2). On
  * mount, resolves the caller's own `members.id` (same duplicated block as
  * every other member-app screen), then their most-recent subscription +
@@ -122,12 +103,16 @@ export default function PlanScreen() {
 function PlanScreenContent() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const { isConnected } = useOfflineSync();
 
   const [plan, setPlan] = useState<PlanDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [noSubscription, setNoSubscription] = useState(false);
+  // Story 36.8: a retry started from the error face keeps the face up with its spinner while it runs.
+  const [retrying, setRetrying] = useState(false);
 
   const loadPlan = useCallback(async () => {
     setLoading(true);
@@ -207,135 +192,67 @@ function PlanScreenContent() {
     void loadPlan();
   }, [loadPlan]);
 
-  const statusColors = plan ? badgeColors(STATUS_COLORS[plan.status], theme.colors) : null;
+  async function handleRetry() {
+    setRetrying(true);
+    try {
+      await loadPlan();
+    } finally {
+      setRetrying(false);
+    }
+  }
 
-  const durationLabel = plan
-    ? plan.planType === 'pay_per_session' || plan.durationDays === null
-      ? t('plan.noFixedDuration')
-      : t('plan.durationDays', { count: plan.durationDays })
-    : null;
+  // Story 36.8: the rows and the lines come from the pure rules, built once per plan and language.
+  const rows = useMemo(() => (plan ? planDetailRows(plan, i18n.language, t) : []), [plan, i18n.language, t]);
+  const notes = useMemo(() => (plan ? sessionNotes(plan.planType, t) : []), [plan, t]);
 
-  const expiryLabel = plan ? (plan.expiryDate ? formatDateOnly(plan.expiryDate, i18n.language) : t('plan.noExpiry')) : null;
-
-  const billingLabel = plan ? (plan.billingInterval === 'annual' ? t('plan.billingAnnual') : t('plan.billingMonthly')) : null;
-
-  const planTypeLabel = plan ? t(PLAN_TYPE_LABEL_KEY[plan.planType]) : null;
-  const accessDescription = plan ? t(ACCESS_DESCRIPTION_KEY[plan.planType]) : null;
+  // One of four faces. The first load is the skeleton; a failed load with nothing to show is the error face; a member with no subscription row is the empty face, a neutral line
+  // (not red, not an error). The title row is never inside any of them.
+  const { state } = screenStateOf({ loading, hasLoadedOnce: plan !== null || noSubscription, hasData: plan !== null, error: loadError, offline: !isConnected, retrying });
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row is never inside the skeleton: the title at the start, the close control at the END edge (this screen is a modal). */}
+        <View style={styles.header}>
+          <Text variant="heading" accessibilityRole="header" style={styles.headerTitle}>
+            {t('plan.title')}
+          </Text>
+          <BackControl kind="close" onPress={() => router.back()} />
+        </View>
 
-        <ThemedText type="subtitle">{t('plan.title')}</ThemedText>
+        {/* Story 36.8: a plain scroll container (no logic): a long plan name or a large font never cuts the rows off. */}
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacingTokens['7'] }]}>
+          {state === 'skeleton' ? <PlanSkeleton /> : null}
 
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
-
-        {!loading && loadError && (
-          <Card style={styles.planCard}>
-            <ThemedText type="small" style={styles.error}>
-              {t('plan.errorLoadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadPlan()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-          </Card>
-        )}
-
-        {!loading && noSubscription && (
-          <Card style={styles.planCard}>
-            <ThemedText type="small" style={styles.error}>
-              {t('plan.errorNoSubscription')}
-            </ThemedText>
-          </Card>
-        )}
-
-        {!loading && !loadError && !noSubscription && plan && statusColors && (
-          <Card style={styles.planCard}>
-            <View style={styles.headerRow}>
-              <ThemedText type="subtitle">{planTypeLabel}</ThemedText>
-              <View
-                style={[
-                  styles.statusBadge,
-                  styles.statusBadgeRow,
-                  { backgroundColor: statusColors.bg, borderColor: statusColors.border },
-                ]}>
-                {plan.status === 'grace_period' && (
-                  <Icon name="warning" size="xs" tint={statusColors.text} />
-                )}
-                <ThemedText type="smallBold" style={{ color: statusColors.text }}>
-                  {t(statusLabelKey[plan.status])}
-                </ThemedText>
-              </View>
+          {state === 'error' ? (
+            <View style={styles.padded} accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <ErrorFace title={t('plan.errorLoadTitle')} body={planErrorBody(isConnected, t)} onRetry={() => void handleRetry()} retrying={retrying} />
             </View>
+          ) : null}
 
-            <ThemedText type="default">
-              {t('plan.priceLabel')}: {plan.price} {plan.currency} ({billingLabel})
-            </ThemedText>
-            <ThemedText type="default">
-              {t('plan.durationLabel')}: {durationLabel}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('plan.activeFromLabel')}: {formatDateOnly(plan.startDate, i18n.language)}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('plan.expiryLabel')}: {expiryLabel}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('plan.billingLabel')}: {billingLabel}
-            </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('plan.accessLabel')}: {accessDescription}
-            </ThemedText>
-          </Card>
-        )}
+          {state === 'empty' && noSubscription ? (
+            <View style={styles.padded}>
+              <Banner tone="neutral" message={t('plan.errorNoSubscription')} />
+            </View>
+          ) : null}
+
+          {state === 'content' && plan ? (
+            <>
+              <PlanSummary name={plan.planName} status={{ role: STATUS_COLORS[plan.status], label: t(statusLabelKey[plan.status]) }} summary={priceLine(plan, i18n.language, t)} />
+              <DetailRowList rows={rows} />
+              {notes.length > 0 ? (
+                <View style={styles.notes}>
+                  {notes.map((note) => (
+                    <Text key={note} variant="body-small" themeColor="textSecondary">
+                      {note}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
+            </>
+          ) : null}
+        </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.two,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  planCard: {
-    gap: Spacing.two,
-    marginTop: Spacing.two,
-  },
-  error: {
-    color: '#F87171',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statusBadge: {
-    borderWidth: 1,
-    borderRadius: Spacing.four,
-    paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.half,
-  },
-  statusBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.half,
-  },
-});

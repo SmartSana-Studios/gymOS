@@ -103,6 +103,12 @@ const WORKOUT_PIECES = [
   'components/workout/workoutStyles.ts',
 ] as const;
 
+/** The membership plan pieces (Story 36.8), all prop-only. */
+const PLAN_PIECES = ['components/plan/PlanSkeleton.tsx', 'components/plan/PlanSummary.tsx', 'components/plan/planStyles.ts'] as const;
+
+/** The payment receipt pieces (Story 36.8), all prop-only. */
+const RECEIPT_PIECES = ['components/receipt/ReceiptSkeleton.tsx', 'components/receipt/ReceiptSummary.tsx', 'components/receipt/receiptStyles.ts'] as const;
+
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
   // Story 36.1: Profile (the screen composes, the hook holds the logic, the pieces are prop-only, the edit dirty check is pure).
@@ -132,6 +138,14 @@ const EPIC_36_FILES = [
   'app/workout-plan.tsx',
   ...WORKOUT_PIECES,
   'lib/workoutPlanView.ts',
+  // Story 36.8: the membership plan and the payment receipt (the screens compose inside a ScrollView, the pieces and the shared detail rows are prop-only, the rules are pure).
+  'app/plan.tsx',
+  'app/(tabs)/history/payment/[id].tsx',
+  'components/DetailRowList.tsx',
+  ...PLAN_PIECES,
+  ...RECEIPT_PIECES,
+  'lib/planDetailsView.ts',
+  'lib/paymentReceiptView.ts',
 ] as const;
 
 describe('the Epic 36 screen files', () => {
@@ -1277,6 +1291,294 @@ describe('the Workout plan (Story 36.7)', () => {
     const result = spawnSync('git', ['diff', '--quiet', 'HEAD', '--', 'src/services/workoutPlan.ts', 'src/services/progress.ts', 'src/lib/offline-sync-context.tsx', 'src/lib/sqlite.ts'], {
       cwd: fileURLToPath(new URL('../..', import.meta.url)),
     });
+    expect(result.status).toBe(0);
+  });
+});
+
+describe('the Membership plan (Story 36.8)', () => {
+  const screen = stripComments(source('app/plan.tsx'));
+  const summary = stripComments(source('components/plan/PlanSummary.tsx'));
+  const skeleton = stripComments(source('components/plan/PlanSkeleton.tsx'));
+  const view = stripComments(source('lib/planDetailsView.ts'));
+  const en = JSON.parse(source('locales/en.json')) as { plan: Record<string, string | Record<string, string>> };
+  const fr = JSON.parse(source('locales/fr.json')) as { plan: Record<string, string | Record<string, string>> };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+  it('the pure rules are pure: the money and date formatters, the lapse constant and nothing else, no React, theme, service, Intl or raw date call', () => {
+    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual([
+      "import { formatFcfa, formatShortDate } from '@/lib/localeFormat';",
+      "import { SESSION_LAPSE_DAYS } from '@/lib/sessionState';",
+    ]);
+    expect(view).not.toMatch(/react|useTheme|toLocale|Intl\./);
+    // One money formatter: the price is formatFcfa, never an amount joined to a currency.
+    expect(view).toContain('formatFcfa(plan.price, language)');
+    expect(view).not.toMatch(/currency/);
+  });
+
+  it('holds no old building block, text arrow, hex literal (#F87171 is gone), raw date call, amount-and-currency join or physical side', () => {
+    expect(screen).not.toMatch(/StyleSheet\.create|ThemedText|ThemedView|<Pressable|<Card\b|ActivityIndicator|toLocaleDateString|formatDateOnly|PLAN_TYPE_LABEL_KEY/);
+    expect(source('app/plan.tsx')).not.toMatch(/←|#F87171/);
+    expect(hexLiterals(source('app/plan.tsx'))).toEqual([]);
+    expect(physicalSides(source('app/plan.tsx'))).toEqual([]);
+    expect(screen).not.toMatch(/\{plan\.price\}|plan\.currency\}/);
+    expect(screen).not.toMatch(/\}: \{|Label'\)\}:/);
+    expect(screen).not.toContain('BottomTabInset');
+  });
+
+  it('components/plan holds exactly the listed files, and they and the shared detail rows are prop-only', () => {
+    expect(readdirSync(path('components/plan')).sort()).toEqual(PLAN_PIECES.map((file) => file.replace('components/plan/', '')).sort());
+    for (const file of [...PLAN_PIECES, 'components/DetailRowList.tsx']) expect(propOnlyViolations(source(file)), file).toEqual([]);
+  });
+
+  it('the rows, the summary and every face but the title row are inside one plain ScrollView; the title is a header with the close control at its END edge', () => {
+    expect(screen.match(/<ScrollView\b/g)).toHaveLength(1);
+    const open = screen.indexOf('<ScrollView');
+    const close = screen.indexOf('</ScrollView>');
+    for (const piece of ['<PlanSkeleton', '<ErrorFace', '<Banner tone="neutral"', '<PlanSummary', '<DetailRowList']) {
+      const at = screen.indexOf(piece);
+      expect(at, piece).toBeGreaterThan(open);
+      expect(at, piece).toBeLessThan(close);
+    }
+    // The title row is outside the scroll and so never inside the skeleton; the title comes first, the close control (kind="close") after it, so it sits at the end edge.
+    const title = screen.indexOf('<Text variant="heading" accessibilityRole="header"');
+    const closeControl = screen.indexOf('<BackControl kind="close" onPress={() => router.back()} />');
+    expect(title).toBeGreaterThan(-1);
+    expect(closeControl).toBeGreaterThan(title);
+    expect(closeControl).toBeLessThan(open);
+    expect(screen).not.toContain('<BackControl kind="back"');
+    expect(skeleton).not.toMatch(/BackControl|Button|Pressable|onPress|Banner/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+    expect(screen).toContain("edges={['top', 'left', 'right']}");
+  });
+
+  it('the plan name is the headline header with the status chip UNDER it and the summary line after, never beside it', () => {
+    expect(summary).toContain('<Text variant="headline" accessibilityRole="header">');
+    expect(summary.indexOf('variant="headline"')).toBeLessThan(summary.indexOf('<StatusChip'));
+    expect(summary.indexOf('<StatusChip')).toBeLessThan(summary.indexOf('variant="body"'));
+    expect(summary).not.toMatch(/flexDirection/);
+    expect(screen).toContain('<PlanSummary name={plan.planName} status={{ role: STATUS_COLORS[plan.status], label: t(statusLabelKey[plan.status]) }} summary={priceLine(plan, i18n.language, t)} />');
+  });
+
+  it('keeps the load flow as the same text: not filtered to active, the PGRST116 branch, the guards, the malformed join as the error face', () => {
+    for (const line of [
+      'const { data: sessionData } = await supabase.auth.getSession();',
+      ".from('members')",
+      ".is('deactivated_at', null)",
+      ".from('subscriptions')",
+      ".select('status, start_date, expiry_date, plans(name, plan_type, price, currency, billing_interval, duration_days)')",
+      ".eq('member_id', memberRow.id)",
+      ".order('created_at', { ascending: false })",
+      "if (subscriptionError?.code === 'PGRST116') {",
+      'setNoSubscription(true);',
+      '!isSubscriptionRow(subscriptionData) ||',
+      '!subscriptionData.plans ||',
+      '!isSubscriptionStatus(subscriptionData.status)',
+      'isPlanType(plans.plan_type) &&',
+      '<GymAccentColorProvider>',
+    ]) {
+      expect(screen, line).toContain(line);
+    }
+    // Expiring, grace and expired members still see their plan: no status filter on the query.
+    expect(screen.match(/\.eq\(/g)).toHaveLength(2);
+    expect(screen).not.toMatch(/\.eq\('status'|\.in\('status'/);
+    expect(screen).toContain('setPlan({');
+    for (const field of [
+      'status: subscriptionData.status',
+      'planName: planRow.name',
+      'planType: planRow.plan_type',
+      'price: planRow.price',
+      'billingInterval: planRow.billing_interval',
+      'durationDays: planRow.duration_days',
+      'startDate: subscriptionData.start_date',
+      'expiryDate: subscriptionData.expiry_date',
+    ]) {
+      expect(screen, field).toContain(field);
+    }
+  });
+
+  it('chooses its face with the shared rule: a skeleton, an error face with the offline sentence when connectivity is down and a retry that keeps it up, a neutral (not red) no-subscription line', () => {
+    expect(screen).toContain("from '@/lib/screenState'");
+    expect(screen).toContain('screenStateOf({ loading, hasLoadedOnce: plan !== null || noSubscription, hasData: plan !== null, error: loadError, offline: !isConnected, retrying })');
+    expect(screen).toContain("<ErrorFace title={t('plan.errorLoadTitle')} body={planErrorBody(isConnected, t)} onRetry={() => void handleRetry()} retrying={retrying} />");
+    expect(screen).toContain('<Banner tone="neutral" message={t(\'plan.errorNoSubscription\')} />');
+    expect(screen).toContain('const { isConnected } = useOfflineSync();');
+    expect(screen).not.toMatch(/tone="(danger|warning)"/);
+  });
+
+  it('the rows are the shared detail variant (no box, no colon) and the pay-per-session lines are the two existing keys', () => {
+    const rows = stripComments(source('components/DetailRowList.tsx'));
+    expect(rows).toContain('<ListRow key={row.key} variant="detail" title={row.label} value={row.value} divider={index < rows.length - 1} />');
+    expect(rows).not.toMatch(/<Card\b|: \{/);
+    expect(view).toContain("t('paySession.coversDay')");
+    expect(view).toContain("t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })");
+    expect(view).toContain("planType === 'pay_per_session' ? [");
+  });
+
+  it('there is no "Billing" row: the interval is folded into the price sentence and the billing keys are gone from both catalogues', () => {
+    expect(view).not.toMatch(/billingLabel|t\('plan\.billing/);
+    expect(screen).not.toMatch(/t\('plan\.billing|plan\.priceLabel/);
+    for (const catalogue of [en, fr]) {
+      for (const key of ['billingLabel', 'billingMonthly', 'billingAnnual', 'priceLabel']) expect(catalogue.plan[key], key).toBeUndefined();
+    }
+    expect(view).toContain("plan.billingInterval === 'annual' ? t('plan.pricePerYear', { price }) : t('plan.pricePerMonth', { price })");
+    expect(source('lib/voiceRules.test.ts')).not.toContain("'plan.billingLabel',");
+  });
+
+  it('the new keys exist in English and French with the same placeholders, and the reworded ones lost their first sentence', () => {
+    for (const key of ['pricePerMonth', 'pricePerYear', 'pricePerDay', 'pricePerPeriodLabel', 'pricePerDayLabel', 'errorLoadTitle', 'errorLoadOffline', 'errorLoadFailed']) {
+      expect(en.plan[key], `en ${key}`).toBeTruthy();
+      expect(fr.plan[key], `fr ${key}`).toBeTruthy();
+      expect(holes(fr.plan[key] as string), key).toEqual(holes(en.plan[key] as string));
+    }
+    for (const key of ['pricePerMonth', 'pricePerYear', 'pricePerDay']) expect(holes(en.plan[key] as string)).toEqual(['price']);
+    expect(en.plan.errorLoadFailed).not.toMatch(/Couldn't load/);
+    expect(fr.plan.errorLoadFailed).not.toMatch(/Impossible de charger/);
+    expect(en.plan.title).toBe('Plan details');
+  });
+});
+
+describe('the Payment receipt (Story 36.8)', () => {
+  const screen = stripComments(source('app/(tabs)/history/payment/[id].tsx'));
+  const summary = stripComments(source('components/receipt/ReceiptSummary.tsx'));
+  const skeleton = stripComments(source('components/receipt/ReceiptSkeleton.tsx'));
+  const view = stripComments(source('lib/paymentReceiptView.ts'));
+  const en = JSON.parse(source('locales/en.json')) as { paymentDetail: Record<string, string> };
+  const fr = JSON.parse(source('locales/fr.json')) as { paymentDetail: Record<string, string> };
+  const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
+
+  it('the pure rules are pure: the status constants, the money and date formatters and two types, no React, theme, service, Intl or raw date call', () => {
+    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual([
+      "import { isPaymentMethod, isPaymentStatus, PAYMENT_METHOD_LABEL_KEY, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';",
+      "import { formatFcfa, formatShortDate, formatTime } from '@/lib/localeFormat';",
+      "import type { StatusRole } from '@/lib/themeResolve';",
+      "import type { PaymentReceipt } from '@/services/payments';",
+    ]);
+    expect(view).not.toMatch(/react|useTheme|toLocale|Intl\./);
+    // One money formatter: the amount is formatFcfa split at its no-break space, never an amount joined to a currency.
+    expect(view).toContain('const text = formatFcfa(amount, language);');
+    expect(view).not.toMatch(/currency/);
+  });
+
+  it('holds no old building block, text arrow, hex literal (#F87171 is gone), raw date call, label-and-value colon, template-string join or printed currency field', () => {
+    expect(screen).not.toMatch(/StyleSheet\.create|ThemedText|ThemedView|<Pressable|<Card\b|ActivityIndicator|toLocaleDateString|formatReceiptDate/);
+    expect(source('app/(tabs)/history/payment/[id].tsx')).not.toMatch(/←|#F87171/);
+    expect(hexLiterals(source('app/(tabs)/history/payment/[id].tsx'))).toEqual([]);
+    expect(physicalSides(source('app/(tabs)/history/payment/[id].tsx'))).toEqual([]);
+    expect(screen).not.toMatch(/\}: \{|Label'\)\}:|\$\{t\(|receipt\.currency|receipt\.amount\}/);
+    expect(view).not.toMatch(/\$\{t\(|\+ ['"`]/);
+  });
+
+  it('components/receipt holds exactly the listed files, and they are prop-only', () => {
+    expect(readdirSync(path('components/receipt')).sort()).toEqual(RECEIPT_PIECES.map((file) => file.replace('components/receipt/', '')).sort());
+    for (const file of RECEIPT_PIECES) expect(propOnlyViolations(source(file)), file).toEqual([]);
+  });
+
+  it('the rows, the amount block and every face but the title row are inside one plain ScrollView over the tab bar; the title row is Back plus a header, outside the skeleton', () => {
+    expect(screen.match(/<ScrollView\b/g)).toHaveLength(1);
+    const open = screen.indexOf('<ScrollView');
+    const close = screen.indexOf('</ScrollView>');
+    for (const piece of ['<ReceiptSkeleton', '<ErrorFace', '<ReceiptSummary', '<DetailRowList']) {
+      const at = screen.indexOf(piece);
+      expect(at, piece).toBeGreaterThan(open);
+      expect(at, piece).toBeLessThan(close);
+    }
+    expect(screen.indexOf('<BackControl kind="back" onPress={() => router.back()} />')).toBeGreaterThan(-1);
+    expect(screen.indexOf('<BackControl')).toBeLessThan(open);
+    expect(screen).toContain('<Text variant="heading" accessibilityRole="header"');
+    expect(screen).toContain("paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4']");
+    expect(skeleton).not.toMatch(/BackControl|Button|Pressable|onPress|Banner/);
+    expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
+    // Back only: no share, copy or refund action.
+    expect(screen).not.toMatch(/Share|Clipboard|refund|<Button\b/i);
+  });
+
+  it('keeps the load flow as the same text: session, the member and gym reads in one Promise.all, the exact service call, a null result as the error face', () => {
+    for (const line of [
+      'const { data: sessionData } = await supabase.auth.getSession();',
+      'const [memberResult, gymResult] = await Promise.all([',
+      ".select('id, gym_id, name')",
+      ".is('deactivated_at', null)",
+      "supabase.from('gyms').select('name, logo_url').single(),",
+      'const result = await getPaymentReceipt(',
+      'id,\n        memberResult.data.id,\n        memberResult.data.gym_id,\n        memberResult.data.name,\n        gymResult.data.name,\n      );',
+      'if (!result) {',
+      'setReceipt(result);',
+      'setGymLogoUrl(gymResult.data.logo_url);',
+    ]) {
+      expect(screen, line).toContain(line);
+    }
+    expect(screen.match(/getPaymentReceipt\(/g)).toHaveLength(1);
+  });
+
+  it('chooses its face with the shared rule: a skeleton and one error face whose retry keeps it up', () => {
+    expect(screen).toContain('screenStateOf({ loading, hasLoadedOnce: receipt !== null, hasData: receipt !== null, error: loadError, retrying })');
+    expect(screen).toContain("<ErrorFace title={t('paymentDetail.errorLoadTitle')} body={t('paymentDetail.errorLoadFailed')} onRetry={() => void handleRetry()} retrying={retrying} />");
+    expect(screen).not.toMatch(/tone=|useOfflineSync|RefreshControl/);
+  });
+
+  it('the amount is the display numeral through AmountText with the chip UNDER it and the gym logo and name above, in one accessible element read as a sentence', () => {
+    expect(summary.indexOf('<GymLogo')).toBeLessThan(summary.indexOf('<AmountText'));
+    expect(summary.indexOf('<AmountText')).toBeLessThan(summary.indexOf('<StatusChip'));
+    expect(summary).toContain('<GymLogo uri={gymLogoUrl} size={40} />');
+    expect(summary).toContain('<AmountText value={amount.value} digits={amount.digits} separators={amount.separators} unit={amount.unit} />');
+    expect(summary).toContain('<View accessible accessibilityLabel={amountSpoken}>');
+    expect(summary).toContain('<Text variant="body-strong"');
+    expect(summary).not.toMatch(/<Card\b|hero/i);
+    expect(screen).toContain('amountSpoken={spokenAmountFcfa(t, receipt.amount, i18n.language)}');
+    expect(screen).toContain('amountParts(receipt.amount, i18n.language)');
+  });
+
+  it('a flagged session payment is "Failed" and a flagged subscription payment "Flagged", both danger; the paid-session line is one catalogue message', () => {
+    expect(view).toContain("if (receipt.isSession && receipt.status === 'flagged') return { role: PAYMENT_STATUS_COLORS.flagged, label: t('payments.status.failed') };");
+    expect(view).toContain("t('paymentDetail.sessionPlan', { plan: receipt.planName })");
+    expect(holes(en.paymentDetail.sessionPlan)).toEqual(['plan']);
+    expect(holes(fr.paymentDetail.sessionPlan)).toEqual(['plan']);
+    expect(holes(en.paymentDetail.dateTime)).toEqual(['date', 'time']);
+    expect(holes(fr.paymentDetail.dateTime)).toEqual(['date', 'time']);
+    // The old template-string join is gone from the catalogue-facing code.
+    expect(`${screen}${view}`).not.toMatch(/\$\{t\('paymentDetail/);
+  });
+
+  it('the new keys exist in English and French, the reworded one lost its first sentence, and the keys with no reader left are gone', () => {
+    for (const key of ['errorLoadTitle', 'errorLoadFailed', 'sessionPlan', 'dateTimeLabel', 'dateTime', 'title']) {
+      expect(en.paymentDetail[key], `en ${key}`).toBeTruthy();
+      expect(fr.paymentDetail[key], `fr ${key}`).toBeTruthy();
+    }
+    expect(en.paymentDetail.errorLoadFailed).not.toMatch(/Couldn't load/);
+    expect(fr.paymentDetail.errorLoadFailed).not.toMatch(/Impossible de charger/);
+    expect(en.paymentDetail.title).toBe('Payment receipt');
+    for (const catalogue of [en, fr]) {
+      for (const key of ['gymLabel', 'amountLabel', 'statusLabel', 'unknownActor', 'dateLabel']) expect(catalogue.paymentDetail[key], key).toBeUndefined();
+    }
+  });
+
+  it('the screens left the hex allowlist (11 to 9) and the list only shrank', () => {
+    const list = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
+    expect(list).not.toContain('src/app/plan.tsx');
+    expect(list).not.toContain('src/app/(tabs)/history/payment/[id].tsx');
+    expect(list.length).toBeLessThanOrEqual(9);
+  });
+
+  it('the payment service, the status constants, the session rules and the formatter stay byte-identical to HEAD', () => {
+    const result = spawnSync(
+      'git',
+      [
+        'diff',
+        '--quiet',
+        'HEAD',
+        '--',
+        'src/services/payments.ts',
+        'src/services/payments.receiptActor.test.ts',
+        'src/constants/payment-status.ts',
+        'src/constants/subscription-status.ts',
+        'src/lib/sessionState.ts',
+        'src/lib/sessionState.test.ts',
+        'src/lib/sessionState.cover.test.ts',
+        'src/lib/localeFormat.ts',
+        'src/lib/localeFormat.test.ts',
+      ],
+      { cwd: fileURLToPath(new URL('../..', import.meta.url)) },
+    );
     expect(result.status).toBe(0);
   });
 });
