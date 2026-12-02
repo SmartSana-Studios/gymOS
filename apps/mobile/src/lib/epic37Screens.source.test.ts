@@ -96,6 +96,9 @@ const EPIC_37_FILES = [
   'components/plan/OnboardingPlanSummary.tsx',
   'lib/logOut.ts',
   'lib/onboardingPlanView.ts',
+  // Story 37.8: the branded wait and the pure rules of the body-profile step (MA-27). The screen itself is scanned in its own block: it alone may mount the gym accent provider (with from=profile).
+  'components/BrandedWait.tsx',
+  'lib/onboardingBodyProfile.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -1360,7 +1363,6 @@ describe('Plan step (Story 37.7)', () => {
       'src/app/onboarding/phone.tsx',
       'src/app/onboarding/otp.tsx',
       'src/app/onboarding/lockout.tsx',
-      'src/app/onboarding/body-profile.tsx',
       'src/hooks/use-profile.ts',
       'src/app/suspended.tsx',
       'src/app/awaiting-registration.tsx',
@@ -1384,5 +1386,208 @@ describe('Plan step (Story 37.7)', () => {
     expect(source('../eslint/hex-allowlist.json')).not.toContain('onboarding/plan.tsx');
     expect((JSON.parse(source('../eslint/hex-allowlist.json')) as { files: string[] }).files.length).toBeLessThanOrEqual(1);
     expect(source('app/onboarding/plan.tsx')).not.toMatch(/#F87171|←/);
+  });
+});
+
+describe('Body profile and the end of onboarding (Story 37.8)', () => {
+  const screen = stripComments(source('app/onboarding/body-profile.tsx'));
+  const wait = stripComments(source('components/BrandedWait.tsx'));
+  const rules = stripComments(source('lib/onboardingBodyProfile.ts'));
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+
+  it('holds no sentence, hex literal, physical side or Material icon, and none of the old building blocks (it alone may hold the gym accent provider, once)', () => {
+    const raw = source('app/onboarding/body-profile.tsx');
+    expect(literalSentences(raw)).toEqual([]);
+    expect(hexLiterals(raw)).toEqual([]);
+    expect(physicalSides(raw)).toEqual([]);
+    expect(materialIconsImports(raw)).toEqual([]);
+    expect(screen).not.toMatch(/ThemedText|ThemedView|<Card\b|IconChip|useGymAccentColor|TextInput\b|ActivityIndicator|#F87171/);
+    expect([...screen.matchAll(/GymAccentColorProvider/g)]).toHaveLength(3); // the import, the opening tag and the closing tag of the one wrapper
+  });
+
+  it('keeps the timeout constant, the timeout effect with its three dependencies, and goHome as the same text', () => {
+    expect(screen).toContain('const REDIRECT_TIMEOUT_MS = 8000;');
+    expect(screen).toContain('if (!redirecting || isOnboarded) return;');
+    expect(screen).toContain('const timeout = setTimeout(() => setRedirectTimedOut(true), REDIRECT_TIMEOUT_MS);');
+    expect(screen).toContain('return () => clearTimeout(timeout);');
+    expect(screen).toContain('}, [redirecting, isOnboarded, redirectAttempt]);');
+    expect(screen).toContain("const { isOnboarded } = useSession();");
+    const goHome = screen.slice(screen.indexOf('async function goHome() {'), screen.indexOf('async function handleSave() {'));
+    expect(goHome).toMatch(/if \(from === 'profile'\) \{\s*router\.back\(\);\s*return;\s*\}/);
+    expect(goHome).toMatch(/setRedirectTimedOut\(false\);\s*setRedirecting\(true\);\s*setRedirectAttempt\(\(attempt\) => attempt \+ 1\);\s*try \{\s*await supabase\.auth\.refreshSession\(\);\s*\} catch \{\s*setRedirecting\(false\);\s*failSave\(\);\s*\}/);
+    expect([...screen.matchAll(/refreshSession/g)]).toHaveLength(1);
+  });
+
+  it('never navigates across the guard boundary: the only navigation calls are two router.back()', () => {
+    expect(screen).not.toMatch(/router\.replace|router\.push|router\.navigate|\(tabs\)/);
+    expect([...screen.matchAll(/router\.(\w+)\(([^)]*)\)/g)].map((m) => `${m[1]} ${m[2]}`)).toEqual(['back ', 'back ']);
+  });
+
+  it('keeps the save path as the same text: session, the caller\'s own member, the schema over decimalForSchema, the members update with its zero-row guard, then goHome', () => {
+    const save = screen.slice(screen.indexOf('async function handleSave() {'), screen.indexOf('const face = bodyProfileFace'));
+    for (const needle of [
+      'const { data: sessionData } = await supabase.auth.getSession();',
+      'const userId = sessionData.session?.user.id;',
+      'const current = await getCurrentMember(userId);',
+      'heightCm: decimalForSchema(heightCm),',
+      'startingWeightKg: decimalForSchema(startingWeightKg),',
+      'const parsed = bodyProfileSchema.safeParse({',
+      ".from('members')",
+      'height_cm: parsed.data.heightCm ?? null,',
+      'starting_weight_kg: parsed.data.startingWeightKg ?? null,',
+      ".eq('id', current.memberId)",
+      ".select('id');",
+      'if (updateError || !data || data.length === 0) {',
+      'await goHome();',
+      'setSaving(false);',
+    ]) {
+      expect(save, needle).toContain(needle);
+    }
+    expect([...save.matchAll(/\.update\(/g)]).toHaveLength(1);
+    expect(save.indexOf('getSession()')).toBeLessThan(save.indexOf('getCurrentMember('));
+    expect(save.indexOf('getCurrentMember(')).toBeLessThan(save.indexOf('bodyProfileSchema.safeParse'));
+    expect(save.indexOf('bodyProfileSchema.safeParse')).toBeLessThan(save.indexOf(".from('members')"));
+    expect(save.indexOf(".from('members')")).toBeLessThan(save.indexOf('await goHome();'));
+    // The zero-row guard fails the save before goHome is reached.
+    expect(save.slice(save.indexOf('if (updateError'), save.indexOf('await goHome();'))).toMatch(/failSave\(\);\s*return;/);
+    expect(screen).toContain("import { getCurrentMember } from '@/services/progress';");
+    expect(screen).toContain("import { decimalForSchema } from '@/lib/decimalInput';");
+    expect(screen).not.toMatch(/(?<![\w.])Number\s*\(|parseFloat|parseInt/);
+  });
+
+  it('the fields are two shared inputs, decimal-pad, each named by its visible label, in the shared form frame with the save pinned and Skip under it', () => {
+    expect([...screen.matchAll(/<Input\b/g)]).toHaveLength(2);
+    expect([...screen.matchAll(/keyboardType="decimal-pad"/g)]).toHaveLength(2);
+    expect(screen).toContain("label={t('progress.bodyProfile.heightLabel')}");
+    expect(screen).toContain("label={t('progress.bodyProfile.weightLabel')}");
+    expect(screen).toContain('<FormFrame');
+    expect(screen).toContain("<SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>");
+    expect(screen).toContain("<Button label={t('progress.bodyProfile.save')} loading={saving} onPress={handleSavePress} />");
+    expect(screen).toContain("<Button label={t('progress.bodyProfile.skip')} variant=\"tertiary\" disabled={saving} onPress={() => void goHome()} />");
+    expect(screen.indexOf("t('progress.bodyProfile.save')")).toBeLessThan(screen.indexOf("t('progress.bodyProfile.skip')"));
+    // Save stays enabled with both fields empty (both are optional): there is no disabled condition on it.
+    expect(screen).not.toMatch(/label=\{t\('progress\.bodyProfile\.save'\)\}[^>]*disabled/);
+    expect(screen).not.toMatch(/ScrollView|KeyboardAvoidingView|useSafeAreaInsets|Pressable/);
+    expect(screen).toContain('<Text ref={titleRef} variant="headline" accessibilityRole="header">');
+    expect(screen).toContain('const timer = setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);');
+    expect(screen).not.toMatch(/ProgressSteps|stepProgress/);
+  });
+
+  it('validates by the shared timing (blur after an edit, Save), focuses the first invalid field, announces once, and an invalid field never reaches the network', () => {
+    expect(screen).toContain('onChangeText={(text) => setField(HEIGHT_FIELD, (field) => changeField(field, text, rules[HEIGHT_FIELD]))}');
+    expect(screen).toContain('onBlur={() => setField(HEIGHT_FIELD, (field) => blurField(field, rules[HEIGHT_FIELD]))}');
+    expect(screen).toContain('onChangeText={(text) => setField(WEIGHT_FIELD, (field) => changeField(field, text, rules[WEIGHT_FIELD]))}');
+    expect(screen).toContain('error={form[HEIGHT_FIELD].error}');
+    expect(screen).toContain('error={form[WEIGHT_FIELD].error}');
+    expect(screen).toContain('const result = submitForm(form, rules, BODY_FIELD_ORDER);');
+    expect(screen).toContain('(result.focus === HEIGHT_FIELD ? heightRef : weightRef).current?.focus();');
+    expect(screen).toContain('announce(result.announce);');
+    const press = screen.slice(screen.indexOf('function handleSavePress() {'), screen.indexOf('async function goHome() {'));
+    expect(press).toMatch(/if \(reportInvalid\(\)\) return;\s*void handleSave\(\);/);
+    expect(press).not.toMatch(/supabase|getSession/);
+    expect(rules).toContain("import { bodyProfileSchema } from '@gymos/types';");
+    expect(rules).toContain('decimalForSchema(heightText)');
+    expect(propOnlyViolations(rules)).toEqual([]);
+  });
+
+  it('a failed save is the warning-toned line above Save with a glyph and words, announced through LiveAlert, and no line is red', () => {
+    expect(screen).toContain('<LiveAlert key={failAttempt} message={saveError} style={styles.errorLine}>');
+    expect(screen).toContain('<Icon name="warning-circle" size="sm" color="status-warning-text" />');
+    expect(screen).toContain('{ color: colors.status.warning.text }');
+    expect(screen).toContain("const saveError = t('progress.bodyProfile.errorSaveFailed');");
+    expect(screen.indexOf('{saveFailed ? (')).toBeLessThan(screen.indexOf("t('progress.bodyProfile.save')"));
+    expect([...screen.matchAll(/failSave\(\)/g)].length).toBeGreaterThanOrEqual(6);
+    expect(screen).not.toMatch(/setError\(/);
+  });
+
+  it('the Log entry sheet opens from a shared tertiary button, closes on saved and on close, takes the button as its focus return, and is not edited', () => {
+    expect(screen).toContain("<Button ref={logButtonRef} label={t('progress.bodyProfile.logFirstEntry')} variant=\"tertiary\" onPress={() => setSheetVisible(true)} />");
+    expect(screen).toContain('<LogEntrySheet visible={sheetVisible} onClose={() => setSheetVisible(false)} onSaved={() => setSheetVisible(false)} returnFocusRef={logButtonRef} />');
+  });
+
+  it('is in onboarding without a back control and without step progress, and from Profile with the back control and the gym accent, only then', () => {
+    expect(screen).toContain("{from === 'profile' ? (");
+    expect(screen).toContain('<BackControl kind="back" onPress={() => router.back()} />');
+    expect(screen.indexOf("{from === 'profile' ? (")).toBeLessThan(screen.indexOf('<BackControl kind="back"'));
+    expect([...screen.matchAll(/<BackControl\b/g)]).toHaveLength(1);
+    expect(screen).toMatch(/if \(from === 'profile'\) \{\s*return \(\s*<GymAccentColorProvider>\s*<BodyProfileContent \/>\s*<\/GymAccentColorProvider>\s*\);\s*\}\s*return <BodyProfileContent \/>;/);
+    // No other file of the epic mounts the provider.
+    for (const file of EPIC_37_FILES) expect(stripComments(source(file)), file).not.toMatch(/GymAccentColorProvider|useGymAccentColor/);
+  });
+
+  it('the end of onboarding is the branded wait: the whole screen while redirecting, its timed-out sentence and the retry through the same goHome', () => {
+    expect(screen).toContain('const face = bodyProfileFace(redirecting, redirectTimedOut);');
+    expect(screen).toContain("if (face !== 'form') {");
+    expect(screen).toContain("label={t('common.loading')}");
+    expect(screen).toContain("timedOut={face === 'waitTimedOut'}");
+    expect(screen).toContain("message={t('progress.bodyProfile.errorRedirectTimedOut')}");
+    expect(screen).toContain("retryLabel={t('common.tryAgain')}");
+    expect(screen).toContain('onRetry={() => void goHome()}');
+    // Every hook runs before the wait returns, so the form's state survives a failed refresh.
+    expect(screen.indexOf("if (face !== 'form') {")).toBeGreaterThan(screen.indexOf('const [redirectAttempt, setRedirectAttempt]'));
+    expect(screen.indexOf("if (face !== 'form') {")).toBeGreaterThan(screen.indexOf('const rules = useMemo('));
+  });
+
+  it('the wait is the launch mark of Story 34.2 static on background-dark with no spinner and no text, one element for a screen reader, the timed-out tail in a dark theme scope with a live alert and the shared secondary button', () => {
+    expect(wait).toContain("backgroundColor: colorTokens['background-dark']");
+    expect(wait).toContain("source={require('@/assets/images/splash-icon.png')}");
+    expect(wait).toContain('width: LAUNCH_MARK_WIDTH, height: LAUNCH_MARK_HEIGHT');
+    expect(wait).toContain('accessible={!timedOut} accessibilityLabel={timedOut ? undefined : label}');
+    expect(wait).toContain('<ThemeScope scheme="dark">');
+    expect(wait).toContain('<LiveAlert message={message} style={styles.message}>');
+    expect(wait).toContain('<Button label={retryLabel} variant="secondary" onPress={onRetry} />');
+    expect(wait).toContain('<StatusBar style="light" />');
+    expect(wait).toContain('export const BrandedWait = memo(BrandedWaitBase);');
+    expect(wait).not.toMatch(/ActivityIndicator|Animated|Skeleton|setTimeout|useEffect|useState/);
+    expect(propOnlyViolations(wait)).toEqual([]);
+  });
+
+  it('the guard, the other onboarding screens, the Log entry sheet, the launch overlay, the Profile row and the shared parts the screen composes are byte-identical to HEAD', () => {
+    const files = [
+      'src/app/onboarding/_layout.tsx',
+      'src/app/onboarding/plan.tsx',
+      'src/app/onboarding/profile.tsx',
+      'src/app/onboarding/goal.tsx',
+      'src/app/onboarding/experience.tsx',
+      'src/app/onboarding/language.tsx',
+      'src/app/onboarding/phone.tsx',
+      'src/app/onboarding/otp.tsx',
+      'src/app/onboarding/lockout.tsx',
+      'src/components/LogEntrySheet.tsx',
+      'src/components/LaunchOverlay.tsx',
+      'src/lib/launchOverlay.ts',
+      'src/lib/decimalInput.ts',
+      'src/lib/fieldValidation.ts',
+      'src/hooks/use-session.tsx',
+      'src/services/progress.ts',
+      'src/app/(tabs)/profile.tsx',
+      'src/components/profile/ProfileTrainingRows.tsx',
+      'src/components/ui/FormFrame.tsx',
+      'src/components/ui/Input.tsx',
+      'src/components/ui/Button.tsx',
+      'src/components/ui/BackControl.tsx',
+      'src/components/ui/LiveAlert.tsx',
+      'src/lib/supabase.ts',
+      'src/lib/i18n.ts',
+    ];
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+  });
+
+  it('the body-profile step is off the hex allowlist, which is now empty, and the screen holds nothing of the old one', () => {
+    expect((JSON.parse(source('../eslint/hex-allowlist.json')) as { files: string[] }).files).toEqual([]);
+    expect(source('app/onboarding/body-profile.tsx')).not.toMatch(/#F87171/);
+  });
+
+  it('keeps every locale key it reads in both languages with the same words as before', () => {
+    const en = JSON.parse(source('locales/en.json')) as { progress: { bodyProfile: Record<string, string> }; common: Record<string, string> };
+    const fr = JSON.parse(source('locales/fr.json')) as { progress: { bodyProfile: Record<string, string> }; common: Record<string, string> };
+    for (const key of ['title', 'subtitle', 'heightLabel', 'weightLabel', 'logFirstEntry', 'save', 'skip', 'errorSaveFailed', 'errorInvalidInput', 'errorRedirectTimedOut']) {
+      expect(en.progress.bodyProfile[key], key).toBeTruthy();
+      expect(fr.progress.bodyProfile[key], key).toBeTruthy();
+    }
+    expect(en.progress.bodyProfile.errorInvalidInput).toBe('Enter a valid value.');
+    expect(en.progress.bodyProfile.errorSaveFailed).toBe("Couldn't save. Check your connection and try again.");
+    expect(en.progress.bodyProfile.errorRedirectTimedOut).toBe('This is taking longer than expected. Check your connection and try again.');
+    expect(en.common.loading && fr.common.loading && en.common.tryAgain && fr.common.tryAgain).toBeTruthy();
   });
 });

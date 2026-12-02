@@ -77,14 +77,20 @@ module.exports = defineConfig([
       "no-restricted-syntax": ["error", ...hexRule.selectors],
     },
   },
-  {
-    // Files that still carry literals today. The list can only shrink
-    // (src/lib/hexLiterals.test.ts); Story 38.3 empties it.
-    // Expo Router file names carry brackets ([id].tsx), which a glob reads as
-    // a character class, so they are escaped.
-    files: hexAllowlist.files.map((file) => file.replace(/[[\]]/g, "\\$&")),
-    rules: {
-      "no-restricted-syntax": "off",
-    },
-  },
+  // Files that still carry literals today. The list can only shrink
+  // (src/lib/hexLiterals.test.ts); Story 38.3 empties it. Story 37.8 emptied it
+  // early, and a flat-config block with an empty `files` array is a config error,
+  // so the block exists only while the list has an entry.
+  // Expo Router file names carry brackets ([id].tsx), which a glob reads as
+  // a character class, so they are escaped.
+  ...(hexAllowlist.files.length === 0
+    ? []
+    : [
+        {
+          files: hexAllowlist.files.map((file) => file.replace(/[[\]]/g, "\\$&")),
+          rules: {
+            "no-restricted-syntax": "off",
+          },
+        },
+      ]),
 ]);

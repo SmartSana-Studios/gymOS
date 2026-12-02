@@ -195,9 +195,10 @@ describe('the new files follow the revamp rules', () => {
     const switchRowAdopters = new Set(['app/leaderboard.tsx', 'app/progress/photo/[id].tsx', 'components/profile/ProfileTrainingRows.tsx', 'components/profile/ProfileNotifications.tsx']);
     // Story 36.3: the Log entry sheet's seven fields are the second Input adopter.
     // Story 37.2: the country picker's search field is the third Input adopter.
-    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx', 'components/ui/CountryPickerModal.tsx', 'app/onboarding/profile.tsx']);
+    const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx', 'components/ui/CountryPickerModal.tsx', 'app/onboarding/profile.tsx', 'app/onboarding/body-profile.tsx']);
     // Story 36.11: Renew and Pay for session are the first FormFrame adopters (scroll, keyboard avoidance and the pinned primary action).
-    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx', 'app/onboarding/goal.tsx', 'app/onboarding/experience.tsx', 'app/onboarding/plan.tsx']);
+    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx', 'app/onboarding/goal.tsx', 'app/onboarding/experience.tsx', 'app/onboarding/plan.tsx', 'app/onboarding/body-profile.tsx']);
+    // Story 37.8: the body-profile step (MA-27) is the ninth FormFrame adopter (Save pinned with Skip under it) and, with its two fields, the fifth Input adopter.
     // Story 37.7: the plan step (MA-08) is the eighth FormFrame adopter (Confirm and start pinned, the plan scrolls).
     // Story 37.6: the goal and experience steps (MA-06 and MA-07) are the sixth and seventh FormFrame adopters (Continue pinned, the options scroll).
     // Story 37.1: Phone (MA-02) is the third FormFrame adopter (Continue pinned above the keyboard).

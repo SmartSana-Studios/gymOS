@@ -2,7 +2,7 @@
 title: '37-8 Body profile and the end of onboarding (MA-27, presentation only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'addb48f2'
@@ -75,12 +75,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/onboardingBodyProfile.ts` and its test (the rule over the unchanged schema: empty, "72.5", "72,5", "abc", "0", "301", "501", "1.234,5", the invalid fields in order, the three faces)
-- [ ] `components/BrandedWait.tsx`; `body-profile.tsx` redrawn with `goHome` and `handleSave` as the same text apart from the error reporting
-- [ ] tests: the `Body profile (Story 37.8)` block, the retarget, the adopter lists; stage first, then show a new pin fail against the old screen and against mutations (`router.replace('/(tabs)')`, a dropped `refreshSession`, the timeout effect without `redirectAttempt` or without `isOnboarded`, the provider in onboarding, a spinner in the wait, a hex literal, a dropped zero-row guard, `getCurrentMember` dropped, a back control in onboarding)
-- [ ] diff the frozen logic of the screen against HEAD
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-8` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-8" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/onboardingBodyProfile.ts` and its test (the rule over the unchanged schema: empty, "72.5", "72,5", "abc", "0", "301", "501", "1.234,5", the invalid fields in order, the three faces)
+- [x] `components/BrandedWait.tsx`; `body-profile.tsx` redrawn with `goHome` and `handleSave` as the same text apart from the error reporting
+- [x] tests: the `Body profile (Story 37.8)` block, the retarget, the adopter lists; stage first, then show a new pin fail against the old screen and against mutations (`router.replace('/(tabs)')`, a dropped `refreshSession`, the timeout effect without `redirectAttempt` or without `isOnboarded`, the provider in onboarding, a spinner in the wait, a hex literal, a dropped zero-row guard, `getCurrentMember` dropped, a back control in onboarding)
+- [x] diff the frozen logic of the screen against HEAD
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; device walk to 38.1, weakest phone to 38.6), `sprint-status.yaml` (`37-8` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-8" in the subject
 
 **Acceptance Criteria:**
 - Given the screen in onboarding, then top to bottom: the title (a header that takes focus), the helper, Height (cm), Starting weight (kg), the tertiary "Log your first progress entry", and pinned Save, then Skip; no back control and no step progress; every field named by its label; the keyboard never hides Save.
@@ -93,7 +93,13 @@ context:
 
 ## Implementation Notes
 
-(written when the story is built)
+Built in the right order: the spec and the sprint-status line were committed (`caa62220`) before any code. Baseline: 4728 tests in 147 files, green at the previous story's commit (run before the first edit). After: 4762 tests in 148 files (34 new: `lib/onboardingBodyProfile.test.ts` 12, the `Body profile and the end of onboarding (Story 37.8)` block 14 and the scans of the two files added to `EPIC_37_FILES` 8). Typecheck, `check:i18n` (799 keys, parity: no key added or changed) and lint (72 warnings, baseline 73) pass. New files: `lib/onboardingBodyProfile.ts` and its test, `components/BrandedWait.tsx`; rewritten: `app/onboarding/body-profile.tsx`; also edited: `eslint/hex-allowlist.json` (now empty) and `eslint.config.js` (the override block for the allowlist is added only while the list has an entry: an empty `files` array is a flat-config error that stopped `expo lint`). `goHome` and `handleSave` were carried over as the same text apart from the lines that report an error (spliced by hand, then pinned).
+
+Judgment calls: see the decisions entry and the three `deferred-work.md` entries of 37.8 (Save checks the fields before the network, the new blur validation, the two-sentence helper kept, Skip as the shared tertiary button, the wait named "Loading" for a screen reader, the baked splash image, the eslint config change, the numeric fields not forced left to right). No `deferred-work.md` entry named 37.8 and none was closed.
+
+Test edits beyond new tests (retargets and list changes, each equal or stricter): the byte-identical list of the `Plan step (Story 37.7)` block lost `src/app/onboarding/body-profile.tsx` (this story edits that file; the new block pins what it must keep as text and pins everything it must not touch byte-identical); the adopter lists of `actionsFields.source.test.ts` (FormFrame and Input) and `structure.source.test.ts` (BackControl) each gained `app/onboarding/body-profile.tsx`; `EPIC_37_FILES` gained `components/BrandedWait.tsx` and `lib/onboardingBodyProfile.ts` (the screen is scanned in its own block because it alone may mount the gym accent provider). New pins shown failing (edits staged first): the old screen from HEAD fails eleven of the block's fourteen pins; seventeen mutations each fail at least one pin (listed in the decisions entry); all restored.
+
+Not proved here: nothing is rendered in a test, so the layout (the fields and the pinned Save and Skip over the keyboard, the wait's mark landing exactly where the launch overlay draws it, the timed-out tail under the mark and legible on the dark ground in the light theme, the status bar going light), the focus on the title, the focus return from the Log entry sheet, the real Skip and Save landing on Home, the airplane-mode 8-second sentence and its retry, and the Profile entry resolving while fully onboarded are device checks (Story 38.1); the weakest phone is 38.6, both in `deferred-work.md`. The sequencing guard was not edited and not exercised. No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed.
 
 ## Spec Change Log
 
