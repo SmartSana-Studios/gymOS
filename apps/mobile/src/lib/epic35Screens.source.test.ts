@@ -107,6 +107,8 @@ const EPIC_35_FILES = [
   // Story 35.11: the share image's composition (fixed dark) and its pure dark colour set and logo rule.
   'components/ShareImageComposition.tsx',
   'lib/shareImageStyle.ts',
+  // Epic 35 code review fixes: the pure font-scale rules for the Classes rows, the leaderboard row and the ring centre.
+  'lib/largeFontLayout.ts',
 ] as const;
 
 describe('the Epic 35 screen files', () => {
@@ -279,8 +281,8 @@ describe('the Calendar screen keeps its structure (Story 35.3)', () => {
     expect(panel).toMatch(/accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style=\{inset\}/);
   });
 
-  it('the faces: one SkeletonGroup holds the hero block and the cell blocks, the error and unsaved faces are the ErrorFace with the existing refresh', () => {
-    expect(panel).toContain('<SkeletonGroup style={styles.panel}>{top}</SkeletonGroup>');
+  it('the faces: a SkeletonGroup holds the hero block and another the cell blocks (the month bar is in neither, Epic 35 review), the error and unsaved faces are the ErrorFace with the existing refresh', () => {
+    expect(panel.match(/<SkeletonGroup/g)).toHaveLength(2);
     expect(panel).toContain('<Skeleton shape="block"');
     expect(panel).toContain('<CalendarSkeleton size={size} />');
     expect(panel).toContain("'engage.calendar.errorTitle'");
@@ -670,17 +672,21 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(screen).not.toContain('updatedAt');
     expect(screen).toContain("const canRefresh = view.face === 'list' || view.face === 'notEnough';");
     expect(screen).toContain('const ownRank = ownRankOf(view);');
-    expect(screen).toContain('{ownRank ? <OwnRankBlock view={ownRank} /> : null}');
+    expect(screen).toContain("{ownRank ? <OwnRankBlock view={ownRank} /> : view.face === 'loading' ? <RankSkeleton /> : null}");
     expect(screen).not.toContain('←');
   });
 
-  it('loading is one SkeletonGroup with the numeral block, the tabs block and six 56 rows; the tabs are not drawn while it shows', () => {
-    expect(screen.match(/<SkeletonGroup/g)).toHaveLength(1);
+  it('loading is the numeral block and six 56 rows around the tabs, which stay drawn (Epic 35 review: the tapped tab keeps focus)', () => {
+    expect(screen.match(/<SkeletonGroup/g)).toHaveLength(2);
     expect(screen).toContain('<Skeleton shape="block" width={96} height={52} />');
-    expect(screen).toContain('<Skeleton shape="block" height={48} />');
+    expect(screen).not.toContain('<Skeleton shape="block" height={48} />');
     expect(screen).toContain('<Skeleton shape="block" height={56} />');
     expect(screen).toContain('const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];');
-    expect(screen).toMatch(/view\.face === 'loading' \? \(\s*<BoardSkeleton \/>\s*\) : \(\s*<SegmentedControl/);
+    expect(screen).toContain('<SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />');
+    // The control is not in a conditional: no face check sits between the own-rank line and it.
+    const between = screen.slice(screen.indexOf('<RankSkeleton />'), screen.indexOf('<SegmentedControl'));
+    expect(between).not.toMatch(/view\.face === 'loading' \? \(/);
+    expect(screen.indexOf('<RowsSkeleton />')).toBeGreaterThan(screen.indexOf('<SegmentedControl'));
   });
 
   it('the error face is the shared ErrorFace inside the alert wrapper, with the existing refresh and a warning tone', () => {
@@ -1306,5 +1312,124 @@ describe('the share image is fixed dark (Story 35.11)', () => {
 
   it('the new strings: none (every word is an existing key)', () => {
     expect(literalSentences(source('components/ShareImageComposition.tsx'))).toEqual([]);
+  });
+});
+
+describe('the Epic 35 code review fixes', () => {
+  const panel = stripComments(source('components/CalendarPanel.tsx'));
+  const available = stripComments(source('components/ClassesAvailableList.tsx'));
+  const bookings = stripComments(source('components/ClassesBookingsList.tsx'));
+  const listRow = stripComments(source('components/ui/ListRow.tsx'));
+  const leaderboard = stripComments(source('app/leaderboard.tsx'));
+  const lbRow = stripComments(source('components/LeaderboardRow.tsx'));
+  const lbNotice = stripComments(source('components/LeaderboardNotice.tsx'));
+  const profile = stripComments(source('app/(tabs)/profile.tsx'));
+  const strip = stripComments(source('components/DayStrip.tsx'));
+  const hero = stripComments(source('components/StreakHero.tsx'));
+  const ring = stripComments(source('components/GoalRing.tsx'));
+  const en = JSON.parse(source('locales/en.json')) as { classes: { available: Record<string, string>; strip: Record<string, string> } };
+  const fr = JSON.parse(source('locales/fr.json')) as { classes: { available: Record<string, string>; strip: Record<string, string> } };
+
+  it('1. the calendar month bar and banner are outside every SkeletonGroup, at a fixed place in the panel', () => {
+    const spans = [...panel.matchAll(/<SkeletonGroup[^>]*>[\s\S]*?<\/SkeletonGroup>/g)].map((m) => m[0]);
+    expect(spans).toHaveLength(2);
+    for (const span of spans) expect(span).not.toMatch(/<MonthBar|<Banner|<AtRiskHint/);
+    expect(panel).not.toContain('{top}');
+    expect(panel).not.toMatch(/loading \? <SkeletonGroup/);
+    const order = ['{hero}', '<MonthBar', '{sentence}', '<Banner tone="warning"', '{slot}'].map((piece) => panel.indexOf(piece));
+    expect(order.every((index) => index > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    // The two handlers are stable, so the memoised bar is not re-rendered by the panel alone.
+    expect(panel).toContain('onPrev={onPrev}');
+    expect(panel).toContain('onNext={onNext}');
+  });
+
+  it('2. an expanded class reads its description: the body label has an expanded form with both catalogues and the description', () => {
+    expect(available).toContain("t('classes.available.rowLabelExpanded', { name: item.className, time, meta, description: item.description })");
+    expect(available).toContain("t('classes.available.rowLabel', { name: item.className, time, meta })");
+    for (const catalogue of [en, fr]) {
+      expect(catalogue.classes.available.rowLabelExpanded).toContain('{{description}}');
+      expect(catalogue.classes.available.rowLabelExpanded).toContain(catalogue.classes.available.rowLabel);
+    }
+  });
+
+  it('3. the leaderboard tabs are mounted on every board face: no conditional around the control, the skeleton replaces only the rows', () => {
+    expect(leaderboard).not.toMatch(/\?\s*\(?\s*<BoardSkeleton/);
+    expect(leaderboard).toContain('<SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />');
+    expect(leaderboard).toContain("{view.face === 'loading' ? <RowsSkeleton /> : null}");
+  });
+
+  it('4. both Classes lists stack the trailing control above 130% through the pure rule, and ListRow does the stacking', () => {
+    for (const code of [available, bookings]) {
+      expect(code).toContain("import { classRowStacks } from '@/lib/largeFontLayout';");
+      expect(code).toContain('classRowStacks(useWindowDimensions().fontScale)');
+      expect(code).toContain('stackTrailing={stacked}');
+    }
+    expect(listRow).toContain('stackTrailing?: boolean;');
+    expect(listRow).toContain('stackTrailing = false,');
+    expect(listRow).toMatch(/stacked: \{ flexDirection: 'column', alignItems: 'stretch' \}/);
+    expect(listRow).toMatch(/stackTrailing: \{ alignSelf: 'flex-start' \}/);
+  });
+
+  it('5. the rows are memoised components with primitive props and stable handlers, the list gets a stable renderItem and no inline closure', () => {
+    expect(available).toMatch(/const AvailableRowView = memo\(/);
+    expect(bookings).toMatch(/const BookingRowView = memo\(/);
+    for (const code of [available, bookings]) {
+      expect(code).toMatch(/const renderItem = useCallback\(/);
+      expect(code).toMatch(/const renderSectionHeader = useCallback\(/);
+      expect(code).toContain('renderItem={renderItem}');
+      expect(code).toContain('renderSectionHeader={renderSectionHeader}');
+      expect(code).not.toMatch(/renderItem=\{\(/);
+      expect(code).not.toContain('renderRow');
+      expect(code).toContain('NO_SECTIONS');
+      expect(code).not.toMatch(/sections=\{[^}]*: \[\]\}/);
+    }
+    expect(available).toContain('const handlers = useRef({ onToggleExpanded, onBook });');
+    expect(available).toMatch(/const toggleExpanded = useCallback\(\(sessionId: string\) => handlers\.current\.onToggleExpanded\(sessionId\), \[\]\);/);
+    // Everything else the SectionList receives is memoised, so a day change (setPickedKey) re-renders only the strip.
+    for (const name of ['refreshControl', 'contentContainerStyle', 'footer', 'stateBlock']) expect(available).toMatch(new RegExp(`const ${name} = useMemo\\(`));
+    expect(available).toContain('refreshControl={refreshControl}');
+    expect(available).toContain('ListFooterComponent={footer}');
+    // A row's props are its own values: no element, object or closure is built per row in the list's renderItem.
+    const renderItem = available.slice(available.indexOf('const renderItem = useCallback('), available.indexOf('const renderSectionHeader'));
+    expect(renderItem).not.toMatch(/trailing=|bodyPress=|onPress=/);
+  });
+
+  it('6. the leaderboard row moves its visits text under the label above 130% (one of the two places, never both) through the pure rule', () => {
+    expect(lbRow).toContain('leaderboardVisitsBelow(useWindowDimensions().fontScale)');
+    expect(lbRow.match(/\{row\.visitsText\}/g)).toHaveLength(2);
+    expect(lbRow).toContain('{visitsBelow ? <Text variant="body">{row.visitsText}</Text> : null}');
+    expect(lbRow).toContain('{visitsBelow ? null : <Text variant="body">{row.visitsText}</Text>}');
+    expect(lbRow).toContain('accessibilityLabel={row.accessibilityLabel}');
+  });
+
+  it('7. the notice insets itself by default and the Profile host turns it off, so the modal is inset once', () => {
+    expect(lbNotice).toContain('inset = true');
+    expect(lbNotice).toMatch(/inset: \{\s*paddingHorizontal: spacingTokens\['screen-margin'\],/);
+    expect(lbNotice).not.toMatch(/root: \{[^}]*paddingHorizontal/);
+    expect(profile).toMatch(/<LeaderboardNotice\s+inset=\{false\}/);
+    expect(leaderboard).toContain('<LeaderboardNotice view={view.notice}');
+    expect(leaderboard).not.toContain('inset={false}');
+  });
+
+  it('8. the day strip names itself with a real header element and says "selected" once (the state), in both catalogues', () => {
+    expect(strip).not.toMatch(/<View style=\{styles\.strip\} accessibilityLabel/);
+    expect(strip).toMatch(/<Text variant="body-small" accessibilityRole="header" style=\{styles\.groupName\}>\s*\{t\('classes\.strip\.label'\)\}/);
+    expect(strip).toContain('accessibilityState={{ selected: cell.isSelected }}');
+    expect(strip).not.toMatch(/cellSelected|cellTodaySelected/);
+    for (const catalogue of [en, fr]) {
+      expect(Object.keys(catalogue.classes.strip).sort()).toEqual(['cell', 'cellToday', 'label']);
+      for (const key of ['cell', 'cellToday']) expect(catalogue.classes.strip[key]).not.toMatch(/select/i);
+    }
+  });
+
+  it('9. the goal ring is rendered once in the hero, in one parent, whichever branch shows', () => {
+    expect(hero.match(/<GoalRing/g)).toHaveLength(1);
+    expect(hero).toContain('<GoalRing ring={view.ring} centre={hero.numeral !== null ? null : ringCentre} />');
+  });
+
+  it('10. the ring centre drops its secondary line above 130% through the pure rule', () => {
+    expect(ring).toContain('goalRingShowsSecondary(useWindowDimensions().fontScale)');
+    expect(ring).toMatch(/\{showSecondary \? \(\s*<Text variant="body-small" themeColor="textSecondary">\s*\{centre\.of\}/);
   });
 });

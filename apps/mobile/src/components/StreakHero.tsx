@@ -27,8 +27,10 @@ export function StreakHero({ view, hero }: { view: CardView; hero: StreakHeroVie
 
   return (
     <View style={styles.block}>
-      {hero.numeral !== null ? (
-        <View style={[styles.main, stacked ? styles.mainStacked : styles.mainRow]}>
+      {/* Epic 35 review fix: the ring is ONE element at a fixed place (second child of this one parent) whichever branch is showing, so a flip between "has a streak"
+          and "no streak" (cache then fresh, a first week) updates it in place and never remounts it, which would replay the sweep. Only its neighbours come and go. */}
+      <View style={hero.numeral !== null ? [styles.main, stacked ? styles.mainStacked : styles.mainRow] : styles.ringColumn}>
+        {hero.numeral !== null ? (
           <View style={[styles.numeralColumn, !stacked && styles.numeralColumnRow]}>
             <CountUpNumeral value={hero.numeral} label={hero.spoken} variant="display-numeral" />
             <View style={styles.captionRow}>
@@ -38,22 +40,22 @@ export function StreakHero({ view, hero }: { view: CardView; hero: StreakHeroVie
               </Text>
             </View>
           </View>
-          <GoalRing ring={view.ring} />
-        </View>
-      ) : (
-        <View style={styles.ringColumn}>
-          <GoalRing ring={view.ring} centre={ringCentre} />
-          <Text variant="body" accessibilityLabel={hero.spoken}>
-            {hero.spoken}
-          </Text>
-          {hero.chip && <StreakChip label={hero.chip} />}
-          {hero.best && (
-            <Text variant="body-small" themeColor="textSecondary">
-              {hero.best}
+        ) : null}
+        <GoalRing ring={view.ring} centre={hero.numeral !== null ? null : ringCentre} />
+        {hero.numeral === null ? (
+          <>
+            <Text variant="body" accessibilityLabel={hero.spoken}>
+              {hero.spoken}
             </Text>
-          )}
-        </View>
-      )}
+            {hero.chip && <StreakChip label={hero.chip} />}
+            {hero.best && (
+              <Text variant="body-small" themeColor="textSecondary">
+                {hero.best}
+              </Text>
+            )}
+          </>
+        ) : null}
+      </View>
 
       <Text variant="body">{view.caption}</Text>
       {view.pendingSyncNote && (

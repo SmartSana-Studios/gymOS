@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, PanResponder, StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -54,7 +54,7 @@ const styles = StyleSheet.create({
  * (lib/calendarView.ts) decides every state and every word; `lib/calendarLayout.ts` decides the cell size, the list fallback and the swipe. The caller owns the hook,
  * the header, the pull to refresh and the Refresh row.
  *
- * Faces: loading is one `SkeletonGroup` holding the hero block and the 35 cell blocks (one shared pulse); an error or an unsaved month is the `ErrorFace` with the
+ * Faces: loading is a `SkeletonGroup` around the 35 cell blocks (the hero block has its own hidden one); the month bar and the banner are never inside a group; an error or an unsaved month is the `ErrorFace` with the
  * existing `refresh`; a cached month adds the warning banner. Above 130% font scale the grid becomes one divided `ListRow` per lit day. */
 export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint = false, showHero = false, inset: insetProp }: CalendarPanelProps) {
   const { t } = useTranslation();
@@ -98,10 +98,14 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
   const barInset = useMemo(() => (margin > 0 ? { paddingHorizontal: Math.max(0, margin - CARET_SLACK) } : null), [margin]);
   const days = useMemo(() => (view.face === 'grid' && asList ? visitDayList(view.weeks) : []), [view.face, view.weeks, asList]);
 
+  // Review fix (Epic 35): the hero placeholder is its own hidden group (`label=""`), so the one "Loading" announcement is the grid placeholder's and the month bar
+  // below stays outside every group.
   const hero = !showHero ? null : loading ? (
-    <View style={inset}>
-      <Skeleton shape="block" width={HERO_SKELETON.width} height={HERO_SKELETON.height} />
-    </View>
+    <SkeletonGroup label="">
+      <View style={inset}>
+        <Skeleton shape="block" width={HERO_SKELETON.width} height={HERO_SKELETON.height} />
+      </View>
+    </SkeletonGroup>
   ) : view.face === 'grid' && summary ? (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={inset}>
       {summary.numeral ? (
@@ -127,9 +131,11 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
     );
 
   const slot = loading ? (
-    <View style={inset}>
-      <CalendarSkeleton size={size} />
-    </View>
+    <SkeletonGroup>
+      <View style={inset}>
+        <CalendarSkeleton size={size} />
+      </View>
+    </SkeletonGroup>
   ) : view.face === 'grid' ? (
     <View {...swipe.panHandlers}>
       {asList ? (
@@ -154,9 +160,14 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
     </View>
   );
 
-  const top = (
-    <>
+  const onPrev = useCallback(() => shift(-1), [shift]);
+  const onNext = useCallback(() => shift(1), [shift]);
+
+  return (
+    <View style={styles.panel}>
       {hero}
+      {/* Outside every SkeletonGroup and at a fixed position: the carets stay reachable for a screen reader while a month loads, and the bar (with its focus ring)
+          is not remounted on an uncached shift. Only the hero, the grid and their placeholders change under it. */}
       <View style={barInset}>
         <MonthBar
           label={monthBar.label}
@@ -165,8 +176,8 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
           nextLabel={monthBar.nextLabel}
           canPrev={monthBar.canPrev}
           canNext={monthBar.canNext}
-          onPrev={() => shift(-1)}
-          onNext={() => shift(1)}
+          onPrev={onPrev}
+          onNext={onNext}
         />
       </View>
       {sentence}
@@ -176,12 +187,6 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
         </View>
       ) : null}
       {slot}
-    </>
-  );
-
-  return (
-    <View style={styles.panel}>
-      {loading ? <SkeletonGroup style={styles.panel}>{top}</SkeletonGroup> : top}
 
       {/* Mounted whenever today is at risk, hidden off the current month: its announcement and pulse run once per screen focus, not on every
           return from another month. */}

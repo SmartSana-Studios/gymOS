@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, SectionList, View } from 'react-native';
+import { RefreshControl, SectionList, useWindowDimensions, View, type SectionListData, type SectionListRenderItemInfo } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClassesDayHeader } from '@/components/ClassesDayHeader';
@@ -17,6 +17,7 @@ import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
 import { bookingRowState, type BookingRow } from '@/lib/classBookings';
 import { groupByDay, todayKeyOf } from '@/lib/classDayStrip';
+import { classRowStacks } from '@/lib/largeFontLayout';
 import { formatTime } from '@/lib/localeFormat';
 import { screenStateOf } from '@/lib/screenState';
 
@@ -39,6 +40,57 @@ interface DaySection {
 }
 
 const ROW_MIN_HEIGHT = 72;
+const NO_SECTIONS: DaySection[] = [];
+const keyOf = (item: BookingRow) => item.bookingId;
+
+interface BookingRowViewProps {
+  item: BookingRow;
+  divider: boolean;
+  busy: boolean;
+  isConnected: boolean;
+  stacked: boolean;
+  /** Stable for the list's life (the list keeps the caller's handler in a ref). */
+  onCancelPress: (booking: BookingRow) => void;
+}
+
+/** One booking row (Epic 35 review fix): a memoised component of its own with primitive props and a stable handler, so a cancel in flight or a refresh re-renders only the
+ * rows whose own values changed. */
+const BookingRowView = memo(function BookingRowView({ item, divider, busy, isConnected, stacked, onCancelPress }: BookingRowViewProps) {
+  const { t, i18n } = useTranslation();
+  const rowState = bookingRowState(item);
+  const cancel = useCallback(() => onCancelPress(item), [onCancelPress, item]);
+  const trailing =
+    rowState === 'cancelled' ? (
+      <View>
+        <StatusChip role="neutral" label={t('classes.bookings.cancelled')} />
+      </View>
+    ) : rowState === 'cancellable' ? (
+      <Button
+        label={t('classes.bookings.cancel')}
+        variant="destructive"
+        size="compact"
+        loading={busy}
+        disabled={!isConnected}
+        accessibilityHint={isConnected ? undefined : t('classes.offlineBanner')}
+        onPress={cancel}
+      />
+    ) : (
+      <Text variant="body-small" themeColor="textSecondary" style={styles.closed}>
+        {t('classes.bookings.cancellationClosed')}
+      </Text>
+    );
+  return (
+    <ListRow
+      title={item.className}
+      leading={formatTime(item.scheduledAt, i18n.language)}
+      minHeight={ROW_MIN_HEIGHT}
+      truncateTitle
+      stackTrailing={stacked}
+      divider={divider}
+      trailing={trailing}
+    />
+  );
+});
 
 /** Story 35.1 / 35.2 (MA-16): the "My bookings" sub-tab of Classes. The same divided rows under the same day headers as Available, without the strip. A row ends in the state of
  * the booking: Cancel (destructive, compact) while the server allows it, "Cancellation closed" once it does not, and a neutral Cancelled chip for a class that was cancelled.
@@ -55,7 +107,7 @@ export function ClassesBookingsList({
   onCancelPress,
   onBrowseAvailable,
 }: Props) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
 
   const sections = useMemo<DaySection[]>(() => groupByDay(rows).map((group) => ({ dayKey: group.dayKey, data: group.rows })), [rows]);
@@ -70,39 +122,30 @@ export function ClassesBookingsList({
     retrying: loading && loadError && rows.length === 0,
   });
 
-  function renderRow(item: BookingRow, divider: boolean) {
-    const rowState = bookingRowState(item);
-    const trailing =
-      rowState === 'cancelled' ? (
-        <View>
-          <StatusChip role="neutral" label={t('classes.bookings.cancelled')} />
-        </View>
-      ) : rowState === 'cancellable' ? (
-        <Button
-          label={t('classes.bookings.cancel')}
-          variant="destructive"
-          size="compact"
-          loading={cancelBusyId === item.bookingId}
-          disabled={!isConnected}
-          accessibilityHint={isConnected ? undefined : t('classes.offlineBanner')}
-          onPress={() => onCancelPress(item)}
-        />
-      ) : (
-        <Text variant="body-small" themeColor="textSecondary" style={styles.closed}>
-          {t('classes.bookings.cancellationClosed')}
-        </Text>
-      );
-    return (
-      <ListRow
-        title={item.className}
-        leading={formatTime(item.scheduledAt, i18n.language)}
-        minHeight={ROW_MIN_HEIGHT}
-        truncateTitle
-        divider={divider}
-        trailing={trailing}
+  const handler = useRef(onCancelPress);
+  useEffect(() => {
+    handler.current = onCancelPress;
+  }, [onCancelPress]);
+  const cancelPress = useCallback((booking: BookingRow) => handler.current(booking), []);
+  const stacked = classRowStacks(useWindowDimensions().fontScale);
+
+  const renderItem = useCallback(
+    ({ item, index, section }: SectionListRenderItemInfo<BookingRow, DaySection>) => (
+      <BookingRowView
+        item={item}
+        divider={index < section.data.length - 1}
+        busy={cancelBusyId === item.bookingId}
+        isConnected={isConnected}
+        stacked={stacked}
+        onCancelPress={cancelPress}
       />
-    );
-  }
+    ),
+    [cancelBusyId, isConnected, stacked, cancelPress],
+  );
+  const renderSectionHeader = useCallback(
+    ({ section }: { section: SectionListData<BookingRow, DaySection> }) => <ClassesDayHeader dayKey={section.dayKey} todayKey={todayKey} />,
+    [todayKey],
+  );
 
   const stateBlock =
     state === 'skeleton' ? (
@@ -125,14 +168,14 @@ export function ClassesBookingsList({
   return (
     <SectionList
       style={styles.list}
-      sections={state === 'content' ? sections : []}
-      keyExtractor={(item) => item.bookingId}
+      sections={state === 'content' ? sections : NO_SECTIONS}
+      keyExtractor={keyOf}
       stickySectionHeadersEnabled={false}
-      extraData={`${cancelBusyId ?? ''}|${isConnected}`}
+      extraData={`${cancelBusyId ?? ''}|${isConnected}|${stacked}`}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}
-      renderSectionHeader={({ section }) => <ClassesDayHeader dayKey={section.dayKey} todayKey={todayKey} />}
-      renderItem={({ item, index, section }) => renderRow(item, index < section.data.length - 1)}
+      renderSectionHeader={renderSectionHeader}
+      renderItem={renderItem}
       ListEmptyComponent={stateBlock}
       ListFooterComponent={
         state === 'content' || state === 'empty' ? (

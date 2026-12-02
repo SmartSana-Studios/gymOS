@@ -1,0 +1,33 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { classRowStacks, goalRingShowsSecondary, leaderboardVisitsBelow } from '@/lib/largeFontLayout';
+
+// `lib/a11y.ts` (the 1.3 threshold) imports react-native: the suite has no renderer, so it is mocked, as in goalSheetLayout.test.ts.
+vi.mock('react-native', () => ({ AccessibilityInfo: {}, Platform: { OS: 'ios' } }));
+
+describe('classRowStacks', () => {
+  it('keeps the row on one line up to and including 1.3', () => {
+    for (const scale of [0.85, 1, 1.15, 1.3]) expect(classRowStacks(scale)).toBe(false);
+  });
+  it('stacks the button under the name above 1.3, up to 200%', () => {
+    for (const scale of [1.31, 1.5, 2, 3.1]) expect(classRowStacks(scale)).toBe(true);
+  });
+});
+
+describe('leaderboardVisitsBelow', () => {
+  it('keeps the visits text beside the label up to and including 1.3', () => {
+    for (const scale of [1, 1.3]) expect(leaderboardVisitsBelow(scale)).toBe(false);
+  });
+  it('moves the visits text under the label above 1.3', () => {
+    for (const scale of [1.31, 2]) expect(leaderboardVisitsBelow(scale)).toBe(true);
+  });
+});
+
+describe('goalRingShowsSecondary', () => {
+  it('shows the "of 3" line up to and including 1.3', () => {
+    for (const scale of [1, 1.3]) expect(goalRingShowsSecondary(scale)).toBe(true);
+  });
+  it('hides it above 1.3 so the centre fits the inner ring', () => {
+    for (const scale of [1.31, 2]) expect(goalRingShowsSecondary(scale)).toBe(false);
+  });
+});

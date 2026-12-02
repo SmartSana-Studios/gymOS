@@ -947,6 +947,7 @@ export default function ProfileScreen() {
                 <ThemedText type="default">←</ThemedText>
               </Pressable>
               <LeaderboardNotice
+                inset={false}
                 view={buildNoticeView({ ownLabel: leaderboardSettings.ownLabel, gymName, busy: notice.busy, failed: notice.failed, connected: isConnected, t })}
                 onChoose={(choice) => void notice.choose(choice)}
               />

@@ -1,10 +1,11 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { radiusTokens, spacingTokens } from '@/constants/tokens';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { leaderboardVisitsBelow } from '@/lib/largeFontLayout';
 import type { GapView, RowView } from '@/lib/leaderboardView';
 
 /** Story 30.6 (MA-19), redrawn in Story 35.7 (UX-DR69, UX-DR19, FR-228): one row of the board, and the separator where positions are not consecutive. Layout only:
@@ -13,11 +14,15 @@ import type { GapView, RowView } from '@/lib/leaderboardView';
  * wide at the start, a 36 pt round person chip (a `user` glyph, an `eye-slash` for an anonymous row, never a photo), the label with its "You" or "Tied" tag as a bordered
  * pill, and the visit count at the end. No crown, medal, tint, size or weight differs by rank. The member's own row has the accent wash and a 2 pt accent border, and
  * its text stays `text-primary` (no accent-coloured text); its "You" pill carries the word and a border, so it never rests on colour alone. `row.below` is not drawn
- * here: the own-rank block above the list shows the same sentence, and it stays inside the accessibility label. */
+ * here: the own-rank block above the list shows the same sentence, and it stays inside the accessibility label. Above 130% font scale the visit count moves under the
+ * label (`lib/largeFontLayout.ts`). */
 export function LeaderboardRow({ row }: { row: RowView }) {
   const accent = useAccent();
   const theme = useTheme();
   const own = row.isSelf;
+  // Epic 35 review fix: above 130% font scale the visits text sits under the label (inside the text column) instead of taking the end of the row, so the label keeps a
+  // readable width beside the rank and the chip. The row's one accessibility label is unchanged.
+  const visitsBelow = leaderboardVisitsBelow(useWindowDimensions().fontScale);
   return (
     <View
       accessible
@@ -50,8 +55,9 @@ export function LeaderboardRow({ row }: { row: RowView }) {
             {row.hiddenSelf}
           </Text>
         ) : null}
+        {visitsBelow ? <Text variant="body">{row.visitsText}</Text> : null}
       </View>
-      <Text variant="body">{row.visitsText}</Text>
+      {visitsBelow ? null : <Text variant="body">{row.visitsText}</Text>}
     </View>
   );
 }

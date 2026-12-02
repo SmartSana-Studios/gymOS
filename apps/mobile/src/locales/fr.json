@@ -286,9 +286,7 @@
     "strip": {
       "label": "Choisir un jour",
       "cell": "{{date}}",
-      "cellToday": "{{date}}, aujourd'hui",
-      "cellSelected": "{{date}}, sélectionné",
-      "cellTodaySelected": "{{date}}, aujourd'hui, sélectionné"
+      "cellToday": "{{date}}, aujourd'hui"
     },
     "available": {
       "emptyTitle": "Rien de programmé pour l'instant",
@@ -299,6 +297,7 @@
       "spotsLeft_other": "{{count}} places restantes",
       "meta": "{{coach}} · {{spots}}",
       "rowLabel": "{{name}}, {{time}}, {{meta}}",
+      "rowLabelExpanded": "{{name}}, {{time}}, {{meta}}. {{description}}",
       "book": "Réserver",
       "full": "Complet",
       "booked": "Réservé",

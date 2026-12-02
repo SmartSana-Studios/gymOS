@@ -37,6 +37,8 @@ import { listRowSpec, type ListRowSpec } from '@/lib/ui/structureSpec';
  * Story 35.6 added one more, `leadingNumeral` (a start-edge figure in `stat-numeral`, which the Text component caps at 130% font scale, such as the member's own
  * rank on the Streak tab). It sits before `leading` and the text column, never shrinks, and a row that does not pass it is unchanged.
  */
+/** Epic 35 review fix: `stackTrailing` (set by the Classes lists above 130% font scale, `lib/classRowLayout.ts`) puts the `trailing` control on its own line under the
+ * leading figure and the text column, at the start edge, instead of beside them, so the class name keeps the full row width. Additive: a row that does not pass it is unchanged. */
 export interface BodyPress {
   onPress: () => void;
   expanded: boolean;
@@ -65,6 +67,8 @@ export interface ListRowProps {
   trailing?: ReactNode;
   /** Draws `caret-right` at the end. Defaults to true for a pressable row with no value and no trailing node; pass false to hide it. */
   caret?: boolean;
+  /** Epic 35 review fix: the `trailing` control drops under the text (see the note above `BodyPress`). Has no effect without `trailing`. */
+  stackTrailing?: boolean;
   /** False on the last row of a list. */
   divider?: boolean;
   onPress?: () => void;
@@ -84,6 +88,9 @@ const styles = StyleSheet.create({
   text: { flex: 1 },
   leading: { flexShrink: 0 },
   end: { flexShrink: 1, maxWidth: '50%' },
+  stacked: { flexDirection: 'column', alignItems: 'stretch' },
+  stackTop: { flexDirection: 'row', alignItems: 'center' },
+  stackTrailing: { alignSelf: 'flex-start' },
 });
 
 const EXPANDED = Object.freeze({ expanded: true });
@@ -94,6 +101,9 @@ interface RowStyles {
   readonly pressed: readonly [ViewStyle, ViewStyle];
   readonly content: readonly [ViewStyle, ViewStyle];
   readonly contentLast: readonly [ViewStyle, ViewStyle, ViewStyle];
+  readonly contentStacked: readonly [ViewStyle, ViewStyle, ViewStyle];
+  readonly contentLastStacked: readonly [ViewStyle, ViewStyle, ViewStyle, ViewStyle];
+  readonly stackTop: readonly [ViewStyle, ViewStyle];
   readonly bodyPressed: readonly [ViewStyle, ViewStyle];
 }
 
@@ -118,6 +128,9 @@ function buildRowStyles(spec: ListRowSpec, minHeight: number): RowStyles {
     pressed: [styles.outer, { paddingStart: spec.insetStart, backgroundColor: spec.pressedBackground }] as const,
     content: [styles.content, content] as const,
     contentLast: [styles.content, content, styles.noDivider] as const,
+    contentStacked: [styles.content, content, styles.stacked] as const,
+    contentLastStacked: [styles.content, content, styles.noDivider, styles.stacked] as const,
+    stackTop: [styles.stackTop, { gap: spec.gap }] as const,
     bodyPressed: [styles.text, { backgroundColor: spec.pressedBackground }] as const,
   });
 }
@@ -152,6 +165,7 @@ interface RowBodyProps {
   showCaret: boolean;
   divider: boolean;
   truncateTitle: boolean;
+  stackTrailing: boolean;
 }
 
 function BodyPressable({ press, shared, children }: { press: BodyPress; shared: RowStyles; children: ReactNode }) {
@@ -171,7 +185,7 @@ function BodyPressable({ press, shared, children }: { press: BodyPress; shared: 
   );
 }
 
-function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle }: RowBodyProps) {
+function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle, stackTrailing }: RowBodyProps) {
   const spec = listRowSpec(useTheme().colors);
   const shared = rowStyles(spec, minHeight);
   const hasTrailing = trailing !== undefined && trailing !== null;
@@ -192,8 +206,8 @@ function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, body
       ) : null}
     </>
   );
-  return (
-    <View style={divider ? shared.content : shared.contentLast}>
+  const head = (
+    <>
       {icon ? (
         <View style={styles.glyph}>
           <Icon name={icon} size={spec.icon} color="text-secondary" />
@@ -216,6 +230,19 @@ function RowBody({ title, meta, leading, leadingNumeral, detail, minHeight, body
       ) : (
         <View style={styles.text}>{lines}</View>
       )}
+    </>
+  );
+  if (stackTrailing && hasTrailing) {
+    return (
+      <View style={divider ? shared.contentStacked : shared.contentLastStacked}>
+        <View style={shared.stackTop}>{head}</View>
+        <View style={styles.stackTrailing}>{trailing}</View>
+      </View>
+    );
+  }
+  return (
+    <View style={divider ? shared.content : shared.contentLast}>
+      {head}
       {hasTrailing ? (
         trailing
       ) : value ? (
@@ -274,6 +301,7 @@ function ListRowBase({
   caret,
   divider = true,
   truncateTitle = false,
+  stackTrailing = false,
   onPress,
   accessibilityLabel,
   accessibilityRole,
@@ -294,6 +322,7 @@ function ListRowBase({
     showCaret: caret ?? (onPress !== undefined && !hasTrailing && !value),
     divider,
     truncateTitle,
+    stackTrailing,
   };
   return onPress && !bodyPress ? (
     <PressableRow {...body} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} testID={testID} />

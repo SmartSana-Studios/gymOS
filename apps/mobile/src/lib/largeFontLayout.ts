@@ -1,0 +1,26 @@
+import { FONT_SCALE_STACK } from '@/lib/a11y';
+
+/**
+ * Epic 35 code review fixes (DoD-S5, UX-DR155): the three layout rules that decide, from the font scale alone, where the secondary pieces of a row go once the
+ * text is large enough to squeeze the primary one. Like `goalPillRows` (35.8) and `shelfColumns` (35.9) they are plain: the font scale comes in as an argument (the
+ * component reads it from `useWindowDimensions`), and the threshold is the shared `FONT_SCALE_STACK` (1.3, which is not itself above it). Presentation only: none of
+ * them changes a number, a label or a hit area.
+ */
+
+/** Classes rows (Available and My bookings): above 130% the trailing Book, Cancel or status control drops onto its own line under the time and the class name, at
+ * the start edge, so the name keeps the full row width instead of what is left beside an uncapped time and a button (about nothing at 200%). */
+export function classRowStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}
+
+/** Leaderboard rows: above 130% the visits text moves under the member's label (the rank and the chip stay in place), so the label keeps the width that the visits
+ * text would take beside it. */
+export function leaderboardVisitsBelow(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}
+
+/** The weekly ring's centre when it has no numeral to show: the "of 3" line is dropped above 130% because it would not fit the 96 pt inner ring beside the
+ * primary line; the goal row and the ring's own spoken label already carry it. */
+export function goalRingShowsSecondary(fontScale: number): boolean {
+  return fontScale <= FONT_SCALE_STACK;
+}

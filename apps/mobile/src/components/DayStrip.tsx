@@ -29,6 +29,9 @@ export interface DayStripProps {
 
 const styles = StyleSheet.create({
   strip: { flexDirection: 'row', paddingHorizontal: spacingTokens['screen-margin'] },
+  // Epic 35 review fix: the strip's name is a real (accessible) element, first in the group and drawn at one point out of the layout, because a label on a plain container is
+  // never announced on either platform. A screen reader reads it as a heading before the seven days.
+  groupName: { position: 'absolute', width: 1, height: 1, opacity: 0 },
   cell: { flex: 1, minHeight: CELL_MIN_HEIGHT, alignItems: 'center', justifyContent: 'center' },
   pill: {
     width: PILL_SIZE,
@@ -44,7 +47,10 @@ const styles = StyleSheet.create({
 function DayStripBase({ cells, onSelect }: DayStripProps) {
   const { t } = useTranslation();
   return (
-    <View style={styles.strip} accessibilityLabel={t('classes.strip.label')}>
+    <View style={styles.strip}>
+      <Text variant="body-small" accessibilityRole="header" style={styles.groupName}>
+        {t('classes.strip.label')}
+      </Text>
       {cells.map((cell) => (
         <StripCellView key={cell.dayKey} cell={cell} onSelect={onSelect} />
       ))}
@@ -52,11 +58,9 @@ function DayStripBase({ cells, onSelect }: DayStripProps) {
   );
 }
 
+/** The spoken label names the date and whether it is today. "Selected" is not in it: `accessibilityState.selected` already carries it (said once, not twice). */
 function cellLabelKey(cell: StripCell): string {
-  if (cell.isToday && cell.isSelected) return 'classes.strip.cellTodaySelected';
-  if (cell.isToday) return 'classes.strip.cellToday';
-  if (cell.isSelected) return 'classes.strip.cellSelected';
-  return 'classes.strip.cell';
+  return cell.isToday ? 'classes.strip.cellToday' : 'classes.strip.cell';
 }
 
 const StripCellView = memo(function StripCellView({ cell, onSelect }: { cell: StripCell; onSelect: (dayKey: string) => void }) {

@@ -39,22 +39,27 @@ export default function LeaderboardScreen() {
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
 
-/** The loading face: the own-rank block (a numeral and one line), the tabs and six rows as one group with one shared pulse. */
-function BoardSkeleton() {
+/** The loading face, in two parts around the real tabs so the control the member just tapped stays mounted (Epic 35 review fix): the own-rank block (a numeral and one
+ * line) above them, and six rows below them. The first is the one labelled "Loading" group, the second a hidden group, each with its own pulse. */
+function RankSkeleton() {
   return (
-    <SkeletonGroup style={styles.skeleton}>
+    <SkeletonGroup>
       <View style={styles.skeletonBlock}>
         <Skeleton shape="block" width={96} height={52} />
         <Skeleton shape="line" width="60%" />
       </View>
-      <Skeleton shape="block" height={48} />
-      <View>
-        {SKELETON_ROWS.map((index) => (
-          <View key={index} style={styles.skeletonRow}>
-            <Skeleton shape="block" height={56} />
-          </View>
-        ))}
-      </View>
+    </SkeletonGroup>
+  );
+}
+
+function RowsSkeleton() {
+  return (
+    <SkeletonGroup label="">
+      {SKELETON_ROWS.map((index) => (
+        <View key={index} style={styles.skeletonRow}>
+          <Skeleton shape="block" height={56} />
+        </View>
+      ))}
     </SkeletonGroup>
   );
 }
@@ -95,13 +100,12 @@ function LeaderboardScreenContent() {
             contentContainerStyle={styles.content}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
             showsVerticalScrollIndicator={false}>
-            {ownRank ? <OwnRankBlock view={ownRank} /> : null}
+            {ownRank ? <OwnRankBlock view={ownRank} /> : view.face === 'loading' ? <RankSkeleton /> : null}
 
-            {view.face === 'loading' ? (
-              <BoardSkeleton />
-            ) : (
-              <SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />
-            )}
+            {/* Always mounted on the board faces: a tab that is not loaded yet only swaps the rows below for their skeleton, so the tab just tapped keeps focus. */}
+            <SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />
+
+            {view.face === 'loading' ? <RowsSkeleton /> : null}
 
             {view.banner ? (
               <View style={styles.banner}>
@@ -190,9 +194,6 @@ const styles = StyleSheet.create({
   },
   message: {
     gap: spacingTokens['4'],
-  },
-  skeleton: {
-    gap: spacingTokens['5'],
   },
   skeletonBlock: {
     gap: spacingTokens['2'],

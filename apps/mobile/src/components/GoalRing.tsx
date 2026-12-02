@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { Easing, useAnimatedProps, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { G, Path, Svg } from 'react-native-svg';
 
@@ -9,6 +9,7 @@ import { motionDurations, motionEasings } from '@/constants/motion';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
+import { goalRingShowsSecondary } from '@/lib/largeFontLayout';
 import { cubicBezier } from '@/lib/motion';
 import { ringReveal } from '@/lib/streakHero';
 import { arcPaths, RING_DIAMETER, RING_STROKE, type RingView } from '@/lib/weeklyRing';
@@ -43,6 +44,9 @@ export function GoalRing({ ring, centre }: { ring: RingView; centre?: GoalRingCe
   const theme = useTheme();
   const accent = useAccent().fill;
   const reduceMotion = useReduceMotion();
+  // Epic 35 review fix: the numeral is capped at 130% but the "of 3" line is not, and the pair overflows the 96 pt inner ring at 200%; above 130% the line is dropped
+  // (the ring's one spoken label and the goal row carry it).
+  const showSecondary = goalRingShowsSecondary(useWindowDimensions().fontScale);
   const paths = useMemo(() => arcPaths(ring.goal), [ring.goal]);
   const filledCount = useMemo(() => ring.segments.filter((kind) => kind === 'filled' || kind === 'success').length, [ring.segments]);
 
@@ -88,9 +92,11 @@ export function GoalRing({ ring, centre }: { ring: RingView; centre?: GoalRingCe
               </View>
             )}
             <Text variant="hero-numeral">{centre.value}</Text>
-            <Text variant="body-small" themeColor="textSecondary">
-              {centre.of}
-            </Text>
+            {showSecondary ? (
+              <Text variant="body-small" themeColor="textSecondary">
+                {centre.of}
+              </Text>
+            ) : null}
           </View>
         ) : (
           <View style={styles.centre}>

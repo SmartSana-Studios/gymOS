@@ -12,11 +12,14 @@ import type { NoticeChoice, NoticeView } from '@/lib/leaderboardView';
  * full-screen modal from Profile, whose props are unchanged). Opaque and full height, not a sheet: no swipe, no scrim, and no dismissal of its own (the callers own the
  * way out: the back control and Android back, which leave without marking anything). The root is a `flex: 1` view, so both hosts must give it a bounded height. The
  * words scroll in one `ScrollView`; the two full-width buttons sit below it, outside the scroll and pinned to the bottom, neither preselected. While a call runs both
- * are disabled and the pressed one shows a spinner. Layout only: `view` holds every word. */
-export function LeaderboardNotice({ view, onChoose }: { view: NoticeView; onChoose: (choice: NoticeChoice) => void }) {
+ * are disabled and the pressed one shows a spinner. Layout only: `view` holds every word.
+ *
+ * Epic 35 review fix: the root insets itself by `screen-margin` (`inset`, the default). A host that already pads its content (Profile's full-screen modal, whose safe
+ * area view has its own horizontal padding) passes `inset={false}` so the notice is not inset twice. */
+export function LeaderboardNotice({ view, onChoose, inset = true }: { view: NoticeView; onChoose: (choice: NoticeChoice) => void; inset?: boolean }) {
   const theme = useTheme();
   return (
-    <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
+    <View style={[styles.root, inset ? styles.inset : null, { backgroundColor: theme.colors.background }]}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
           <Icon name="eye-slash" size="xl" color="text-secondary" />
@@ -50,6 +53,8 @@ export function LeaderboardNotice({ view, onChoose }: { view: NoticeView; onChoo
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  inset: {
     paddingHorizontal: spacingTokens['screen-margin'],
   },
   scroll: {

@@ -286,9 +286,7 @@
     "strip": {
       "label": "Choose a day",
       "cell": "{{date}}",
-      "cellToday": "{{date}}, today",
-      "cellSelected": "{{date}}, selected",
-      "cellTodaySelected": "{{date}}, today, selected"
+      "cellToday": "{{date}}, today"
     },
     "available": {
       "emptyTitle": "Nothing scheduled yet",
@@ -299,6 +297,7 @@
       "spotsLeft_other": "{{count}} spots left",
       "meta": "{{coach}} · {{spots}}",
       "rowLabel": "{{name}}, {{time}}, {{meta}}",
+      "rowLabelExpanded": "{{name}}, {{time}}, {{meta}}. {{description}}",
       "book": "Book",
       "full": "Full",
       "booked": "Booked",
