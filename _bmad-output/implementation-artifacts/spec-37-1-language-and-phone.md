@@ -2,7 +2,7 @@
 title: '37-1 Language and phone (MA-01 and MA-02, presentation only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '5e60062c'
@@ -84,14 +84,14 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/languageRows.ts`, `lib/phoneExample.ts`, `lib/phoneEntry.ts`, `lib/ui/optionRowSpec.ts`, `phoneRowStacks` and their tests
-- [ ] `components/ui/OptionRow.tsx`; `PhoneInput` additive props and look; locale keys in en and fr (French flagged for a native read)
-- [ ] `app/onboarding/language.tsx`, `app/onboarding/phone.tsx` rewritten around the same flow text; the onboarding `Stack` fade
-- [ ] tests: `lib/epic37Screens.source.test.ts` with the `Language and phone (Story 37.1)` block; the retargeted `PhoneInput` pins; stage first, then show a new pin fail against the old screen and one against a mutation (the swapped order of the three language calls, the existence check moved after the OTP send)
-- [ ] diff the flow text of both screens against HEAD (only imports, the error shape, the connectivity choice and JSX differ)
-- [ ] the session-expired grep re-run and recorded in `deferred-work.md` with the date
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6, the autofill check), `sprint-status.yaml` (`37-1` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-1" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/languageRows.ts`, `lib/phoneExample.ts`, `lib/phoneEntry.ts`, `lib/ui/optionRowSpec.ts`, `phoneRowStacks` and their tests
+- [x] `components/ui/OptionRow.tsx`; `PhoneInput` additive props and look; locale keys in en and fr (French flagged for a native read)
+- [x] `app/onboarding/language.tsx`, `app/onboarding/phone.tsx` rewritten around the same flow text; the onboarding `Stack` fade
+- [x] tests: `lib/epic37Screens.source.test.ts` with the `Language and phone (Story 37.1)` block; the retargeted `PhoneInput` pins; stage first, then show a new pin fail against the old screen and one against a mutation (the swapped order of the three language calls, the existence check moved after the OTP send)
+- [x] diff the flow text of both screens against HEAD (only imports, the error shape, the connectivity choice and JSX differ)
+- [x] the session-expired grep re-run and recorded in `deferred-work.md` with the date
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md` (follow-ups; the device walk to 38.1, weakest phone to 38.6, the autofill check), `sprint-status.yaml` (`37-1` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-1" in the subject
 
 **Acceptance Criteria:**
 - Given MA-01 renders, then its dominant element is two full-width `option-row` rows (English, Français) in that fixed order, names in their own language at `headline`, each at least 72 high, no card chrome and no flag, above one `Language / Langue` label line with the `header` role and each word tagged with its own language; the old headings and the flags are gone; there is no back control and no Continue button.
@@ -110,7 +110,13 @@ context:
 
 ## Implementation Notes
 
-(Written at closure.)
+Built in the right order: the Epic 37 context, the spec and the sprint-status line were committed (`4636bd3f`) before any code. Baseline before any edit: 4352 tests in 136 files, green. After: 4436 tests in 141 files (84 new; five new files: `lib/languageRows.test.ts`, `phoneExample.test.ts`, `phoneEntry.test.ts`, `ui/optionRowSpec.test.ts`, `epic37Screens.source.test.ts`, plus new cases in `largeFontLayout.test.ts`). Typecheck, `check:i18n` (789 keys, parity) and lint (72 warnings, baseline 73, none in a touched file) pass. New files: `lib/languageRows.ts`, `phoneExample.ts`, `phoneEntry.ts`, `ui/optionRowSpec.ts`, `components/ui/OptionRow.tsx`; rewritten: `app/onboarding/language.tsx` (91 to about 80 lines), `phone.tsx` (121 to about 170), `components/ui/PhoneInput.tsx`; `app/onboarding/_layout.tsx` gained only the Stack fade.
+
+Judgment calls: (1) two rows, the epic's, not the spine's three; (2) `PhoneInput` gained, beyond the two props the epic names (example line, empty callback), `onNumberBlur`, `invalid`, `telephoneAutofill`, `exampleFallback` and a `ref` because the validation rule (blur, danger border, focus on a failed tap, the autofill assumption) cannot be built without them; all optional and off by default, and the example line is also the tail of the field's hint; (3) the shared field look moved into `PhoneInput` through `inputSpec`, so Renew and Pay for session inherit it with no code change; (4) the check's 24-pt slot is reserved so selecting never re-wraps the title; (5) a Continue tap on an invalid number remounts the `LiveAlert` through a key so the same words are announced again; (6) "not registered" is danger-toned, the network line warning-toned; (7) the pure `lib/phoneEntry.ts` is an addition to the epic's file list; (8) the connectivity flag is read from a ref so a failure that lands later sees the current value. Test edits beyond new tests (retargets, each equal or stricter): `structure.source.test.ts` (`BACK_CONTROL_ADOPTERS` gains `app/onboarding/phone.tsx`), `actionsFields.source.test.ts` (`formFrameAdopters` gains it), `epic36Screens.source.test.ts` (the `PhoneInput` hint and disabled-look pin now asserts the composed hint and the disabled look through `inputSpec`, with the raised fill and tertiary text pinned in `inputSpec.ts`); `eslint/hex-allowlist.json` lost `phone.tsx`. New pins shown failing (edits staged first): both old screens from HEAD fail 12 of the new pins; a swapped call order, `disabled={!phone}`, a raw `accessibilityLiveRegion` and the OTP send moved before the existence check each fail exactly their own pin; all restored.
+
+Not proved here: nothing is rendered in a test, so layout, scroll, keyboard behaviour, focus movement, announcements on both platforms, `accessibilityLanguage`, the autofill, the Stack fade and RTL (not built) are device checks (Story 38.1), the weakest phone and the bundle size of the new examples file are 38.6, all in `deferred-work.md`. The session-expired banner is not built (the grep is recorded).
+
+Verification run: the mobile suite 4436 tests in 141 files pass; `bash scripts/ci-local.sh --only static` PASS (86 s, no landing-gate flake this time); `--only unit` PASS (53 s); the sprint-status validator reports valid. No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed.
 
 ## Spec Change Log
 

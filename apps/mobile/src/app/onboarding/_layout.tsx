@@ -1,6 +1,7 @@
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { useEffect } from 'react';
 
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { OnboardingProgressProvider, useOnboardingProgress } from '@/lib/onboarding-context';
 
 /** UX-DR6 sequencing guard: linear, non-skippable, blocks direct
@@ -78,10 +79,13 @@ function SequencingGuard({ children }: { children: React.ReactNode }) {
 }
 
 export default function OnboardingLayout() {
+  // Story 37.1 (the Epic 32 closure item): the onboarding Stack is its own navigator, so the root Stack's Reduce Motion rule (Story 32.8) does not reach it: under Reduce Motion a
+  // step is an opacity fade, not a slide (UX-DR100). A screen that sets its own `animation` wins.
+  const reduceMotion = useReduceMotion();
   return (
     <OnboardingProgressProvider>
       <SequencingGuard>
-        <Stack screenOptions={{ headerShown: false }}>
+        <Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}>
           <Stack.Screen name="language" />
           <Stack.Screen name="phone" />
           <Stack.Screen name="otp" />

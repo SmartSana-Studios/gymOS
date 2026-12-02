@@ -2287,9 +2287,15 @@ describe('the Epic 36 code review fixes', () => {
     expect(payer).toContain('accessibilityHint={error ? `${error} ${hint}` : hint}');
     const input = stripComments(source('components/ui/PhoneInput.tsx'));
     expect(input).toContain('accessibilityLabel={accessibilityLabel}');
-    expect(input).toContain('accessibilityHint={accessibilityHint}');
+    // Story 37.1 retarget (equal or stricter): the field's hint is the caller's hint (the error first) followed by the example line while that shows, and the disabled look comes
+    // from the shared `inputSpec` (the raised fill and the tertiary text, never opacity), called with the real disabled flag.
+    expect(input).toContain("const fieldHint = [accessibilityHint, exampleLine].filter(Boolean).join(' ') || undefined;");
+    expect(input).toContain('accessibilityHint={fieldHint}');
     expect(input).not.toMatch(/opacity/);
-    expect(input).toContain('theme.colors.surfaceRaised');
+    expect(input).toContain('disabled: Boolean(disabled)');
+    const spec = stripComments(source('lib/ui/inputSpec.ts'));
+    expect(spec).toContain("background: disabled ? colors.surfaceRaised : colors.surface,");
+    expect(spec).toContain("textColor: disabled ? colors.textTertiary : colors.textPrimary,");
   });
 
   it('Progress asks for a signed photo URL once per reload: a failed or unsignable photo is skipped, and the URL state is returned unchanged when nothing was added', () => {

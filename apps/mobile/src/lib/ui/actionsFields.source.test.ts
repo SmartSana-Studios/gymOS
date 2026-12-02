@@ -194,7 +194,8 @@ describe('the new files follow the revamp rules', () => {
     // Story 36.3: the Log entry sheet's seven fields are the second Input adopter.
     const inputAdopters = new Set(['components/profile/ProfileEditSection.tsx', 'components/LogEntrySheet.tsx']);
     // Story 36.11: Renew and Pay for session are the first FormFrame adopters (scroll, keyboard avoidance and the pinned primary action).
-    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx']);
+    const formFrameAdopters = new Set(['app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx']);
+    // Story 37.1: Phone (MA-02) is the third FormFrame adopter (Continue pinned above the keyboard).
     for (const path of sourceFiles(SRC)) {
       const rel = path.slice(SRC.length);
       if (allowed.has(rel)) continue;

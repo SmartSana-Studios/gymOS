@@ -29,22 +29,21 @@
   "phoneInput": {
     "selectCountry": "Sélectionner le pays",
     "searchCountry": "Rechercher un pays...",
-    "noCountryFound": "Aucun pays trouvé"
+    "noCountryFound": "Aucun pays trouvé",
+    "example": "Exemple : {{example}}"
   },
   "onboarding": {
     "language": {
-      "headingEn": "Choose your language",
-      "headingFr": "Choisissez votre langue",
-      "english": "English",
-      "french": "Français"
+      "rowLabel": "{{name}}, {{position}} sur {{count}}"
     },
     "phone": {
       "title": "Entrez votre numéro de téléphone",
       "subtitle": "Nous allons vous envoyer un code de vérification à usage unique",
-      "helper": "+237 6 XX XX XX XX",
+      "helper": "Saisissez votre numéro sans l'indicatif du pays",
       "errorInvalidFormat": "Entrez un numéro de téléphone valide (ex. +237 6 XX XX XX XX)",
       "errorNotRegistered": "Ce numéro n'est pas encore enregistré dans une salle. Contactez votre salle pour obtenir une invitation.",
-      "errorNetwork": "Une erreur s'est produite. Vérifiez votre connexion et réessayez."
+      "errorNetwork": "Une erreur s'est produite. Vérifiez votre connexion et réessayez.",
+      "errorOffline": "Vous êtes hors ligne. Connectez-vous pour continuer."
     },
     "otp": {
       "title": "Entrez le code",

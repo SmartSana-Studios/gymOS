@@ -3,7 +3,6 @@
   "files": [
     "src/app/onboarding/body-profile.tsx",
     "src/app/onboarding/otp.tsx",
-    "src/app/onboarding/phone.tsx",
     "src/app/onboarding/plan.tsx",
     "src/app/onboarding/profile.tsx"
   ]

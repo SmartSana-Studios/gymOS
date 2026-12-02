@@ -29,22 +29,21 @@
   "phoneInput": {
     "selectCountry": "Select country",
     "searchCountry": "Search country...",
-    "noCountryFound": "No country found"
+    "noCountryFound": "No country found",
+    "example": "Example: {{example}}"
   },
   "onboarding": {
     "language": {
-      "headingEn": "Choose your language",
-      "headingFr": "Choisissez votre langue",
-      "english": "English",
-      "french": "Français"
+      "rowLabel": "{{name}}, {{position}} of {{count}}"
     },
     "phone": {
       "title": "Enter your phone number",
       "subtitle": "We'll send you a one-time verification code",
-      "helper": "+237 6 XX XX XX XX",
+      "helper": "Enter your number without the country code",
       "errorInvalidFormat": "Enter a valid phone number (e.g. +237 6 XX XX XX XX)",
       "errorNotRegistered": "This number isn't registered at a gym yet. Contact your gym to get an invite.",
-      "errorNetwork": "Something went wrong. Check your connection and try again."
+      "errorNetwork": "Something went wrong. Check your connection and try again.",
+      "errorOffline": "You're offline. Connect to continue."
     },
     "otp": {
       "title": "Enter the code",

@@ -54,3 +54,9 @@ export function historyRowStacks(fontScale: number): boolean {
 export function notificationRowStacks(fontScale: number): boolean {
   return fontScale > FONT_SCALE_STACK;
 }
+
+/** The phone field (Story 37.1): above 130% the country-code button drops onto its own line above the number field instead of sharing the row, so the number keeps the whole
+ * width (at 200% the dial code alone would take about a third of a 360 pt row). */
+export function phoneRowStacks(fontScale: number): boolean {
+  return fontScale > FONT_SCALE_STACK;
+}
