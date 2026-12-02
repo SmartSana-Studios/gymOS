@@ -2,7 +2,7 @@
 title: '37-9 Gate identity: the gym''s name and logo on the gates (MA-31 and MA-32, identity block only)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'fe18d2c7'
@@ -73,12 +73,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/gateIdentity.ts` and its test (name and logo, name only, logo only, neither, blank name, blank logo, non-string, trimming, the stacking rule at 1.3 and 1.31)
-- [ ] `hooks/use-gate-branding.ts`, `components/GateIdentity.tsx`; the two gates gain the block and the scroll
-- [ ] tests: the `Gate identity (Story 37.9)` block, the retargets; stage first, then show a new pin fail against the old gates and against mutations (a second `gyms` read, the provider at a gate, the hook reading another argument, a dropped hide on the logo, `numberOfLines` on the name, a hex literal, a dropped cache clear in a gate, the block removed from one gate)
-- [ ] diff the frozen logic of both gates against HEAD
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md`, `sprint-status.yaml` (`37-9` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-9" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/gateIdentity.ts` and its test (name and logo, name only, logo only, neither, blank name, blank logo, non-string, trimming, the stacking rule at 1.3 and 1.31)
+- [x] `hooks/use-gate-branding.ts`, `components/GateIdentity.tsx`; the two gates gain the block and the scroll
+- [x] tests: the `Gate identity (Story 37.9)` block, the retargets; stage first, then show a new pin fail against the old gates and against mutations (a second `gyms` read, the provider at a gate, the hook reading another argument, a dropped hide on the logo, `numberOfLines` on the name, a hex literal, a dropped cache clear in a gate, the block removed from one gate)
+- [x] diff the frozen logic of both gates against HEAD
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md`, `sprint-status.yaml` (`37-9` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-9" in the subject
 
 **Acceptance Criteria:**
 - Given how the gates are reached, then the findings of piece 1 are recorded in `docs/decisions.md`, and no migration, RLS change, RPC, anonymous read or Edge Function exists in the diff.
@@ -91,7 +91,11 @@ context:
 
 ## Implementation Notes
 
-_To be filled at closure._
+Built in the right order: the spec and the sprint-status line were committed (`93693369`) before any code. Baseline: 4762 tests in 148 files, green before the first edit. After: 4794 tests in 149 files (32 new: `lib/gateIdentity.test.ts` 10, the `Gate identity (Story 37.9)` block 10 and the scans of the three new files added to `EPIC_37_FILES` 12). Typecheck, `check:i18n` (799 keys, no key added) and lint (72 warnings, limit 73) pass. New files: `lib/gateIdentity.ts` and its test, `hooks/use-gate-branding.ts`, `components/GateIdentity.tsx`; edited: `app/awaiting-registration.tsx` and `app/suspended.tsx` (the block, the hook call and a `ScrollView` under the one safe area; everything else the same text). The findings of piece 1 (both gates need a session, `gymId` is set in both states, the "read own gym" policy stays open for a suspended gym, the branding cache sits inside the accent provider and is off at the gates) are in `docs/decisions.md`.
+
+Test edits beyond new tests: the byte-identical list of the `Plan step (Story 37.7)` block lost the two gate files (this story edits them; the new block pins what they must keep as text and pins everything else byte-identical, stricter), and `EPIC_37_FILES` gained the three new files. New pins shown failing (edits staged first): the old gates from HEAD fail both per-gate pins; nine mutations each fail at least one pin (a second `gyms` read, the provider at a gate, a changed hook argument, `numberOfLines` on the name, a hex literal, a dropped cache clear in a gate, the block removed from one gate, the scroll view dropped, a stale result shown, a dropped Check again note). One first attempt at the changed-argument mutation hit the doc comment and passed vacuously; redone on the call itself, it fails. All restored.
+
+Not proved here: nothing is rendered in a test, so the layout (the block at `hero-top`, the reserved slot not moving the content, the stack above 130%, the scroll at 200%, the logo on both themes with a very pale and a very dark logo), the real read for a member of an awaiting and of a suspended gym (in particular that the read of the member own gym row succeeds under a suspended gym on a device) and the airplane-mode cold start are device checks (Story 38.1); the weakest phone is 38.6, both in `deferred-work.md`. No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed. No `deferred-work.md` entry named 37.9 and none was closed.
 
 ## Spec Change Log
 

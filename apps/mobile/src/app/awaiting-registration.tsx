@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, Pressable, StyleSheet } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GateIdentity } from '@/components/GateIdentity';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useGateBranding } from '@/hooks/use-gate-branding';
 import { useSession } from '@/hooks/use-session';
 import { supabase } from '@/lib/supabase';
 import { clearBadgesCache } from '@/lib/badgesView';
@@ -23,6 +25,7 @@ import { clearCachedWorkoutPlan } from '@/services/workoutPlan';
 export default function AwaitingRegistrationScreen() {
   const { t } = useTranslation();
   const { refresh } = useSession();
+  const identity = useGateBranding();
   const [checking, setChecking] = useState(false);
   const [note, setNote] = useState<'stillAwaiting' | 'refreshFailed' | null>(null);
 
@@ -61,28 +64,36 @@ export default function AwaitingRegistrationScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="subtitle" style={styles.centered}>
-          {t('awaitingRegistration.title')}
-        </ThemedText>
-        <ThemedText type="default" style={styles.centered}>
-          {t('awaitingRegistration.message')}
-        </ThemedText>
-        {note && (
-          <ThemedText type="small" style={styles.centered} accessibilityRole="alert">
-            {t(`awaitingRegistration.${note}`)}
-          </ThemedText>
-        )}
-        <Pressable accessibilityRole="button" disabled={checking} onPress={() => void handleCheckAgain()}>
-          {checking ? (
-            <ActivityIndicator accessibilityLabel={t('awaitingRegistration.checking')} />
-          ) : (
-            <ThemedText type="link">{t('awaitingRegistration.checkAgain')}</ThemedText>
-          )}
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={handleLogOut}>
-          <ThemedText type="default">{t('profile.logOut')}</ThemedText>
-        </Pressable>
+      {/* Story 37.9: the safe area takes the edges once; the scroll view lets a long gym name at a large font still reach the buttons. */}
+      <SafeAreaView style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+          <View style={styles.identity}>
+            <GateIdentity name={identity.name} logoUri={identity.logoUri} />
+          </View>
+          <View style={styles.safeArea}>
+            <ThemedText type="subtitle" style={styles.centered}>
+              {t('awaitingRegistration.title')}
+            </ThemedText>
+            <ThemedText type="default" style={styles.centered}>
+              {t('awaitingRegistration.message')}
+            </ThemedText>
+            {note && (
+              <ThemedText type="small" style={styles.centered} accessibilityRole="alert">
+                {t(`awaitingRegistration.${note}`)}
+              </ThemedText>
+            )}
+            <Pressable accessibilityRole="button" disabled={checking} onPress={() => void handleCheckAgain()}>
+              {checking ? (
+                <ActivityIndicator accessibilityLabel={t('awaitingRegistration.checking')} />
+              ) : (
+                <ThemedText type="link">{t('awaitingRegistration.checkAgain')}</ThemedText>
+              )}
+            </Pressable>
+            <Pressable accessibilityRole="button" onPress={handleLogOut}>
+              <ThemedText type="default">{t('profile.logOut')}</ThemedText>
+            </Pressable>
+          </View>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -90,6 +101,8 @@ export default function AwaitingRegistrationScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  scrollContent: { flexGrow: 1 },
+  identity: { paddingHorizontal: Spacing.four },
   safeArea: {
     flex: 1,
     alignItems: 'center',

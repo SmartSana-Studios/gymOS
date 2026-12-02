@@ -1,10 +1,12 @@
 import { useTranslation } from 'react-i18next';
-import { Alert, Pressable, StyleSheet } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GateIdentity } from '@/components/GateIdentity';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Spacing } from '@/constants/theme';
+import { useGateBranding } from '@/hooks/use-gate-branding';
 import { supabase } from '@/lib/supabase';
 import { clearBadgesCache } from '@/lib/badgesView';
 import { clearShown } from '@/lib/celebrationView';
@@ -22,6 +24,7 @@ import { clearCachedWorkoutPlan } from '@/services/workoutPlan';
  */
 export default function SuspendedScreen() {
   const { t } = useTranslation();
+  const identity = useGateBranding();
 
   // Review finding: this screen replaces the entire tab navigator with no
   // way back to `(tabs)/profile.tsx`, where sign-out normally lives -- a
@@ -47,16 +50,24 @@ export default function SuspendedScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="title" style={styles.icon}>
-          ⏸️
-        </ThemedText>
-        <ThemedText type="subtitle" style={styles.centered}>
-          {t('suspended.message')}
-        </ThemedText>
-        <Pressable accessibilityRole="button" onPress={handleLogOut}>
-          <ThemedText type="default">{t('profile.logOut')}</ThemedText>
-        </Pressable>
+      {/* Story 37.9: the safe area takes the edges once; the scroll view lets a long gym name at a large font still reach Log out. */}
+      <SafeAreaView style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scrollContent}>
+          <View style={styles.identity}>
+            <GateIdentity name={identity.name} logoUri={identity.logoUri} />
+          </View>
+          <View style={styles.safeArea}>
+            <ThemedText type="title" style={styles.icon}>
+              ⏸️
+            </ThemedText>
+            <ThemedText type="subtitle" style={styles.centered}>
+              {t('suspended.message')}
+            </ThemedText>
+            <Pressable accessibilityRole="button" onPress={handleLogOut}>
+              <ThemedText type="default">{t('profile.logOut')}</ThemedText>
+            </Pressable>
+          </View>
+        </ScrollView>
       </SafeAreaView>
     </ThemedView>
   );
@@ -65,6 +76,12 @@ export default function SuspendedScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
+  identity: {
+    paddingHorizontal: Spacing.four,
   },
   safeArea: {
     flex: 1,

@@ -99,6 +99,10 @@ const EPIC_37_FILES = [
   // Story 37.8: the branded wait and the pure rules of the body-profile step (MA-27). The screen itself is scanned in its own block: it alone may mount the gym accent provider (with from=profile).
   'components/BrandedWait.tsx',
   'lib/onboardingBodyProfile.ts',
+  // Story 37.9: the identity block of the two gates (MA-31 and MA-32; the one read of the gym's name and logo, a prop-only block and the pure decision). The gates themselves keep their old building blocks until Story 37.10, so they are scanned in their own block.
+  'components/GateIdentity.tsx',
+  'hooks/use-gate-branding.ts',
+  'lib/gateIdentity.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -1364,8 +1368,6 @@ describe('Plan step (Story 37.7)', () => {
       'src/app/onboarding/otp.tsx',
       'src/app/onboarding/lockout.tsx',
       'src/hooks/use-profile.ts',
-      'src/app/suspended.tsx',
-      'src/app/awaiting-registration.tsx',
       'src/components/ui/FormFrame.tsx',
       'src/components/ui/ProgressSteps.tsx',
       'src/components/ui/LiveAlert.tsx',
@@ -1589,5 +1591,141 @@ describe('Body profile and the end of onboarding (Story 37.8)', () => {
     expect(en.progress.bodyProfile.errorSaveFailed).toBe("Couldn't save. Check your connection and try again.");
     expect(en.progress.bodyProfile.errorRedirectTimedOut).toBe('This is taking longer than expected. Check your connection and try again.');
     expect(en.common.loading && fr.common.loading && en.common.tryAgain && fr.common.tryAgain).toBeTruthy();
+  });
+});
+
+describe('Gate identity (Story 37.9)', () => {
+  const hook = stripComments(source('hooks/use-gate-branding.ts'));
+  const block = stripComments(source('components/GateIdentity.tsx'));
+  const rules = stripComments(source('lib/gateIdentity.ts'));
+  const awaiting = stripComments(source('app/awaiting-registration.tsx'));
+  const suspended = stripComments(source('app/suspended.tsx'));
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+
+  it('the hook makes the one read, getGymBranding(gymId), and nothing else: no second gyms query, no supabase, no cache of its own', () => {
+    expect(hook).toContain("import { getGymBranding, type GymBranding } from '@/services/milestones';");
+    expect([...hook.matchAll(/getGymBranding\(/g)]).toHaveLength(1);
+    expect(hook).toContain('getGymBranding(gymId)');
+    expect(hook).toContain('const { gymId } = useSession();');
+    expect(hook).not.toMatch(/supabase|\.from\(|\.rpc\(|fetch\(|AsyncStorage|new Map|createGymAccentCache|GymAccentColorProvider|useGymAccentColor|useGymBranding/);
+    // The only imports are the foreground hook, the session, the pure decision and the one service.
+    expect([...hook.matchAll(/from '(@\/[^']+)'/g)].map((m) => m[1]).sort()).toEqual(['@/hooks/use-on-foreground', '@/hooks/use-session', '@/lib/gateIdentity', '@/services/milestones']);
+  });
+
+  it('a result belongs to its gym id: a result for another gym or after unmount is never shown, and a retry runs only while nothing is shown', () => {
+    expect(hook).toContain('read !== null && read.gymId === gymId ? read.branding : null');
+    expect(hook).toContain('if (!gymId) return;');
+    expect(hook).toContain('if (!cancelled) setRead({ gymId, branding });');
+    expect(hook).toContain('cancelled = true;');
+    expect(hook).toContain('if (!shownRef.current) setAttempt((count) => count + 1);');
+    expect(hook).toContain('useOnForeground(retry);');
+    expect(hook).toContain('}, [gymId, attempt]);');
+  });
+
+  it('the block is prop-only and memoised, draws the shared GymLogo at 40 and the name at body-strong, never ellipsised, and stacks above 130% font scale', () => {
+    expect(block).toContain("import { GymLogo } from '@/components/ui/GymLogo';");
+    expect(block).toContain('<GymLogo uri={logoUri} size={GATE_LOGO_SIZE} />');
+    expect(block).toContain('<Text variant="body-strong"');
+    expect(block).not.toMatch(/numberOfLines|truncate|ellipsize/);
+    expect(block).toContain('gateIdentityStacks(fontScale)');
+    expect(block).toContain('export const GateIdentity = memo(GateIdentityBase);');
+    expect(block).toContain("paddingTop: spacingTokens['hero-top']");
+    expect(block).toContain("minHeight: spacingTokens['hero-top'] + GATE_LOGO_SIZE");
+    expect(propOnlyViolations(block)).toEqual([]);
+    expect(block).not.toMatch(/ActivityIndicator|Skeleton|Animated|accessibilityLabel|Image\b|backgroundColor|useTheme/);
+  });
+
+  it('the pure file is pure: no React, no service, no network, and the 40-point logo and the shared stacking threshold', () => {
+    expect(rules).not.toMatch(/from 'react|services|supabase|fetch\(/);
+    expect(rules).toContain('export const GATE_LOGO_SIZE = 40;');
+    expect(rules).toContain('return fontScale > FONT_SCALE_STACK;');
+  });
+
+  it('neither gate nor any new file mounts the gym accent: the platform accent only', () => {
+    for (const code of [awaiting, suspended, hook, block, rules]) {
+      expect(code).not.toMatch(/GymAccentColorProvider|useGymAccentColor|useGymBranding|useAccent\b/);
+    }
+  });
+
+  it.each([
+    ['awaiting-registration', awaiting],
+    ['suspended', suspended],
+  ])('the %s gate calls the hook and draws the identity block once, above its existing content, inside a scroll view under the one safe area', (_name, code) => {
+    expect(code).toContain("import { useGateBranding } from '@/hooks/use-gate-branding';");
+    expect([...code.matchAll(/useGateBranding\(\)/g)]).toHaveLength(1);
+    expect([...code.matchAll(/<GateIdentity /g)]).toHaveLength(1);
+    expect(code).toContain('<GateIdentity name={identity.name} logoUri={identity.logoUri} />');
+    expect(code.indexOf('<GateIdentity ')).toBeLessThan(code.indexOf('<ThemedText'));
+    expect(code.indexOf('<SafeAreaView')).toBeLessThan(code.indexOf('<ScrollView'));
+    expect(code.indexOf('<ScrollView')).toBeLessThan(code.indexOf('<GateIdentity '));
+    expect([...code.matchAll(/<SafeAreaView/g)]).toHaveLength(1);
+    expect(code).not.toMatch(/\bsupabase\.from\(|getGymBranding/);
+  });
+
+  it('keeps the gate logic as the same text: Check again, the three notes, the confirm alert, the five cache clears before signOut and the failure alert', () => {
+    for (const kept of [
+      'const { refresh } = useSession();',
+      'const [checking, setChecking] = useState(false);',
+      "const [note, setNote] = useState<'stillAwaiting' | 'refreshFailed' | null>(null);",
+      'setChecking(true);',
+      'setNote(null);',
+      'const stillAwaiting = await refresh();',
+      "if (stillAwaiting === null) setNote('refreshFailed');",
+      "else if (stillAwaiting) setNote('stillAwaiting');",
+      'setChecking(false);',
+      '<Pressable accessibilityRole="button" disabled={checking} onPress={() => void handleCheckAgain()}>',
+    ]) {
+      expect(awaiting, kept).toContain(kept);
+    }
+    for (const [name, code] of [['awaiting', awaiting], ['suspended', suspended]] as const) {
+      expect(code, name).toContain("Alert.alert(t('profile.logOutConfirmTitle'), undefined, [");
+      expect(code, name).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\.signOut\(\)\.catch\(\(\) => Alert\.alert\(t\('profile\.errorSaveFailed'\)\)\);/);
+      expect(code, name).toContain("{ text: t('common.cancel'), style: 'cancel' },");
+      expect(code, name).toContain('<Pressable accessibilityRole="button" onPress={handleLogOut}>');
+      expect([...code.matchAll(/signOut\(/g)], name).toHaveLength(1);
+    }
+    expect(awaiting).toContain("t('awaitingRegistration.title')");
+    expect(awaiting).toContain("t('awaitingRegistration.message')");
+    expect(suspended).toContain("t('suspended.message')");
+  });
+
+  it('the gate precedence, the session hook, the service, the shared logo and the other parts are byte-identical to HEAD', () => {
+    const layout = stripComments(source('app/_layout.tsx'));
+    expect(layout).toContain('const showSuspended = !!session && isSuspended;');
+    expect(layout).toContain('const showAwaiting = !!session && isAwaitingRegistration && !isSuspended;');
+    expect(layout).toContain('<GymAccentColorProvider enabled={isFullyOnboarded}>');
+    const files = [
+      'src/app/_layout.tsx',
+      'src/hooks/use-session.tsx',
+      'src/services/milestones.ts',
+      'src/hooks/use-gym-accent-color.tsx',
+      'src/lib/gymAccentCache.ts',
+      'src/components/ui/GymLogo.tsx',
+      'src/lib/ui/structureSpec.ts',
+      'src/lib/logOut.ts',
+      'src/components/ui/Timeline.tsx',
+      'src/app/onboarding/_layout.tsx',
+      'src/app/onboarding/plan.tsx',
+      'src/app/onboarding/body-profile.tsx',
+      'src/app/onboarding/profile.tsx',
+      'src/app/onboarding/goal.tsx',
+      'src/app/onboarding/experience.tsx',
+      'src/app/onboarding/language.tsx',
+      'src/app/onboarding/phone.tsx',
+      'src/app/onboarding/otp.tsx',
+      'src/app/onboarding/lockout.tsx',
+      'src/locales/en.json',
+      'src/locales/fr.json',
+      '../../supabase',
+    ];
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+  });
+
+  it('the gate words are the same in both languages and no key was added for the identity block', () => {
+    const en = JSON.parse(source('locales/en.json')) as { suspended: Record<string, string>; awaitingRegistration: Record<string, string> };
+    const fr = JSON.parse(source('locales/fr.json')) as { suspended: Record<string, string>; awaitingRegistration: Record<string, string> };
+    expect(Object.keys(en.awaitingRegistration).sort()).toEqual(Object.keys(fr.awaitingRegistration).sort());
+    expect(en.suspended.message).toBe('GymOS is temporarily unavailable for this gym. Please check back later.');
+    expect(fr.suspended.message).toBeTruthy();
   });
 });
