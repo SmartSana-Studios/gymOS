@@ -9,7 +9,7 @@ Everything is on the **member app** (phone). There is no dashboard or Super Admi
 
 ```
 node scripts/epic30-31-qa/seed.mjs                 # wipes + recreates "Epic19 QA Gym", epoch ON, 14 leaderboard members, phones A and B as "new" (~15 s)
-scripts/epic19-qa/start-mobile.sh                  # Metro + 2 Cloudflare tunnels; prints the exps:// URL for Expo Go (SDK 57)
+scripts/epic19-qa/start-mobile.sh                  # Metro + 2 Cloudflare tunnels; prints the exps:// URL for Expo Go (SDK 58); `MODE=dev-client` for a GymOS development build
 ```
 
 **Sign in on the phone** (every part below uses this): `+237 699000001` (phone **A**, "Amina Njoya") or `+237 670000001` (phone **B**, "Boris Ekani"), OTP **123456**.

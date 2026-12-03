@@ -2,7 +2,7 @@
 title: '38-2 The review set-up kit (scripts/epic38-qa: README, states, gym, notifications)'
 type: 'feature'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'd0e37562'
@@ -61,12 +61,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] prove in a rolled-back transaction on the local database which suspended route works (insert already suspended, replica-role update, plain update); record it
-- [ ] write `lib.mjs`, `states.mjs`, `gym.mjs`, `notifications.mjs`; `node --check` each
-- [ ] write the README (15 rows, seed order, corrections, development build, device-check lines)
-- [ ] SDK wording in the three files, the `reset.sql` name, the Hard states table in the checklist
-- [ ] run each new script once against the local stack (after a seed), record the output, then `teardown.mjs`; the database ends as found
-- [ ] deferred-work, decisions, sprint-status review line, spec closure; one local commit with "38-2" in the subject
+- [x] prove in a rolled-back transaction on the local database which suspended route works (insert already suspended, replica-role update, plain update); record it
+- [x] write `lib.mjs`, `states.mjs`, `gym.mjs`, `notifications.mjs`; `node --check` each
+- [x] write the README (15 rows, seed order, corrections, development build, device-check lines)
+- [x] SDK wording in the three files, the `reset.sql` name, the Hard states table in the checklist
+- [x] run each new script once against the local stack (after a seed), record the output, then `teardown.mjs`; the database ends as found
+- [x] deferred-work, decisions, sprint-status review line, spec closure; one local commit with "38-2" in the subject
 
 **Acceptance Criteria:**
 - Given the 15 Flow 23 rows, then the README has one row per state with screens, exact command and a source column, the order of the four seeds, and ends with the teardown line; the four payment-unknown rows say not reachable.
@@ -76,6 +76,14 @@ context:
 - Given each script, then the README has a device-check line naming the one thing to confirm on the phone.
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`29d8b7d8`) before any code. Baseline from 38.1: 4874 tests in 152 files; this story changes no test and adds none (no file under `apps/mobile/src` changed), so the count stays 4874. New files: `scripts/epic38-qa/{README.md,lib.mjs,states.mjs,gym.mjs,notifications.mjs,.gitignore}`; edited: `scripts/epic19-qa/{start-mobile.sh,README.md,reset.sql}`, `scripts/epic30-31-qa/README.md`, the checklist's Hard states section, `deferred-work.md`, `docs/decisions.md`, `sprint-status.yaml`.
+
+Which suspended route works: proved first, in a rolled-back transaction (insert already suspended: stays suspended; plain `update` as the database owner: silently reverts; update under `session_replication_role = replica`: sticks; gyms after the rollback: 0). The script uses the insert route with a second gym and `users.active_gym_id`, which leaves the QA gym alone; it was proved through a real password sign-in (token `gym_id` is the suspended gym; the gym row reads back with status suspended; the members read is empty). Details in the decisions entry.
+
+Additions beyond the story text, each small and listed in the decisions entry: `states.mjs active|noplan|onboarded` (the README's "active, expiring, grace, expired and no plan" row had no command for active and no plan, and the seeds turned out to leave the phone members not onboarded, which Flow 23 assumed the opposite of); an optional row count for `notifications.mjs` (the 50-row cap check of DW-52); `lib.mjs` (the shared guard); the `QA_EXPO_GO` line of `start-mobile.sh` (a development build must not get the Expo Go stub); one gym name in `scripts/epic19-qa/reset.sql`. `classes none` cancels the sessions with a sentinel timestamp rather than deleting them.
+
+Not proved here: anything on a phone (no development build exists until 38.5); the `start-mobile.sh` change beyond `bash -n`; the Epic 23 seed (read, not run, and it does not use the phone numbers). The scripts were each run once against the local stack after the Epic 30-31 seed, then `node scripts/epic30-31-qa/teardown.mjs` left it as found (0 gyms, 0 members, epoch NULL; the 174 `auth.users` rows of 25 Nov, 30 Nov and 2 Dec that were already there remain).
 
 ## Spec Change Log
 
