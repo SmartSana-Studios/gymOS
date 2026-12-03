@@ -16,7 +16,15 @@ config.resolver.assetExts.push('wasm');
 // Windows setup (Developer Mode/symlink privileges are incomplete), and
 // Metro's FallbackWatcher throws EACCES trying to lstat them. Excluding
 // the directory from Metro's crawl avoids the crash entirely.
-config.resolver.blockList = [/node_modules[\\/]\.ignored([\\/].*)?$/];
+config.resolver.blockList = [
+  /node_modules[\\/]\.ignored([\\/].*)?$/,
+  // Story 38.3: packages this app does not use and removed from package.json (expo-symbols, @expo/ui, react-native-gesture-handler). expo-router lists them
+  // as optional peers and pnpm still installs them next to it, so without this Metro would bundle them anyway (expo-symbols alone brings a 956 KB Material
+  // Symbols font) while their native modules are no longer linked. Blocked, they resolve the way they do on an install that never had them: expo-router's
+  // own try/catch around each optional require takes the "not installed" path, and a hard import of one would fail the export instead of crashing a phone.
+  // src/lib/hexAndDeadCode.source.test.ts pins this list against package.json.
+  /node_modules[\\/](?:expo-symbols|@expo[\\/]ui|react-native-gesture-handler)[\\/]/,
+];
 
 // Local Epic 19 QA in Expo Go only (scripts/epic19-qa/start-mobile.sh sets QA_EXPO_GO=1): Expo Go on
 // Android cannot import expo-notifications, so swap in a no-op stub. Inert in every real build.

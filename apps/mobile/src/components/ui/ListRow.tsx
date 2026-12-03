@@ -25,8 +25,8 @@ import { listRowSpec, type ListRowSpec } from '@/lib/ui/structureSpec';
  * plain row has no state at all. Only a pressable row keeps one boolean for its
  * keyboard focus ring.
  *
- * `ListItem` (the icon chip and the string-sniffed `'→'` and `'×'` meta) stays
- * for the screens that still use it; Story 38.3 removes it.
+ * The old row with the icon chip and the string-sniffed arrow and cross meta was
+ * removed by Story 38.3 once nothing imported it.
  *
  * Story 35.2 (Classes) added four optional props, none of which changes a row that
  * does not pass them: `leading` (a start-edge time or figure in `heading`),

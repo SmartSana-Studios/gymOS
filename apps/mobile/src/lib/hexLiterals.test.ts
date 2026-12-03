@@ -5,20 +5,23 @@ import { Linter } from 'eslint';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { HEX_PATTERN, RGB_PATTERN, selectors } from '../../eslint/hex-rule.js';
+import { HEX_NUMBER_PATTERN, HEX_PATTERN, NAMED_PATTERN, PLATFORM_COLOR_PATTERN, RGB_PATTERN, selectors, selectorsForFixtures } from '../../eslint/hex-rule.js';
 
 // Story 32.2 (FR-252, UX-DR11): no hard-coded colour outside
 // src/constants/tokens.ts. `eslint/hex-rule.js` fails the lint on a literal;
 // `eslint/hex-allowlist.json` lists the files that still carry one. This test
 // is the ratchet: a file outside the list with a literal fails, and so does a
-// list entry with no literal left, so the list can only shrink (Story 38.3
-// drives it to empty).
+// list entry whose count of literals is not the real one, so the list can only
+// shrink. Story 38.3 emptied it and widened what counts as a colour literal: a
+// named colour, hsl() and the other colour functions, a 0x colour number and
+// PlatformColor, besides a hex string and rgb(). The list holds counts of
+// literals per file, not just file names.
 
 const MOBILE_ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SRC = `${MOBILE_ROOT}/src`;
 const TOKEN_FILE = 'src/constants/tokens.ts';
 
-const allowlist: { files: string[] } = JSON.parse(
+const allowlist: { files: string[]; counts: Record<string, number> } = JSON.parse(
   readFileSync(`${MOBILE_ROOT}/eslint/hex-allowlist.json`, 'utf8'),
 );
 
@@ -38,15 +41,20 @@ const linted = sourceFiles(SRC)
   .filter((rel) => !/\.test\.tsx?$/.test(rel) && rel !== TOKEN_FILE)
   .sort();
 
-/** Number of string and template literals holding a hex colour or an rgb()
- * call, matched with the same patterns the lint selectors use. */
-function literalCount(rel: string): number {
-  const source = readFileSync(`${MOBILE_ROOT}/${rel}`, 'utf8');
+/** The one file that may hold 0x colour numbers and the names "grey" and "red": the ten accent test inputs, which `accent.test.ts` pins (see eslint.config.js). */
+const FIXTURE_FILE = 'src/lib/accentFixtures.ts';
+
+/** Number of literals that are a colour: string and template literals holding a hex colour, a colour function or a named colour, numbers written as 0x colours,
+ * and PlatformColor / DynamicColorIOS names, matched with the same patterns the lint selectors use (the fixtures file is held to the selectors it is held to). */
+function literalCount(rel: string, source = readFileSync(`${MOBILE_ROOT}/${rel}`, 'utf8')): number {
   const tsx = rel.endsWith('x');
   const file = ts.createSourceFile(rel, source, ts.ScriptTarget.Latest, true, tsx ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
   let count = 0;
   const visit = (node: ts.Node) => {
     let text: string | undefined;
+    if (ts.isNumericLiteral(node) && HEX_NUMBER_PATTERN.test(node.getText(file)) && rel !== FIXTURE_FILE) count += 1;
+    if (ts.isIdentifier(node) && PLATFORM_COLOR_PATTERN.test(node.text)) count += 1;
+    else if (ts.isStringLiteral(node) && NAMED_PATTERN.test(node.text) && rel !== FIXTURE_FILE) count += 1;
     if (ts.isStringLiteral(node)) text = node.text;
     else if (
       ts.isNoSubstitutionTemplateLiteral(node) ||
@@ -62,6 +70,8 @@ function literalCount(rel: string): number {
   visit(file);
   return count;
 }
+
+const literalCountOf = (code: string, rel = 'src/lib/probe.ts') => literalCount(rel, code);
 
 describe('hex-literal ratchet', () => {
   const counts = new Map(linted.map((rel) => [rel, literalCount(rel)] as const));
@@ -81,6 +91,22 @@ describe('hex-literal ratchet', () => {
     expect(stale, 'delete these entries from eslint/hex-allowlist.json').toEqual([]);
   });
 
+  it('the allowlist counts literals: each entry has a count and it is the real number (it can only go down)', () => {
+    expect(Object.keys(allowlist.counts).sort()).toEqual([...allowlist.files].sort());
+    const wrong = allowlist.files.filter((rel) => allowlist.counts[rel] !== counts.get(rel));
+    expect(wrong, 'set each count in eslint/hex-allowlist.json to the real number of literals, lower than before').toEqual([]);
+  });
+
+  it('the counter counts literals, not files, and every form', () => {
+    expect(literalCountOf("const a = '#FF00AA'; const b = '#fff'; const c = 'ok';")).toBe(2);
+    expect(literalCountOf("const a = 'rgba(0,0,0,1)'; const b = 'hsl(1 2% 3%)';")).toBe(2);
+    expect(literalCountOf("const a = 'white'; const b = 'transparent'; const c = 'Peru';")).toBe(1);
+    expect(literalCountOf("const a = 0xE0971F; const b = 0xff;")).toBe(1);
+    expect(literalCountOf("import { PlatformColor } from 'react-native'; const a = PlatformColor('x');")).toBe(2);
+    expect(literalCountOf("const a = 0xE0971F; const b = 'red';", FIXTURE_FILE)).toBe(0);
+    expect(literalCountOf("const a = '#FF00AA';", FIXTURE_FILE)).toBe(1);
+  });
+
   it('the allowlist is sorted, has no duplicates, and never names a test file or the token file', () => {
     expect(allowlist.files).toEqual([...new Set(allowlist.files)].sort());
     expect(allowlist.files.filter((f) => /\.test\.tsx?$/.test(f) || f === TOKEN_FILE)).toEqual([]);
@@ -98,8 +124,9 @@ describe('the rule itself fails on a hard-coded colour', () => {
   ];
   const report = (code: string) => linter.verify(code, config, 'snippet.js').map((m) => m.message);
 
-  it('is built from exactly two selectors', () => {
-    expect(selectors).toHaveLength(2);
+  it('is built from exactly five selectors (hex, colour functions, named colours, the native colour API, 0x numbers)', () => {
+    expect(selectors).toHaveLength(5);
+    expect(selectorsForFixtures).toHaveLength(3);
     for (const { message } of selectors) expect(message).toContain('src/constants/tokens.ts');
   });
 
@@ -122,6 +149,45 @@ describe('the rule itself fails on a hard-coded colour', () => {
     }
   });
 
+  it('reports hsl() and the other colour functions, named colours, 0x numbers and PlatformColor (Story 38.3)', () => {
+    for (const code of [
+      "const c = 'hsl(10 20% 30%)';",
+      "const c = 'HSLA(10, 20%, 30%, 1)';",
+      "const c = 'oklch(0.5 0.1 200)';",
+      "const c = 'white';",
+      "const c = 'rebeccapurple';",
+      'const c = `red`;',
+      'const c = 0xE0971F;',
+      'const c = 0xFF00AA80;',
+      "const c = PlatformColor('label');",
+      "const c = DynamicColorIOS({ light: 'x', dark: 'y' });",
+      "import { PlatformColor } from 'react-native';",
+    ]) {
+      expect(report(code).length, code).toBeGreaterThan(0);
+    }
+  });
+
+  it('lets the fixtures file keep its 0x numbers and its names "grey" and "red", and nothing else', () => {
+    const fixtures = [
+      {
+        files: ['**/*.js'],
+        languageOptions: { ecmaVersion: 2022 as const, sourceType: 'module' as const },
+        rules: { 'no-restricted-syntax': ['error', ...selectorsForFixtures] as ['error', ...typeof selectorsForFixtures] },
+      },
+    ];
+    const reportFixtures = (code: string) => linter.verify(code, fixtures, 'snippet.js').length;
+    expect(reportFixtures("const f = { name: 'red', rgb: 0xd32f2f };")).toBe(0);
+    expect(reportFixtures("const c = '#FF00AA';")).toBe(1);
+    expect(reportFixtures("const c = 'rgba(0,0,0,1)';")).toBe(1);
+    expect(reportFixtures("const c = PlatformColor('x');")).toBe(1);
+  });
+
+  it('accepts transparent, a country name, a word that contains a colour name and a short 0x number', () => {
+    for (const code of ["const c = 'transparent';", "const c = 'Peru';", "const c = 'tan lines';", "const c = 'greyhound';", 'const c = 0xff;', 'const c = 0x1F600;']) {
+      expect(report(code), code).toEqual([]);
+    }
+  });
+
   it('accepts a token reference and a "#" inside ordinary text', () => {
     for (const code of [
       'const c = theme.colors.background;',
@@ -137,6 +203,10 @@ describe('the rule itself fails on a hard-coded colour', () => {
   });
 
   it('the pattern exports match what the selectors match', () => {
+    expect(NAMED_PATTERN.test('white')).toBe(true);
+    expect(NAMED_PATTERN.test('transparent')).toBe(false);
+    expect(HEX_NUMBER_PATTERN.test('0xE0971F')).toBe(true);
+    expect(HEX_NUMBER_PATTERN.test('0xff')).toBe(false);
     expect(HEX_PATTERN.test('#FF00AA')).toBe(true);
     expect(HEX_PATTERN.test('#hashtag')).toBe(false);
     expect(RGB_PATTERN.test('rgba(0,0,0,0.5)')).toBe(true);

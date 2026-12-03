@@ -68,29 +68,35 @@ module.exports = defineConfig([
     },
   },
   {
-    // Story 32.2 (FR-252, UX-DR11): no hard-coded colour in a screen. The one
-    // place for hex and rgba() values is src/constants/tokens.ts. Test files
-    // are exempt (they assert on literal values).
+    // Story 32.2 (FR-252, UX-DR11), widened by Story 38.3: no hard-coded colour in
+    // a screen (a hex string, rgb()/hsl() and the other colour functions, a CSS
+    // named colour, a 0x colour number, PlatformColor). The one place for colour
+    // values is src/constants/tokens.ts. Test files are exempt (they assert on
+    // literal values). The rule is ON for every other file: the allowlist is
+    // empty (Story 38.3) and only ever shrinks, and it is applied here through
+    // `ignores`, so an empty list is the steady state and not a config error
+    // (a flat-config block with an empty `files` array is one).
+    // Expo Router file names carry brackets ([id].tsx), which a glob reads as a
+    // character class, so they are escaped.
     files: ["src/**/*.{ts,tsx,js,jsx}"],
-    ignores: ["src/**/*.test.{ts,tsx}", "src/constants/tokens.ts"],
+    ignores: [
+      "src/**/*.test.{ts,tsx}",
+      "src/constants/tokens.ts",
+      // The ten accent test inputs are held as 0x numbers (not theme colours)
+      // and two are named "grey" and "red"; the block below holds this file to
+      // the other selectors.
+      "src/lib/accentFixtures.ts",
+      ...hexAllowlist.files.map((file) => file.replace(/[[\]]/g, "\\$&")),
+    ],
     rules: {
       "no-restricted-syntax": ["error", ...hexRule.selectors],
     },
   },
-  // Files that still carry literals today. The list can only shrink
-  // (src/lib/hexLiterals.test.ts); Story 38.3 empties it. Story 37.8 emptied it
-  // early, and a flat-config block with an empty `files` array is a config error,
-  // so the block exists only while the list has an entry.
-  // Expo Router file names carry brackets ([id].tsx), which a glob reads as
-  // a character class, so they are escaped.
-  ...(hexAllowlist.files.length === 0
-    ? []
-    : [
-        {
-          files: hexAllowlist.files.map((file) => file.replace(/[[\]]/g, "\\$&")),
-          rules: {
-            "no-restricted-syntax": "off",
-          },
-        },
-      ]),
+  {
+    // The accent fixtures keep their 0x numbers and the names "grey" and "red"; hex, colour functions and PlatformColor still apply.
+    files: ["src/lib/accentFixtures.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...hexRule.selectorsForFixtures],
+    },
+  },
 ]);

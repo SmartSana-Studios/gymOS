@@ -28,7 +28,6 @@ export interface SegmentedSpec {
   readonly unselectedLabel: string;
   readonly unselectedType: TypographyName;
   readonly slideMs: number;
-  readonly ring: string;
 }
 
 export const SEGMENT_MIN_HEIGHT = Object.freeze({ ios: spacingTokens['touch-min'], android: spacingTokens['touch-min-android'] });
@@ -52,7 +51,6 @@ export function segmentedSpec(colors: ResolvedColors, accent: Pick<ButtonAccent,
     unselectedLabel: colors.textSecondary,
     unselectedType: 'body',
     slideMs: motionDurations.quick,
-    ring: colors.textPrimary,
   });
 }
 

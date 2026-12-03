@@ -155,4 +155,19 @@ describe('the generated path file', () => {
     expect(() => pathDataOf('<svg><path d="M0,0" fill-rule="evenodd"/></svg>', 'x')).toThrow(/unexpected path attributes/);
     expect(pathDataOf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><path d="M1,2L3,4Z"/></svg>', 'x')).toBe('M1,2L3,4Z');
   });
+
+  // Story 38.3 (Epic 32 closure review): a glyph that is not drawn in the 256 grid, or a name listed twice, never reaches iconPaths.ts quietly.
+  it('the generator refuses a glyph whose viewBox is not 0 0 256 256, or has none', () => {
+    expect(() => pathDataOf('<svg viewBox="0 0 24 24"><path d="M1,2L3,4Z"/></svg>', 'house regular')).toThrow(/house regular: expected viewBox "0 0 256 256", found "0 0 24 24"/);
+    expect(() => pathDataOf('<svg><path d="M1,2L3,4Z"/></svg>', 'x')).toThrow(/found none/);
+    expect(() => pathDataOf('<svg viewBox="0 0 256 256"><path d="M1,2L3,4Z"/></svg>', 'x')).not.toThrow();
+  });
+
+  it('the generator refuses a name listed twice in GLYPHS, and a wrong viewBox in a built list', () => {
+    const svg = '<svg viewBox="0 0 256 256"><path d="M1,2L3,4Z"/></svg>';
+    const build = buildIconPathsSource as (read: (relative: string) => string, version: string, glyphs?: string[]) => string;
+    expect(() => build(() => svg, '1.0.0', ['house', 'scan', 'house'])).toThrow(/names a glyph twice: house/);
+    expect(build(() => svg, '1.0.0', ['house', 'scan'])).toContain("'scan': {");
+    expect(() => build((relative) => (relative.startsWith('fill/') ? '<svg viewBox="0 0 32 32"><path d="M1,2Z"/></svg>' : svg), '1.0.0', ['house'])).toThrow(/house fill: expected viewBox/);
+  });
 });

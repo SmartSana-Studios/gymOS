@@ -154,10 +154,9 @@ describe('ListRow (AC 1)', () => {
     expect(row).toMatch(/accessibilityRole=\{accessibilityRole \?\? 'button'\}/);
   });
 
-  it('draws no box and no icon chip, and leaves ListItem for Story 38.3', () => {
+  it('draws no box and no icon chip, and the old ListItem is gone (Story 38.3 removed it once nothing imported it)', () => {
     expect(row).not.toMatch(/IconChip|borderRadius|borderWidth: 1\b/);
-    expect(existsSync(join(SRC, 'components/ui/ListItem.tsx'))).toBe(true);
-    expect(read('components/ui/ListItem.tsx')).toContain("'→': 'caret-right'");
+    expect(existsSync(join(SRC, 'components/ui/ListItem.tsx'))).toBe(false);
   });
 });
 

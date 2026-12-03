@@ -1,4 +1,5 @@
 {
-  "note": "Files under src/ that still carry a hex or rgba() literal (Story 32.2, FR-252). The hex-literal lint rule is off for these files only. The list can only shrink: src/lib/hexLiterals.test.ts fails if an entry no longer has a literal, so delete the entry when the last literal goes. Story 38.3 drives it to empty. Do not add a file here; use a token from src/constants/tokens.ts.",
-  "files": []
+  "note": "Files under src/ that still carry a colour literal (Story 32.2, FR-252; widened by Story 38.3 to named colours, hsl() and the other colour functions, 0x colour numbers and PlatformColor). The rule is off for these files only. This list is EMPTY and stays empty: src/lib/hexAndDeadCode.source.test.ts fails if an entry appears. `counts` holds the number of literals each listed file carries (src/lib/hexLiterals.test.ts fails when the real count differs, so the ratchet counts literals, not files). Do not add a file here; use a token from src/constants/tokens.ts.",
+  "files": [],
+  "counts": {}
 }

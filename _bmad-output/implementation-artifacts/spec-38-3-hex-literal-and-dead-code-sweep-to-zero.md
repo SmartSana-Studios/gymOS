@@ -2,7 +2,7 @@
 title: '38-3 Hex literal and dead-code sweep to zero (the colour rule with an empty list, the unused files and dependencies, hexAndDeadCode.source.test.ts)'
 type: 'chore'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '40d61692'
@@ -67,13 +67,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] widen `hex-rule.js`; always-on block in `eslint.config.js`; `counts` in the allowlist; ratchet counts literals; the rule's own tests extended
-- [ ] `hexAndDeadCode.source.test.ts`; show once that each of its checks can fail
-- [ ] delete `ListItem.tsx` and `Badge.tsx` after the search; retarget the one pin that named `ListItem`
-- [ ] remove `segmentedSpec.ring`; strengthen the opacity pin; `generate-icons.mjs` checks and tests
-- [ ] dependency audit; remove the confirmed unused with pnpm; prove both platform exports still resolve; update the `38.3-unused-deps` delta
-- [ ] README rewrite
-- [ ] checklist Note column, deferred-work, decisions, sprint-status review line, spec closure; one local commit with "38-3" in the subject
+- [x] widen `hex-rule.js`; always-on block in `eslint.config.js`; `counts` in the allowlist; ratchet counts literals; the rule's own tests extended
+- [x] `hexAndDeadCode.source.test.ts`; show once that each of its checks can fail
+- [x] delete `ListItem.tsx` and `Badge.tsx` after the search; retarget the one pin that named `ListItem`
+- [x] remove `segmentedSpec.ring`; strengthen the opacity pin; `generate-icons.mjs` checks and tests
+- [x] dependency audit; remove the confirmed unused with pnpm; prove both platform exports still resolve; update the `38.3-unused-deps` delta
+- [x] README rewrite
+- [x] checklist Note column, deferred-work, decisions, sprint-status review line, spec closure; one local commit with "38-3" in the subject
 
 **Acceptance Criteria:**
 - Given the allowlist, then it holds no file and no count, the rule is applied to every non-test non-token file under `src`, and `pnpm --filter @gymos/mobile lint` reports no colour literal of any form.
@@ -83,6 +83,18 @@ context:
 - Given NFR-030, then no screen, hook or service changed, the contrast and accent fixture tests pass unchanged, and typecheck, `check:i18n`, mobile lint (at most 73 warnings), the mobile suite, `ci-local --only static` and `--only unit` pass.
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`f2222a54`) before any code. Baseline from 38.2: 4874 tests in 152 files; now 4938 in 153 (64 new, one new file), all pass.
+
+**What changed against the spec as frozen.** Two things the spec did not foresee, both small. (1) The accent fixtures file also holds two names, `'grey'` and `'red'`, that `accent.test.ts` pins, so the named-colour selector is exempted for that file as well as the `0x` one (a `selectorsForFixtures` list of three selectors; the file stays held to hex, colour functions and `PlatformColor`). (2) Removing the four dependencies from `package.json` changed the Android bundle by exactly 0 bytes: pnpm installs `expo-router`'s optional peers next to it and Metro bundled them anyway. Measuring before and after caught it; the three packages are now also blocked in `metro.config.js` (a pin in the new test ties the block to package.json), which gave the real delta: 12,722,265 to 11,523,308 bytes (1,198,957 fewer: JS 242,541, assets 956,416, the Material Symbols font). The Android export and the iOS export both resolve with the block; the DEV bundle was also requested from Metro for both platforms (200 OK, 19 MB each; `src/dev/DesignCheck.tsx` is in it, `expo-symbols` is not) because one dev-only label was edited.
+
+**Removed.** Files: `components/ui/ListItem.tsx` (3,026 bytes), `components/ui/Badge.tsx` (1,010 bytes), both with no importer. Dependencies: `expo-symbols`, `@expo/ui`, `react-native-gesture-handler`, `expo-glass-effect` (lockfile by `pnpm install --lockfile-only --offline`, tree by `pnpm install --offline --frozen-lockfile`; autolinking before and after: Android lost `@expo/ui`, iOS lost `@expo/ui` and `expo-symbols`). One field: `segmentedSpec.ring`. Kept with reasons (in the decisions entry and the test): `expo-application`, `expo-dev-client`, `expo-linking`, `react-native-screens`, `react-native-worklets`, `expo-web-browser`, `@sentry/cli`, `react-native-web`, `react-dom`, `@phosphor-icons/core`, `@types/react`, `typescript`. Declined or left: `ThemedText` and `ThemedView` (five screens and the web tab bar still use them), the four tab toasts, `buttonSpec.scale`, web (kept as a developer-only target), the `accentFixtures.ts` exemption: all five in `deferred-work.md` for the owner.
+
+**Existing tests edited (each listed in the decisions entry).** `structure.source.test.ts` (the pin that required `ListItem.tsx` to exist now requires it gone: it named a removed file), `starterLeftovers.test.ts` (its removed-name scan skips the new test, which names them to assert them gone), `perfBudget.test.ts` (the measured total and count: four measured removals, -2,095,476, because the `38.3-unused-deps` estimate became a measurement), `hexLiterals.test.ts` (extended: literal counter, `counts`, five selectors, new cases), `actionsFields.source.test.ts` (one stricter line), `icons.test.ts` (two tests added). The contrast and accent fixture tests pass unchanged. The two "byte-identical to HEAD" pins on `SegmentedControl.tsx` and `segmentedSpec.ts` (`epic36Screens`, `epic37Screens`) read `git diff HEAD`, so they failed while the `ring` removal was uncommitted and pass on the committed tree.
+
+**Shown failing.** Each check of `hexAndDeadCode.source.test.ts` was shown failing against a probe: a named colour, a `0x` number, an `eslint-disable` naming the rule, a file in the allowlist, a stray image, `ListItem.tsx` back, an unimported component, the rule set to `"off"` in `eslint.config.js`, an unused dependency and a removed one re-added. The stricter opacity pin failed on an `opacity` three lines from `disabled`. The two new generator tests failed against the old script.
+
+**Not proved here.** Anything on a phone or a build (no EAS build; the first build of 38.5 uses `--clear-cache`); the installed size (bundle numbers only: 38.6); that no screen changed colour in either theme (the owner's walks; the checklist's Note column names the touched files, none a route file).
 
 ## Spec Change Log
 

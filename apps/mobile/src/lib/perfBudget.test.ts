@@ -70,13 +70,14 @@ describe('sumPlannedDeltas', () => {
     expect(budget.sumPlannedDeltas([entry({ id: 'm', summable: undefined })]).problems).toEqual(['m: summable must be true or false']);
   });
 
-  it('the recorded baseline.json is sound and its measured total is the three measured removals, each counted once', () => {
+  it('the recorded baseline.json is sound and its measured total is the four measured removals, each counted once', () => {
     const baseline = JSON.parse(readFileSync(fileURLToPath(new URL('../../perf/baseline.json', import.meta.url)), 'utf8'));
     const result = budget.sumPlannedDeltas(baseline.plannedDeltas);
     expect(result.problems).toEqual([]);
-    // 32.7 swap -388,935; 32.12 starter images -336,829; the review fix (design check page out of release) -170,755.
-    expect(result.total).toBe(-896519);
-    expect(result.measured).toBe(3);
+    // 32.7 swap -388,935; 32.12 starter images -336,829; the review fix (design check page out of release) -170,755;
+    // 38.3 unused dependencies (expo-symbols font and JS blocked from the bundle) -1,198,957.
+    expect(result.total).toBe(-2095476);
+    expect(result.measured).toBe(4);
   });
 });
 

@@ -278,7 +278,7 @@ function AccentRow({ name, hex }: { name: string; hex: string }) {
     <View style={styles.accentRow}>
       <Text variant="caption">{`${name} ${hex}`}</Text>
       <Text variant="caption" themeColor="textSecondary">
-        {`fill ${accent.fill} ${lowestContrast(accent.fill, scheme).toFixed(2)}, text ${accent.text} ${lowestContrast(accent.text, scheme).toFixed(2)}, ${accent.onAccent === colors.scannerGround ? 'black' : 'white'} on fill ${ratio(accent.onAccent, accent.fill)}`}
+        {`fill ${accent.fill} ${lowestContrast(accent.fill, scheme).toFixed(2)}, text ${accent.text} ${lowestContrast(accent.text, scheme).toFixed(2)}, ${accent.onAccent === colors.scannerGround ? 'dark' : 'light'} on fill ${ratio(accent.onAccent, accent.fill)}`}
       </Text>
       <View style={[styles.sampleButton, { backgroundColor: accent.fill }]}>
         <Text variant="body-small" style={{ color: accent.onAccent }}>

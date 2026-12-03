@@ -36,6 +36,8 @@ describe('Button (AC 2)', () => {
     for (const line of button.split('\n')) {
       expect(line, line).not.toMatch(/disabled.*opacity|opacity.*disabled/i);
     }
+    // Story 38.3: an opacity on a line of its own, a few lines from a disabled branch, is the same defect (the line check above cannot see it).
+    expect(button).not.toMatch(/disabled[^;]{0,200}\bopacity\b|\bopacity\b[^;]{0,200}disabled/i);
     expect(button).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(button).not.toMatch(/rgba?\(/);
     expect(button).not.toMatch(/borderRadius:\s*\d/);

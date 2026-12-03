@@ -63,6 +63,8 @@ const REMOVED_NAMES: readonly (readonly [string, RegExp])[] = [
 const UNTIL_EPIC_34 = ['assets/images/splash-icon.png', 'src/components/app-tabs.web.tsx'] as const;
 
 const THIS_FILE = 'src/lib/starterLeftovers.test.ts';
+/** Story 38.3: `hexAndDeadCode.source.test.ts` lists the same removed names to assert them gone, so it is not scanned either. */
+const NAMING_TESTS = new Set([THIS_FILE, 'src/lib/hexAndDeadCode.source.test.ts']);
 const SKIP_DIRS = new Set(['node_modules', '.expo', 'dist', 'ios', 'android', '.turbo', 'playwright-report']);
 
 /** Every file under apps/mobile as a path relative to it, forward slashes. */
@@ -80,7 +82,7 @@ const TEXT_FILE = /\.(ts|tsx|js|jsx|mjs|cjs|json|md|css)$/;
 const ALL_FILES = walk();
 /** Everything under apps/mobile that is text, except this test, the perf record and the lockfile-like data. */
 const SCANNED = ALL_FILES.filter(
-  (rel) => TEXT_FILE.test(rel) && rel !== THIS_FILE && rel !== 'perf/baseline.json' && !rel.startsWith('assets/'),
+  (rel) => TEXT_FILE.test(rel) && !NAMING_TESTS.has(rel) && rel !== 'perf/baseline.json' && !rel.startsWith('assets/'),
 );
 
 describe('the starter files are gone (AC 1 to 3)', () => {
