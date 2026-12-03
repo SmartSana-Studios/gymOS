@@ -73,6 +73,27 @@ describe('confirmLogOut', () => {
     expect(order).toEqual(['failed', 'alert:profile.errorSaveFailed']);
   });
 
+  it('Epic 37 review: a sign-out that RESOLVES with an error (the session stays) is a failure: onFailed, then the failure alert, never onSignedOut', async () => {
+    signOut.mockResolvedValue({ error: new Error('revoke failed offline') });
+    const order: string[] = [];
+    confirmLogOut(t, () => order.push('signedOut'), { onStart: () => order.push('start'), onFailed: () => order.push('failed') });
+    const confirm = confirmButton();
+    alertSpy.mockImplementation((title: string) => order.push(`alert:${title}`));
+    confirm.onPress!();
+    await flush();
+    expect(order).toEqual(['start', 'failed', 'alert:profile.errorSaveFailed']);
+  });
+
+  it('Epic 37 review: a sign-out that resolves with { error: null } is a success', async () => {
+    signOut.mockResolvedValue({ error: null });
+    const order: string[] = [];
+    confirmLogOut(t, () => order.push('signedOut'), { onFailed: () => order.push('failed') });
+    confirmButton().onPress!();
+    await flush();
+    expect(order).toEqual(['signedOut']);
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+  });
+
   it('with no options the sequence is the plan step\'s: the same clears, the same sign-out, the same failure alert', async () => {
     signOut.mockRejectedValue(new Error('offline'));
     confirmLogOut(t);

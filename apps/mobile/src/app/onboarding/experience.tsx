@@ -84,7 +84,7 @@ export default function ExperienceScreen() {
               {t('onboarding.experience.subtitle')}
             </Text>
 
-            <View accessibilityRole="radiogroup" accessibilityLabel={question}>
+            <View accessibilityRole="radiogroup">
               {EXPERIENCE_OPTIONS.map((option, index) => (
                 <OptionRow
                   key={option.value}

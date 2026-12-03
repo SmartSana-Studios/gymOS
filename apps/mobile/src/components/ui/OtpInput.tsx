@@ -7,6 +7,7 @@ import { radiusTokens } from '@/constants/tokens';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 import { OTP_BOX_INPUT_FLAGS, otpActiveBox, otpBoxMetrics, otpBoxState, type OtpBoxState } from '@/lib/otpView';
+import { useScheme } from '@/lib/theme-context';
 import { inputSpec } from '@/lib/ui/inputSpec';
 
 export interface OtpInputProps {
@@ -41,6 +42,7 @@ const styles = StyleSheet.create({
  * passes the raw text straight through. Story 37.3: the boxes are the shared `input` look (a filled box takes the accent border, a running verification disables them,
  * a wrong code marks them), 44 by 56 (40 wide on a narrow window), one tap target that focuses the input, and hidden from assistive technology, which sees the one field. */
 export function OtpInput({ value, onChangeText, length, editable = true, autoFocus, shakeValue, invalid = false, accessibilityLabel, accessibilityHint }: OtpInputProps) {
+  const scheme = useScheme();
   const theme = useTheme();
   const accent = useAccent();
   const { width: windowWidth } = useWindowDimensions();
@@ -91,6 +93,7 @@ export function OtpInput({ value, onChangeText, length, editable = true, autoFoc
         ref={inputRef}
         value={value}
         onChangeText={onChangeText}
+        keyboardAppearance={scheme}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
         autoComplete="sms-otp"

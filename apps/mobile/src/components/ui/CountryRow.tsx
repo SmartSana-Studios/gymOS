@@ -9,11 +9,11 @@ import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
 import { flagEmoji } from '@/lib/countrySearch';
 import type { ResolvedColors } from '@/lib/themeResolve';
-import { listRowSpec } from '@/lib/ui/structureSpec';
+import { listRowOnRaisedSpec } from '@/lib/ui/structureSpec';
 
 /**
  * Story 37.2 (UX-DR33, UX-DR40; DESIGN.md "Sheet: country picker" and "Divided list row"; EXPERIENCE MA-02 "Country picker"): one row of the country picker, built on the `list-row`
- * pattern (`listRowSpec`: minimum height 56, content inset by `screen-margin`, a `border` divider that starts at the content edge, pressed `surface`). In order: the flag
+ * pattern (`listRowOnRaisedSpec`, the list row for the body of a sheet: minimum height 56, no side inset of its own because the sheet already pads by `screen-margin`, no ground, a `border` divider, pressed `surface`). In order: the flag
  * emoji at a fixed 24 pt (decorative, silent to assistive technology: the only place flag emoji remain), the country name at `body-strong` (wraps in full), the dial code
  * at `body-small` `text-secondary` at the end edge, and a 24-pt slot that holds the `check` (`text-primary`) on the selected row and nothing otherwise, so selecting never
  * re-wraps the name. Above 130% font scale (`stacked`, `lib/largeFontLayout.ts` `countryRowStacks`) the dial code sits under the name instead. One spoken label,
@@ -54,7 +54,7 @@ const styleCache = new WeakMap<object, Styles>();
 
 /** Built once per colour set and shared by every row, so a long list allocates no style per row. */
 function rowStyles(colors: ResolvedColors): Styles {
-  const spec = listRowSpec(colors);
+  const spec = listRowOnRaisedSpec(colors);
   let cached = styleCache.get(spec);
   if (!cached) {
     cached = Object.freeze({

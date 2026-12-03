@@ -15,6 +15,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { i18n as mobileI18n } from '@/lib/i18n';
 import { phoneRowStacks } from '@/lib/largeFontLayout';
 import { phoneExample } from '@/lib/phoneExample';
+import { useScheme } from '@/lib/theme-context';
 import { resolveTypography } from '@/lib/typography';
 import { inputSpec } from '@/lib/ui/inputSpec';
 
@@ -111,6 +112,7 @@ export function PhoneInput({
   const theme = useTheme();
   const accent = useAccent();
   const bold = useBoldText();
+  const scheme = useScheme();
   const { fontScale } = useWindowDimensions();
   const { t } = useTranslation();
   const [pickerVisible, setPickerVisible] = useState(false);
@@ -260,6 +262,7 @@ export function PhoneInput({
             onChangeText={handleNationalNumberChange}
             onFocus={numberFocus.onFocus}
             onBlur={numberFocus.onBlur}
+            keyboardAppearance={scheme}
             keyboardType="number-pad"
             textContentType={telephoneAutofill ? 'telephoneNumber' : undefined}
             autoComplete={telephoneAutofill ? 'tel' : undefined}

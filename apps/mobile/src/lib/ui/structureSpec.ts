@@ -71,6 +71,22 @@ export function listRowSpec(colors: ResolvedColors): ListRowSpec {
   return spec;
 }
 
+const raisedRowCache = new WeakMap<ResolvedColors, ListRowSpec>();
+
+/**
+ * Epic 37 review: the same row for a surface that is already inset and raised (the body of a `BottomSheet`: `surface-raised`, padded by `screen-margin` on both sides). The row draws
+ * no ground of its own (transparent), takes no side inset (the host's padding is the only one, so a search field above and the rows below share an edge), and its pressed fill is
+ * `surface`, the next tone of the same family. Everything else (height, divider, types) is `listRowSpec`'s, so the two never drift. Additive: `listRowSpec` is unchanged.
+ */
+export function listRowOnRaisedSpec(colors: ResolvedColors): ListRowSpec {
+  let spec = raisedRowCache.get(colors);
+  if (!spec) {
+    spec = Object.freeze({ ...listRowSpec(colors), insetStart: 0, insetEnd: 0, background: 'transparent', pressedBackground: colors.surface });
+    raisedRowCache.set(colors, spec);
+  }
+  return spec;
+}
+
 // ---------------------------------------------------------------------------
 // Section header
 // ---------------------------------------------------------------------------

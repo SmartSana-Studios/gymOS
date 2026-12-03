@@ -56,7 +56,8 @@
       "resendLink": "Resend code",
       "errorIncorrect": "That code isn't right. Try again.",
       "errorNetwork": "Couldn't verify the code. Check your connection.",
-      "errorOffline": "You're offline. Connect to continue."
+      "errorOffline": "You're offline. Connect to continue.",
+      "verifying": "Checking your code"
     },
     "lockout": {
       "title": "Too many attempts",

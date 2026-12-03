@@ -15,6 +15,7 @@ import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useTheme } from '@/hooks/use-theme';
+import { announce } from '@/lib/a11y';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
 import {
@@ -77,6 +78,11 @@ export default function OtpScreen() {
     setError(kind);
     setErrorAttempt((attempt) => attempt + 1);
   }
+
+  // Epic 37 review: the spinner is silent without a name, so the start of a verification is announced once (the sixth digit has just been typed), never per render.
+  useEffect(() => {
+    if (verifying) announce(t('onboarding.otp.verifying'));
+  }, [verifying, t]);
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -254,7 +260,7 @@ export default function OtpScreen() {
 
             <View style={styles.statusLine}>
               {verifying ? (
-                <ActivityIndicator color={colors.textSecondary} />
+                <ActivityIndicator color={colors.textSecondary} accessibilityLabel={t('onboarding.otp.verifying')} />
               ) : errorMessage ? (
                 <LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>
                   <View style={styles.errorIcon}>

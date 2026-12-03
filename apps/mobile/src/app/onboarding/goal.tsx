@@ -89,7 +89,7 @@ export default function GoalScreen() {
               {t('onboarding.goal.subtitle')}
             </Text>
 
-            <View accessibilityRole="radiogroup" accessibilityLabel={question} style={styles.grid}>
+            <View accessibilityRole="radiogroup" style={styles.grid}>
               {GOAL_OPTIONS.map((option, index) => (
                 <OptionRow
                   key={option.value}

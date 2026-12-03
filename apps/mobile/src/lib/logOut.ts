@@ -35,13 +35,18 @@ export function confirmLogOut(t: LogOutT, onSignedOut?: () => void, options?: Lo
         void clearBadgesCache();
         void clearShieldNotices();
         clearCachedWorkoutPlan();
+        // supabase-js resolves with `{ error }` for some failures (an offline revoke, for one) and the session stays, so a resolved error takes the same path as a rejection.
+        const failed = () => {
+          options?.onFailed?.();
+          Alert.alert(t('profile.errorSaveFailed'));
+        };
         void supabase.auth
           .signOut()
-          .then(() => onSignedOut?.())
-          .catch(() => {
-            options?.onFailed?.();
-            Alert.alert(t('profile.errorSaveFailed'));
-          });
+          .then((result) => {
+            if (result?.error) failed();
+            else onSignedOut?.();
+          })
+          .catch(failed);
       },
     },
     { text: t('common.cancel'), style: 'cancel' },

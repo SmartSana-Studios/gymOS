@@ -183,10 +183,12 @@ describe('Language and phone (Story 37.1)', () => {
     expect(language).not.toMatch(/BackControl|<Button\b|common\.continue|common\.back/);
   });
 
-  it('MA-01: the label line is a header with each word tagged with its own language, the rows are a labelled radio group with a position, and each row is spoken in its language', () => {
+  it('MA-01: the label line is a header with each word tagged with its own language, the rows are a radio group, each spoken with a position, and each row is spoken in its language', () => {
     expect(language).toContain('accessibilityRole="header"');
     expect(language).toContain('accessibilityLanguage={word.code}');
-    expect(language).toContain('accessibilityRole="radiogroup" accessibilityLabel={LANGUAGE_LABEL}');
+    // Epic 37 review: a label on a non-accessible group View is never spoken on iOS or Android, so the group carries its role only; each row is spoken with its own name and position.
+    expect(language).toContain('<View accessibilityRole="radiogroup">');
+    expect(language).not.toMatch(/radiogroup"[^>]*accessibilityLabel/);
     expect(language).toContain("t('onboarding.language.rowLabel', { name: row.name, position: languageRowPosition(row.code), count: LANGUAGE_ROWS.length })");
     expect(language).toContain('accessibilityLanguage={row.code}');
     expect(language).toContain('titleHeadline');
@@ -423,7 +425,7 @@ describe('Country picker (Story 37.2)', () => {
 
   it('the row is memoised and prop-only, on the list-row spec, with one spoken label, the selected state, a silent flag, the name at body-strong and the dial code at body-small', () => {
     expect(countryRow).toContain('export const CountryRow = memo(CountryRowBase);');
-    expect(countryRow).toContain("import { listRowSpec } from '@/lib/ui/structureSpec';");
+    expect(countryRow).toContain("import { listRowOnRaisedSpec } from '@/lib/ui/structureSpec';");
     expect(countryRow).toContain("accessibilityLabel={t('phoneInput.countryRow', { name, code: callingCode })}");
     expect(countryRow).toContain('accessibilityState={accessibilityState}');
     expect(countryRow).toContain('const accessibilityState = useMemo(() => ({ selected }), [selected]);');
@@ -1071,8 +1073,9 @@ describe('Goal and experience steps (Story 37.6)', () => {
     }
   });
 
-  it('the goal tiles are one radiogroup named by the question holding the four grid tiles in ONE wrapping parent, a position in each spoken label, and a full-width tile only above the stack threshold', () => {
-    expect(goal).toContain('<View accessibilityRole="radiogroup" accessibilityLabel={question} style={styles.grid}>');
+  it('the goal tiles are one radiogroup (role only, the visible question is the header above it) holding the four grid tiles in ONE wrapping parent, a position in each spoken label, and a full-width tile only above the stack threshold', () => {
+    expect(goal).toContain('<View accessibilityRole="radiogroup" style={styles.grid}>');
+    expect(goal).not.toMatch(/radiogroup"[^>]*accessibilityLabel/);
     expect(goal).toContain("grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacingTokens['3'] },");
     expect(goal).toContain('GOAL_OPTIONS.map((option, index) => (');
     expect(goal).toContain('variant="grid"');
@@ -1084,8 +1087,9 @@ describe('Goal and experience steps (Story 37.6)', () => {
     expect([...goal.matchAll(/<OptionRow\b/g)]).toHaveLength(1);
   });
 
-  it('the experience rungs are one radiogroup named by the question; each rung says its description, its position and its line extent', () => {
-    expect(experience).toContain('<View accessibilityRole="radiogroup" accessibilityLabel={question}>');
+  it('the experience rungs are one radiogroup (role only); each rung says its description, its position and its line extent', () => {
+    expect(experience).toContain('<View accessibilityRole="radiogroup">');
+    expect(experience).not.toMatch(/radiogroup"[^>]*accessibilityLabel/);
     expect(experience).toContain('variant="ladder"');
     expect(experience).toContain('description={t(option.descriptionKey)}');
     expect(experience).toContain('glyphPoints={option.glyphPoints}');
@@ -1333,9 +1337,9 @@ describe('Plan step (Story 37.7)', () => {
   it('the Log out is the profile tab\'s confirm and cache clears in the same order, then the same sign-out and its failure alert, and calls its callback only after a sign-out that succeeded', () => {
     expect(logOut).toContain("Alert.alert(t('profile.logOutConfirmTitle'), undefined, [");
     expect(logOut).toContain("style: 'destructive'");
-    expect(logOut).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(\) => onSignedOut\?\.\(\)\)\s*\.catch\(\(\) => \{\s*options\?\.onFailed\?\.\(\);\s*Alert\.alert\(t\('profile\.errorSaveFailed'\)\);\s*\}\);/);
+    expect(logOut).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*const failed = \(\) => \{\s*options\?\.onFailed\?\.\(\);\s*Alert\.alert\(t\('profile\.errorSaveFailed'\)\);\s*\};\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(result\) => \{\s*if \(result\?\.error\) failed\(\);\s*else onSignedOut\?\.\(\);\s*\}\)\s*\.catch\(failed\);/);
     expect(logOut).toContain("{ text: t('common.cancel'), style: 'cancel' },");
-    // The same sequence the profile tab's hook holds (that hook is not edited here).
+    // The same sequence the profile tab's hook holds (Epic 37 review: its sign-out also treats a resolved error as a failure, pinned in the review block below).
     expect(profileHook).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\.signOut\(\)/);
     expect(plan).toContain("import { confirmLogOut } from '@/lib/logOut';");
     expect(plan).toMatch(/function handleLogOut\(\) \{\s*confirmLogOut\(t, \(\) => \{\s*router\.replace\('\/onboarding\/language'\);\s*reset\(\);\s*\}\);\s*\}/);
@@ -1806,7 +1810,7 @@ describe('Gates (Story 37.10)', () => {
 
   it('the shared Log out gained one optional third argument: onStart before the clears, onFailed before the failure alert; the default path is the plan step\'s', () => {
     expect(logOut).toContain('export function confirmLogOut(t: LogOutT, onSignedOut?: () => void, options?: LogOutOptions): void {');
-    expect(logOut).toMatch(/onPress: \(\) => \{\s*options\?\.onStart\?\.\(\);\s*clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(\) => onSignedOut\?\.\(\)\)\s*\.catch\(\(\) => \{\s*options\?\.onFailed\?\.\(\);\s*Alert\.alert\(t\('profile\.errorSaveFailed'\)\);\s*\}\);/);
+    expect(logOut).toMatch(/onPress: \(\) => \{\s*options\?\.onStart\?\.\(\);\s*clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*const failed = \(\) => \{\s*options\?\.onFailed\?\.\(\);\s*Alert\.alert\(t\('profile\.errorSaveFailed'\)\);\s*\};\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(result\) => \{\s*if \(result\?\.error\) failed\(\);\s*else onSignedOut\?\.\(\);\s*\}\)\s*\.catch\(failed\);/);
     expect(logOut).toContain("Alert.alert(t('profile.logOutConfirmTitle'), undefined, [");
     expect(logOut).toContain("{ text: t('common.cancel'), style: 'cancel' },");
     expect([...logOut.matchAll(/signOut\(/g)]).toHaveLength(1);
@@ -1857,5 +1861,68 @@ describe('Gates (Story 37.10)', () => {
       '../../supabase',
     ];
     expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
+  });
+});
+
+describe('Epic 37 code review fixes', () => {
+  const logOut = stripComments(source('lib/logOut.ts'));
+  const profileHook = stripComments(source('hooks/use-profile.ts'));
+  const countryRow = stripComments(source('components/ui/CountryRow.tsx'));
+  const otp = stripComments(source('app/onboarding/otp.tsx'));
+  type Node = { [key: string]: string | Node };
+  const en = JSON.parse(source('locales/en.json')) as { onboarding: { otp: Node } };
+  const fr = JSON.parse(source('locales/fr.json')) as { onboarding: { otp: Node } };
+
+  function sourceFilesUnder(dir: string): string[] {
+    const out: string[] = [];
+    for (const name of readdirSync(path(dir))) {
+      const rel = `${dir}/${name}`;
+      if (statSync(path(rel)).isDirectory()) out.push(...sourceFilesUnder(rel));
+      else if (/\.tsx$/.test(name) && !/\.test\./.test(name)) out.push(rel);
+    }
+    return out;
+  }
+
+  it('a sign-out that RESOLVES with an error is a failure like a rejection, in the shared Log out and in the profile tab: the failure path runs, onSignedOut never does', () => {
+    expect(logOut).toMatch(/\.then\(\(result\) => \{\s*if \(result\?\.error\) failed\(\);\s*else onSignedOut\?\.\(\);\s*\}\)\s*\.catch\(failed\);/);
+    expect(logOut).not.toMatch(/\.then\(\(\) => onSignedOut/);
+    expect(profileHook).toMatch(/void supabase\.auth\.signOut\(\)\.then\(\(result\) => \{ if \(result\?\.error\) Alert\.alert\(t\('profile\.errorSaveFailed'\)\); \}\)\.catch\(\(\) => Alert\.alert\(t\('profile\.errorSaveFailed'\)\)\);/);
+  });
+
+  it('no screen or part calls signOut itself but the profile hook and the shared Log out', () => {
+    const callers = [...sourceFilesUnder('app'), ...sourceFilesUnder('components')].filter((rel) => /\.signOut\(/.test(stripComments(source(rel))));
+    expect(callers).toEqual([]);
+  });
+
+  it('the country row sits inside the sheet: the on-raised list row spec, no ground of its own, no second side inset', () => {
+    expect(countryRow).toContain("import { listRowOnRaisedSpec } from '@/lib/ui/structureSpec';");
+    expect(countryRow).toContain('const spec = listRowOnRaisedSpec(colors);');
+    expect(countryRow).not.toMatch(/listRowSpec|colors\.background|colors\.surfaceRaised/);
+  });
+
+  it('every TextInput in the app follows the app theme with keyboardAppearance (one attribute per element)', () => {
+    const files = [...sourceFilesUnder('components'), ...sourceFilesUnder('app')];
+    const inputs = files.filter((rel) => /<TextInput\b/.test(stripComments(source(rel))));
+    expect(inputs).toEqual(expect.arrayContaining(['components/ui/Input.tsx', 'components/ui/PhoneInput.tsx', 'components/ui/OtpInput.tsx']));
+    for (const rel of inputs) {
+      const code = stripComments(source(rel));
+      expect([...code.matchAll(/keyboardAppearance=\{scheme\}/g)].length, rel).toBe([...code.matchAll(/<TextInput\b/g)].length);
+      expect(code, rel).toContain("import { useScheme } from '@/lib/theme-context';");
+    }
+  });
+
+  it('the verification spinner has a name and the start of a verification is announced once, not per render; the verify logic is untouched', () => {
+    expect(otp).toContain("<ActivityIndicator color={colors.textSecondary} accessibilityLabel={t('onboarding.otp.verifying')} />");
+    expect(otp).toMatch(/useEffect\(\(\) => \{\s*if \(verifying\) announce\(t\('onboarding\.otp\.verifying'\)\);\s*\}, \[verifying, t\]\);/);
+    expect(otp).toContain("import { announce } from '@/lib/a11y';");
+    expect(en.onboarding.otp.verifying).toBe('Checking your code');
+    expect(typeof fr.onboarding.otp.verifying).toBe('string');
+    expect(fr.onboarding.otp.verifying).not.toBe(en.onboarding.otp.verifying);
+  });
+
+  it.each(['app/onboarding/language.tsx', 'app/onboarding/goal.tsx', 'app/onboarding/experience.tsx'])('%s: the radio group carries no label of its own (a label on a non-accessible container is never spoken)', (rel) => {
+    const code = stripComments(source(rel));
+    expect(code).toMatch(/<View accessibilityRole="radiogroup"/);
+    expect(code).not.toMatch(/<View accessibilityRole="radiogroup"[^>]*accessibilityLabel/);
   });
 });

@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
 import { detectDeviceLocale, i18n, type MobileLocale } from '@/lib/i18n';
-import { LANGUAGE_LABEL, LANGUAGE_LABEL_WORDS, LANGUAGE_ROWS, languageRowPosition } from '@/lib/languageRows';
+import { LANGUAGE_LABEL_WORDS, LANGUAGE_ROWS, languageRowPosition } from '@/lib/languageRows';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
 
 const styles = StyleSheet.create({
@@ -48,7 +48,7 @@ export default function LanguageScreen() {
       <SafeAreaView style={styles.screen}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.column}>
-            {/* One small label line, each word tagged with its own language; it is the group's label and a heading. */}
+            {/* One small label line, each word tagged with its own language; it is a heading (the rows carry their own spoken names and positions). */}
             <Text variant="body-small-strong" themeColor="textSecondary" accessibilityRole="header" style={styles.label}>
               {LANGUAGE_LABEL_WORDS.map((word, index) => (
                 <Fragment key={word.code}>
@@ -59,7 +59,7 @@ export default function LanguageScreen() {
                 </Fragment>
               ))}
             </Text>
-            <View accessibilityRole="radiogroup" accessibilityLabel={LANGUAGE_LABEL}>
+            <View accessibilityRole="radiogroup">
               {LANGUAGE_ROWS.map((row) => (
                 <OptionRow
                   key={row.code}

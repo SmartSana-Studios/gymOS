@@ -520,7 +520,7 @@ export function useProfile() {
           void clearBadgesCache();
           void clearShieldNotices();
           clearCachedWorkoutPlan();
-          void supabase.auth.signOut().catch(() => Alert.alert(t('profile.errorSaveFailed')));
+          void supabase.auth.signOut().then((result) => { if (result?.error) Alert.alert(t('profile.errorSaveFailed')); }).catch(() => Alert.alert(t('profile.errorSaveFailed')));
         },
       },
       { text: t('common.cancel'), style: 'cancel' },

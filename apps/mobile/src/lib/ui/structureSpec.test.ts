@@ -10,6 +10,7 @@ import {
   avatarSpec,
   backControlSpec,
   gymLogoSpec,
+  listRowOnRaisedSpec,
   listRowSpec,
   logoSource,
   SECTION_HEADER,
@@ -63,6 +64,28 @@ describe('listRowSpec (AC 1)', () => {
   it.each(SCHEMES)('%s: text-secondary meta reads at 4.5:1 on the page grounds', (scheme) => {
     const colors = resolveColors(scheme);
     for (const ground of GROUNDS(colors)) expect(contrastRatio(colors.textSecondary, ground)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('listRowOnRaisedSpec (Epic 37 review)', () => {
+  it.each(SCHEMES)('%s: no side inset, no ground, pressed in the surface tone, the rest as the list row', (scheme) => {
+    const colors = resolveColors(scheme);
+    const spec = listRowOnRaisedSpec(colors);
+    expect(spec.insetStart).toBe(0);
+    expect(spec.insetEnd).toBe(0);
+    expect(spec.background).toBe('transparent');
+    expect(spec.pressedBackground).toBe(colors.surface);
+    expect(spec.pressedBackground).not.toBe(colors.surfaceRaised);
+    const plain = listRowSpec(colors);
+    expect({ ...spec, insetStart: 0, insetEnd: 0, background: plain.background, pressedBackground: plain.pressedBackground }).toEqual({ ...plain, insetStart: 0, insetEnd: 0 });
+  });
+
+  it('leaves listRowSpec as it was, and is cached and frozen', () => {
+    const colors = resolveColors('dark');
+    expect(listRowSpec(colors).insetStart).toBe(spacingTokens['screen-margin']);
+    expect(listRowSpec(colors).background).toBe(colors.background);
+    expect(listRowOnRaisedSpec(colors)).toBe(listRowOnRaisedSpec(colors));
+    expect(Object.isFrozen(listRowOnRaisedSpec(colors))).toBe(true);
   });
 });
 

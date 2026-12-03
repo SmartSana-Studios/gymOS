@@ -56,7 +56,8 @@
       "resendLink": "Renvoyer le code",
       "errorIncorrect": "Ce code n'est pas le bon. Réessayez.",
       "errorNetwork": "Impossible de vérifier le code. Vérifiez votre connexion.",
-      "errorOffline": "Vous êtes hors ligne. Connectez-vous pour continuer."
+      "errorOffline": "Vous êtes hors ligne. Connectez-vous pour continuer.",
+      "verifying": "Vérification du code"
     },
     "lockout": {
       "title": "Trop de tentatives",
