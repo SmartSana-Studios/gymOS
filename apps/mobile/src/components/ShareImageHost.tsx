@@ -28,6 +28,6 @@ const styles = StyleSheet.create({
   offscreen: {
     position: 'absolute',
     top: 0,
-    left: -2000,
+    start: -2000,
   },
 });

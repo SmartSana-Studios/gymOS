@@ -46,8 +46,10 @@ export function parseDateOnly(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
-export function formatDateOnly(value: string, locale: string): string {
-  return parseDateOnly(value).toLocaleDateString(locale);
+/** The hero's expiry date (Story 38.4): the short-date pattern of `lib/localeFormat.ts` ("12 Oct" / "12 octobre", the year only when it is not this year), as
+ * every other date on Home reads; never a numeric "12/10" (UX-DR171). */
+export function formatDateOnly(value: string, language: string): string {
+  return formatShortDate(value, language);
 }
 
 /** A moment as the feed and the notices show it (Story 34.6): the relative day ("Today", "Yesterday", then the short date) and the time of day, from the

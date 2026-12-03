@@ -1078,6 +1078,7 @@
     "kilograms_other": "{{value}} kilograms",
     "rank": "Rank {{rank}} of {{total}}",
     "amountFcfa_one": "{{amount}} franc CFA",
+    "amountFcfa_many": "{{amount}} francs CFA",
     "amountFcfa_other": "{{amount}} francs CFA"
   }
 }

@@ -18,6 +18,7 @@ import {
   CHECKIN_OVERLAY_LOOK,
   checkInOverlayColors,
   formatCheckInTime,
+  formatSessionPrice,
   type CheckInOverlayShown,
 } from '@/lib/checkinView';
 import { motionPlan } from '@/lib/motion';
@@ -82,7 +83,7 @@ export function CheckInOverlay({
   const copy = overlayCopy(kind, {
     t,
     time,
-    price,
+    price: formatSessionPrice(price, i18n.language),
     canPayInApp,
     onDismiss,
     onPayNow,

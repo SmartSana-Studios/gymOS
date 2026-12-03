@@ -137,8 +137,9 @@ describe('date helpers', () => {
     expect(daysUntil('2026-11-03')).toBe(3);
   });
 
-  it('formatDateOnly prints the local date in the given locale', () => {
-    expect(formatDateOnly('2026-03-09', 'en-US')).toBe(new Date(2026, 2, 9).toLocaleDateString('en-US'));
+  it('formatDateOnly prints the day it names as the short date (Story 38.4)', () => {
+    expect(formatDateOnly('2001-03-09', 'en')).toBe('9 Mar 2001');
+    expect(formatDateOnly('2001-03-09', 'fr')).toBe('9 mars 2001');
   });
 });
 

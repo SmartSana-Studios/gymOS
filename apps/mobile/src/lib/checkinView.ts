@@ -1,6 +1,6 @@
 import type { IconName } from '@/constants/icons';
 import { contrastRatio } from '@/lib/color-contrast';
-import { formatWithLocale } from '@/lib/localeFormat';
+import { formatFcfa, formatWithLocale } from '@/lib/localeFormat';
 import { STATUS_ROLES, type ResolvedColors, type StatusRole } from '@/lib/themeResolve';
 
 // Story 34.7: the view-only rules of the Check In screen, moved out of `app/(tabs)/checkin.tsx` unchanged. Pure; no scan logic and no service import.
@@ -9,6 +9,16 @@ import { STATUS_ROLES, type ResolvedColors, type StatusRole } from '@/lib/themeR
 /** The check-in time goes through the shared cached formatter (Story 33.1); the tag is the language the screen already passed. */
 export function formatCheckInTime(isoString: string, locale: string): string {
   return formatWithLocale(isoString, locale, { hour: 'numeric', minute: '2-digit' });
+}
+
+/** "{price} {code}" as the scan service words it, for the CFA franc codes only. */
+const CFA_PRICE = /^(\d+(?:\.\d+)?) (?:XAF|XOF|FCFA)$/i;
+
+/** Story 38.4 (UX-DR172): the session price of the "paid session needed" overlay as every other screen writes an amount ("5,000 FCFA" / "5 000 FCFA"). The scan
+ * service and hook hand over a joined string ("5000 XAF") and are frozen, so it is read back here. Anything else (empty, another currency) shows as it came. */
+export function formatSessionPrice(price: string, language: string): string {
+  const match = CFA_PRICE.exec(price);
+  return match ? formatFcfa(Number(match[1]), language) : price;
 }
 
 /** The result flags the scanner raises; at most one overlay is drawn from them. `successOffline` only says which success it is (queued offline, "Syncing"). */

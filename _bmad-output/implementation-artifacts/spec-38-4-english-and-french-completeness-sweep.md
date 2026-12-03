@@ -2,7 +2,7 @@
 title: '38-4 English and French completeness sweep (completeness.test.ts, formatAndLayout.source.test.ts, the date and number ceiling table emptied)'
 type: 'chore'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '688287a1'
@@ -63,10 +63,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `completeness.test.ts`; show once that its checks can fail
-- [ ] `formatAndLayout.source.test.ts` with the two file lists; show once that its checks can fail
-- [ ] empty the ceiling table (`weeklyGoalSheet.ts`, `homeView.ts`); `formatSessionPrice`; `_many`; `ShareImageHost`
-- [ ] French read; deferred-work, decisions, checklist Note, sprint-status review line, spec closure; one local commit with "38-4" in the subject
+- [x] `completeness.test.ts`; show once that its checks can fail
+- [x] `formatAndLayout.source.test.ts` with the two file lists; show once that its checks can fail
+- [x] empty the ceiling table (`weeklyGoalSheet.ts`, `homeView.ts`); `formatSessionPrice`; `_many`; `ShareImageHost`
+- [x] French read; deferred-work, decisions, checklist Note, sprint-status review line, spec closure; one local commit with "38-4" in the subject
 
 **Acceptance Criteria:**
 - Given the catalogues, then parity, plurals, placeholders, the French-equals-English allowlist and the voice allowlist hold, and every literal or run-time key under `src` resolves in both.
@@ -76,6 +76,18 @@ context:
 - Given the story closes, then typecheck, `check:i18n`, mobile lint (at most 73 warnings), the mobile suite, `ci-local --only static` and `--only unit` pass, and the sprint-status line says what was proved and what was not (whether French reads well, whether a screen looks right).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`0583496b`) before any code. Baseline from 38.3: 4938 tests in 153 files; now 4973 in 155 files (35 new: 22 in `completeness.test.ts`, 13 in `formatAndLayout.source.test.ts`), all pass on the committed tree.
+
+**What the sweeps found and fixed.** (1) The two ceiling-table calls: `weeklyGoalSheet.ts` (same text) and the hero's numeric expiry date in `homeView.ts` (now the short date: the one visible date change). (2) "5000 XAF" on Check In's paid-session overlay: `formatSessionPrice`, service and hook untouched. (3) `spoken.amountFcfa_many` missing (French at 1,000,000 fell back to the English catalogue). (4) One physical offset, `ShareImageHost` `left: -2000`. **Found nothing:** no missing or extra key, no placeholder drift, no key asked for that does not exist (more than 700 literal uses, 49 run-time entries, 11 templates), no English pasted into French and no missing accent, no hard-coded sentence on a screen (four developer logs listed), no physical margin, padding, border or text alignment and no text-glyph icon in the 198 changed files, voice allowlist already at the one owner key.
+
+**Against the spec as frozen.** Two exemptions the spec did not name, both mechanical: the first argument of a PostgREST `.select(` / `.or(` is query syntax, not text; three AsyncStorage keys under `..._KEY` names are listed as not catalogue keys. The currency-word allowlist has no `lib/checkinView.ts` entry (its codes sit in a regular expression, which writes nothing).
+
+**Existing tests edited.** `localeFormat.source.test.ts` (two entries deleted, "exactly two calls" became "empty", header comment) and `homeView.test.ts` (the one `formatDateOnly` pin, which named `toLocaleDateString`). `localeFormat.test.ts` and `voiceRules.test.ts` unchanged. Five "byte-identical to HEAD" pins of `epic35Screens` and `epic36Screens` read `git diff HEAD`, so they failed while the edits were uncommitted and pass on the committed tree.
+
+**Shown failing.** Before the fixes the new tests failed on the missing `_many`, both ceiling entries, the raw date, the unformatted price and the physical offset. With the work staged, probes then failed them for English pasted into `fr.json`, a changed placeholder, a mistyped key, an unlisted run-time key, a literal accessibility label and an unlisted new component file; all restored.
+
+**Not proved here.** Whether any French string reads well; whether any screen looks right; Hermes plural rules and date patterns (Node ICU only); anything on a phone. No `src/dev` or `__DEV__` file was touched, so the DEV bundle was not requested.
 
 ## Spec Change Log
 

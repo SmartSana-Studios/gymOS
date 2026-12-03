@@ -72,6 +72,8 @@ MA-22 is reserved, has no route, is not built and is not reviewed. The dev-only 
 | 30 | MA-28 | `/progress/entries` | `progress/entries.tsx` | MA-15 |
 | 31 | MA-29 | `/progress/photo/[id]` | `progress/photo/[id].tsx` | MA-15 grid |
 
+Story 38.4 (English and French completeness sweep, 2026-12-03) changed what two routes show, named in the Note column of MA-09 and MA-10 in each walk: the Home hero's expiry line is the short date, and the price on Check In's "paid session needed" overlay is written as an FCFA amount. It also moved `ShareImageHost` (the off-screen share image) to a logical offset, which no screen shows.
+
 ## Walk 1: Light, English
 
 Set Profile, Appearance to **Light** and Language to **English** once, force-quit and reopen, then go down the 31 rows. Sign in with the member state each route needs (see the hard-states table).
@@ -89,8 +91,8 @@ Set Profile, Appearance to **Light** and Language to **English** once, force-qui
 | MA-27 | `/onboarding/body-profile` | DW-71 DW-72 DW-32 DW-06 DW-54; the branded wait; French decimal comma |  |  |  |
 | MA-32 | `/suspended` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: suspended gym |  |  |  |
 | MA-31 | `/awaiting-registration` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: awaiting registration |  |  |  |
-| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  |  |
-| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  |  |
+| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  | 38.4: expiry line is the short date ("Expires 24 Nov"), not 11/24/2026 |
+| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  | 38.4: paid-session overlay price reads "5,000 FCFA", not "5000 XAF" |
 | MA-16 | `/classes` | DD-10 DD-11 DW-23 DW-25 DD-01; empty and offline states |  |  |  |
 | MA-24 | `/streak` | DD-12 DD-13 DW-12 DW-13 DW-14 DW-15 DW-16 DW-17 DW-18 DW-25 DD-01 DX-01 |  |  |  |
 | MA-12 | `/profile` | DW-26 DW-27 DW-28 DW-29 DW-77 DW-30 DW-32 DW-06 DW-54 DD-01 |  |  |  |
@@ -143,8 +145,8 @@ Set Profile, Appearance to **Light** and Language to **French** once, force-quit
 | MA-27 | `/onboarding/body-profile` | DW-71 DW-72 DW-32 DW-06 DW-54; the branded wait; French decimal comma |  |  |  |
 | MA-32 | `/suspended` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: suspended gym |  |  |  |
 | MA-31 | `/awaiting-registration` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: awaiting registration |  |  |  |
-| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  |  |
-| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  |  |
+| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  | 38.4: expiry line is the short date ("Expire le 24 novembre"), not 24/11/2026 |
+| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  | 38.4: paid-session overlay price reads "5 000 FCFA", not "5000 XAF" |
 | MA-16 | `/classes` | DD-10 DD-11 DW-23 DW-25 DD-01; empty and offline states |  |  |  |
 | MA-24 | `/streak` | DD-12 DD-13 DW-12 DW-13 DW-14 DW-15 DW-16 DW-17 DW-18 DW-25 DD-01 DX-01 |  |  |  |
 | MA-12 | `/profile` | DW-26 DW-27 DW-28 DW-29 DW-77 DW-30 DW-32 DW-06 DW-54 DD-01 |  |  |  |
@@ -199,8 +201,8 @@ Set Profile, Appearance to **Dark** and Language to **English** once, force-quit
 | MA-27 | `/onboarding/body-profile` | DW-71 DW-72 DW-32 DW-06 DW-54; the branded wait; French decimal comma |  |  |  |
 | MA-32 | `/suspended` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: suspended gym |  |  |  |
 | MA-31 | `/awaiting-registration` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: awaiting registration |  |  |  |
-| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  |  |
-| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  |  |
+| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  | 38.4: expiry line is the short date ("Expires 24 Nov"), not 11/24/2026 |
+| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  | 38.4: paid-session overlay price reads "5,000 FCFA", not "5000 XAF" |
 | MA-16 | `/classes` | DD-10 DD-11 DW-23 DW-25 DD-01; empty and offline states |  |  |  |
 | MA-24 | `/streak` | DD-12 DD-13 DW-12 DW-13 DW-14 DW-15 DW-16 DW-17 DW-18 DW-25 DD-01 DX-01 |  |  |  |
 | MA-12 | `/profile` | DW-26 DW-27 DW-28 DW-29 DW-77 DW-30 DW-32 DW-06 DW-54 DD-01 |  |  |  |
@@ -251,8 +253,8 @@ Set Profile, Appearance to **Dark** and Language to **French** once, force-quit 
 | MA-27 | `/onboarding/body-profile` | DW-71 DW-72 DW-32 DW-06 DW-54; the branded wait; French decimal comma |  |  |  |
 | MA-32 | `/suspended` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: suspended gym |  |  |  |
 | MA-31 | `/awaiting-registration` | DW-73 DW-74 DW-75 DW-76 DW-78 DW-77; state: awaiting registration |  |  |  |
-| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  |  |
-| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  |  |
+| MA-09 | `/` | DD-02 DD-03 DD-04 DD-05 DD-06 DW-11 DW-03 DX-01 DX-03 DX-04 DX-05 DX-14 DD-01 |  |  | 38.4: expiry line is the short date ("Expire le 24 novembre"), not 24/11/2026 |
+| MA-10 | `/checkin` | DD-07 DD-08 DD-09 DW-10 DD-01; Check In screen-reader pass; every result overlay |  |  | 38.4: paid-session overlay price reads "5 000 FCFA", not "5000 XAF" |
 | MA-16 | `/classes` | DD-10 DD-11 DW-23 DW-25 DD-01; empty and offline states |  |  |  |
 | MA-24 | `/streak` | DD-12 DD-13 DW-12 DW-13 DW-14 DW-15 DW-16 DW-17 DW-18 DW-25 DD-01 DX-01 |  |  |  |
 | MA-12 | `/profile` | DW-26 DW-27 DW-28 DW-29 DW-77 DW-30 DW-32 DW-06 DW-54 DD-01 |  |  |  |
@@ -513,6 +515,7 @@ Every French string the Epic 34 to 37 stories wrote is a first draft ([ASSUMPTIO
 | Verification code and lockout (37.3, 37.4, review) | onboarding.otp.errorIncorrect 'Ce code n'est pas le bon. Réessayez.', errorOffline, codeLabel 'Code de vérification, {{count}} chiffres', subtitleSentToSpoken 'Envoyé au numéro se terminant par {{lastDigits}}', resendIn 'Renvoyer dans {{countdown}}', onboarding.otp.verifying 'Vérification du code'; onboarding.lockout.announceStart 'Trop de tentatives. Nouvelle tentative possible dans {{countdown}}.', announceExpired 'Vous pouvez réessayer maintenant.' | DW-62 DW-64 DW-78 |  |  |
 | Profile step, goal, experience, plan (37.5, 37.6, 37.7) | onboarding.stepIndicator 'Étape {{step}} sur {{total}}', onboarding.profile.addPhoto 'Ajouter une photo', changePhoto 'Changer de photo'; the three experience descriptions, the experience helper 'Cela aide votre coach à choisir la bonne charge de départ', onboarding.optionLabel and optionLabelDescribed '{{name}}, {{position}} sur {{count}}'; 'par mois', 'par an', 'Durée', 'Actif depuis', 'Expire', the spoken forms '{{amount}} par mois' and '{{amount}} par an' | DW-66 DW-68 DW-70 |  |  |
 | Gates (37.10) | awaitingRegistration.message, .steps.*, .states.*, .stepLabel; 'Passez à l'accueil' for 'See the front desk', 'à venir' for 'next' | DW-76 |  |  |
+| Found on the 38.4 read of fr.json (closes in 38.7) | Check In named 'Check-in' on the tab and 'Enregistrement' elsewhere; 'Voir l'accueil' for 'See front desk'; forfait, abonnement, adhésion and formule for one thing; 'Taille' for both waist and height; engage.ring.goalHint.default; paymentTimeline 'vers {{phone}}'; home.sessions.coveredToday; paymentDetail.useByLabel; '1 badges' and '1 semaines'; the full list with keys is in deferred-work.md |  |  |  |
 
 ## Hard states and how to reach them
 
