@@ -59,10 +59,10 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] list master changes; merge; checklist statement
-- [ ] lint, typecheck, check:i18n, mobile tests; replay if safe; full `ci-local`
-- [ ] runbook; data safety; AGENTS.md check; licences item closed or declined
-- [ ] decisions, deferred-work, sprint-status line, spec notes; one implementation commit with "38-5" in the subject
+- [x] list master changes; merge; checklist statement
+- [x] lint, typecheck, check:i18n, mobile tests; replay if safe; full `ci-local` (run; not green as one run)
+- [x] runbook; data safety; AGENTS.md check; licences item closed or declined
+- [x] decisions, deferred-work, sprint-status line, spec notes; one implementation commit with "38-5" in the subject
 
 **Acceptance Criteria (this pass):**
 - Given master, then it is merged into the branch and every change taken is named.
@@ -73,6 +73,20 @@ context:
 **Owner-dependent, not done here:** the version confirmation and any version edit; the `development` build and its id; iOS device registration; the Apple duplicate-app decision; rollout percentage and thresholds; confirming the review login on production; the store clicks.
 
 ## Implementation Notes
+
+Owner-independent pass, 2026-12-03. The story stays `in-progress`.
+
+**Merge.** `99c78bd0` merges local `master` `0da864e3` (one unpushed docs-only commit ahead of `origin/master` `b133dc0`, the fork). No change under `apps/mobile`, `packages/types`, `supabase/migrations` or `docs`; one conflict in `sprint-status.yaml`, both sides kept; no route marked.
+
+**Gate on `99c78bd0`.** Lint 72 warnings, typecheck, `check:i18n`, 4973 mobile tests pass. Full `ci-local`: `pgtap` failed in the runner (copy-out checksums), the other five stages passed (`static`, `unit` from cache); `--only pgtap` rerun passed 244/244. **Not green**, no stamp. Replay of 195 migrations in a throwaway stack passed.
+
+**Written.** The release runbook, the data-safety permission re-check, a pointer in `deploy-runbook.md`, a checklist statement, decisions and deferred-work entries. No application code and no test changed; `apps/mobile/AGENTS.md` and every version field are untouched (AGENTS.md already names SDK 58).
+
+**Declined.** The in-app licences surface (no spine defines it).
+
+**Not done.** The 1.8 rollback tag (the live build cannot be verified); every owner-dependent item listed above. The story's "sets the version in `app.json`" is superseded by Story 33.3 (the root `package.json` is the source).
+
+**After the gate.** The implementation commit changes documents only; the mobile suite, typecheck and `check:i18n` were run again on it before committing (the checklist and `deferred-work.md` are read by `reviewChecklist.source.test.ts`).
 
 ## Spec Change Log
 

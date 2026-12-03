@@ -308,6 +308,10 @@ below) — a schema change and its consuming code should be assumed to
 travel together, so rolling back the app without also addressing the
 migration can leave the old code pointed at a newer schema.
 
+For the 1.9 mobile revamp, the release order, staged rollout and rollback steps
+are in `docs/runbooks/release-mobile-revamp.md` (2026-12-03; no over-the-air
+path re-confirmed by grep that day).
+
 **Mobile (EAS / App Store / Play Store):** there is no fast path here —
 **[NEEDS]** confirm before relying on any of this, but as of this writing
 `apps/mobile` has no `expo-updates`/OTA channel configured (`app.json`,

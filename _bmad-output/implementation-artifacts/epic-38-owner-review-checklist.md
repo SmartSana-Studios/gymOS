@@ -74,6 +74,8 @@ MA-22 is reserved, has no route, is not built and is not reviewed. The dev-only 
 
 Story 38.4 (English and French completeness sweep, 2026-12-03) changed what two routes show, named in the Note column of MA-09 and MA-10 in each walk: the Home hero's expiry line is the short date, and the price on Check In's "paid session needed" overlay is written as an FCFA amount. It also moved `ShareImageHost` (the off-screen share image) to a logical offset, which no screen shows.
 
+Story 38.5 (release candidate, 2026-12-03) merged master into the branch. Since the fork, master changed no file under `apps/mobile`, `packages/types`, `supabase/migrations` or `docs` (its one change is a line in `sprint-status.yaml`), so **no route is marked "changed on master since the fork"** in any Note cell. The review build is still owed: its commands are in `docs/runbooks/release-mobile-revamp.md` section 11.2, and its EAS id and number go in the "Build id" line above.
+
 ## Walk 1: Light, English
 
 Set Profile, Appearance to **Light** and Language to **English** once, force-quit and reopen, then go down the 31 rows. Sign in with the member state each route needs (see the hard-states table).
