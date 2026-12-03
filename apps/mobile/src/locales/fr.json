@@ -633,11 +633,22 @@
   },
   "awaitingRegistration": {
     "title": "Inscription non terminée",
-    "message": "Votre inscription n'est pas encore terminée. Veuillez contacter votre salle pour la finaliser.",
+    "message": "Votre salle finalise votre inscription. Passez à l'accueil, puis vérifiez à nouveau.",
     "checkAgain": "Vérifier à nouveau",
     "checking": "Vérification…",
     "stillAwaiting": "Votre inscription n'est toujours pas terminée.",
-    "refreshFailed": "Vérification impossible pour le moment. Veuillez réessayer."
+    "refreshFailed": "Vérification impossible pour le moment. Veuillez réessayer.",
+    "steps": {
+      "phoneVerified": "Téléphone vérifié",
+      "registration": "Inscription auprès de votre salle",
+      "membership": "Votre abonnement",
+      "youAreHere": "Vous êtes ici"
+    },
+    "states": {
+      "done": "fait",
+      "next": "à venir"
+    },
+    "stepLabel": "{{title}}, {{state}}"
   },
   "paySession": {
     "title": "Payer une séance",

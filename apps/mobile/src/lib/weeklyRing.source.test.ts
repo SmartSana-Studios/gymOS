@@ -820,9 +820,9 @@ describe('the celebration screen (MA-20)', () => {
     expect(hook).toContain('celebrationDue({ milestone, today, ready, focused })');
   });
 
-  it('the shown-store, the badge copy and the Shield-notice store are cleared beside clearCachedProgressPayload at the three sign-out sites', () => {
-    // Story 36.1 retarget: Profile's sign-out sequence is `handleLogOut` in its hook.
-    for (const path of ['hooks/use-profile.ts', 'app/suspended.tsx', 'app/awaiting-registration.tsx']) {
+  it('the shown-store, the badge copy and the Shield-notice store are cleared beside clearCachedProgressPayload at the two sign-out sites', () => {
+    // Story 36.1 retarget: Profile's sign-out sequence is `handleLogOut` in its hook. Story 37.10 retarget: the two gates call the shared `confirmLogOut`, so the second site is `lib/logOut.ts` (the gates' own pin is in epic37Screens.source.test.ts).
+    for (const path of ['hooks/use-profile.ts', 'lib/logOut.ts']) {
       expect(stripped(path), path).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);/);
     }
   });

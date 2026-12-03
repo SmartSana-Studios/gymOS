@@ -99,10 +99,14 @@ const EPIC_37_FILES = [
   // Story 37.8: the branded wait and the pure rules of the body-profile step (MA-27). The screen itself is scanned in its own block: it alone may mount the gym accent provider (with from=profile).
   'components/BrandedWait.tsx',
   'lib/onboardingBodyProfile.ts',
-  // Story 37.9: the identity block of the two gates (MA-31 and MA-32; the one read of the gym's name and logo, a prop-only block and the pure decision). The gates themselves keep their old building blocks until Story 37.10, so they are scanned in their own block.
+  // Story 37.9: the identity block of the two gates (MA-31 and MA-32; the one read of the gym's name and logo, a prop-only block and the pure decision). The gates themselves were restyled in Story 37.10 (listed below).
   'components/GateIdentity.tsx',
   'hooks/use-gate-branding.ts',
   'lib/gateIdentity.ts',
+  // Story 37.10: the two gates restyled (MA-31 and MA-32; the logic stays the same text, Log out is the shared one) and the pure steps of the awaiting-registration diagram.
+  'app/awaiting-registration.tsx',
+  'app/suspended.tsx',
+  'lib/awaitingSteps.ts',
 ] as const;
 
 describe('the Epic 37 screen files', () => {
@@ -1329,7 +1333,7 @@ describe('Plan step (Story 37.7)', () => {
   it('the Log out is the profile tab\'s confirm and cache clears in the same order, then the same sign-out and its failure alert, and calls its callback only after a sign-out that succeeded', () => {
     expect(logOut).toContain("Alert.alert(t('profile.logOutConfirmTitle'), undefined, [");
     expect(logOut).toContain("style: 'destructive'");
-    expect(logOut).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(\) => onSignedOut\?\.\(\)\)\s*\.catch\(\(\) => Alert\.alert\(t\('profile\.errorSaveFailed'\)\)\);/);
+    expect(logOut).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(\) => onSignedOut\?\.\(\)\)\s*\.catch\(\(\) => \{\s*options\?\.onFailed\?\.\(\);\s*Alert\.alert\(t\('profile\.errorSaveFailed'\)\);\s*\}\);/);
     expect(logOut).toContain("{ text: t('common.cancel'), style: 'cancel' },");
     // The same sequence the profile tab's hook holds (that hook is not edited here).
     expect(profileHook).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\.signOut\(\)/);
@@ -1655,14 +1659,15 @@ describe('Gate identity (Story 37.9)', () => {
     expect([...code.matchAll(/useGateBranding\(\)/g)]).toHaveLength(1);
     expect([...code.matchAll(/<GateIdentity /g)]).toHaveLength(1);
     expect(code).toContain('<GateIdentity name={identity.name} logoUri={identity.logoUri} />');
-    expect(code.indexOf('<GateIdentity ')).toBeLessThan(code.indexOf('<ThemedText'));
+    // Story 37.10 retarget: the content under the block is now the styled body (the old check compared against the first ThemedText).
+    expect(code.indexOf('<GateIdentity ')).toBeLessThan(code.indexOf('<View style={styles.body}>'));
     expect(code.indexOf('<SafeAreaView')).toBeLessThan(code.indexOf('<ScrollView'));
     expect(code.indexOf('<ScrollView')).toBeLessThan(code.indexOf('<GateIdentity '));
     expect([...code.matchAll(/<SafeAreaView/g)]).toHaveLength(1);
     expect(code).not.toMatch(/\bsupabase\.from\(|getGymBranding/);
   });
 
-  it('keeps the gate logic as the same text: Check again, the three notes, the confirm alert, the five cache clears before signOut and the failure alert', () => {
+  it('keeps Check again and its three notes as the same text (the Log out sequence moved to the shared confirmLogOut in Story 37.10, pinned there)', () => {
     for (const kept of [
       'const { refresh } = useSession();',
       'const [checking, setChecking] = useState(false);',
@@ -1673,16 +1678,8 @@ describe('Gate identity (Story 37.9)', () => {
       "if (stillAwaiting === null) setNote('refreshFailed');",
       "else if (stillAwaiting) setNote('stillAwaiting');",
       'setChecking(false);',
-      '<Pressable accessibilityRole="button" disabled={checking} onPress={() => void handleCheckAgain()}>',
     ]) {
       expect(awaiting, kept).toContain(kept);
-    }
-    for (const [name, code] of [['awaiting', awaiting], ['suspended', suspended]] as const) {
-      expect(code, name).toContain("Alert.alert(t('profile.logOutConfirmTitle'), undefined, [");
-      expect(code, name).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\.signOut\(\)\.catch\(\(\) => Alert\.alert\(t\('profile\.errorSaveFailed'\)\)\);/);
-      expect(code, name).toContain("{ text: t('common.cancel'), style: 'cancel' },");
-      expect(code, name).toContain('<Pressable accessibilityRole="button" onPress={handleLogOut}>');
-      expect([...code.matchAll(/signOut\(/g)], name).toHaveLength(1);
     }
     expect(awaiting).toContain("t('awaitingRegistration.title')");
     expect(awaiting).toContain("t('awaitingRegistration.message')");
@@ -1702,7 +1699,6 @@ describe('Gate identity (Story 37.9)', () => {
       'src/lib/gymAccentCache.ts',
       'src/components/ui/GymLogo.tsx',
       'src/lib/ui/structureSpec.ts',
-      'src/lib/logOut.ts',
       'src/components/ui/Timeline.tsx',
       'src/app/onboarding/_layout.tsx',
       'src/app/onboarding/plan.tsx',
@@ -1714,8 +1710,6 @@ describe('Gate identity (Story 37.9)', () => {
       'src/app/onboarding/phone.tsx',
       'src/app/onboarding/otp.tsx',
       'src/app/onboarding/lockout.tsx',
-      'src/locales/en.json',
-      'src/locales/fr.json',
       '../../supabase',
     ];
     expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
@@ -1727,5 +1721,141 @@ describe('Gate identity (Story 37.9)', () => {
     expect(Object.keys(en.awaitingRegistration).sort()).toEqual(Object.keys(fr.awaitingRegistration).sort());
     expect(en.suspended.message).toBe('GymOS is temporarily unavailable for this gym. Please check back later.');
     expect(fr.suspended.message).toBeTruthy();
+  });
+});
+
+describe('Gates (Story 37.10)', () => {
+  const awaiting = stripComments(source('app/awaiting-registration.tsx'));
+  const suspended = stripComments(source('app/suspended.tsx'));
+  const steps = stripComments(source('lib/awaitingSteps.ts'));
+  const logOut = stripComments(source('lib/logOut.ts'));
+  const cwd = fileURLToPath(new URL('../..', import.meta.url));
+  const en = JSON.parse(source('locales/en.json')) as { suspended: Record<string, string>; awaitingRegistration: Record<string, unknown> };
+  const fr = JSON.parse(source('locales/fr.json')) as { suspended: Record<string, string>; awaitingRegistration: Record<string, unknown> };
+
+  it.each([
+    ['awaiting-registration', awaiting],
+    ['suspended', suspended],
+  ])('the %s gate is built from the shared parts only: no Pressable, no spinner, no Alert, no supabase, no emoji glyph, no animation, no router', (_name, code) => {
+    expect(code).not.toMatch(/Pressable|ActivityIndicator|\bAlert\b|supabase|signOut|clearCached|clearShown|clearBadgesCache|clearShieldNotices|Animated|useFinitePulse|useRouter|expo-router|⏸/);
+    expect(code).toContain("import { Button } from '@/components/ui/Button';");
+    expect(code).toContain("import { Text } from '@/components/ui/Text';");
+    expect(code).toContain("import { confirmLogOut } from '@/lib/logOut';");
+    expect(code).toContain('<GateIdentity name={identity.name} logoUri={identity.logoUri} />');
+  });
+
+  it.each([
+    ['awaiting-registration', awaiting],
+    ['suspended', suspended],
+  ])('the %s gate signs out through the shared confirmLogOut once, with the spinner callbacks, and holds no copy of the sequence', (_name, code) => {
+    expect([...code.matchAll(/confirmLogOut\(/g)]).toHaveLength(1);
+    expect(code).toContain('confirmLogOut(t, undefined, { onStart: () => setSigningOut(true), onFailed: () => setSigningOut(false) });');
+    expect(code).toContain("<Button label={t('profile.logOut')}");
+    expect(code).toContain('loading={signingOut}');
+  });
+
+  it.each([
+    ['awaiting-registration', awaiting, 'awaitingRegistration.title'],
+    ['suspended', suspended, 'suspended.message'],
+  ])('the %s gate title is a headline header that takes the screen reader focus once the navigation has settled', (_name, code, key) => {
+    expect(code).toContain('const FOCUS_DELAY_MS = 120;');
+    expect(code).toContain('const timer = setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);');
+    expect(code).toMatch(new RegExp(`<Text ref=\\{titleRef\\} variant="headline" accessibilityRole="header">\\s*\\{t\\('${key.replace('.', '\\.')}'\\)\\}`));
+  });
+
+  it('MA-32: the pause glyph at 48 in text-secondary, the statement, one secondary Log out and nothing else; no Check again, no refresh, no status colour', () => {
+    expect(suspended).toContain('<Icon name="pause" size="xl" color="text-secondary" />');
+    expect(suspended.indexOf('<GateIdentity ')).toBeLessThan(suspended.indexOf('<Icon name="pause"'));
+    expect(suspended.indexOf('<Icon name="pause"')).toBeLessThan(suspended.indexOf("t('suspended.message')"));
+    expect(suspended.indexOf("t('suspended.message')")).toBeLessThan(suspended.indexOf('<Button '));
+    expect([...suspended.matchAll(/<Button\b/g)]).toHaveLength(1);
+    expect(suspended).toContain('variant="secondary"');
+    expect(suspended).not.toMatch(/checkAgain|refresh|useSession|status\.|status-(success|warning|danger|info|action)|backgroundColor: ['"]|accentColor|BackControl|headerShown/);
+    expect(suspended).not.toMatch(/justifyContent: 'center'|alignItems: 'center'|textAlign/);
+  });
+
+  it('MA-31: the title, the neutral timeline, the message, the live alert note, a primary Check again with its own spinner named Checking, and a tertiary Log out', () => {
+    const order = ['<GateIdentity ', "t('awaitingRegistration.title')", '<Timeline ', "t('awaitingRegistration.message')", '<LiveAlert ', "t('awaitingRegistration.checkAgain')", 'variant="tertiary"'].map((needle) => awaiting.indexOf(needle));
+    expect(order.every((index) => index >= 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(awaiting).toContain('<Timeline steps={steps} runKey={TIMELINE_RUN_KEY} />');
+    expect(awaiting).toContain('const steps = useMemo(() => awaitingSteps(t), [t]);');
+    expect(awaiting).toContain("accessibilityLabel={checking ? t('awaitingRegistration.checking') : undefined}");
+    expect(awaiting).toContain('loading={checking}');
+    expect(awaiting).toContain("onPress={() => void handleCheckAgain()}");
+    expect(awaiting).toMatch(/<LiveAlert message=\{noteText\} role="alert"/);
+    expect([...awaiting.matchAll(/<Button\b/g)]).toHaveLength(2);
+    expect(awaiting).not.toMatch(/variant="(secondary|destructive)"/);
+    expect(awaiting).not.toMatch(/accentColor|useAccent|numberOfLines|textAlign|justifyContent: 'center'|status-(success|danger|info|action)|status\.(success|danger|info|action)/);
+  });
+
+  it('the note: neutral for still awaiting, warning with the warning glyph for the failed check; the three notes and refresh() are the same text', () => {
+    expect(awaiting).toContain("name={note === 'refreshFailed' ? 'warning-circle' : 'info'}");
+    expect(awaiting).toContain("color={note === 'refreshFailed' ? 'status-warning-text' : 'status-neutral-text'}");
+    expect(awaiting).toContain("const noteTone = note === 'refreshFailed' ? colors.status.warning.text : colors.status.neutral.text;");
+    expect(awaiting).toContain("const noteText = note ? t(`awaitingRegistration.${note}`) : null;");
+  });
+
+  it('the steps are pure, a neutral reached and current node and an outline next, a screen reader label per step, and no animation anywhere', () => {
+    expect(steps).not.toMatch(/from 'react|services|supabase|fetch\(|useFinitePulse|active/);
+    expect(steps).toContain("phoneVerified: 'neutral',");
+    expect(steps).toContain("registration: 'neutral',");
+    expect(steps).toContain("membership: 'pending',");
+    expect(steps).toContain("t('awaitingRegistration.steps.youAreHere')");
+  });
+
+  it('the shared Log out gained one optional third argument: onStart before the clears, onFailed before the failure alert; the default path is the plan step\'s', () => {
+    expect(logOut).toContain('export function confirmLogOut(t: LogOutT, onSignedOut?: () => void, options?: LogOutOptions): void {');
+    expect(logOut).toMatch(/onPress: \(\) => \{\s*options\?\.onStart\?\.\(\);\s*clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);\s*clearCachedWorkoutPlan\(\);\s*void supabase\.auth\s*\.signOut\(\)\s*\.then\(\(\) => onSignedOut\?\.\(\)\)\s*\.catch\(\(\) => \{\s*options\?\.onFailed\?\.\(\);\s*Alert\.alert\(t\('profile\.errorSaveFailed'\)\);\s*\}\);/);
+    expect(logOut).toContain("Alert.alert(t('profile.logOutConfirmTitle'), undefined, [");
+    expect(logOut).toContain("{ text: t('common.cancel'), style: 'cancel' },");
+    expect([...logOut.matchAll(/signOut\(/g)]).toHaveLength(1);
+  });
+
+  it('the new copy is in both languages with the same keys, the suspended statement and the other gate keys are unchanged, and no billing word is on either gate', () => {
+    expect(Object.keys(en.awaitingRegistration).sort()).toEqual(Object.keys(fr.awaitingRegistration).sort());
+    for (const key of ['message', 'steps', 'states', 'stepLabel']) {
+      expect(en.awaitingRegistration[key], key).toBeTruthy();
+      expect(fr.awaitingRegistration[key], key).toBeTruthy();
+    }
+    expect(Object.keys(en.awaitingRegistration.steps as object).sort()).toEqual(['membership', 'phoneVerified', 'registration', 'youAreHere']);
+    expect(Object.keys(en.awaitingRegistration.states as object).sort()).toEqual(['done', 'next']);
+    expect(en.awaitingRegistration.message).toBe('Your gym is finishing your registration. See the front desk, then check again.');
+    expect(en.awaitingRegistration.title).toBe('Registration not complete');
+    expect(en.awaitingRegistration.checkAgain).toBe('Check again');
+    expect(en.awaitingRegistration.stillAwaiting).toBe('Your registration is still not complete.');
+    expect(en.awaitingRegistration.refreshFailed).toBe("Couldn't check right now. Please try again.");
+    expect(en.suspended.message).toBe('GymOS is temporarily unavailable for this gym. Please check back later.');
+    for (const catalog of [en, fr]) {
+      const words = JSON.stringify([catalog.awaitingRegistration, catalog.suspended]);
+      expect(words).not.toMatch(/\b(pay|payment|paiement|payer|fee|frais|bill|billing|invoice|facture|price|prix|subscription|abonnement\s+expir)/i);
+    }
+  });
+
+  it('the frozen files are byte-identical to HEAD: the gate precedence, the session hook, the read of 37.9, the shared parts the gates compose, the timeline, the profile tab and supabase', () => {
+    const layout = stripComments(source('app/_layout.tsx'));
+    expect(layout).toContain('const showSuspended = !!session && isSuspended;');
+    expect(layout).toContain('const showAwaiting = !!session && isAwaitingRegistration && !isSuspended;');
+    const files = [
+      'src/app/_layout.tsx',
+      'src/hooks/use-session.tsx',
+      'src/services/milestones.ts',
+      'src/hooks/use-gate-branding.ts',
+      'src/components/GateIdentity.tsx',
+      'src/lib/gateIdentity.ts',
+      'src/components/ui/GymLogo.tsx',
+      'src/components/ui/Timeline.tsx',
+      'src/lib/ui/timelineSpec.ts',
+      'src/components/ui/Button.tsx',
+      'src/components/ui/LiveAlert.tsx',
+      'src/hooks/use-gym-accent-color.tsx',
+      'src/lib/gymAccentCache.ts',
+      'src/hooks/use-profile.ts',
+      'src/app/onboarding/_layout.tsx',
+      'src/app/onboarding/plan.tsx',
+      'src/app/onboarding/body-profile.tsx',
+      '../../supabase',
+    ];
+    expect(spawnSync('git', ['diff', '--quiet', 'HEAD', '--', ...files], { cwd }).status).toBe(0);
   });
 });

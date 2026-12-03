@@ -2,7 +2,7 @@
 title: '37-10 Gates: awaiting registration and gym suspended (MA-31 and MA-32 restyle)'
 type: 'feature'
 created: '2026-12-02'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '2d4ea302'
@@ -77,12 +77,12 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before any edit (count recorded)
-- [ ] pure first: `lib/awaitingSteps.ts` and its test (states, labels, the current step's line, no numbers, French and English through a catalog stub), `lib/logOut.test.ts`
-- [ ] `lib/logOut.ts` additive argument; locale keys en and fr; the two gates
-- [ ] tests: `Gates (Story 37.10)` block and the retargets; stage first, then show a new pin fail against the old gates and against mutations (the inline sequence back in a gate, a `ThemedText`, a `Pressable`, a dropped header role, a dropped focus, a dropped `alert` role, the timeline removed, a step number, the neutral node swapped for the active one, a status colour, a Check again on the suspended gate, a dropped `onFailed`)
-- [ ] diff the frozen files against HEAD
-- [ ] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md`, `sprint-status.yaml` (`37-10` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-10" in the subject
+- [x] baseline: the mobile suite is green before any edit (count recorded)
+- [x] pure first: `lib/awaitingSteps.ts` and its test (states, labels, the current step's line, no numbers, French and English through a catalog stub), `lib/logOut.test.ts`
+- [x] `lib/logOut.ts` additive argument; locale keys en and fr; the two gates
+- [x] tests: `Gates (Story 37.10)` block and the retargets; stage first, then show a new pin fail against the old gates and against mutations (the inline sequence back in a gate, a `ThemedText`, a `Pressable`, a dropped header role, a dropped focus, a dropped `alert` role, the timeline removed, a step number, the neutral node swapped for the active one, a status colour, a Check again on the suspended gate, a dropped `onFailed`)
+- [x] diff the frozen files against HEAD
+- [x] `docs/decisions.md` (dated, newest first, no line citations), `deferred-work.md`, `sprint-status.yaml` (`37-10` to `review`, one `last_updated` line, the epic stays in-progress), the story notes, one local commit with "37-10" in the subject
 
 **Acceptance Criteria:**
 - Given MA-32, then it shows top to bottom the identity block, the 48-pt `pause` in `text-secondary`, the verbatim statement at `headline` as a header that takes focus, and Log out as the only action (secondary), neutral, no Check again, no back, no tab bar, no new sentence; Log out keeps the confirm alert, the five cache clears before `signOut` and the failure alert through the shared `confirmLogOut`, and shows a spinner while signing out.
@@ -92,6 +92,12 @@ context:
 - Given `pnpm --filter @gymos/mobile test`, `pnpm run typecheck`, `pnpm run check:i18n`, mobile lint (warnings not above 73), `scripts/ci-local.sh --only static` and `--only unit` and the sprint-status validator, then they pass (static may fail only on the known load-sensitive `scripts/landing-gate` timing tests; rerun once and say so).
 
 ## Implementation Notes
+
+Built in the right order: the spec and the sprint-status line were committed (`0139e7d0`) before any code. Baseline: 4794 tests in 149 files, green before the first edit. After: 4830 tests in 151 files (36 new: `lib/awaitingSteps.test.ts` 6, `lib/logOut.test.ts` 5, the `Gates (Story 37.10)` block 13 and the standing scans of the three new `EPIC_37_FILES` entries 12). Typecheck, `check:i18n` (806 keys, en and fr in parity) and lint (72 warnings, limit 73) pass. New files: `lib/awaitingSteps.ts` and its test, `lib/logOut.test.ts`; edited: `app/suspended.tsx` and `app/awaiting-registration.tsx` (restyled, Log out through `confirmLogOut`), `lib/logOut.ts` (one additive optional third argument), `locales/en.json` and `fr.json` (message replaced, `steps`, `states`, `stepLabel` added). Deferred-work entries naming 37.10 (36.11's neutral node, 37.7's `confirmLogOut` hand-off, 37.9's reuse of `GateIdentity`) were folded in; none changed the acceptance.
+
+Test edits beyond new tests (retargets, none weakened): the 37.7 pin on the sequence in `logOut.ts` now includes the `onFailed` call in the `catch` (stricter: the same text plus the callback); in the 37.9 block the per-gate pin compares the identity block's position with the styled body instead of the old first `ThemedText`, the "gate logic same text" pin keeps Check again and the three notes and the two titles and drops the inline Log out text (moved to the shared function, pinned in the new block and in `logOut.test.ts` by behaviour), and the byte-identical list lost `lib/logOut.ts` and both locale files (this story edits them); `weeklyRing.source.test.ts`'s three-site pin now reads the profile hook and `lib/logOut.ts`. `EPIC_37_FILES` gained the two gates and `lib/awaitingSteps.ts`. New pins shown failing (edits staged first): the old gates from HEAD fail 9 of the 13 new block tests; fourteen mutations each fail at least one test (secondary dropped, header role dropped, focus dropped, a status colour on the glyph, `onFailed` dropped in a gate and in `logOut.ts`, the alert role dropped, the timeline removed, the spinner dropped, tertiary swapped to secondary, a note dropped, the current step set to the active node, a cache clear dropped in `logOut.ts`, an inline `signOut` in a gate). All restored.
+
+Not proved here: nothing is rendered in a test, so the layout (start alignment, the timeline's node column and wrapping, the button spinner keeping the width, the 44 and 48 pt hit areas, 200% font scale, the scroll), the screen reader order and announcements, Reduce Motion and both themes are device checks (Story 38.1); the weakest phone is 38.6, both in `deferred-work.md`. No `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed. `ci-local --only static` failed twice, both times only on the load-sensitive `scripts/landing-gate` CLI timing tests (8 and 9 `not ok` among tests 227 to 235; every mobile, dashboard and super-admin lint, the i18n check and all other guardrails passed), the known host flake, and was not rerun a third time; `--only unit` failed once on a 5 s timeout of `src/lib/homeHero.test.ts` under load (it passes alone in 6 s) and passed on the rerun (311 s). The epic is not closed here.
 
 ## Spec Change Log
 

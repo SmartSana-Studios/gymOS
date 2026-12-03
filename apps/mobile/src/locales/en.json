@@ -633,11 +633,22 @@
   },
   "awaitingRegistration": {
     "title": "Registration not complete",
-    "message": "Your registration isn't complete yet. Please contact your gym to finish it.",
+    "message": "Your gym is finishing your registration. See the front desk, then check again.",
     "checkAgain": "Check again",
     "checking": "Checking…",
     "stillAwaiting": "Your registration is still not complete.",
-    "refreshFailed": "Couldn't check right now. Please try again."
+    "refreshFailed": "Couldn't check right now. Please try again.",
+    "steps": {
+      "phoneVerified": "Phone verified",
+      "registration": "Registration with your gym",
+      "membership": "Your membership",
+      "youAreHere": "You are here"
+    },
+    "states": {
+      "done": "done",
+      "next": "next"
+    },
+    "stepLabel": "{{title}}, {{state}}"
   },
   "paySession": {
     "title": "Buy a paid session",
