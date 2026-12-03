@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
@@ -70,14 +71,17 @@ describe('sumPlannedDeltas', () => {
     expect(budget.sumPlannedDeltas([entry({ id: 'm', summable: undefined })]).problems).toEqual(['m: summable must be true or false']);
   });
 
-  it('the recorded baseline.json is sound and its measured total is the four measured removals, each counted once', () => {
+  it('the recorded baseline.json is sound, nothing is left to measure and each change is counted once', () => {
     const baseline = JSON.parse(readFileSync(fileURLToPath(new URL('../../perf/baseline.json', import.meta.url)), 'utf8'));
     const result = budget.sumPlannedDeltas(baseline.plannedDeltas);
     expect(result.problems).toEqual([]);
     // 32.7 swap -388,935; 32.12 starter images -336,829; the review fix (design check page out of release) -170,755;
     // 38.3 unused dependencies (expo-symbols font and JS blocked from the bundle) -1,198,957.
-    expect(result.total).toBe(-2095476);
-    expect(result.measured).toBe(4);
+    // Story 38.6 measured the rest: 34.1 tab icons +17,656, 34.2 splash +18,342, light-theme asset files 0.
+    expect(result.total).toBe(-2059478);
+    expect(result.measured).toBe(7);
+    expect(result.pending).toBe(0);
+    expect(baseline.plannedDeltas.filter((e: { measuredDelta: unknown }) => typeof e.measuredDelta !== 'number')).toEqual([]);
   });
 });
 
@@ -176,5 +180,67 @@ describe('formatVerdict', () => {
       'FAIL: JS + assets changed by +1,500,001 B against the allowed +1,500,000 B. Largest growth: assets.png +1,500,001 B.',
     );
     expect(formatVerdict(compareToBaseline(baseline, baseline, BUDGET))).toBe('PASS: JS + assets changed by +0 B against the allowed +1,500,000 B.');
+  });
+});
+
+// Story 38.6 (carried from the Epic 32 review): the release bundle must not hold the dev-only design check page. The export is exercised by
+// `pnpm run perf:bundle -- --check`; the rule that judges its bytes is pinned here.
+describe('the design check page in an exported bundle', () => {
+  // The app has no Node types (test-node-shims.d.ts), so the one Node class these cases need is typed here.
+  type Bytes = { includes(text: string): boolean };
+  const NodeBuffer = (globalThis as unknown as { Buffer: { from(input: string | number[]): Bytes; concat(parts: Bytes[]): Bytes } }).Buffer;
+  const { DESIGN_CHECK_SENTINEL, BUNDLE_SEARCH_CONTROL, checkDevPageAbsent, formatDevPageVerdict } = budget as {
+    DESIGN_CHECK_SENTINEL: string;
+    BUNDLE_SEARCH_CONTROL: string;
+    checkDevPageAbsent: (bytes: Bytes) => { ok: boolean; searchable: boolean; found: boolean };
+    formatDevPageVerdict: (verdict: { ok: boolean; searchable: boolean; found: boolean }) => string;
+  };
+  /** Bytes around the strings, as a Hermes bundle stores them: no separators it can rely on. */
+  const bundleWith = (...strings: string[]) => NodeBuffer.concat([NodeBuffer.from([0xc6, 0x1f, 0xbc, 0x03, 0x00]), ...strings.map((s) => NodeBuffer.from(s)), NodeBuffer.from([0x00, 0xff])]);
+
+  it('passes a bundle that holds the control and not the sentinel', () => {
+    const verdict = checkDevPageAbsent(bundleWith('other', BUNDLE_SEARCH_CONTROL));
+    expect(verdict).toEqual({ ok: true, searchable: true, found: false });
+    expect(formatDevPageVerdict(verdict)).toMatch(/^PASS: /);
+  });
+
+  it('fails a bundle that holds the sentinel, even packed against other strings', () => {
+    const verdict = checkDevPageAbsent(bundleWith(BUNDLE_SEARCH_CONTROL, 'abc', DESIGN_CHECK_SENTINEL, 'def'));
+    expect(verdict).toEqual({ ok: false, searchable: true, found: true });
+    expect(formatDevPageVerdict(verdict)).toMatch(/^FAIL: the dev-only design check page is in the release bundle/);
+  });
+
+  it('fails, rather than passing on nothing, when the control string is not found', () => {
+    const verdict = checkDevPageAbsent(bundleWith('other'));
+    expect(verdict).toEqual({ ok: false, searchable: false, found: false });
+    expect(formatDevPageVerdict(verdict)).toMatch(/proves nothing/);
+  });
+
+  const src = fileURLToPath(new URL('..', import.meta.url));
+  const files = (dir: string, out: string[] = []): string[] => {
+    for (const name of readdirSync(dir)) {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) files(full, out);
+      else if (!/\.test\.tsx?$/.test(name)) out.push(full);
+    }
+    return out;
+  };
+
+  it('the sentinel is in the design check page and in no other source file, and the page draws it', () => {
+    const holders = files(src).filter((file) => readFileSync(file, 'utf8').includes(DESIGN_CHECK_SENTINEL)).map((file) => file.slice(src.length).replace(/^\//, ''));
+    expect(holders).toEqual(['dev/DesignCheck.tsx']);
+    const page = readFileSync(join(src, 'dev/DesignCheck.tsx'), 'utf8');
+    expect(page).toContain(`export const RELEASE_SENTINEL = '${DESIGN_CHECK_SENTINEL}';`);
+    expect(page).toMatch(/<Text[^>]*>\s*\{RELEASE_SENTINEL\}\s*<\/Text>/);
+  });
+
+  it('the control string is a real key of the shipped app', () => {
+    expect(readFileSync(join(src, 'lib/themePreference.ts'), 'utf8')).toContain(`'${BUNDLE_SEARCH_CONTROL}'`);
+  });
+
+  it('--check fails on the page as well as on the size', () => {
+    const script = readFileSync(fileURLToPath(new URL('../../scripts/perf/measure-bundle.mjs', import.meta.url)), 'utf8');
+    expect(script).toContain('checkDevPageAbsent(readFileSync(join(outDir, metadata.bundle)))');
+    expect(script).toContain('process.exit(verdict.ok && devPage.ok ? 0 : 1);');
   });
 });

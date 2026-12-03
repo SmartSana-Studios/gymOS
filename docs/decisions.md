@@ -4,6 +4,94 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-03 — Performance and install-size gate, the owner-independent half: the guards pinned, the release bundle shown free of the design check page, every planned size delta measured; no device number and no Sentry reference yet (mobile revamp, Story 38.6)
+
+**Scope (NFR-032, UX-DR187 to UX-DR190, SM-C2).** Only what needs no owner input and no phone. Story 38.6 stays `in-progress`. No EAS build, no push, nothing sent to production, no telemetry added, no budget changed, no application behaviour changed (the one `src` edit outside tests draws a string on the dev-only design check page).
+
+### Results (the owner fills the empty cells; steps in `apps/mobile/perf/README.md` section 4)
+
+Phone: ____  Network (4G, how confirmed): ____  Backend: ____  Reference build id (tag `perf-baseline-32-1`, `7d0dc274`): ____  Candidate build id and commit: ____  Budget confirmed or changed, by whom and when: ____
+
+| Item | Baseline | Now | Delta | Budget | Verdict |
+|---|---|---|---|---|---|
+| JS bundle, Android export (bundle bytes) | 9,380,421 B | 9,613,156 B | +232,735 B | none of its own | read with the next-but-one row |
+| Assets, Android export (bundle bytes) | 3,529,865 B, 55 files | 1,910,305 B, 75 files | -1,619,560 B | none of its own | read with the next row |
+| JS plus assets (bundle bytes, the `--check` proxy) | 12,910,286 B | 11,523,461 B | -1,386,825 B | growth at most 1,500,000 B | within (a proxy, not the installed size) |
+| Installed size, Android (APK files on the phone) | | | | at most 1,500,000 B above | |
+| Installed size, iOS (App Store Connect) | | | | at most 1,500,000 B above | |
+| Home time to ready, median of 10 | | | | at most 1.10 times | |
+| Home time to ready, 90th percentile | | | | 1.10 times (the budget does not say which statistic) | |
+| Check In time to ready, median of 10 | | | | at most 1.10 times | |
+| Check In time to ready, 90th percentile | | | | 1.10 times (as above) | |
+| Check-in time online, 1.8 store build and candidate, median / p90 | | | | none set (a proposal is in the release runbook) | |
+| Check-in time in airplane mode, 1.8 store build and candidate, median / p90 | | | | none set | |
+| Ring, calendar, leaderboard, candidate only, if timed | none | | | 2 s (master NFR-029) | |
+
+Budget figures are the ones in `perf/baseline.json`, still `awaiting owner confirmation`. The bundle baseline was measured on 2026-11-28; "now" on 2026-12-03 on the same machine with the documented command (the JavaScript figure moved by 2 bytes between runs of the same tree). An over-budget row does not close the story: the owner chooses a fix in the epic that owns the cause, accepts the overage with the reason, or holds the release.
+
+| Sentry `gymos-mobile`, 1.8 release | Window | Issues | Events | Affected users |
+|---|---|---|---|---|
+| iOS build 22 | | | | |
+| Android build 23 | | | | |
+| iOS build 23 | | | | |
+| Android build 24 | | | | |
+
+### The size netting of UX-DR189 (bundle bytes from measured exports; installed size is not measured)
+
+| Item | Bytes | What was measured |
+|---|---|---|
+| Material Icons out, Phosphor subset in (the 32.7 swap) | -388,935 | Android export, JS plus assets; inside it the Material Icons font is -356,840 and the JavaScript -32,095 |
+| Starter images removed (32.12) | -336,829 | JS plus assets; the four files are 343,207 on disk, two were web-only and never bundled |
+| Ten tab-icon template images (34.1) | +13,182 | asset files: 30 new files of 15,287 less the 6 explore and home files of 2,105 (the whole story, with its code, is +17,656) |
+| Light-theme assets | 0 | no light-theme asset file is in the export; the theme is token values inside the JavaScript, not separated |
+| Tajawal fonts | 0 | none shipped: Arabic is deferred |
+| **Net of the UX-DR189 items** | **-712,582** | the sum of the four measured rows above |
+
+Every entry of `plannedDeltas` is now measured and `sumPlannedDeltas` reports -2,059,478 B over 7 entries, none pending: the 32.7 swap -388,935, 32.12 -336,829, the design check page out of release -170,755, 38.3 unused dependencies -1,198,957 (956,416 of it the Material Symbols font), 34.1 +17,656, 34.2 splash +18,342 (`splash-icon.png` +15,455), light-theme assets 0. **That sum is not the saving against 1.8.** The design check page was added after the 32.1 baseline and then removed, so its -170,755 offsets nothing in the baseline; without it the entries come to -1,888,723 against a measured change of -1,386,825. The difference, +501,898 B, is JavaScript of the revamp that no entry names (screens, components, libraries now imported, among them the 2,667 B of `libphonenumber-js/examples.mobile.json`, measured by exporting once with the import stubbed out). The change in asset bytes is accounted for to the byte by the font, image, tab-icon and splash entries.
+
+How 34.1 and 34.2 were measured: one temporary worktree outside the repository, no `.env` file, the lockfile of those commits installed with `--ignore-scripts`, exports at `f9907d52` (before 34.1), `84f909c5` (after) and `337537ad` (after 34.2): 12,270,049, 12,287,705 and 12,306,047 B. The first attempt failed on a registry fetch and the second hung in the install for hours and was stopped; the third, with a time limit, worked. The 32.1 baseline itself was not re-exported.
+
+### The sentinel check (carried from the Epic 32 review)
+
+`perf:bundle -- --check` now also reads the exported Hermes bundle and fails when it holds `gymos-dev-only-design-check-page`, a string only `src/dev/DesignCheck.tsx` has (exported and drawn there, so a minifier cannot drop it while the page is bundled). It first looks for the theme preference key, which every release bundle holds, so a bundle it cannot search fails instead of passing. **Shown failing on a real export:** with the route's `__DEV__` guard removed in a throwaway edit, the bundle was JS 9,644,791 plus assets 1,963,388 (76 files); the size check still said PASS, the sentinel check said FAIL and the exit code was 1. The edit was restored and the clean tree passes. The size budget alone would not have caught the page. The development bundles for Android and iOS were requested from Metro afterwards (HTTP 200, about 19 MB each, with the page in them).
+
+### The guards of UX-DR190 (`lib/perfGuards.source.test.ts`; it measures no speed)
+
+Pinned, because the code has them: no `@react-native-vector-icons/*` or other icon font package; the five tab-icon template pairs at 24, 48 and 72 px, drawn with `renderingMode="template"`; the accent maths named only in `lib/accent.ts`, reached through the memoised resolver (once per gym colour per theme) fed by the one keyed branding cache; one animated value and one finite native-driver timing per `SkeletonGroup`, and no screen skeleton animating on its own; the count-up playing once per mount and key, on one text node with no React state per frame, in three places none of which passes a replay key. Shown failing against the pre-revamp `app-tabs.tsx` and `package.json`.
+
+**Findings (the code does not have these, so they are neither claimed nor pinned):**
+
+1. **"One shared skeleton opacity value per screen" is not true on three screens.** The value is shared per group. The leaderboard draws two groups while loading (own rank and rows, split on purpose by the Epic 35 review fix so the tabs stay mounted), the calendar screen two (hero and grid), and the Streak tab up to three (the streak block, the leaderboard card, the calendar grid). Each is finite and on the native driver. Not changed here; whether it shows on the weakest phone is part of the owner's checks.
+2. **There is no 24 h branding cache.** The branding is cached in memory for the app session and the adjusted colours are memoised in memory (recorded by Story 32.6).
+3. **Smaller, a matter of reading:** `Button` calls the memoised resolver in its render when it is given an `accentColor`; no screen or component passes one (pinned). "Once per first appearance" for the count-up is per mount: a numeral that is remounted counts again, which a source read cannot rule out.
+
+### Coverage and check-in time
+
+Only Home and Check In have a timing mark and a baseline field, and **neither has a device number yet**. The ring, the calendar and the leaderboard have no mark in either build, so they can only be timed by screen recording against the 2 s target, not compared with 1.8. Every other screen is judged by the owner's walks, where "feels slower than 1.8" is a fail. Story 32.1 did not time check-in, so the README now has the screen-recording steps (start: the whole QR inside the preview; end: first frame of the result overlay; 10 runs online and 10 in airplane mode on each of the 1.8 store build and the candidate). The 1.8 store build has no timing marks, so if the phone or network change, the reference for Home and Check In is taken again from the tag build, not the store build.
+
+### The Sentry 1.8 reference: not captured
+
+There is no `~/.sentry-token` in the environment this pass ran in, so **nothing was read from Sentry and nothing was sent to it**, and no other credential was looked for. The read-only queries (by release, over a stated window, for both uploaded pairs: iOS 22 with Android 23 and iOS 23 with Android 24) are written, unrun, in `perf/README.md` section 4.7. Limits that stand whatever the numbers: two gyms in production on 2026-11-25, and 1.8 member-visible from 2026-11-30 at the earliest by the story text (the record does not show it public on 2026-12-03), so rates are noisy and the comparison rests on new issue types, not percentages; the app sets no Sentry user and sends no performance data, so there is no screen-load time there; source maps are not uploaded as far as recorded. On that last point: the installed `@sentry/react-native` skips the Android and Xcode uploads when `SENTRY_DISABLE_AUTO_UPLOAD` is `true`, whether or not a token is present (read in its scripts), but the values of the two EAS `production` variables were not read and no 1.8 event was seen, so "1.8 is unsymbolicated" is `[unverified]`. Pause thresholds are proposed, marked `[ASSUMPTION]`, beside the empty owner fields of the release runbook section 4.
+
+### Unexpected logouts: what exists, and the owner's choice
+
+In code: `hooks/use-session.tsx` subscribes to `onAuthStateChange`, ignores the event name and reports nothing. Sign-out is called in two places, `lib/logOut.ts` (`confirmLogOut`: the suspended gate, the awaiting-registration gate and, since Story 37.7, the onboarding plan step) and `hooks/use-profile.ts` (Profile), so **four screens, not the three the story names**, each behind a confirm alert. No analytics event and no Sentry call marks a sign-out, chosen or forced. A forced one (the auth library ending a session whose refresh is refused, from the library's documented behaviour, not tried here) is therefore indistinguishable today.
+
+| Option | What it is | Cost and limit |
+|---|---|---|
+| A. Watch | member and support reports, and what the owner sees in the walks | no code, no build change; only what somebody reports, no count |
+| B. One analytics-only event | an event on a sign-out nobody chose: the two chosen paths set a flag, a separate listener sends the event when a signed-out event arrives without it; a test; no change to session logic | touches the two sign-out call sites and must be in the production build; **1.8 does not send it, so there is no 1.8 number to compare with**, only a count on 1.9 |
+
+**Owner's choice:** ____ (checklist row B24). Neither is built.
+
+### Deferred work folded in
+
+The 27 `deferred-work.md` entries that close in 38.6 are marked: the weakest-phone checks became rows WP-01 to WP-19 of `perf/README.md` section 4.6 (WP-20 to WP-22 add the weak-phone halves of three checklist rows), the baseline and installed-size entries became sections 4.2 and 4.3, the sentinel and the planned deltas are done, the phone example size is measured. One is not a measurement and was not built: the Book and Cancel buttons' spoken labels without the class name need the owner's wording call (WCAG 2.5.3). The `SENTRY_AUTH_TOKEN` question is only partly answered (above).
+
+**Not proved here.** Anything on a phone or a build: installed size, any screen or check-in time, smoothness; any Sentry figure; that the Sentry queries are accepted as written; that the owner's build commands work from the tag; the iOS bundle size (only Android is measured).
+
+---
+
 ## 2026-12-03 — Release candidate, the owner-independent half: master merged, the gate run (not green as one run), the release runbook written, the licences surface declined (mobile revamp, Story 38.5)
 
 **Scope.** Only what needs no owner input. Story 38.5 stays `in-progress`: the version confirmation, the development build and everything store-facing are still owed. Nothing was pushed, no pull request opened, no remote build or submission made, nothing applied to production, no version field edited, no application code changed.

@@ -68,6 +68,10 @@ const SCHEMES: readonly Scheme[] = ['dark', 'light'];
 type Mode = 'device' | Scheme;
 const MODES: readonly Mode[] = ['device', 'dark', 'light'];
 
+// Story 38.6: `perf:bundle -- --check` searches the exported release bundle for this string and fails when it is there, which means this page was bundled
+// (scripts/perf/budget.mjs, `DESIGN_CHECK_SENTINEL`). Only this file may hold it, and the page draws it and exports it, so that no minifier can drop it while the page is bundled.
+export const RELEASE_SENTINEL = 'gymos-dev-only-design-check-page';
+
 /** Colour rows: the role, its colour, and the colour it is measured against. */
 const COLOUR_ROWS: readonly {
   name: string;
@@ -829,6 +833,9 @@ function Page({ mode, onMode }: { mode: Mode; onMode: (mode: Mode) => void }) {
       <ToastHost>
         <ScrollView contentContainerStyle={styles.content}>
           <Text variant="title">Design check</Text>
+          <Text variant="body-small" themeColor="textSecondary">
+            {RELEASE_SENTINEL}
+          </Text>
 
           <Text variant="body-small" themeColor="textSecondary" style={styles.section}>
             Theme for this page. Device follows the phone; Dark and Light force one for this page only and never change a saved setting.

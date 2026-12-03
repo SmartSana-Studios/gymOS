@@ -27,7 +27,7 @@ Nothing from the revamp is released before all of these.
 | # | Precondition | State on 2026-12-03 | Done (date) |
 |---|---|---|---|
 | P1 | 1.8 is public in both stores (PRD section 5) | Not recorded as public. On 2026-11-28 it was not. The engagement start in production is Monday 2026-12-21; 1.8 must be public before it or the first week is lost for later updaters. | ____ |
-| P2 | Story 38.6 comparison done; every over-budget item decided by the owner | not started | ____ |
+| P2 | Story 38.6 comparison done; every over-budget item decided by the owner | bundle bytes measured (1,386,825 B below the 32.1 bundle: `docs/decisions.md` 38.6); no device number, no Sentry reference | ____ |
 | P3 | Story 38.7: the owner's written acceptance in the review checklist | not started | ____ |
 | P4 | Section 6 (Apple duplicate-app risk): all four fields filled | empty | ____ |
 | P5 | The review login confirmed on production (section 7) | not checked | ____ |
@@ -97,7 +97,7 @@ Claude prepares the text and the click path; it does not click and does not choo
 - **App Store:** phased release, about seven days, pausable within the first seven days. A member can still update by hand from the store during a phased release `[unverified]`.
 - **Google Play:** a staged rollout set by hand in Play Console, starting percentage chosen by the owner.
 - **Stop rule:** the owner pauses (App Store) or halts (Play) when the Story 38.6 comparison crosses the owner's thresholds below. Claude reports the numbers and does not continue or halt on its own.
-- Read at the start, after each percentage step and at 100%: Sentry project `gymos-mobile` by release (read-only token), new issue types on 1.9 that 1.8 does not have, event and affected-user counts over the same window, crash breadcrumbs, and support or owner reports of unexpected sign-ins or a slow Home or Check In. Mobile source maps are not uploaded as far as recorded (Story 38.6 re-checks: the EAS `production` environment now has a variable named `SENTRY_AUTH_TOKEN` beside `SENTRY_DISABLE_AUTO_UPLOAD`), so triage is from breadcrumbs and tags. Production has few gyms, so rates are noisy.
+- Read at the start, after each percentage step and at 100%: Sentry project `gymos-mobile` by release (read-only token), new issue types on 1.9 that 1.8 does not have, event and affected-user counts over the same window, crash breadcrumbs, and support or owner reports of unexpected sign-ins or a slow Home or Check In. Mobile source maps are not uploaded as far as recorded, so triage is from breadcrumbs and tags. Story 38.6 read the installed Sentry SDK: its Android and Xcode upload steps are skipped when `SENTRY_DISABLE_AUTO_UPLOAD` is `true`, token or not; the values of the two EAS `production` variables of those names were not read, and no 1.8 event was read to see whether its frames are readable `[unverified]`. Production has few gyms, so rates are noisy. The commands are in `apps/mobile/perf/README.md` section 4.7. **The 1.8 reference numbers are not captured yet** (Story 38.6 had no Sentry token): capture them before the first rollout step.
 
 | Decision | Owner's value |
 |---|---|
@@ -106,15 +106,17 @@ Claude prepares the text and the click path; it does not click and does not choo
 | Play: later steps and the wait between them | ____ |
 | Who reads the numbers, and when | ____ |
 
-| Pause or halt threshold (Story 38.6 proposes, the owner sets) | Owner's value |
-|---|---|
-| New issue types on 1.9 absent from 1.8 | ____ |
-| Crash events per release over the same window | ____ |
-| Affected users per release over the same window | ____ |
-| Home time to ready against 1.8 | ____ |
-| Check In time to ready against 1.8 | ____ |
-| Check-in time (scan decoded to result overlay) | ____ |
-| Reports of unexpected sign-ins or of slowness | ____ |
+| Pause or halt threshold (Story 38.6 proposes, the owner sets) | Proposal `[ASSUMPTION]`, not decided | Owner's value |
+|---|---|---|
+| New issue types on 1.9 absent from 1.8 | Pause on any new fatal type that reaches 2 members, or any new fatal type at launch, sign-in or check-in; read every other new type the same day | ____ |
+| Crash events per release over the same window | Pause when 1.9 has at least 3 fatal events and more than 1.8 over the same window (fewer phones run 1.9 during a rollout, so more is a strong signal) | ____ |
+| Affected users per release over the same window | Pause when 2 or more members hit the same crash on 1.9 that 1.8 does not have | ____ |
+| Home time to ready against 1.8 | Before release only (Sentry holds no screen time): do not start the rollout when the median is over 1.10 times the 1.8 median (the budget as it stands) | ____ |
+| Check In time to ready against 1.8 | The same, 1.10 times | ____ |
+| Check-in time (scan decoded to result overlay) | Before release only: do not start the rollout when the median is more than 10% slower than the 1.8 store build, online or in airplane mode | ____ |
+| Reports of unexpected sign-ins or of slowness | Pause on 2 members reporting the same thing in one stage, or on one the owner reproduces | ____ |
+
+The proposals rest on no measured rate: the 1.8 reference is not captured, and with two gyms a threshold of a few events is about the smallest that is not noise. The owner replaces or accepts each one in the last column.
 
 ## 5. Rollback
 
@@ -332,4 +334,4 @@ A development build is **not** a measurement build. Method, reference phone and 
 4. Write the backend next to every number: the EAS `preview` environment holds a Supabase URL and key (values not read here) and no Sentry DSN. Use the same backend for both builds.
 5. Both builds and the store app share one application id: install one, measure, uninstall, install the next. If the phone or network differ from the Story 32.1 setup, measure the 1.8 store build the same day.
 6. Ten cold starts per screen (Home, Check In), installed size by `adb`, check-in time by screen recording, same count online and in airplane mode.
-7. The rest of Story 38.6 (bundle check with the DesignCheck sentinel, planned deltas, Sentry reference numbers for 1.8, the logout-signal choice, proposed thresholds for section 4) is that story's.
+7. Story 38.6 (2026-12-03) did the parts that need no phone: the bundle check with the design check page sentinel, the planned size deltas, the proposed thresholds of section 4 and the exact owner steps, which now live in `apps/mobile/perf/README.md` section 4 (use those; this list is the short form). Still the owner's: the two builds, every device number, the Sentry 1.8 reference, the logout-signal choice and the thresholds.

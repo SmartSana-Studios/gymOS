@@ -90,6 +90,7 @@
     "note": "Proposal carried from the spine: 1.5 MB read as decimal bytes above the installed baseline after removals; Home and Check In time to ready at most 1.10 times baseline. The owner confirms or changes both numbers."
   },
   "plannedDeltasRule": "Story 38.6 adds up measuredDelta over the entries with summable true (an estimate with a null measuredDelta is still to be measured). An entry with summable false is a breakdown of the entry named in breakdownOf and is never added, or the same bytes count twice.",
+  "plannedDeltasNote": "The sum of the summable entries is not the change against the 32.1 baseline: the design check page that 32-review-design-check removed was added after the baseline, and screen code is in no entry. The change against the baseline is the candidate export minus the bundle block (docs/decisions.md, Story 38.6).",
   "plannedDeltas": [
     {
       "id": "32.7-swap",
@@ -163,12 +164,48 @@
     {
       "id": "34.1-tab-icons",
       "story": "34.1",
-      "change": "addition",
+      "change": "net",
       "summable": true,
-      "item": "tab-icon PNG pairs",
-      "bytes": null,
-      "flag": "estimate",
-      "measuredDelta": null
+      "item": "ten tab-icon template pairs added and the explore and home icons removed, with the tab bar code of the story (JS bundle plus assets)",
+      "bytes": 17656,
+      "flag": "measured",
+      "measuredDelta": 17656,
+      "measuredNote": "2026-12-03, Story 38.6, Android export, same machine, one temporary worktree outside the repo with no .env file, lockfile of the commit installed with --ignore-scripts. Bundle numbers only, not installed size. Before (84f909c5~1 = f9907d52): JS 9,431,965 + assets 2,838,084 (52 files) = 12,270,049 bytes. After (84f909c5): JS 9,436,439 + assets 2,851,266 (76 files) = 12,287,705 bytes. JS +4,474, assets +13,182. The estimate of 34.1 was about 12 KB of PNG."
+    },
+    {
+      "id": "34.1-tab-icon-files",
+      "story": "34.1",
+      "change": "net",
+      "summable": false,
+      "breakdownOf": "34.1-tab-icons",
+      "item": "the tab-icon image files alone: ten template images at 1x, 2x and 3x (30 files) minus the six explore and home files",
+      "bytes": 13182,
+      "flag": "measured",
+      "measuredDelta": 13182,
+      "measuredNote": "2026-12-03: summed from the asset list of the two exports of 34.1-tab-icons: 30 new files 15,287 bytes, 6 removed files 2,105 bytes."
+    },
+    {
+      "id": "34.2-splash",
+      "story": "34.2",
+      "change": "net",
+      "summable": true,
+      "item": "branded launch: the 576 px splash mark, LaunchOverlay in, the starter animation out (JS bundle plus assets)",
+      "bytes": 18342,
+      "flag": "measured",
+      "measuredDelta": 18342,
+      "measuredNote": "2026-12-03, Story 38.6, Android export, same machine, one temporary worktree outside the repo with no .env file, lockfile of the commit installed with --ignore-scripts. Bundle numbers only, not installed size. Before (84f909c5, the same apps/mobile code as 337537ad~1): JS 9,436,439 + assets 2,851,266 = 12,287,705 bytes. After (337537ad): JS 9,439,326 + assets 2,866,721 = 12,306,047 bytes. JS +2,887, assets +15,455."
+    },
+    {
+      "id": "34.2-splash-png",
+      "story": "34.2",
+      "change": "net",
+      "summable": false,
+      "breakdownOf": "34.2-splash",
+      "item": "splash-icon.png redrawn at 576 x 336",
+      "bytes": 15455,
+      "flag": "measured",
+      "measuredDelta": 15455,
+      "measuredNote": "2026-12-03: splash-icon.png in the two exports of 34.2-splash: 6,049 then 21,504 bytes."
     },
     {
       "id": "light-assets",
@@ -176,9 +213,10 @@
       "change": "addition",
       "summable": true,
       "item": "any light-theme assets",
-      "bytes": null,
-      "flag": "estimate",
-      "measuredDelta": null
+      "bytes": 0,
+      "flag": "measured",
+      "measuredDelta": 0,
+      "measuredNote": "2026-12-03, Story 38.6: the asset list of the candidate export holds, from apps/mobile/assets, splash-icon.png and the 30 tab-icon files only (the other images are expo-router's own and the fonts are 18 Barlow files): no light-theme asset file was added. The light theme is token values inside the JS bundle, which are not separated and so are not in this figure."
     }
   ]
 }

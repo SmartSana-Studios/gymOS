@@ -96,6 +96,31 @@ export function compareToBaseline(fresh, baseline, maxGrowthBytes) {
   return { ok: growthBytes <= maxGrowthBytes, growthBytes, maxGrowthBytes, largestGrowth };
 }
 
+/**
+ * Story 38.6 (carried from the Epic 32 review): the dev-only design check page (src/dev/DesignCheck.tsx) must not reach a release build. The import test
+ * proves the source; this proves the exported Hermes bundle. The sentinel is a string only that file holds (it draws it on the page), so finding its bytes
+ * in the bundle means the page was bundled. The control is a string every release bundle holds (the theme preference key): if it is not found, the search
+ * itself cannot read this bundle and the check fails instead of passing on nothing. Both are ASCII, which Hermes stores byte for byte.
+ */
+export const DESIGN_CHECK_SENTINEL = 'gymos-dev-only-design-check-page';
+export const BUNDLE_SEARCH_CONTROL = 'gymos.themePreference';
+
+/** `bytes` is the exported JavaScript (Hermes) bundle as a Buffer. */
+export function checkDevPageAbsent(bytes) {
+  const searchable = bytes.includes(BUNDLE_SEARCH_CONTROL);
+  const found = bytes.includes(DESIGN_CHECK_SENTINEL);
+  return { ok: searchable && !found, searchable, found };
+}
+
+export function formatDevPageVerdict(verdict) {
+  if (!verdict.searchable) {
+    return `FAIL: the control string "${BUNDLE_SEARCH_CONTROL}" is not in the exported bundle, so the search for the design check page proves nothing.`;
+  }
+  return verdict.found
+    ? `FAIL: the dev-only design check page is in the release bundle ("${DESIGN_CHECK_SENTINEL}", src/dev/DesignCheck.tsx).`
+    : 'PASS: the dev-only design check page is not in the release bundle.';
+}
+
 const nf = (n) => n.toLocaleString('en-US');
 
 export function formatBundleBlock(bundle) {
