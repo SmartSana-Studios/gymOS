@@ -2,7 +2,7 @@
 title: '38-1 The owner review checklist (31 routes, four walks, one source test)'
 type: 'feature'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: 'c9849f01'
@@ -57,13 +57,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] baseline: the mobile suite is green before the first edit (count recorded)
-- [ ] read the statuses of the unverified behaviours and the payment states from the decisions entries and sprint-status lines
-- [ ] extract and read every `deferred-work.md` entry that names 38.1; group by route
-- [ ] write the checklist (generated rows verified against the route files)
-- [ ] write the source test; show it fail against a broken copy of the checklist (a dropped row, a duplicate id, a wrong path, a bad Result word, a bad Round)
-- [ ] mark the entries in `deferred-work.md`; add the follow-ups of this story
-- [ ] `docs/decisions.md` entry, sprint-status `review` line, spec closure; one local commit with "38-1" in the subject
+- [x] baseline: the mobile suite is green before the first edit (count recorded)
+- [x] read the statuses of the unverified behaviours and the payment states from the decisions entries and sprint-status lines
+- [x] extract and read every `deferred-work.md` entry that names 38.1; group by route
+- [x] write the checklist (generated rows verified against the route files)
+- [x] write the source test; show it fail against a broken copy of the checklist (a dropped row, a duplicate id, a wrong path, a bad Result word, a bad Round)
+- [x] mark the entries in `deferred-work.md`; add the follow-ups of this story
+- [x] `docs/decisions.md` entry, sprint-status `review` line, spec closure; one local commit with "38-1" in the subject
 
 **Acceptance Criteria:**
 - Given the IA table, then the checklist has exactly 31 route rows in IA order, each with the route path, the file under `apps/mobile/src/app` and "reached from", MA-22 appears once in a note, and the test proves every file exists.
@@ -77,7 +77,15 @@ context:
 
 ## Implementation Notes
 
-(filled at closure)
+Built in the right order: Phase 0 (`epic-38-context.md`), the spec and the sprint-status line were committed (`864a5c34`) before any other work. Baseline: 4843 tests in 151 files, green. After: 4874 tests in 152 files (31 new, all in `lib/reviewChecklist.source.test.ts`). Typecheck, `check:i18n` and lint pass (see the sprint-status line for the figures). New files: the checklist (about 120 KB), the test, the context and this spec; edited: `deferred-work.md` (78 entries marked moved, a follow-up section), `docs/decisions.md`, `sprint-status.yaml`. No file under `apps/mobile/src` other than the new test changed; no existing test was edited.
+
+How the checklist was built: the 31 rows come from the EXPERIENCE.md route table and the test also proves that every screen file under `apps/mobile/src/app` (layouts and the dev page aside) is a row. The walk tables and the extras were generated from one list so the four walks cannot drift. The deferred-work entries were extracted by script (every entry whose text names 38.1, 78 of them) and read in full; each became one or more rows grouped by route, condensed with its source named; the `docs/decisions.md` entries of Epics 33 to 35 that record device checks `deferred-work.md` does not (tab bar, launch, Home, Check In, Classes, Streak numeral, Shield, calendar) became the DD rows; older Epic 30 and 31 entries that wait for "the device pass" became the DX rows. The deferred table statuses were read from the decisions entries and the code (`hooks/use-classes.ts` for the MA-16 suspended toast), not assumed.
+
+Marking convention: earlier closures write "CLOSED date by story" or "MOVED by story" at the start of the entry's summary. These entries are marked "Moved to the owner review checklist, row DW-nn" and not CLOSED, because the device check itself is run by the owner in 38.7.
+
+Mutation proof (edits staged first, the file restored from the index after each run): a dropped MA-29 row in Walk 3, a wrong route file name, a Result word `passed`, a Round `4`, a MA-22 row in the route table and a filled decision cell each failed the test they target; the unmodified file passes.
+
+Not proved here: whether any screen passes (that is the owner's pass), whether the 78 condensed rows lost a check the original entry made (the originals stay in `deferred-work.md` and are linked by id), and that the French strings quoted in the FR table match the catalogue exactly (they were copied from the entries, not from `fr.json`). `ci-local --only static` failed twice, both times only on the load-sensitive `scripts/landing-gate` CLI timing tests (the known host flake; every lint and the i18n check passed); the full mobile suite had one `homeHero.test.ts` timeout under load that passes alone (29 of 29); lint 72 warnings, 0 errors; no `src/dev` or `__DEV__` file was touched, so no DEV bundle request was needed.
 
 ## Spec Change Log
 
