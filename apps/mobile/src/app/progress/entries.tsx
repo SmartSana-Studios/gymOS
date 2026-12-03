@@ -31,7 +31,7 @@ import {
 } from '@/services/progress';
 
 // Story 36.6: the rules the screen used to hold inline (the field names without values, the newest-first order, which rows may delete) live in lib/progressEntriesView.ts,
-// pure and tested; the screen keeps the load flow and the delete flow as the same text and composes components/progress/*.
+// pure and tested; the screen keeps the load flow and the delete flow as the same text and composes the components of components/progress.
 
 /** Story 10.3 Task 7: resolves Story 10.1's deferred entry-delete
  * affordance -- the first list view of raw entries in this codebase.

@@ -5,7 +5,7 @@ import { Linter } from 'eslint';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { HEX_NUMBER_PATTERN, HEX_PATTERN, NAMED_PATTERN, PLATFORM_COLOR_PATTERN, RGB_PATTERN, selectors, selectorsForFixtures } from '../../eslint/hex-rule.js';
+import { COMPOSITE_KEY_PATTERN, HEX_NUMBER_PATTERN, HEX_PATTERN, NAMED_PATTERN, NAMED_WORD_PATTERN, PLATFORM_COLOR_PATTERN, RGB_PATTERN, selectors, selectorsForFixtures } from '../../eslint/hex-rule.js';
 
 // Story 32.2 (FR-252, UX-DR11): no hard-coded colour outside
 // src/constants/tokens.ts. `eslint/hex-rule.js` fails the lint on a literal;
@@ -65,6 +65,9 @@ function literalCount(rel: string, source = readFileSync(`${MOBILE_ROOT}/${rel}`
       text = node.rawText ?? node.text;
     }
     if (text !== undefined && (HEX_PATTERN.test(text) || RGB_PATTERN.test(text))) count += 1;
+    // A named colour inside a composite style value (a whole-string name is already counted above).
+    const owner = ts.isTemplateHead(node) ? node.parent.parent : ts.isTemplateMiddle(node) || ts.isTemplateTail(node) ? node.parent.parent.parent : node.parent;
+    if (text !== undefined && rel !== FIXTURE_FILE && !NAMED_PATTERN.test(text) && NAMED_WORD_PATTERN.test(text) && ts.isPropertyAssignment(owner) && COMPOSITE_KEY_PATTERN.test(owner.name.getText(file))) count += 1;
     ts.forEachChild(node, visit);
   };
   visit(file);
@@ -103,6 +106,9 @@ describe('hex-literal ratchet', () => {
     expect(literalCountOf("const a = 'white'; const b = 'transparent'; const c = 'Peru';")).toBe(1);
     expect(literalCountOf("const a = 0xE0971F; const b = 0xff;")).toBe(1);
     expect(literalCountOf("import { PlatformColor } from 'react-native'; const a = PlatformColor('x');")).toBe(2);
+    expect(literalCountOf("const s = { boxShadow: '0 2px 4px black', filter: `drop-shadow(0 0 2px red)`, note: 'the black belt' };")).toBe(2);
+    expect(literalCountOf("const s = { boxShadow: `${x}px 2px navy`, textShadow: `0 0 ${y}px gold` };")).toBe(2);
+    expect(literalCountOf("import * as ReactNative from 'react-native'; const a = ReactNative.PlatformColor('x');")).toBe(1);
     expect(literalCountOf("const a = 0xE0971F; const b = 'red';", FIXTURE_FILE)).toBe(0);
     expect(literalCountOf("const a = '#FF00AA';", FIXTURE_FILE)).toBe(1);
   });
@@ -164,6 +170,31 @@ describe('the rule itself fails on a hard-coded colour', () => {
       "import { PlatformColor } from 'react-native';",
     ]) {
       expect(report(code).length, code).toBeGreaterThan(0);
+    }
+  });
+
+  it('reports a named colour inside a composite style value and a colour read through a namespace (Epic 38 review)', () => {
+    for (const code of [
+      "const s = { boxShadow: '0 2px 4px black' };",
+      "const s = { textShadow: '1px 1px navy, 0 0 2px transparent' };",
+      "const s = { filter: 'drop-shadow(0 0 2px red)' };",
+      "const s = { experimental_backgroundImage: 'linear-gradient(white, transparent)' };",
+      "const s = { border: '1px solid gold' };",
+      'const s = { boxShadow: `${x}px 2px black` };',
+      "const c = ReactNative.PlatformColor('label');",
+      "const c = ReactNative['DynamicColorIOS']({});",
+      'const f = ReactNative.PlatformColor;',
+    ]) {
+      expect(report(code), code).toHaveLength(1);
+    }
+    for (const code of [
+      "const s = { boxShadow: '0 2px 4px transparent' };",
+      "const s = { title: 'the black belt' };",
+      "const s = { filter: 'status=eq.flagged' };",
+      'const s = { boxShadow: look.boxShadow };',
+      'const c = theme.colors.background;',
+    ]) {
+      expect(report(code), code).toEqual([]);
     }
   });
 

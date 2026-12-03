@@ -35,7 +35,7 @@ import {
 } from '@/services/workoutPlan';
 
 // Story 36.7: the rules the screen used to hold inline (the ordinal, the completion line, which Mark buttons may be pressed) live in lib/workoutPlanView.ts, pure and tested;
-// the screen keeps the load flow and the completion flows as the same text, adds the scroll container (UX-DR208) and the pull to refresh, and composes components/workout/*.
+// the screen keeps the load flow and the completion flows as the same text, adds the scroll container (UX-DR208) and the pull to refresh, and composes the components of components/workout.
 
 /** Story 13.3 (Task 4, Subtask 4.5): a flat, non-tab full-screen route
  * mirroring `plan.tsx`/`renew.tsx`'s placement convention -- reached via

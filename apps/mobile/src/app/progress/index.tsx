@@ -40,7 +40,7 @@ import {
 
 // Story 36.4: the calculations (the chart geometry, the measurement rows, the delta rule, the weight summary) live in lib/progressView.ts, pure and tested. The delta rule
 // returns a role, `success` or `neutral`, and the weight block reads that role's status text colour: green toward the goal, the quiet grey otherwise, never red (EXPERIENCE
-// MA-15). Story 36.5 redrew the screen on the shared components: this file holds the data flow and composes `components/progress/*` and `components/WeightChart.tsx`.
+// MA-15). Story 36.5 redrew the screen on the shared components: this file holds the data flow and composes the `components/progress` folder and `components/WeightChart.tsx`.
 const NO_ENTRIES: ProgressEntryRow[] = [];
 
 /** MA-15. On mount, resolves the caller's own member id (`getCurrentMember`,

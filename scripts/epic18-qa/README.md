@@ -8,6 +8,11 @@ cd apps/mobile && EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 EXPO_PUBLIC_SU
 ```
 Mobile: http://localhost:8081 (web build). `apps/mobile/.env.local` points at a tunnel, so the env override above is required.
 
+The seed takes `+237 699000001` away from whichever local gym holds it (after the Epic 19 or Epic 30-31 seed: phone A, with everything recorded for that member). Run that seed again to get phone A back. To remove only this world (it survives the Epic 30-31 teardown; do this before `scripts/ci-local.sh`):
+```
+docker exec -i supabase_db_gym_os psql -U postgres -v ON_ERROR_STOP=1 -q < scripts/epic18-qa/reset.sql
+```
+
 ## Accounts — password for all: `Epic18Pass!`
 Dashboard (http://localhost:3000/auth/login): `owner@` · `supervisor@` · `manager@` · `receptionist@` · `coach@` + `epic18qa.test`.
 Member app: phone `+237 699000001`, OTP `123456` (Awaiting Mobile).

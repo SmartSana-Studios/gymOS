@@ -21,7 +21,7 @@ const a = await add("phone A (OTP 123456)", "Phone Guest A", { phone: PHONE_A, s
 const b = await add("phone B (OTP 123456)", "Phone Guest B", { phone: PHONE_B, sub: "active" }, "your phone, second account");
 
 // Give Paid Pat and Lapsed Lena their sessions through the real desk RPC, then age Lena's.
-const find = async (name) => must(await w.clients.owner.from("members").select("id").eq("name", name).single(), name).id;
+const find = async (name) => must(await w.clients.owner.from("members").select("id").ilike("name", name).single(), name).id;
 must(await w.clients.receptionist.rpc("record_session_payment", { p_member_id: paid.id, p_method: "cash", p_reason: "QA seed receipt" }), "pat session");
 must(await w.clients.receptionist.rpc("record_session_payment", { p_member_id: lapsed.id, p_method: "cash", p_reason: "QA seed receipt" }), "lena session");
 psql(`update guest_sessions set usable_until = now() - interval '1 day' where member_id = '${lapsed.id}'`);

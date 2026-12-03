@@ -71,18 +71,19 @@ Only the owner can do this section. Fill the table in `docs/decisions.md` (entry
 
 ### 4.2 The two builds
 
-The reference build comes from the tag `perf-baseline-32-1` (`7d0dc274`, the last commit with no revamp change to a screen; local only until the branch is pushed). The candidate comes from the head of `feat/mobile-revamp`: write its hash.
+The reference build comes from the tag `perf-baseline-32-1` (`7d0dc274`, the last commit with no revamp change to a screen; local only until the branch is pushed). The candidate comes from the head of `feat/mobile-revamp` at the time you build: write its hash. If the Story 38.7 walks cause rework, or master is merged in again, build and measure the candidate again.
 
 ```
 # from the repository root
+REPO=$(git rev-parse --show-toplevel)
 git rev-parse --short 'perf-baseline-32-1^{commit}'   # must print 7d0dc274
-git worktree add ../gym_os-perf perf-baseline-32-1
-cd ../gym_os-perf && pnpm install --frozen-lockfile
-cp ../gym_os/apps/mobile/google-services.json apps/mobile/
+git worktree add "$HOME/gym_os-perf" perf-baseline-32-1     # /workspaces itself is not writable in the dev container
+cd "$HOME/gym_os-perf" && pnpm install --frozen-lockfile
+cp "$REPO/apps/mobile/google-services.json" apps/mobile/
 cd apps/mobile && EXPO_PUBLIC_PERF_MARKS=1 npx eas-cli build --platform android --profile preview --clear-cache
 
 # the candidate, from your normal checkout, tree clean
-cd ../../../gym_os/apps/mobile
+cd "$REPO/apps/mobile"
 git -C ../.. status --short                           # must print nothing
 git -C ../.. rev-parse --short HEAD                   # write it down
 EXPO_PUBLIC_PERF_MARKS=1 npx eas-cli build --platform android --profile preview --clear-cache
@@ -109,6 +110,8 @@ All builds and the store app share one application id: uninstall, install one AP
 If your phone or network differ from those of an earlier reference number, take the reference again on the same day.
 
 ### 4.4 Check-in time, by screen recording
+
+**The 1.8 store build talks to production: every scan with it, online or queued offline and synced later, creates a real attendance row in a live gym.** Do these recordings only with a test member you choose, at a gym you choose, and tell that gym. Test member and gym: ____
 
 On the **1.8 store build** and on the candidate: 10 scans online and 10 in airplane mode on each (40 recordings). No code change and no mark: record the screen (`adb shell screenrecord /sdcard/scan.mp4`, or the phone's recorder) and step through the frames.
 

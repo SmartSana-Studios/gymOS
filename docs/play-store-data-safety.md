@@ -18,7 +18,7 @@ See "What changed since the last revision" at the bottom.
 changed; no SDK that collects or sends data was added, removed or re-versioned
 (five UI packages left `apps/mobile`: `@expo/ui`, `expo-symbols`,
 `expo-glass-effect`, `react-native-gesture-handler`, the Material Icons set;
-`expo-glass-effect` stays linked through `expo-router`). No answer below changes
+`expo-glass-effect` stays linked through `expo-router`, and `react-native-gesture-handler` stays linked as a peer of the router's drawer). No answer below changes
 because of the revamp. **The data-type tables were not re-derived** against the
 migrations added after `0084` (production was at `0195` when last recorded), so
 do not read this note as a current full derivation.

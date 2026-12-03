@@ -17,7 +17,7 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // (docs/decisions.md#2026-07-15 "Onboarding/account-recovery channel
 // policy") -- there is no URL for a session to ever arrive in.
 // No `Database` generic -- matches every other Supabase client in this
-// project (apps/dashboard/lib/supabase/*.ts), which are deliberately
+// project (the files of apps/dashboard/lib/supabase), which are deliberately
 // loosely-typed and rely on packages/types' Zod schemas for validation
 // instead (see apps/dashboard/services/members.ts's own comment on this).
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {

@@ -21,3 +21,7 @@ declare module 'node:child_process' {
   /** Story 35.8: epic35Screens.source.test.ts asks git whether the frozen goal logic files differ from HEAD (`git diff --quiet`, exit status 0 when identical). */
   export function spawnSync(command: string, args: string[], options: { cwd: string }): { status: number | null };
 }
+declare module 'node:module' {
+  /** Epic 38 review: hexAndDeadCode.source.test.ts loads metro.config.js as Metro does and reads a JSON file of an installed package. */
+  export function createRequire(from: string): (id: string) => unknown;
+}

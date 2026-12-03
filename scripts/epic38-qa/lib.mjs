@@ -22,6 +22,27 @@ export function hostOf(value) {
   try { return new URL(value).hostname; } catch { return null; }
 }
 
+/** True for a Docker endpoint on this machine: a Unix socket, a Windows pipe, or a TCP address on a local host. */
+export const isLocalDockerEndpoint = (endpoint) => /^(unix|npipe):\/\//.test(endpoint) || (/^tcp:\/\//.test(endpoint) && LOCAL_HOSTS.has(hostOf(endpoint) ?? ""));
+
+/**
+ * The database is reached with `docker exec`, so the Docker daemon decides which machine is touched: DOCKER_HOST, DOCKER_CONTEXT and the context chosen
+ * with `docker context use` can all point at a remote one. Throws unless the endpoint the CLI would use is local. Returns it.
+ */
+export function assertLocalDocker() {
+  let endpoint = process.env.DOCKER_HOST ?? "";
+  if (!endpoint) {
+    try {
+      // With no name, `context inspect` reads the current context, DOCKER_CONTEXT included. It reads local config only and contacts no daemon.
+      endpoint = execFileSync("docker", ["context", "inspect", "-f", "{{.Endpoints.docker.Host}}"], { stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
+    } catch {
+      throw new Error("refusing to run: the Docker context (DOCKER_CONTEXT or the current one) cannot be read, so the daemon cannot be verified as local");
+    }
+  }
+  if (!isLocalDockerEndpoint(endpoint)) throw new Error("refusing to run: DOCKER_HOST or the Docker context points at a daemon that is not on this machine. This kit never touches production.");
+  return endpoint;
+}
+
 /** Throws unless every database or API URL this process can see is local. Returns what it checked. */
 export function assertLocal() {
   const checked = [];
@@ -39,6 +60,7 @@ export function assertLocal() {
   const url = line ? line.slice(line.indexOf("=") + 1).trim() : "";
   if (!LOCAL_HOSTS.has(hostOf(url) ?? "")) bad("apps/dashboard/.env.local NEXT_PUBLIC_SUPABASE_URL", url);
   checked.push(`dashboard .env.local=${hostOf(url)}`);
+  checked.push(`docker=${assertLocalDocker().split(":")[0]}`);
   try {
     execFileSync("docker", ["inspect", "-f", "{{.State.Running}}", DB_CONTAINER], { stdio: ["ignore", "pipe", "pipe"] });
   } catch {

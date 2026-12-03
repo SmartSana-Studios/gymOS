@@ -30,9 +30,9 @@ Nothing from the revamp is released before all of these.
 | P2 | Story 38.6 comparison done; every over-budget item decided by the owner | bundle bytes measured (1,386,825 B below the 32.1 bundle: `docs/decisions.md` 38.6); no device number, no Sentry reference | ____ |
 | P3 | Story 38.7: the owner's written acceptance in the review checklist | not started | ____ |
 | P4 | Section 6 (Apple duplicate-app risk): all four fields filled | empty | ____ |
-| P5 | The review login confirmed on production (section 7) | not checked | ____ |
+| P5 | The review login confirmed on production (section 7 table; signing in with the 1.9 build itself is checked at step 4, when that build exists) | not checked | ____ |
 | P6 | A full green `scripts/ci-local.sh` on the exact HEAD that will be merged | not met: see "Local gate" in section 1; owed on `feat/mobile-revamp` and run again by Story 38.7 | ____ |
-| P7 | The rollback tag exists (section 5) and `perf-baseline-32-1` is ready to push | `perf-baseline-32-1` is a local tag; the 1.8 tag does not exist yet | ____ |
+| P7 | The rollback tag, or the two per-platform tags, exist (section 5.1) and `perf-baseline-32-1` is ready to push | `perf-baseline-32-1` is a local tag; no 1.8 tag exists yet | ____ |
 
 ## 3. Order of release steps
 
@@ -40,12 +40,28 @@ Each store-facing or production step needs the owner's go-ahead at that moment. 
 
 ### Step 1: any migration first (the revamp has none)
 
-Skip when `git diff --name-only origin/master...HEAD -- supabase` is empty, as it is today. If master gained a migration that is not on production by then:
+Fetch first, then compare what the branch and both masters hold with the production ledger. A `git diff origin/master...HEAD` (three dots) cannot see a migration that only master gained.
+
+```
+git fetch origin
+bash scripts/deploy-readiness.sh      # read-only; read "production ledger readable, head is ____" (last recorded 0195, 2026-11-25)
+HEAD_ON_PROD=0195                     # replace with the head it printed
+for ref in HEAD origin/master master; do
+  echo "== $ref"
+  git ls-tree --name-only "$ref" supabase/migrations/ | awk -F'[/_]' -v head="$HEAD_ON_PROD" '$3+0 > head+0'
+done
+git diff --stat HEAD origin/master -- supabase     # two trees: any difference under supabase/, in either direction (edge functions too)
+git diff --stat HEAD master -- supabase
+```
+
+Skip the rest of this step only when the three lists and both diffs print nothing (2026-12-03, without a new fetch or ledger read: nothing above 0195 on any of the three, no difference). A difference under `supabase/functions/` is an edge function to deploy (`docs/deploy-runbook.md`). For a migration above the production head:
 
 1. The owner's go-ahead.
-2. R2 dump: trigger the `db-backup` workflow and wait for green (`gh workflow run db-backup.yaml`; `deploy-migration.sh` also refuses without a green run from the last 30 minutes).
+2. R2 dump: `deploy-migration.sh` does this itself. It reuses a green `db-backup` run started in the last 30 minutes, otherwise triggers one and waits, and applies nothing if that run does not end green (`scripts/lib/require-db-backup.py`). `gh workflow run db-backup.yaml` triggers one by hand.
 3. `bash scripts/deploy-readiness.sh <NNNN>` (read-only; every FAIL must be gone).
 4. `bash scripts/deploy-migration.sh <NNNN>`, one migration at a time, then `bash scripts/deploy-migration.sh <NNNN> --verify`.
+
+Items 3 and 4 need a checkout that holds the migration file. For a file that is only on master, do the `git merge` of step 2 first (without pushing) and run them after it.
 
 ### Step 2: pull request to master (Story 38.7, after acceptance only)
 
@@ -53,15 +69,30 @@ Skip when `git diff --name-only origin/master...HEAD -- supabase` is empty, as i
 git fetch origin
 git merge master                      # and origin/master, if either moved; merge, never rebase
 node scripts/epic30-31-qa/teardown.mjs
+docker exec -i supabase_db_gym_os psql -U postgres -v ON_ERROR_STOP=1 -q < scripts/epic18-qa/reset.sql   # the Epic 18 QA gym survives the teardown; harmless if it was never seeded
 bash scripts/ci-local.sh              # 13 to 20 minutes; E2E_LANDING_PORT=3240 if 3200 will not bind; no edits during the run
 git push -u origin feat/mobile-revamp
-git push origin perf-baseline-32-1 <the 1.8 rollback tag>
+git push origin perf-baseline-32-1 mobile-v1.8.0          # two stores differ: mobile-v1.8.0-ios mobile-v1.8.0-android in place of mobile-v1.8.0
 gh pr create --base master --head feat/mobile-revamp
 ```
 
-Wait for `ci.yml` (it runs the from-scratch migration replay) and the Vercel checks for `gymos_dashboard`, `gymos-super-admin` and the landing project to be green or skipped by `turbo-ignore`. The owner merges. Check `v1.9` on both web apps (the label is empty, silently, if the host build cannot read the root `package.json`).
+Wait for `ci.yml` (it runs the from-scratch migration replay) and the Vercel checks for `gymos_dashboard`, `gymos-super-admin` and the landing project to be green or skipped by `turbo-ignore`. The owner merges, with a merge commit (step 3 fast-forwards the local master onto it). Check `v1.9` on both web apps (the label is empty, silently, if the host build cannot read the root `package.json`).
 
 ### Step 3: production build, from the master merge commit
+
+Get onto the merge commit first, from the repository root:
+
+```
+git status --short                    # must print nothing
+git checkout master
+git pull --ff-only origin master      # if this refuses, stop: the local master holds something origin/master does not
+gh pr view feat/mobile-revamp --json state,mergeCommit -q '.state + " " + .mergeCommit.oid'   # MERGED and the merge commit
+git rev-parse HEAD                    # must be that merge commit; a later master commit only if you know what it adds. Write it down: ____
+git status --short                    # must print nothing
+pnpm install --frozen-lockfile        # the dependencies of this commit, nothing rewritten
+```
+
+Then build:
 
 ```
 cd apps/mobile
@@ -82,6 +113,12 @@ npx eas-cli submit:list --limit 4                          # poll to a terminal 
 ```
 
 The owner installs from TestFlight **and** from the Play internal track and confirms on each: the app opens; sign-in with the review login works; Home loads; one check-in scan works; the theme switch works; the language switch works; no crash. If either channel fails, stop.
+
+Step 5 does not start before this row is filled:
+
+| Confirm after the upload | Done |
+|---|---|
+| The 1.9 TestFlight build signs in with the review login (section 7) and lands on Home | ____ |
 
 ### Step 5: the owner's store clicks (Story 38.8)
 
@@ -138,7 +175,13 @@ The commit behind each build is verified. **Which build is public is not**: EAS 
 git tag -a mobile-v1.8.0 4644cb52552908cc1e548cee7f768193cf618852 -m "Member app 1.8: iOS build 23, Android build 24"
 # live builds are iOS 22 and Android 23:
 git tag -a mobile-v1.8.0 19adb39aa28bcae6ab42286913f0868ffe9e4839 -m "Member app 1.8: iOS build 22, Android build 23"
-# the two stores differ: tag each commit, as mobile-v1.8.0-ios and mobile-v1.8.0-android
+# the two stores differ (one store on the 23/24 pair, the other on 22/23): one tag per platform, each on the commit of ITS live build:
+#   live iOS 23, live Android 23:
+git tag -a mobile-v1.8.0-ios 4644cb52552908cc1e548cee7f768193cf618852 -m "Member app 1.8: iOS build 23"
+git tag -a mobile-v1.8.0-android 19adb39aa28bcae6ab42286913f0868ffe9e4839 -m "Member app 1.8: Android build 23"
+#   live iOS 22, live Android 24:
+git tag -a mobile-v1.8.0-ios 19adb39aa28bcae6ab42286913f0868ffe9e4839 -m "Member app 1.8: iOS build 22"
+git tag -a mobile-v1.8.0-android 4644cb52552908cc1e548cee7f768193cf618852 -m "Member app 1.8: Android build 24"
 ```
 
 Live iOS build: ____  Live Android version code: ____
@@ -147,18 +190,30 @@ Live iOS build: ____  Live Android version code: ____
 
 ### 5.2 Building the rollback (not rehearsed)
 
+One pass of the block per tag of 5.1:
+
+| Tags made in 5.1 | Passes | First line of the pass |
+|---|---|---|
+| `mobile-v1.8.0` (both stores on the same pair) | one | `TAG=mobile-v1.8.0 PLATFORM=all` |
+| `mobile-v1.8.0-ios` and `mobile-v1.8.0-android` | two | `TAG=mobile-v1.8.0-ios PLATFORM=ios`, then `TAG=mobile-v1.8.0-android PLATFORM=android` |
+
 ```
-git worktree add ../gym_os-rollback mobile-v1.8.0
-cd ../gym_os-rollback
-git switch -c rollback/mobile-1.8
+# from your normal checkout
+TAG=mobile-v1.8.0 PLATFORM=all                # the line of the table above
+REPO=$(git rev-parse --show-toplevel)
+DIR="$HOME/gym_os-rollback-$PLATFORM"         # outside the checkout; /workspaces itself is not writable in the dev container
+git worktree add "$DIR" "$TAG"
+cd "$DIR"
+git switch -c "rollback/mobile-1.8-$PLATFORM"
 # in this old tree the version lives in apps/mobile/app.json "version" and apps/mobile/package.json "version":
-# set both to a string higher than the released 1.9 (the owner chooses it): ____
-cp <main checkout>/apps/mobile/google-services.json <main checkout>/apps/mobile/google-play-service-account.json apps/mobile/
+# set both to a string higher than the released 1.9, the same string in both passes (the owner chooses it): ____
+cp "$REPO/apps/mobile/google-services.json" "$REPO/apps/mobile/google-play-service-account.json" apps/mobile/
 pnpm install --frozen-lockfile
-git commit -am "chore(mobile): rollback build of the 1.8 code"
+git commit -am "chore(mobile): rollback build of the 1.8 code ($PLATFORM)"
 cd apps/mobile
-npx eas-cli build --profile production --platform all --clear-cache
-npx eas-cli submit --profile production --platform all
+npx eas-cli build --profile production --platform "$PLATFORM" --clear-cache
+npx eas-cli submit --profile production --platform "$PLATFORM"
+cd "$REPO"
 ```
 
 Then steps 4 and 5 again. Build numbers come from EAS and are already higher than 1.9's. The first rollout step of 1.9 does not start until the tag exists and this section has been read.
@@ -200,7 +255,7 @@ Apple may reject apps it judges near-identical, and one shared white-label app s
 - The gym's colour, adjusted per theme so text and controls stay legible; text written by the gym (names, plans, classes, notes) shown as written.
 - Sign-in and onboarding are the same platform shell for every gym.
 
-### Review login (owner confirms on production before submission)
+### Review login (owner confirms on production before the first build; precondition P5)
 
 `supabase/functions/send-sms-hook/index.ts`: when the phone asking for a code equals the `REVIEW_TEST_PHONE` function secret, no message is sent; the fixed code must be set in Supabase Dashboard, Authentication, Phone, Test OTPs. The number and code are not written in this file: enter them in App Store Connect (App Review Information) and Play Console (App access).
 
@@ -208,7 +263,6 @@ Apple may reject apps it judges near-identical, and one shared white-label app s
 |---|---|
 | `REVIEW_TEST_PHONE` is set on the project (names only: `supabase secrets list`) and `send-sms-hook` is deployed | ____ |
 | The test OTP for that number is configured and not expired | ____ |
-| The 1.9 TestFlight build signs in with it and lands on Home | ____ |
 | That member belongs to an active gym with a logo, a name and a colour, and has an active plan | ____ |
 | How a reviewer tries check-in without being at a gym (for example the gym's check-in QR as an attachment) | ____ |
 
@@ -227,7 +281,7 @@ Compared the 1.8 commit `4644cb52` with the candidate (`19adb39a` has the same `
 |---|---|---|
 | `@expo/ui` | ~58.0.29 | removed, blocked in Metro |
 | `expo-symbols` | ~58.0.5 | removed, blocked in Metro |
-| `react-native-gesture-handler` | ~3.3.0 | removed, blocked in Metro |
+| `react-native-gesture-handler` | ~3.3.0 | removed from the app's list, its JavaScript blocked in Metro; **still installed (3.3.0, unchanged) and linked natively on Android and iOS**: `react-native-drawer-layout`, a dependency of `expo-router`, requires it |
 | `expo-glass-effect` | ~58.0.5 | removed from the app's list; still linked through `expo-router` |
 | `@react-native-vector-icons/material-icons` | ^13.1.2 | removed |
 | `@phosphor-icons/core` (development only, icon generator) | none | 2.1.1 |
@@ -274,10 +328,10 @@ Not in this release. Arabic with right-to-left layout needs a **second native bu
 
 ### 11.1 Version
 
-Nothing to do for 1.9. To release under another string instead, set `version` in the root `package.json` and in `apps/mobile/package.json` (the same value, `X.Y.0`), then:
+Nothing to do for 1.9. To release under another string instead, set `version` in the root `package.json` and in `apps/mobile/package.json` (the same value, `X.Y.0`), **and edit `apps/mobile/src/lib/appVersion.test.ts`**: its test "the root package.json holds 1.9.0 and the store version is 1.9" hard-codes `1.9.0` and `1.9` (change the test name and both expected values), then:
 
 ```
-pnpm --filter @gymos/mobile test      # lib/appVersion.test.ts fails if the two differ
+pnpm --filter @gymos/mobile test      # lib/appVersion.test.ts fails if the two packages differ or if its two expected values were not updated
 git commit -am "chore(mobile): version <X.Y>"
 ```
 
@@ -314,9 +368,10 @@ node scripts/epic30-31-qa/seed.mjs
 scripts/epic19-qa/start-edge-functions.sh              # in its own terminal
 MODE=dev-client scripts/epic19-qa/start-mobile.sh      # check the "Supabase API tunnel" line; sign in +237 699000001, OTP 123456
 node scripts/epic30-31-qa/teardown.mjs                 # after the sitting, always before ci-local
+docker exec -i supabase_db_gym_os psql -U postgres -v ON_ERROR_STOP=1 -q < scripts/epic18-qa/reset.sql   # too, if you ran the Epic 18 seed (MA-31): its gym survives the teardown
 ```
 
-First checks on that build (carried device checks of Stories 38.2 and 38.3): it builds and starts without `@expo/ui`, `expo-symbols` and gesture handler (restore the named package if a build fails on a missing module); the five tabs and their icons, a pushed screen with a header and every segmented control look right; with `MODE=dev-client` push registration reaches the real module (no "stub" line in Metro's log; the Profile notification toggles behave as in the real app).
+First checks on that build (carried device checks of Stories 38.2 and 38.3): it builds and starts without `@expo/ui` (unlinked on Android and iOS) and `expo-symbols` (unlinked on iOS) (restore the named package if a build fails on a missing module); gesture handler is still linked on both, with none of its JavaScript in the app, so check that the app starts and no red "missing module" screen names it; the five tabs and their icons, a pushed screen with a header and every segmented control look right; with `MODE=dev-client` push registration reaches the real module (no "stub" line in Metro's log; the Profile notification toggles behave as in the real app).
 
 ## 12. Hand-off to Story 38.6 (measurements)
 
@@ -324,12 +379,14 @@ A development build is **not** a measurement build. Method, reference phone and 
 
 1. Baseline build, from the tag `perf-baseline-32-1` (`7d0dc274`, local only until step 2 of section 3):
    ```
-   git worktree add ../gym_os-perf perf-baseline-32-1
-   cd ../gym_os-perf && pnpm install --frozen-lockfile
-   cp <main checkout>/apps/mobile/google-services.json apps/mobile/
+   REPO=$(git rev-parse --show-toplevel)            # your normal checkout
+   git worktree add "$HOME/gym_os-perf" perf-baseline-32-1     # /workspaces itself is not writable in the dev container
+   cd "$HOME/gym_os-perf" && pnpm install --frozen-lockfile
+   cp "$REPO/apps/mobile/google-services.json" apps/mobile/
    cd apps/mobile && EXPO_PUBLIC_PERF_MARKS=1 npx eas-cli build --platform android --profile preview --clear-cache
+   cd "$REPO"
    ```
-2. Candidate build: the same command from the 38.5 HEAD.
+2. Candidate build: the same command from the head of `feat/mobile-revamp` at the time you build (clean tree; write the hash). If the Story 38.7 walks cause rework, or master is merged in again, build and measure the candidate again.
 3. A shell variable may not reach the EAS builder. If no `PERF screen=` line appears, set `EXPO_PUBLIC_PERF_MARKS=1` in the EAS `preview` environment (or the profile's `env` for those two builds) and remove it afterwards. `preview` auto-increments the remote build number.
 4. Write the backend next to every number: the EAS `preview` environment holds a Supabase URL and key (values not read here) and no Sentry DSN. Use the same backend for both builds.
 5. Both builds and the store app share one application id: install one, measure, uninstall, install the next. If the phone or network differ from the Story 32.1 setup, measure the 1.8 store build the same day.

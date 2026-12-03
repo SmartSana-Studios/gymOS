@@ -28,6 +28,8 @@ node scripts/epic30-31-qa/epoch.mjs off|on         # dark launch switch
 node scripts/epic30-31-qa/board.mjs full|two|none  # how many OTHER members are ranked on this month's board
 node scripts/epic30-31-qa/job.mjs reminder|settle  # run the N-08 reminder job / the hourly settle job now
 node scripts/epic30-31-qa/teardown.mjs             # RUN BEFORE ci-local or any pgTAP run: deletes the QA gym and sets the epoch back to NULL
+# if you also ran the Epic 18 seed, its gym survives the teardown:
+docker exec -i supabase_db_gym_os psql -U postgres -v ON_ERROR_STOP=1 -q < scripts/epic18-qa/reset.sql
 ```
 
 Today's weekday changes what you see (the week's Monday-first days are computed from today): on a Monday some personas have no "earlier this week" days and `state.mjs` says so. Gym-local time is UTC+1.

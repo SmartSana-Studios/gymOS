@@ -402,7 +402,8 @@ const CHANGED_SINCE_FORK = [
 /** The files under the two folders that the revamp had not touched when the list was written. They are not scanned; one that is changed later moves to the list above. */
 const UNTOUCHED_SINCE_FORK = ['app/(tabs)/_layout.tsx', 'components/themed-view.tsx'];
 
-const PHYSICAL_PROPERTY = /^(?:(?:margin|padding)(?:Left|Right)|border(?:Left|Right)\w*)$/;
+// The corner radii name the vertical side first (borderTopLeftRadius), so it is optional here; the logical forms (borderTopStartRadius, borderStartStartRadius) do not match.
+const PHYSICAL_PROPERTY = /^(?:(?:margin|padding)(?:Left|Right)|border(?:Top|Bottom)?(?:Left|Right)\w*)$/;
 const PHYSICAL_ALIGN = /^(?:left|right)$/;
 const ICON_GLYPH = /[\u2190\u2192\u2039\u203a\u2713\u26a0]/;
 
@@ -452,9 +453,40 @@ describe('the files changed since the fork lay out with start and end and draw n
   it('the scan can see each form, and lets a neutral pair and the safe-area edges through (positive controls)', () => {
     const see = (code: string) => layoutProblems(parse(code, 'probe.tsx'));
     expect(see('const s = { marginLeft: 1, paddingRight: 2, borderLeftWidth: 3, borderRightColor: c };')).toHaveLength(4);
+    expect(see('const s = { borderTopLeftRadius: 1, borderTopRightRadius: 2, borderBottomLeftRadius: 3, borderBottomRightRadius: 4 };')).toHaveLength(4);
+    expect(see('const s = { borderTopStartRadius: 1, borderBottomEndRadius: 2, borderStartStartRadius: 3, borderTopWidth: 1, borderBottomColor: c, borderRadius: 8 };')).toEqual([]);
     expect(see("const s = { textAlign: 'left' }; const t = { textAlign: rtl ? 'right' : 'center' }; const a = <T textAlign=\"right\" />;")).toHaveLength(3);
     expect(see('const s = { left: 8 }; const t = { right: 0, top: 0 }; const u = { left: 0, right: 8 }; const v = { left };')).toHaveLength(4);
     expect(see("const a = <Text>\u2190 Back</Text>; const b = '\\u2713'; const c = `${d} \u203a`; const e = <T>\u26a0</T>; const f = '\u2192'; const g = '\u2039';")).toHaveLength(6);
     expect(see("const s = { left: 0, right: 0 }; const t = { start: 8, marginStart: 4, textAlign: 'center' }; const a = <SafeAreaView edges={['top', 'left', 'right']} />; // marginLeft \u2190")).toEqual([]);
+  });
+});
+
+/** Line comments that open a block comment ("components/plan/*"). The parser reads them as text, but the source tests that strip comments with a pattern read the
+ * opener as real and swallow every line up to the next closer, so a pin on those lines passes without looking at them. */
+function blockOpenersInLineComments(tree: ts.SourceFile): string[] {
+  const source = tree.text;
+  const found = new Map<number, string>();
+  const visit = (node: ts.Node) => {
+    for (const range of [...(ts.getLeadingCommentRanges(source, node.pos) ?? []), ...(ts.getTrailingCommentRanges(source, node.end) ?? [])]) {
+      const text = source.slice(range.pos, range.end);
+      if (range.kind === ts.SyntaxKind.SingleLineCommentTrivia && text.includes('/*')) found.set(range.pos, text);
+    }
+    node.getChildren(tree).forEach(visit);
+  };
+  visit(tree);
+  return [...found.values()];
+}
+
+describe('no line comment can swallow code from the source tests', () => {
+  it('no // comment of a source file holds a block-comment opener', () => {
+    expect([...TREES].flatMap(([file, tree]) => blockOpenersInLineComments(tree).map((text) => `${file}: ${text}`)), 'reword the comment').toEqual([]);
+  });
+
+  it('the check sees one, above a statement and after it, and lets a block comment and a string through', () => {
+    const see = (code: string) => blockOpenersInLineComments(parse(code, 'probe.ts'));
+    expect(see('// composes components/plan/*.\nconst a = 1;')).toHaveLength(1);
+    expect(see('const a = 1; // see lib/*')).toHaveLength(1);
+    expect(see('/* components/plan/* */\nconst a = "x/*"; // plain')).toEqual([]);
   });
 });

@@ -431,6 +431,14 @@ function tableKeys(tree: ts.SourceFile, name: string): string[] {
   return keys;
 }
 
+/** What is wrong with one listed table. It must hold at least one written key itself, also in a file that builds other keys by template: without that, a table
+ * that was renamed or emptied would be checked as nothing and pass. */
+function tableProblems(tree: ts.SourceFile, file: string, name: string): string[] {
+  const keys = tableKeys(tree, name);
+  if (keys.length === 0) return [`${file} ${name} holds no key`];
+  return keys.filter((key) => !resolves(key)).map((key) => `${file} ${name}: ${key}`);
+}
+
 describe('every key the app asks for is in both catalogues', () => {
   const all = [...USES];
 
@@ -450,11 +458,11 @@ describe('every key the app asks for is in both catalogues', () => {
   it('every listed run-time key is still in its file, and its table holds keys that all resolve', () => {
     for (const [file, argument, [tableFile, name]] of DYNAMIC) {
       expect(USES.get(file)?.dynamic, `${file}: ${argument} is gone, drop its entry`).toContain(argument);
-      const keys = tableKeys(TREES.get(tableFile) as ts.SourceFile, name);
-      const built = TEMPLATES.some((entry) => entry.file === tableFile);
-      expect(keys.length > 0 || built, `${tableFile} ${name} holds no key`).toBe(true);
-      expect(keys.filter((key) => !resolves(key)), `${tableFile} ${name}`).toEqual([]);
+      expect(tableProblems(TREES.get(tableFile) as ts.SourceFile, tableFile, name)).toEqual([]);
     }
+    // A table that is gone is reported, in a file with a TEMPLATES entry too.
+    expect(TEMPLATES.some((entry) => entry.file === 'lib/celebrationView.ts')).toBe(true);
+    expect(tableProblems(TREES.get('lib/celebrationView.ts') as ts.SourceFile, 'lib/celebrationView.ts', 'renamedKeys')).toEqual(['lib/celebrationView.ts renamedKeys holds no key']);
   });
 
   it('every template that builds a key is listed, and every key it can build resolves', () => {

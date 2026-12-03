@@ -3096,12 +3096,12 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-38-3-hex-literal-and-dead-code-sweep-to-zero.md`
   closes_in: Story 38.5 (the first build) and Story 38.7 (owner review)
-  summary: Device and build checks for the dependency removal. `expo-symbols`, `@expo/ui` and `react-native-gesture-handler` left `package.json` and are blocked in `metro.config.js`; `expo-glass-effect` left the app's own list (still linked through `expo-router`). Only the Android and iOS exports and the autolinking comparison prove it. The first EAS build of Story 38.5 uses `--clear-cache` (docs/deploy-runbook.md section 5) and is the first time the native projects are built without `@expo/ui` (Android and iOS) and `expo-symbols` (iOS); if it fails on a missing module, or a screen header or the native tab bar looks different on iOS 26, restore the named package. On a phone: the five tabs and their icons, a pushed screen with a header, and every segmented control look as before. *(38-5, 2026-12-03: still open, no EAS build was made; the check is in `docs/runbooks/release-mobile-revamp.md` section 11.2.)*
+  summary: Device and build checks for the dependency removal. `expo-symbols`, `@expo/ui` and `react-native-gesture-handler` left `package.json` and are blocked in `metro.config.js`; `expo-glass-effect` left the app's own list (still linked through `expo-router`). Only the Android and iOS exports and the autolinking comparison prove it. *(Corrected by the Epic 38 review, 2026-12-03: gesture handler is still natively linked on Android and iOS, as a required peer of `react-native-drawer-layout` under `expo-router`; only its JavaScript is out.)* The first EAS build of Story 38.5 uses `--clear-cache` (docs/deploy-runbook.md section 5) and is the first time the native projects are built without `@expo/ui` (Android and iOS) and `expo-symbols` (iOS); if it fails on a missing module, or a screen header or the native tab bar looks different on iOS 26, restore the named package. On a phone: the five tabs and their icons, a pushed screen with a header, and every segmented control look as before. *(38-5, 2026-12-03: still open, no EAS build was made; the check is in `docs/runbooks/release-mobile-revamp.md` section 11.2.)*
   evidence: `apps/mobile/package.json`, `apps/mobile/metro.config.js`, `apps/mobile/perf/baseline.json` (`38.3-unused-deps`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-38-3-hex-literal-and-dead-code-sweep-to-zero.md`
   closes_in: Story 38.6
-  summary: [Moved to the Story 38.6 owner device steps, apps/mobile/perf/README.md section 4.3 step 1 (38-6, 2026-12-03); installed size needs the build.] The `38.3-unused-deps` planned delta is measured for the bundle only: 1,198,957 bytes fewer (JS 242,541, assets 956,416: the Material Symbols font). The installed-size effect of the unlinked native modules (the Jetpack Compose runtime of `@expo/ui`, the Symbols library, gesture handler) is in no number until the review build is on a phone.
+  summary: [Moved to the Story 38.6 owner device steps, apps/mobile/perf/README.md section 4.3 step 1 (38-6, 2026-12-03); installed size needs the build.] The `38.3-unused-deps` planned delta is measured for the bundle only: 1,198,957 bytes fewer (JS 242,541, assets 956,416: the Material Symbols font). The installed-size effect of the unlinked native modules (the Jetpack Compose runtime of `@expo/ui`, the Symbols library) is in no number until the review build is on a phone; gesture handler is still linked (Epic 38 review correction), so it saves nothing there.
   evidence: `apps/mobile/perf/baseline.json`.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-38-3-hex-literal-and-dead-code-sweep-to-zero.md`
@@ -3123,3 +3123,15 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: owner decision (not placed)
   summary: `buttonSpec.scale` (tested, read by no component) was declined, not removed: the button animates `pressFeedback`, which also covers Reduce Motion; the field is the spec's statement of the pressed look. Removing it means editing `buttonSpec.test.ts` ("pressed scales to 0.96; no other state scales"). Also from 38.3: `ClassesToast`, `StreakToast`, `HomeToast` and `ProfileToast` still own their 3 s lifetime; moving them onto `useToast()` (5 s or more, pause on touch) is the answer to the older "owner to place" entry.
   evidence: `lib/ui/buttonSpec.ts`, `hooks/use-focus-toast.ts`.
+
+## Deferred from: Epic 38 review fixes (2026-12-03)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-38-3-hex-literal-and-dead-code-sweep-to-zero.md`
+  closes_in: owner decision (not placed)
+  summary: `react-native-gesture-handler` is compiled into both apps although no JavaScript of it ships: `react-native-drawer-layout` (under `expo-router`) requires it as a peer, so autolinking links it. Excluding it from autolinking would shrink the app but changes the native build, so it needs a build to prove. Its version is no longer pinned by the app's `package.json`; `hexAndDeadCode.source.test.ts` checks the lockfile against the Expo SDK table instead.
+  evidence: `pnpm-lock.yaml`, `apps/mobile/metro.config.js`, `npx expo-modules-autolinking react-native-config`.
+
+- source_spec: `_bmad-output/implementation-artifacts/epic-38-owner-review-checklist.md`
+  closes_in: Story 38.7 (owner review)
+  summary: Owner steps the Epic 38 review fixes could not try: the in-place suspension on a phone (MA-10, MA-16, MA-26, MA-17, MA-30; only the server refusals and reads were checked locally); a gym logo uploaded through a dashboard started against the API tunnel and seen on a phone; `scripts/epic19-qa/start-edge-functions.sh` and the development build with these steps.
+  evidence: `scripts/epic38-qa/README.md`.

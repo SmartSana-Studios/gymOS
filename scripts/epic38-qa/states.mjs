@@ -6,10 +6,11 @@
 //   node scripts/epic38-qa/states.mjs onboarded [A|B]       skip onboarding: goal, experience and name filled, onboarding_completed_at set (the seeds leave both phone members NOT onboarded)
 //   node scripts/epic38-qa/states.mjs fresh [A|B] named|unnamed   back to not onboarded (unnamed also clears the display name: onboarding starts at the profile step)
 //   node scripts/epic38-qa/states.mjs suspended on|off [A|B]      the member's gym is suspended (the gate) / restored
+//   node scripts/epic38-qa/states.mjs suspend-in-place on|off [A|B]   suspend the gym the phone is ALREADY signed in to, for the neutral wording on MA-10, MA-16, MA-26, MA-17, MA-30 (README)
 // A = +237 699000001, B = +237 670000001 (the only two numbers with a test OTP, 123456). Run a seed first (README).
 import { psql, rows, takeLetter, phoneMember, banner, SUSPENDED_GYM } from "./lib.mjs";
 
-const usage = "usage: states.mjs expiring|grace|active|noplan|onboarded [A|B]  |  fresh [A|B] named|unnamed  |  suspended on|off [A|B]";
+const usage = "usage: states.mjs expiring|grace|active|noplan|onboarded [A|B]  |  fresh [A|B] named|unnamed  |  suspended on|off [A|B]  |  suspend-in-place on|off [A|B]";
 const [state, ...args] = process.argv.slice(2);
 const { letter, rest } = takeLetter(args);
 if (!state) { console.error(usage); process.exit(2); }
@@ -116,6 +117,8 @@ commit;`);
 insert into public.gyms (name, tier_id, status, default_language)
  select '${SUSPENDED_GYM}', tier_id, 'suspended', default_language from public.gyms where id = '${m.gymId}'
  on conflict do nothing;
+-- The gate shows the gym's logo, and the suspended gym has no staff to upload one: it carries the home gym's current logo (none when that gym has none).
+update public.gyms set logo_url = (select logo_url from public.gyms where id = '${m.gymId}') where upper(name) = upper('${SUSPENDED_GYM}');
 insert into public.members (gym_id, user_id, role, name, phone, onboarding_completed_at, registration_fee_settled_at)
  select sg.id, '${m.userId}', 'member', '${q(m.name)}', '${m.phone}', now(), now()
  from public.gyms sg where upper(sg.name) = upper('${SUSPENDED_GYM}')
@@ -156,6 +159,23 @@ commit;`);
       }
       console.log("Sign out and in again on the phone.");
     }
+    break;
+  }
+  case "suspend-in-place": {
+    const mode = rest.find((a) => a === "on" || a === "off");
+    if (!mode) { console.error("usage: states.mjs suspend-in-place on|off [A|B]"); process.exit(2); }
+    // A plain status update is silently reverted by a trigger (see "suspended" above), so triggers are off for this one local statement. The sign-in token
+    // does not change: the phone stays on the screen it is on and meets the server's refusal at its next action. The root guard moves it to MA-32 at its next
+    // session refresh (a sign-in, a token refresh within the hour, or a force-quit and reopen).
+    psql(`begin;
+set local session_replication_role = replica;
+update public.gyms set status = '${mode === "on" ? "suspended" : "active"}' where id = '${m.gymId}';
+commit;`);
+    const now = psql(`select status from public.gyms where id = '${m.gymId}'`);
+    console.log(`gym "${m.gymName}" status: ${m.gymStatus} -> ${now} (every account of this gym is affected, both phones included)`);
+    console.log(mode === "on"
+      ? `Do NOT sign out or force-quit. Do the one action on the screen already open (README "Suspended wording inside the app"), then: states.mjs suspend-in-place off ${letter}.`
+      : "If the phone moved to the suspended gate meanwhile, force-quit and reopen it.");
     break;
   }
   default:

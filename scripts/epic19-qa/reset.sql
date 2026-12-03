@@ -24,6 +24,10 @@ end $$;
 commit;
 
 begin;
+-- A development build registers a push token, and that foreign key does not cascade.
+delete from public.device_push_tokens where user_id in (select id from auth.users
+  where email like '%@epic19qa.test' or phone like '237671900%' or phone like '237671901%'
+     or phone in ('237699000001', '237670000001'));
 delete from public.users where id in (select id from auth.users
   where email like '%@epic19qa.test' or phone like '237671900%' or phone like '237671901%'
      or phone in ('237699000001', '237670000001'));

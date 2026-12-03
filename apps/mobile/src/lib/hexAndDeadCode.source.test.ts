@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -177,6 +178,8 @@ describe('the rule is on, with an empty list (AC 1)', () => {
       "export const c = 'rebeccapurple';",
       'export const c = 0xE0971F;',
       "import { PlatformColor } from 'react-native';\nexport const c = PlatformColor('label');",
+      "export const s = { boxShadow: '0 2px 4px black' };",
+      "import * as ReactNative from 'react-native';\nexport const c = ReactNative.PlatformColor('label');",
     ];
     for (const code of samples) expect(await lint(code, 'src/lib/probe.ts'), code).toBeGreaterThan(0);
     expect(await lint("export const c = 'transparent';", 'src/lib/probe.ts')).toBe(0);
@@ -329,8 +332,10 @@ describe('no orphan image (AC 3)', () => {
     expect(refs.size).toBeGreaterThan(10);
   });
 
+  const orphansOf = (files: readonly string[]) => files.filter((rel) => !refs.has(keyOf(rel)));
+
   it('every file under assets/images is named by app.json, a require or an import', () => {
-    expect(images.filter((rel) => !refs.has(keyOf(rel)))).toEqual([]);
+    expect(orphansOf(images)).toEqual([]);
   });
 
   it('every image of the iOS icon bundle is named by its icon.json', () => {
@@ -341,10 +346,10 @@ describe('no orphan image (AC 3)', () => {
     expect(assets.filter((name) => !text.includes(name))).toEqual([]);
   });
 
-  it('the check fails on an orphan (a stray copy of a file is reported)', () => {
+  it('the check fails on an orphan (the same filter reports a stray copy and keeps the @2x of a used file)', () => {
     const stray = 'assets/images/tabIcons/house-stray.png';
-    expect(refs.has(keyOf(stray))).toBe(false);
-    expect(refs.has(keyOf('assets/images/tabIcons/house@2x.png'))).toBe(true);
+    expect(orphansOf([...images, stray])).toEqual([stray]);
+    expect(orphansOf(['assets/images/tabIcons/house@2x.png', `${stray.slice(0, -4)}@3x.png`])).toEqual([`${stray.slice(0, -4)}@3x.png`]);
   });
 });
 
@@ -362,9 +367,10 @@ describe('the dependencies are all used (AC 4)', () => {
   const pkg = JSON.parse(read('package.json')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> };
   const declared = [...Object.keys(pkg.dependencies), ...Object.keys(pkg.devDependencies)].sort();
 
-  /** Removed from package.json by Story 38.3 (and by 32.7 for the vector icons): no import, no plugin, only an optional peer of expo-router at most. */
+  /** Removed from package.json by Story 38.3 (and by 32.7 for the vector icons): no import and no plugin in this app. */
   const REMOVED_DEPENDENCIES = ['expo-symbols', '@expo/ui', 'react-native-gesture-handler', '@react-native-vector-icons/material-icons'] as const;
-  /** The three of them that pnpm still installs next to expo-router (its optional peers); metro.config.js blocks them so they are not bundled. */
+  /** The three of them that pnpm still installs next to expo-router (optional peers of the router; gesture handler is also a required peer of the router's
+   * react-native-drawer-layout, so it stays natively linked: see below); metro.config.js blocks them so their JavaScript is not bundled. */
   const METRO_BLOCKED = ['expo-symbols', '@expo/ui', 'react-native-gesture-handler'] as const;
 
   /** Declared, imported by no file under src and named by no config, and kept on purpose: the reason is written next to the name. */
@@ -409,8 +415,32 @@ describe('the dependencies are all used (AC 4)', () => {
 
   it('the removed dependencies stay out of package.json, and the router-peer ones stay blocked in Metro', () => {
     for (const name of REMOVED_DEPENDENCIES) expect(declared, name).not.toContain(name);
-    const metro = read('metro.config.js');
-    for (const name of METRO_BLOCKED) expect(metro, name).toContain(name.replace('/', '[\\\\/]'));
+    // The block list of the config Metro really loads: the file's comments name the packages too, so reading its text proves nothing.
+    const config = createRequire(import.meta.url)(join(APP, 'metro.config.js')) as { resolver: { blockList: RegExp | RegExp[] } };
+    const blockList = [config.resolver.blockList].flat();
+    const blocked = (path: string) => blockList.some((pattern) => pattern.test(path));
+    for (const name of METRO_BLOCKED) {
+      const folder = name.replace('/', '+');
+      expect(blocked(`/repo/node_modules/.pnpm/${folder}@1.0.0/node_modules/${name}/lib/index.js`), name).toBe(true);
+      expect(blocked(`C:\\repo\\node_modules\\${name.replace('/', '\\')}\\index.js`), `${name} (Windows separators)`).toBe(true);
+    }
+    for (const kept of ['expo-router/build/index.js', 'expo-glass-effect/build/index.js', 'react-native-reanimated/lib/module/index.js', 'react-native-drawer-layout/lib/module/index.js', '@expo/ui-helpers/index.js', 'expo-symbols-extra/index.js']) {
+      expect(blocked(`/repo/node_modules/${kept}`), kept).toBe(false);
+    }
+  }, 120_000);
+
+  it('gesture handler, no longer declared but still installed and natively linked, stays on the version the Expo SDK expects', () => {
+    // react-native-drawer-layout (a dependency of expo-router) requires it as a peer, so pnpm installs it and React Native autolinking compiles it into both apps.
+    // Nothing in package.json pins it any more, so the lockfile is checked against the SDK's own table.
+    const lock = readFileSync(join(APP, '../../pnpm-lock.yaml'), 'utf8');
+    const installed = [...new Set([...lock.matchAll(/^ {2}react-native-gesture-handler@(\d+\.\d+\.\d+)[(:]/gm)].map((match) => match[1]))];
+    const expected = (createRequire(join(APP, 'package.json'))('expo/bundledNativeModules.json') as Record<string, string>)['react-native-gesture-handler'];
+    expect(expected).toMatch(/^~\d+\.\d+\.\d+$/);
+    expect(installed).toHaveLength(1);
+    const [major, minor, patch] = installed[0].split('.').map(Number);
+    const [wantMajor, wantMinor, wantPatch] = expected.slice(1).split('.').map(Number);
+    expect([major, minor], `installed ${installed[0]}, the SDK expects ${expected}: declare it in package.json at that version`).toEqual([wantMajor, wantMinor]);
+    expect(patch).toBeGreaterThanOrEqual(wantPatch);
   });
 
   it('every config plugin of app.json names a declared package', () => {
