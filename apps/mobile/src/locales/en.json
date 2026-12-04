@@ -36,7 +36,9 @@
   "onboarding": {
     "stepIndicator": "Step {{step}} of {{total}}",
     "language": {
-      "rowLabel": "{{name}}, {{position}} of {{count}}"
+      "rowLabel": "{{name}}, {{position}} of {{count}}",
+      "prompt": "Choose your language",
+      "continueIn": "Continue in English"
     },
     "phone": {
       "title": "Enter your phone number",

@@ -87,3 +87,11 @@ Owner: "the version 1.9 , its too local and poor"; "in home, the recent activity
 - The rows lead to History (a check-in) and the receipt (a payment). On a phone neither could open: both were under `app/(tabs)` without a native tab. Moved to `app/history/`; `lib/tabRoutes.source.test.ts` guards it; decisions.md entry. Seen working in the browser only. **Open: check History on an installed 1.8, which has the same layout.**
 - Footer: after the Ladder settings footer (Mobbin): app mark, name and version, privacy policy link (owner.gymosapps.com/privacy).
 - Test server: the tunnels dropped (error 530); restarted on port 8083 because 8082 stayed held.
+
+## Sign-in screens (2026-12-04)
+
+Owner: "lands on history screen"; "please make a better language selection , you havent updated the login pages too ... ?". Language, phone and code rebuilt (`components/ladder/AuthScreen.tsx`), always dark, photos `rack.webp` and `dumbbell.webp` (no people). Checked in the browser in English and French; keyboard behaviour to be checked on the phone. Still the old look: lockout, sign-up steps 1 to 4. EXPERIENCE.md MA-01 to MA-03 to be updated with the other design documents on approval.
+
+## Keyboard on the code screen (2026-12-04)
+
+Owner: "i so much like the login screens"; the code screen "starts below" the keyboard left open by the phone screen. Fix: `Keyboard.dismiss()` on Continue and on a verified code; `OtpInput` `autoFocusDelayMs` (500 ms) instead of `autoFocus`. Browser shows the code field focused on arrival; the keyboard itself can only be checked on the phone. The sign-up profile step may share the fault (not restyled yet).

@@ -2,12 +2,11 @@ import { phoneEntrySchema } from '@gymos/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View, type TextInputInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native';
 
-import { BackControl } from '@/components/ui/BackControl';
-import { Button } from '@/components/ui/Button';
-import { FormFrame } from '@/components/ui/FormFrame';
+import { AuthScreen } from '@/components/ladder/AuthScreen';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PillButton } from '@/components/ladder/PillButton';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { PhoneInput } from '@/components/ui/PhoneInput';
@@ -20,10 +19,8 @@ import { errorAfterEdit, PHONE_ERROR_KEYS, phoneErrorTone, phoneFieldInvalid, se
 import { supabase } from '@/lib/supabase';
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  safeArea: { flex: 1 },
-  header: { paddingStart: spacingTokens['2'], minHeight: spacingTokens['touch-min'], justifyContent: 'center', alignItems: 'flex-start' },
-  body: { gap: spacingTokens['4'] },
+  heading: { gap: spacingTokens['2'] },
+  upper: { textTransform: 'uppercase' },
   field: { gap: spacingTokens['2'] },
   errorLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
   errorIcon: { paddingTop: 2 },
@@ -98,6 +95,8 @@ export default function PhoneScreen() {
         return;
       }
 
+      // The code screen must arrive with the keyboard down: a screen that mounts under an open keyboard gets no keyboard event, so its boxes stay behind it.
+      Keyboard.dismiss();
       setPhone(parsed.data.phone);
       router.push('/onboarding/otp');
     } catch {
@@ -113,53 +112,46 @@ export default function PhoneScreen() {
   const subtitle = t('onboarding.phone.subtitle');
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* The safe area takes top, left and right; the form frame carries the bottom inset with its pinned action, so it is applied once. */}
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-        </View>
+    <AuthScreen photo={PHOTOS.dumbbell} onBack={() => router.back()}>
+      <View style={styles.heading}>
+        <Text variant="headline" accessibilityRole="header" style={styles.upper}>
+          {t('onboarding.phone.title')}
+        </Text>
+        <Text variant="body" themeColor="textSecondary">
+          {subtitle}
+        </Text>
+      </View>
 
-        <FormFrame action={<Button label={t('common.continue')} disabled={fieldEmpty} loading={submitting} onPress={handleContinue} />}>
-          <View style={styles.body}>
-            <Text variant="headline" accessibilityRole="header">
-              {t('onboarding.phone.title')}
-            </Text>
-            <Text variant="body" themeColor="textSecondary">
-              {subtitle}
-            </Text>
+      <View style={styles.field}>
+        <PhoneInput
+          ref={numberRef}
+          countries="global"
+          value={phone}
+          onChange={handleChange}
+          autoFocus
+          accessibilityLabel={t('onboarding.phone.title')}
+          accessibilityHint={errorMessage ? `${errorMessage} ${subtitle}` : subtitle}
+          showExample
+          exampleFallback={t('onboarding.phone.helper')}
+          onEmptyChange={setFieldEmpty}
+          onNumberBlur={handleNumberBlur}
+          invalid={phoneFieldInvalid(error)}
+          telephoneAutofill
+        />
 
-            <View style={styles.field}>
-              <PhoneInput
-                ref={numberRef}
-                countries="global"
-                value={phone}
-                onChange={handleChange}
-                autoFocus
-                accessibilityLabel={t('onboarding.phone.title')}
-                accessibilityHint={errorMessage ? `${errorMessage} ${subtitle}` : subtitle}
-                showExample
-                exampleFallback={t('onboarding.phone.helper')}
-                onEmptyChange={setFieldEmpty}
-                onNumberBlur={handleNumberBlur}
-                invalid={phoneFieldInvalid(error)}
-                telephoneAutofill
-              />
-
-              {errorMessage ? (
-                <LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>
-                  <View style={styles.errorIcon}>
-                    <Icon name="warning-circle" size="sm" color={errorTone === 'warning' ? 'status-warning-text' : 'status-danger-text'} />
-                  </View>
-                  <Text variant="body-small" style={[styles.errorText, { color: errorColor }]}>
-                    {errorMessage}
-                  </Text>
-                </LiveAlert>
-              ) : null}
+        {errorMessage ? (
+          <LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>
+            <View style={styles.errorIcon}>
+              <Icon name="warning-circle" size="sm" color={errorTone === 'warning' ? 'status-warning-text' : 'status-danger-text'} />
             </View>
-          </View>
-        </FormFrame>
-      </SafeAreaView>
-    </View>
+            <Text variant="body-small" style={[styles.errorText, { color: errorColor }]}>
+              {errorMessage}
+            </Text>
+          </LiveAlert>
+        ) : null}
+      </View>
+
+      <PillButton label={t('common.continue')} disabled={fieldEmpty} loading={submitting} onPress={() => void handleContinue()} />
+    </AuthScreen>
   );
 }

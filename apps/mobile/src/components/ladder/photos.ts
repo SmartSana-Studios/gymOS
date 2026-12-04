@@ -4,5 +4,7 @@ export const PHOTOS = {
   back: require('../../../assets/photos-preview/back.webp') as number,
   ropes: require('../../../assets/photos-preview/ropes.webp') as number,
   sprint: require('../../../assets/photos-preview/sprint.webp') as number,
+  rack: require('../../../assets/photos-preview/rack.webp') as number,
+  dumbbell: require('../../../assets/photos-preview/dumbbell.webp') as number,
   headphones: require('../../../assets/photos-preview/headphones.webp') as number,
 };

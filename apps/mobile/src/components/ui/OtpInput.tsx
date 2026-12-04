@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Animated, Pressable, StyleSheet, TextInput, useWindowDimensions, View, type TextInputInstance, type ViewStyle } from 'react-native';
 
 import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
@@ -16,6 +16,8 @@ export interface OtpInputProps {
   length: number;
   editable?: boolean;
   autoFocus?: boolean;
+  /** Focus the field this long after it appears, for a screen that is still sliding in. */
+  autoFocusDelayMs?: number;
   /** Animated.Value driving a horizontal shake on error -- owned/triggered
    * by the screen (onboarding/otp.tsx, Story 8.6), same as today. */
   shakeValue?: Animated.Value;
@@ -41,7 +43,7 @@ const styles = StyleSheet.create({
  * paste-fill, unchanged. The screen keeps owning `value`, the verification and the shake, including the digit filter on `onChangeText`; this component renders it and
  * passes the raw text straight through. Story 37.3: the boxes are the shared `input` look (a filled box takes the accent border, a running verification disables them,
  * a wrong code marks them), 44 by 56 (40 wide on a narrow window), one tap target that focuses the input, and hidden from assistive technology, which sees the one field. */
-export function OtpInput({ value, onChangeText, length, editable = true, autoFocus, shakeValue, invalid = false, accessibilityLabel, accessibilityHint }: OtpInputProps) {
+export function OtpInput({ value, onChangeText, length, editable = true, autoFocus, autoFocusDelayMs, shakeValue, invalid = false, accessibilityLabel, accessibilityHint }: OtpInputProps) {
   const scheme = useScheme();
   const theme = useTheme();
   const accent = useAccent();
@@ -49,6 +51,12 @@ export function OtpInput({ value, onChangeText, length, editable = true, autoFoc
   const inputRef = useRef<TextInputInstance>(null);
   const focus = useFocusRing({ disabled: !editable });
   const metrics = otpBoxMetrics(windowWidth, length);
+
+  useEffect(() => {
+    if (autoFocusDelayMs === undefined) return;
+    const timer = setTimeout(() => inputRef.current?.focus(), autoFocusDelayMs);
+    return () => clearTimeout(timer);
+  }, [autoFocusDelayMs]);
 
   // The four looks are built once per theme and accent, not per box.
   const looks = useMemo(() => {

@@ -2,12 +2,11 @@ import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Animated, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Animated, Keyboard, StyleSheet, View } from 'react-native';
 
-import { BackControl } from '@/components/ui/BackControl';
+import { AuthScreen } from '@/components/ladder/AuthScreen';
+import { PHOTOS } from '@/components/ladder/photos';
 import { Button } from '@/components/ui/Button';
-import { FormFrame } from '@/components/ui/FormFrame';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { OtpInput } from '@/components/ui/OtpInput';
@@ -34,18 +33,18 @@ import { supabase } from '@/lib/supabase';
 
 const CODE_LENGTH = 6;
 const INITIAL_COUNTDOWN_SECONDS = 60;
+// The code keyboard opens once the screen has arrived (the push takes about 350 ms), so the layout hears it open and lifts the boxes above it.
+const KEYBOARD_DELAY_MS = 500;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  safeArea: { flex: 1 },
-  header: { paddingStart: spacingTokens['2'], minHeight: spacingTokens['touch-min'], justifyContent: 'center', alignItems: 'flex-start' },
-  body: { gap: spacingTokens['4'] },
+  heading: { gap: spacingTokens['2'] },
+  upper: { textTransform: 'uppercase' },
   // At least 24 high (never fixed, so a wrapped line at 200% grows it): the spinner or the error, so nothing jumps when either appears.
   statusLine: { minHeight: 24, justifyContent: 'center' },
   errorLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
   errorIcon: { paddingTop: 2 },
   errorText: { flex: 1 },
-  resendRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacingTokens['3'], rowGap: spacingTokens['2'] },
+  resendRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: spacingTokens['3'], rowGap: spacingTokens['2'] },
 });
 
 export default function OtpScreen() {
@@ -144,6 +143,7 @@ export default function OtpScreen() {
         return;
       }
 
+      Keyboard.dismiss();
       setOtpVerified(true);
       router.replace(userRow?.display_name ? '/onboarding/goal' : '/onboarding/profile');
     } catch {
@@ -228,62 +228,53 @@ export default function OtpScreen() {
   const boxesInvalid = error === 'incorrect' && code.length === 0;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* The safe area takes top, left and right; the form frame carries the bottom inset, so it is applied once. */}
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-        </View>
+    <AuthScreen photo={PHOTOS.dumbbell} onBack={() => router.back()}>
+      <View style={styles.heading}>
+        <Text variant="headline" accessibilityRole="header" style={styles.upper}>
+          {t('onboarding.otp.title')}
+        </Text>
+        {phone && (
+          <Text variant="body" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.subtitleSentToSpoken', { lastDigits: phoneLastDigits(phone) })}>
+            {t('onboarding.otp.subtitleSentTo', { maskedPhone: maskPhone(phone) })}
+          </Text>
+        )}
+      </View>
 
-        <FormFrame>
-          <View style={styles.body}>
-            <Text variant="headline" accessibilityRole="header">
-              {t('onboarding.otp.title')}
+      <OtpInput
+        value={code}
+        onChangeText={handleCodeChange}
+        length={CODE_LENGTH}
+        editable={!verifying}
+        autoFocusDelayMs={KEYBOARD_DELAY_MS}
+        shakeValue={shake}
+        invalid={boxesInvalid}
+        accessibilityLabel={t('onboarding.otp.codeLabel', { count: CODE_LENGTH })}
+        accessibilityHint={errorMessage ?? undefined}
+      />
+
+      <View style={styles.statusLine}>
+        {verifying ? (
+          <ActivityIndicator color={colors.textSecondary} accessibilityLabel={t('onboarding.otp.verifying')} />
+        ) : errorMessage ? (
+          <LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>
+            <View style={styles.errorIcon}>
+              <Icon name="warning-circle" size="sm" color={errorTone === 'warning' ? 'status-warning-text' : 'status-danger-text'} />
+            </View>
+            <Text variant="body-small" style={[styles.errorText, { color: errorColor }]}>
+              {errorMessage}
             </Text>
-            {phone && (
-              <Text variant="body" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.subtitleSentToSpoken', { lastDigits: phoneLastDigits(phone) })}>
-                {t('onboarding.otp.subtitleSentTo', { maskedPhone: maskPhone(phone) })}
-              </Text>
-            )}
+          </LiveAlert>
+        ) : null}
+      </View>
 
-            <OtpInput
-              value={code}
-              onChangeText={handleCodeChange}
-              length={CODE_LENGTH}
-              editable={!verifying}
-              autoFocus
-              shakeValue={shake}
-              invalid={boxesInvalid}
-              accessibilityLabel={t('onboarding.otp.codeLabel', { count: CODE_LENGTH })}
-              accessibilityHint={errorMessage ?? undefined}
-            />
-
-            <View style={styles.statusLine}>
-              {verifying ? (
-                <ActivityIndicator color={colors.textSecondary} accessibilityLabel={t('onboarding.otp.verifying')} />
-              ) : errorMessage ? (
-                <LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>
-                  <View style={styles.errorIcon}>
-                    <Icon name="warning-circle" size="sm" color={errorTone === 'warning' ? 'status-warning-text' : 'status-danger-text'} />
-                  </View>
-                  <Text variant="body-small" style={[styles.errorText, { color: errorColor }]}>
-                    {errorMessage}
-                  </Text>
-                </LiveAlert>
-              ) : null}
-            </View>
-
-            <View style={styles.resendRow}>
-              <Button variant="tertiary" label={t('onboarding.otp.resendLink')} disabled={countdown > 0} loading={resending} onPress={handleResend} />
-              {resendLineVisible(countdown) ? (
-                <Text variant="body-small" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.resendIn', { countdown: spokenCountdown(t, countdown) })}>
-                  {t('onboarding.otp.resendIn', { countdown: resendCountdownText(countdown) })}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        </FormFrame>
-      </SafeAreaView>
-    </View>
+      <View style={styles.resendRow}>
+        <Button variant="tertiary" label={t('onboarding.otp.resendLink')} disabled={countdown > 0} loading={resending} onPress={handleResend} />
+        {resendLineVisible(countdown) ? (
+          <Text variant="body-small" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.resendIn', { countdown: spokenCountdown(t, countdown) })}>
+            {t('onboarding.otp.resendIn', { countdown: resendCountdownText(countdown) })}
+          </Text>
+        ) : null}
+      </View>
+    </AuthScreen>
   );
 }
