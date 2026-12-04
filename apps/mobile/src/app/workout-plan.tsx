@@ -5,17 +5,16 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { WorkoutExerciseRow } from '@/components/workout/WorkoutExerciseRow';
 import { WorkoutPlanHeader } from '@/components/workout/WorkoutPlanHeader';
 import { WorkoutPlanSkeleton } from '@/components/workout/WorkoutPlanSkeleton';
 import { workoutStyles as styles } from '@/components/workout/workoutStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
-import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
@@ -343,12 +342,7 @@ function WorkoutPlanScreenContent() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {/* The title row is never inside the skeleton. */}
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-          <Text variant="heading" accessibilityRole="header" style={styles.headerTitle}>
-            {t('workoutPlan.screen.title')}
-          </Text>
-        </View>
+        <AppHeader title={t('workoutPlan.screen.title')} onBack={() => router.back()} />
 
         {/* Outside the scroll, so a notice raised by a tap far down a long plan is seen. */}
         {showNotices && (usingCachedData || markError) ? (

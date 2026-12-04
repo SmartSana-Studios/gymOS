@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { ProfileSwitchBlock } from '@/components/profile/ProfileSwitchBlock';
 import { profileStyles as styles } from '@/components/profile/profileStyles';
 import { Button } from '@/components/ui/Button';
-import { SectionHeader } from '@/components/ui/SectionHeader';
+import { ProfileMenu } from '@/components/profile/ProfileMenu';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import { Text } from '@/components/ui/Text';
 import type { StreakReminderRowView } from '@/lib/streakReminder';
@@ -41,8 +41,7 @@ export function ProfileNotifications({
   const { t } = useTranslation();
 
   return (
-    <>
-      <SectionHeader title={t('profile.notifications.title')} />
+    <ProfileMenu title={t('profile.notifications.title')}>
       {loadError ? (
         <View style={styles.notificationsError}>
           <Text variant="body">{t('profile.errorLoadFailed')}</Text>
@@ -81,6 +80,6 @@ export function ProfileNotifications({
           </ProfileSwitchBlock>
         </>
       )}
-    </>
+    </ProfileMenu>
   );
 }

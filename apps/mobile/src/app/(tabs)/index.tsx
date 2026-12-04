@@ -7,7 +7,6 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HomeStreakLine } from '@/components/HomeStreakLine';
 import { FrontDeskSheet } from '@/components/home/FrontDeskSheet';
 import { HomeDenialNotice } from '@/components/home/HomeDenialNotice';
-import { HomeHeader } from '@/components/home/HomeHeader';
 import { HomeHero } from '@/components/home/HomeHero';
 import { HomeLoadError } from '@/components/home/HomeLoadError';
 import { HomeOccupancy } from '@/components/home/HomeOccupancy';
@@ -18,6 +17,8 @@ import { HomeSkeleton } from '@/components/home/HomeSkeleton';
 import { HomeToast } from '@/components/home/HomeToast';
 import { HomeUpcomingClasses } from '@/components/home/HomeUpcomingClasses';
 import { HomeWorkoutSection } from '@/components/home/HomeWorkoutSection';
+import { HomeBar } from '@/components/ladder/HomeBar';
+import { WeekStrip } from '@/components/ladder/WeekStrip';
 import { RewardsCard } from '@/components/RewardsCard';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -130,21 +131,21 @@ export default function HomeScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <HomeBar
+          gymName={home.gymName}
+          displayName={home.displayName}
+          avatarUrl={home.avatarUrl}
+          unreadNotificationCount={home.unreadNotificationCount}
+          onBellPress={() => router.push('/notifications')}
+          onAvatarPress={() => router.push('/profile')}
+        />
         <ScrollView
           refreshControl={<RefreshControl refreshing={home.refreshing} onRefresh={() => void home.handleRefresh()} />}
           accessibilityActions={refreshActions}
           onAccessibilityAction={handleScrollAction}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + BottomTabInset + Spacing.three }]}>
           <View style={styles.padded}>
-            <HomeHeader
-              gymLogoUrl={home.gymLogoUrl}
-              gymName={home.gymName}
-              displayName={home.displayName}
-              avatarUrl={home.avatarUrl}
-              unreadNotificationCount={home.unreadNotificationCount}
-              onBellPress={() => router.push('/notifications')}
-              onAvatarPress={() => router.push('/profile')}
-            />
+            {state === 'content' && <WeekStrip />}
 
             {home.pendingCheckInCount > 0 && (
               <HomeOfflineBanner text={charged ? t('home.offlineSessionPending') : t('home.offlineSyncPending')} />
@@ -161,7 +162,7 @@ export default function HomeScreen() {
 
           {state === 'content' && (
             <>
-              <View style={styles.padded}>
+              <View style={[styles.padded, styles.heroBlock]}>
                 <HomeHero hero={hero} topSpace={heroTopSpace(windowHeight)} onAction={handleHeroAction} />
 
                 <ThemedText type="small" themeColor="textSecondary">
@@ -230,11 +231,14 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  scrollContent: {},
+  scrollContent: { paddingTop: spacingTokens['2'] },
   // The header, the hero and the notices keep their side margin and their 12 gap; the lists below run edge to edge because `ListRow` and `SectionHeader` inset themselves.
   padded: {
     paddingHorizontal: spacingTokens['screen-margin'],
     gap: spacingTokens['3'],
+  },
+  heroBlock: {
+    marginTop: spacingTokens['4'],
   },
   // A block with no section header of its own (occupancy, the sessions; the streak line carries the same two values itself) sits a section gap under what is above it.
   block: {

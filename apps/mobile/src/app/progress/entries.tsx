@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { Alert, FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { ProgressEntriesSkeleton } from '@/components/progress/ProgressEntriesSkeleton';
 import { ProgressEntryListRow } from '@/components/progress/ProgressEntryListRow';
 import { progressStyles as styles } from '@/components/progress/progressStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
@@ -65,6 +65,8 @@ export default function ProgressEntriesScreen() {
   const requestIdRef = useRef(0);
   const isMountedRef = useRef(true);
   useEffect(() => {
+    // Set on every run: React re-runs effects on a mounted screen (a live code update does), and a flag left false makes every later load return early.
+    isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
     };
@@ -213,12 +215,7 @@ export default function ProgressEntriesScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {/* The title row is never inside the skeleton. */}
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))} />
-          <Text variant="headline" accessibilityRole="header" style={styles.headerTitle}>
-            {t('progress.entries.title')}
-          </Text>
-        </View>
+        <AppHeader title={t('progress.entries.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/progress'))} />
 
         {!isConnected ? (
           <View style={styles.entriesHeader}>

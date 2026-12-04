@@ -10,6 +10,7 @@ import {
   typographyBehaviour,
   type Truncate,
 } from '@/lib/typography';
+import { useTextSize } from '@/lib/textSizeStore';
 import type { ResolvedColors } from '@/lib/themeResolve';
 
 /** The colour roles a `Text` may take, by token name. */
@@ -49,6 +50,7 @@ export function Text({
 }: TextProps) {
   const theme = useTheme();
   const bold = useBoldText();
+  const size = useTextSize();
   const transform = textTransformFor(variant, uppercaseFor);
 
   return (
@@ -57,7 +59,7 @@ export function Text({
       /* Epic 32 review: after the caller's props, so a numeral can never be un-capped, un-shrunk or ellipsised by a stray prop. */
       {...typographyBehaviour(variant, truncate)}
       style={[
-        resolveTypography(variant, bold),
+        resolveTypography(variant, bold, size),
         { color: theme.colors[themeColor] },
         transform ? { textTransform: transform } : null,
         style,

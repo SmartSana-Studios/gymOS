@@ -37,7 +37,7 @@ export function AppearanceControl({ withDivider = false }: { withDivider?: boole
       <Text variant="body-strong">
         {t('profile.appearance.title')}
       </Text>
-      <SegmentedControl options={options} value={preference} onChange={setThemePreference} label={t('profile.appearance.title')} />
+      <SegmentedControl compact options={options} value={preference} onChange={setThemePreference} label={t('profile.appearance.title')} />
     </View>
   );
 }

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
 import { PaymentErrorFace } from '@/components/payment/PaymentErrorFace';
 import { PaymentFailure } from '@/components/payment/PaymentFailure';
@@ -14,10 +15,8 @@ import { PaymentPhaseMessage } from '@/components/payment/PaymentPhaseMessage';
 import { PaymentSkeleton } from '@/components/payment/PaymentSkeleton';
 import { PaymentSuccess } from '@/components/payment/PaymentSuccess';
 import { paymentStyles } from '@/components/payment/paymentStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { Button } from '@/components/ui/Button';
 import { FormFrame } from '@/components/ui/FormFrame';
-import { Text } from '@/components/ui/Text';
 import { Timeline } from '@/components/ui/Timeline';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
@@ -303,12 +302,7 @@ function RenewScreenContent() {
     <View style={[paymentStyles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={paymentStyles.safeArea} edges={['top', 'left', 'right']}>
         {/* The title row is never inside the skeleton or a face: the title at the start, Close at the END edge (this screen is a modal). */}
-        <View style={paymentStyles.header}>
-          <Text variant="heading" accessibilityRole="header" style={paymentStyles.headerTitle}>
-            {t('renew.title')}
-          </Text>
-          <BackControl kind="close" onPress={() => router.back()} />
-        </View>
+        <AppHeader title={t('renew.title')} onClose={() => router.back()} />
 
         {loading && <PaymentSkeleton />}
 

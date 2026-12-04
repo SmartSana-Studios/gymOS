@@ -58,6 +58,8 @@ export function useProfile() {
   const mountedRef = useRef(true);
   const saveErrorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
+    // Set on every run: React re-runs effects on a mounted screen (a live code update does), and a flag left false makes every later load return early.
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       if (saveErrorTimerRef.current) clearTimeout(saveErrorTimerRef.current);
@@ -586,6 +588,7 @@ export function useProfile() {
     handleStartEdit,
     handleCancelEdit,
     handleOpenPhotoPicker,
+    handlePickPhoto,
     handleSaveProfile,
     // Language.
     language: i18n.language,

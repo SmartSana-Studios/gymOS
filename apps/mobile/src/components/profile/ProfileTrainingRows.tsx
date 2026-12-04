@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { ProfileSwitchBlock } from '@/components/profile/ProfileSwitchBlock';
-import { ListRow } from '@/components/ui/ListRow';
-import { SectionHeader } from '@/components/ui/SectionHeader';
+import { ProfileMenu, ProfileMenuRow } from '@/components/profile/ProfileMenu';
 import { SwitchRow } from '@/components/ui/SwitchRow';
 import type { AnonymousRowView } from '@/lib/leaderboardView';
 
@@ -65,32 +64,32 @@ export function ProfileTrainingRows({
             onValueChange={(next) => onToggleAnonymous(next)}
           />
         </ProfileSwitchBlock>
-        <ListRow title={row.linkLabel} accessibilityRole="link" onPress={onOpenLeaderboard} />
+        <ProfileMenuRow icon="ranking" title={row.linkLabel} accessibilityRole="link" onPress={onOpenLeaderboard} />
       </>
     );
   }
 
   return (
-    <>
-      <SectionHeader title={t('engage.profile.section')} />
-      <ListRow
+    <ProfileMenu title={t('engage.profile.section')}>
+      <ProfileMenuRow
+        icon="flag"
         title={t('engage.profile.goal.row')}
         meta={goalRowValue ?? undefined}
         accessibilityLabel={goalRowLabel ?? t('engage.profile.goal.row')}
         onPress={onOpenGoal}
       />
       {/* Story 30.5 (FR-224): the calendar of visit days, pushed full screen. */}
-      {engagementEnabled && <ListRow title={t('engage.calendar.title')} accessibilityLabel={t('engage.calendar.title')} onPress={onOpenCalendar} />}
+      {engagementEnabled && <ProfileMenuRow icon="calendar-blank" title={t('engage.calendar.title')} accessibilityLabel={t('engage.calendar.title')} onPress={onOpenCalendar} />}
       {/* Story 31.3 (MA-12, FR-230): the Badges row, "2 of 5", opens the shelf. */}
-      {engagementEnabled && <ListRow title={t('engage.profile.badges.row')} meta={badgesRowValue ?? undefined} accessibilityLabel={badgesRowLabel} onPress={onOpenBadges} />}
+      {engagementEnabled && <ProfileMenuRow icon="medal" title={t('engage.profile.badges.row')} meta={badgesRowValue ?? undefined} accessibilityLabel={badgesRowLabel} onPress={onOpenBadges} />}
       {/* Story 30.6 (MA-12, FR-227): the Anonymous toggle (on = hidden), its helper line and the link to the board. */}
       {engagementEnabled && renderAnonymousRow()}
       {/* Story 31.4: Progress left the tab bar for good and is reached from here, in every gate state: this row sits outside the engagementEnabled blocks. It pushes the
           root stack route /progress. */}
-      <ListRow title={t('engage.profile.progress.row')} accessibilityLabel={t('engage.profile.progress.row')} onPress={onOpenProgress} />
+      <ProfileMenuRow icon="chart-line" title={t('engage.profile.progress.row')} accessibilityLabel={t('engage.profile.progress.row')} onPress={onOpenProgress} />
       {/* Story 10.1 and 15.4: Body profile reuses the onboarding screen itself, skippable-safe to revisit. */}
-      <ListRow title={t('profile.bodyProfile')} onPress={onOpenBodyProfile} />
-      <ListRow title={t('profile.logProgressEntry')} onPress={onLogEntry} divider={false} />
-    </>
+      <ProfileMenuRow icon="scales" title={t('profile.bodyProfile')} onPress={onOpenBodyProfile} />
+      <ProfileMenuRow icon="plus-circle" title={t('profile.logProgressEntry')} onPress={onLogEntry} divider={false} />
+    </ProfileMenu>
   );
 }

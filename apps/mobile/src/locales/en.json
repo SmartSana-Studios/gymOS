@@ -139,6 +139,15 @@
       "light": "Light",
       "dark": "Dark"
     },
+    "textSize": {
+      "title": "Text size",
+      "small": "Small",
+      "standard": "Default",
+      "large": "Large",
+      "xlarge": "Extra large",
+      "sampleTitle": "Upper body class",
+      "sample": "This is how text looks across the app."
+    },
     "history": "History",
     "logOut": "Log out",
     "logOutConfirmTitle": "Log out of GymOS?",

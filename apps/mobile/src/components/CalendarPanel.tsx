@@ -180,7 +180,7 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
           onNext={onNext}
         />
       </View>
-      {sentence}
+      {sentence ? <View style={inset}>{sentence}</View> : null}
       {view.banner ? (
         <View style={inset}>
           <Banner tone="warning" message={view.banner} />

@@ -2,11 +2,10 @@ import { useRouter } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { CalendarPanel } from '@/components/CalendarPanel';
 import { ThemedView } from '@/components/themed-view';
-import { BackControl } from '@/components/ui/BackControl';
 import { RefreshRow } from '@/components/ui/RefreshRow';
-import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { useCalendar } from '@/hooks/use-calendar';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
@@ -37,12 +36,7 @@ function CalendarScreenContent() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-          <Text variant="title" accessibilityRole="header" style={styles.headerTitle}>
-            {view.title}
-          </Text>
-        </View>
+        <AppHeader title={view.title} onBack={() => router.back()} />
 
         <ScrollView
           contentContainerStyle={styles.content}

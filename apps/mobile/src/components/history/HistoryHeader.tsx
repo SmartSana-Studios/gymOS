@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { View } from 'react-native';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { historyStyles as styles } from '@/components/history/historyStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { Button } from '@/components/ui/Button';
 import { Text } from '@/components/ui/Text';
 
@@ -21,12 +21,7 @@ type Props = {
 function HistoryHeaderBase({ title, summary, viewPlanLabel, onBack, onViewPlan }: Props) {
   return (
     <>
-      <View style={styles.titleRow}>
-        <BackControl kind="back" onPress={onBack} />
-        <Text variant="headline" accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-      </View>
+      <AppHeader title={title} onBack={onBack} />
       <View style={styles.summaryRow}>
         {summary ? (
           <Text variant="body" themeColor="textSecondary" style={styles.summaryText}>

@@ -2,8 +2,9 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import { AppearanceControl } from '@/components/AppearanceControl';
+import { TextSizeControl } from '@/components/TextSizeControl';
 import { profileStyles as styles } from '@/components/profile/profileStyles';
-import { SectionHeader } from '@/components/ui/SectionHeader';
+import { ProfileMenu } from '@/components/profile/ProfileMenu';
 import { SegmentedControl, type SegmentedControlOption } from '@/components/ui/SegmentedControl';
 import { Text } from '@/components/ui/Text';
 import type { MobileLocale } from '@/lib/i18n';
@@ -24,13 +25,13 @@ export function ProfilePreferences({ language, onChangeLanguage }: Props) {
   ];
 
   return (
-    <>
-      <SectionHeader title={t('profile.sections.preferences')} />
-      <View style={styles.block}>
+    <ProfileMenu title={t('profile.sections.preferences')}>
+      <View style={[styles.block, styles.preferences]}>
         <Text variant="body-strong">{t('profile.language')}</Text>
-        <SegmentedControl options={options} value={language as MobileLocale} onChange={onChangeLanguage} label={t('profile.language')} />
+        <SegmentedControl compact options={options} value={language as MobileLocale} onChange={onChangeLanguage} label={t('profile.language')} />
         <AppearanceControl withDivider />
+        <TextSizeControl />
       </View>
-    </>
+    </ProfileMenu>
   );
 }

@@ -12,6 +12,7 @@ import { spacingTokens } from '@/constants/tokens';
 import { useBoldText } from '@/hooks/use-bold-text';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { useTextSize } from '@/lib/textSizeStore';
 import { i18n as mobileI18n } from '@/lib/i18n';
 import { phoneRowStacks } from '@/lib/largeFontLayout';
 import { phoneExample } from '@/lib/phoneExample';
@@ -112,6 +113,7 @@ export function PhoneInput({
   const theme = useTheme();
   const accent = useAccent();
   const bold = useBoldText();
+  const size = useTextSize();
   const scheme = useScheme();
   const { fontScale } = useWindowDimensions();
   const { t } = useTranslation();
@@ -188,7 +190,7 @@ export function PhoneInput({
     [numberFocus.focused, nationalNumber, invalid, disabled, theme.colors, accent],
   );
   const buttonSpec = useMemo(() => inputSpec({ focused: buttonFocus.focused, filled: true, error: false, disabled: Boolean(disabled) }, theme.colors, accent), [buttonFocus.focused, disabled, theme.colors, accent]);
-  const type = resolveTypography('body', bold);
+  const type = resolveTypography('body', bold, size);
   const stacked = phoneRowStacks(fontScale);
 
   const selectedOption = options.find((option) => option.code === country);

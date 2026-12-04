@@ -1,8 +1,4 @@
 import {
-  Barlow_400Regular,
-  Barlow_500Medium,
-  Barlow_600SemiBold,
-  Barlow_700Bold,
   Barlow_800ExtraBold,
   useFonts,
 } from '@expo-google-fonts/barlow';
@@ -117,11 +113,12 @@ function RootNavigator() {
   // unconditionally alongside the other hooks below (Rules of Hooks) --
   // combined with `isLoading` in the single early-return gate further down,
   // so real screens never render in the system font before Barlow is ready.
+  // Owner, 2026-12-04: Poppins is the text face, still loaded under the Barlow family names (a rename is owed); numerals (800) stay Barlow, which has tabular figures.
   const [fontsLoaded, fontsError] = useFonts({
-    Barlow_400Regular,
-    Barlow_500Medium,
-    Barlow_600SemiBold,
-    Barlow_700Bold,
+    Barlow_400Regular: require('../../assets/fonts-preview/Poppins_400Regular.ttf'),
+    Barlow_500Medium: require('../../assets/fonts-preview/Poppins_500Medium.ttf'),
+    Barlow_600SemiBold: require('../../assets/fonts-preview/Poppins_600SemiBold.ttf'),
+    Barlow_700Bold: require('../../assets/fonts-preview/Poppins_700Bold.ttf'),
     Barlow_800ExtraBold,
   });
 

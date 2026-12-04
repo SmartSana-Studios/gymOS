@@ -19,13 +19,13 @@
  * `accent-*` values are the PLATFORM accent; a gym's adjusted accent is
  * computed at runtime (Story 32.6), never stored here. */
 export const colorTokens = {
-  'background-dark': '#0A0F17',
-  'surface-dark': '#141F30',
-  'surface-raised-dark': '#1B2A41',
+  'background-dark': '#0B0B0D',
+  'surface-dark': '#17181B',
+  'surface-raised-dark': '#232428',
   'text-primary-dark': '#F5F6F7',
   'text-secondary-dark': '#9AA5B1',
   'text-tertiary-dark': '#8794A5',
-  'border-dark': '#26374F',
+  'border-dark': '#2E3035',
   'border-strong-dark': '#6B7F9B',
   'accent-fill-dark': '#E0971F',
   'accent-text-dark': '#E0971F',

@@ -1,20 +1,30 @@
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { ListRow } from '@/components/ui/ListRow';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PhotoCard } from '@/components/ladder/PhotoCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
+import { spacingTokens } from '@/constants/tokens';
 import type { HomeClassRow } from '@/lib/homeView';
 
-/** Story 34.3, rebuilt in Story 34.6: the nearest booked classes (the screen has already dropped cancelled ones and applied the limit) as plain divided rows under a
- * section header whose "See all" opens the bookings. The rows are display only, as they were: the section's "See all" is the one target. Class names ellipsise at two lines. */
+const ART = [PHOTOS.back, PHOTOS.headphones, PHOTOS.ropes];
+
+/** PREVIEW (2026-12-04): the nearest booked classes as a sideways row of photo cards, after Ladder on Mobbin. */
 export function HomeUpcomingClasses({ rows, onPress }: { rows: readonly HomeClassRow[]; onPress: () => void }) {
   const { t } = useTranslation();
   return (
     <View>
       <SectionHeader title={t('home.upcomingClasses')} onSeeAll={onPress} />
-      {rows.map((row, index) => (
-        <ListRow key={row.id} icon="calendar-blank" title={row.title} meta={row.meta} truncateTitle divider={index < rows.length - 1} />
-      ))}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+        {rows.map((row, index) => (
+          <PhotoCard key={row.id} photo={ART[index % ART.length]!} height={220} title={row.title} subtitle={row.meta} onPress={onPress} style={styles.card} />
+        ))}
+      </ScrollView>
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { paddingHorizontal: spacingTokens['screen-margin'], gap: spacingTokens['3'] },
+  card: { width: 260 },
+});

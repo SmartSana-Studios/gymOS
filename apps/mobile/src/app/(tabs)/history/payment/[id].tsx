@@ -4,14 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { DetailRowList } from '@/components/DetailRowList';
 import { ReceiptSkeleton } from '@/components/receipt/ReceiptSkeleton';
 import { ReceiptSummary } from '@/components/receipt/ReceiptSummary';
 import { receiptStyles as styles } from '@/components/receipt/receiptStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { LiveAlert } from '@/components/ui/LiveAlert';
-import { Text } from '@/components/ui/Text';
 import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
@@ -126,12 +125,7 @@ export default function PaymentDetailScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {/* The title row is never inside the skeleton. */}
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-          <Text variant="heading" accessibilityRole="header" style={styles.headerTitle}>
-            {t('paymentDetail.title')}
-          </Text>
-        </View>
+        <AppHeader title={t('paymentDetail.title')} onBack={() => router.back()} />
 
         {/* Story 36.8: a plain scroll container (no logic), over the native tab bar this nested History route sits above. */}
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}>

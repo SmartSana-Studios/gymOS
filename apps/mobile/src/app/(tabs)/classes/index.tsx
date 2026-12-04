@@ -2,13 +2,13 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { ClassesAvailableList } from '@/components/ClassesAvailableList';
 import { ClassesBookingsList } from '@/components/ClassesBookingsList';
 import { ClassesToast } from '@/components/ClassesToast';
 import { classesStyles as styles } from '@/components/classesStyles';
 import { Banner } from '@/components/ui/Banner';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
-import { Text } from '@/components/ui/Text';
 import { ThemedView } from '@/components/themed-view';
 import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
@@ -27,11 +27,7 @@ export default function ClassesScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <View style={[styles.padded, styles.header]}>
-          <Text variant="headline" accessibilityRole="header">
-            {t('classes.title')}
-          </Text>
-        </View>
+        <AppHeader title={t('classes.title')} />
 
         <View style={[styles.padded, styles.segmentedControl]}>
           <SegmentedControl

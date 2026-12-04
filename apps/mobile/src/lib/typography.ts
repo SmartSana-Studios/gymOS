@@ -57,29 +57,54 @@ export function trackingPoints(fontSize: number, em: number): number {
 
 const TABULAR = Object.freeze(['tabular-nums'] as const);
 
-function build(bold: boolean): Readonly<Record<TypographyName, ResolvedTypography>> {
+/** The member's text size (lib/textSizeStore.ts). */
+export type TextSize = 'small' | 'standard' | 'large' | 'xlarge';
+
+type Sizes = Partial<Record<TypographyName, readonly [number, number]>>;
+
+// Owner, 2026-12-04: [size, line height] per text size, chosen with Poppins. Numerals and any style not listed keep the token. The default sizes are under the UX-DR25
+// 14 pt floor; DESIGN.md is still to be reconciled.
+const PREVIEW_SIZES: Readonly<Record<TextSize, Sizes>> = {
+  small: {
+    headline: [22, 29], title: [19, 26], heading: [16, 22], subheading: [14, 20], body: [12, 18], 'body-strong': [12, 18],
+    'body-small': [11, 16], 'body-small-strong': [11, 16], button: [12, 18], label: [11, 16],
+  },
+  standard: {
+    headline: [24, 31], title: [21, 28], heading: [17, 24], subheading: [15, 21], body: [13, 20], 'body-strong': [13, 20],
+    'body-small': [12, 18], 'body-small-strong': [12, 18], button: [13, 19], label: [11, 16],
+  },
+  large: {
+    headline: [26, 34], title: [23, 30], heading: [19, 26], subheading: [16, 22], body: [14, 21], 'body-strong': [14, 21],
+    'body-small': [13, 19], 'body-small-strong': [13, 19], button: [14, 20], label: [12, 18],
+  },
+  // Extra large is the type scale as the design has it (the tokens).
+  xlarge: {},
+};
+
+function build(bold: boolean, size: TextSize): Readonly<Record<TypographyName, ResolvedTypography>> {
   const table = {} as Record<TypographyName, ResolvedTypography>;
   for (const name of TYPOGRAPHY_NAMES) {
     const token = typographyTokens[name];
     const weight = bold ? boldTextWeight(token.fontWeight) : token.fontWeight;
+    const [fontSize, lineHeight] = PREVIEW_SIZES[size][name] ?? [token.fontSize, token.lineHeight];
     table[name] = Object.freeze({
       fontFamily: BARLOW_FAMILY[weight],
-      fontSize: token.fontSize,
-      lineHeight: token.lineHeight,
-      letterSpacing: trackingPoints(token.fontSize, token.letterSpacingEm),
+      fontSize,
+      lineHeight,
+      letterSpacing: trackingPoints(fontSize, token.letterSpacingEm),
       ...(token.numeral ? { fontVariant: TABULAR } : null),
     });
   }
   return Object.freeze(table);
 }
 
-const NORMAL = build(false);
-const BOLD = build(true);
+const tables = (size: TextSize) => Object.freeze({ normal: build(false, size), bold: build(true, size) });
+const TABLES = Object.freeze({ small: tables('small'), standard: tables('standard'), large: tables('large'), xlarge: tables('xlarge') });
 
-/** The resolved style for one name; pass `bold` when Bold Text is on. Same
+/** The resolved style for one name; pass `bold` when Bold Text is on and the member's text size. Same
  * frozen object on every call. */
-export function resolveTypography(name: TypographyName, bold = false): ResolvedTypography {
-  const resolved = (bold ? BOLD : NORMAL)[name];
+export function resolveTypography(name: TypographyName, bold = false, size: TextSize = 'standard'): ResolvedTypography {
+  const resolved = TABLES[size][bold ? 'bold' : 'normal'][name];
   if (!resolved) throw new Error(`Unknown typography style "${String(name)}"`);
   return resolved;
 }

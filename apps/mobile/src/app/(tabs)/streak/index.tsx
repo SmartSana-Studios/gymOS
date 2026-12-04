@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { CalendarPanel } from '@/components/CalendarPanel';
 import { LeaderboardHomeCard } from '@/components/LeaderboardHomeCard';
 import { StreakToast } from '@/components/StreakToast';
@@ -87,14 +88,11 @@ export default function StreakScreen() {
   return (
     <ThemedView style={styles.container}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <AppHeader title={t('engage.streak.title')} />
         <ScrollView
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void handleRefresh()} />}
           contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + BottomTabInset + Spacing.three }]}>
           <View style={styles.top}>
-            <Text variant="title" accessibilityRole="header" style={styles.title}>
-              {t('engage.streak.title')}
-            </Text>
-
             {/* The off face (the gate is off or still unknown): one calm line, and none of the sections below, so nothing says it twice. */}
             {gate !== 'on' && (
               <Text variant="body-small" themeColor="textSecondary">
@@ -152,8 +150,5 @@ const styles = StyleSheet.create({
   top: {
     paddingHorizontal: spacingTokens['screen-margin'],
     gap: Spacing.three,
-  },
-  title: {
-    paddingTop: Spacing.two,
   },
 });

@@ -8,6 +8,7 @@ import { spacingTokens } from '@/constants/tokens';
 import { useBoldText } from '@/hooks/use-bold-text';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { useTextSize } from '@/lib/textSizeStore';
 import { announce } from '@/lib/a11y';
 import { resolveTypography } from '@/lib/typography';
 import { useScheme } from '@/lib/theme-context';
@@ -62,6 +63,7 @@ export function Input({ label, error = null, helper, disabled = false, announceE
   const scheme = useScheme();
   const accent = useAccent();
   const bold = useBoldText();
+  const size = useTextSize();
   const focus = useFocusRing({ disabled, onFocus, onBlur });
   const [uncontrolledFilled, setUncontrolledFilled] = useState((defaultValue ?? '') !== '');
   const filled = value !== undefined ? value !== '' : uncontrolledFilled;
@@ -89,7 +91,7 @@ export function Input({ label, error = null, helper, disabled = false, announceE
     ],
     [spec],
   );
-  const type = resolveTypography('body', bold);
+  const type = resolveTypography('body', bold, size);
   const inputStyle = useMemo(
     () => [styles.input, { color: spec.textColor, fontFamily: type.fontFamily, fontSize: type.fontSize }, multiline ? { minHeight: type.lineHeight * 3 } : null],
     [spec.textColor, type, multiline],

@@ -1,8 +1,8 @@
 import { memo } from 'react';
 import { View } from 'react-native';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { notificationsStyles as styles } from '@/components/notifications/notificationsStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { Text } from '@/components/ui/Text';
 
 type Props = {
@@ -17,12 +17,7 @@ type Props = {
 function NotificationsHeaderBase({ title, summary, onClose }: Props) {
   return (
     <>
-      <View style={styles.titleRow}>
-        <Text variant="headline" accessibilityRole="header" style={styles.title}>
-          {title}
-        </Text>
-        <BackControl kind="close" onPress={onClose} />
-      </View>
+      <AppHeader title={title} onClose={onClose} />
       {summary ? (
         <View style={styles.summaryRow}>
           <Text variant="body" themeColor="textSecondary">

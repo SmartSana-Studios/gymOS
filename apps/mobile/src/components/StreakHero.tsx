@@ -1,15 +1,17 @@
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AtRiskHint } from '@/components/AtRiskHint';
 import { CountUpNumeral } from '@/components/CountUpNumeral';
-import { GoalRing } from '@/components/GoalRing';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PhotoCard } from '@/components/ladder/PhotoCard';
 import { StreakChip } from '@/components/StreakChip';
 import { Icon } from '@/components/ui/Icon';
 import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { useAccent } from '@/hooks/use-gym-accent-color';
-import { streakHeroLayout, type StreakHeroView } from '@/lib/streakHero';
+import { useTheme } from '@/hooks/use-theme';
+import type { StreakHeroView } from '@/lib/streakHero';
 import { RING_DIAMETER, type CardView } from '@/lib/weeklyRing';
 
 /** Story 35.4 (MA-24 upper half, UX-DR123 "Numeral hero"): the hero block of the Streak tab, plain type on `background` with no card. With a streak it is the weeks
@@ -20,44 +22,38 @@ import { RING_DIAMETER, type CardView } from '@/lib/weeklyRing';
  * number and every word, and the accent is the flame and the ring fill only (UX-DR180). The card's one accessibility label and the tap that opens the calendar
  * belong to the button around it (WeeklyRingCard.tsx). */
 export function StreakHero({ view, hero }: { view: CardView; hero: StreakHeroView }) {
-  const { width, fontScale } = useWindowDimensions();
+  const theme = useTheme();
   const accent = useAccent();
-  const stacked = streakHeroLayout(width, fontScale, hero.numeral) === 'stacked';
-  const ringCentre = hero.ringCentre !== null && hero.ringOf !== null ? { value: hero.ringCentre, of: hero.ringOf } : null;
 
+  // PREVIEW (2026-12-04), after Ladder on Mobbin: a photo banner with the weeks numeral, then the "weekly streak" card with one bar per visit of the goal.
   return (
     <View style={styles.block}>
-      {/* Epic 35 review fix: the ring is ONE element at a fixed place (second child of this one parent) whichever branch is showing, so a flip between "has a streak"
-          and "no streak" (cache then fresh, a first week) updates it in place and never remounts it, which would replay the sweep. Only its neighbours come and go. */}
-      <View style={hero.numeral !== null ? [styles.main, stacked ? styles.mainStacked : styles.mainRow] : styles.ringColumn}>
-        {hero.numeral !== null ? (
-          <View style={[styles.numeralColumn, !stacked && styles.numeralColumnRow]}>
-            <CountUpNumeral value={hero.numeral} label={hero.spoken} variant="display-numeral" />
-            <View style={styles.captionRow}>
-              <Icon name="flame" size="xs" weight="fill" tint={accent.fill} />
-              <Text variant="body-small" themeColor="textSecondary" style={styles.caption}>
-                {hero.caption}
-              </Text>
-            </View>
-          </View>
-        ) : null}
-        <GoalRing ring={view.ring} centre={hero.numeral !== null ? null : ringCentre} />
-        {hero.numeral === null ? (
-          <>
-            <Text variant="body" accessibilityLabel={hero.spoken}>
-              {hero.spoken}
-            </Text>
-            {hero.chip && <StreakChip label={hero.chip} />}
-            {hero.best && (
-              <Text variant="body-small" themeColor="textSecondary">
-                {hero.best}
-              </Text>
-            )}
-          </>
-        ) : null}
+      <PhotoCard photo={PHOTOS.sprint} height={260} subtitle={hero.numeral !== null ? (hero.caption ?? undefined) : hero.spoken}
+        lead={hero.numeral !== null ? <CountUpNumeral value={hero.numeral} label={hero.spoken} variant="display-numeral" /> : null}
+      />
+
+      <View style={[styles.weekCard, { backgroundColor: theme.colors.surface }]}>
+        <View style={styles.captionRow}>
+          <Icon name="flame" size="md" weight="fill" tint={accent.fill} />
+          <Text variant="heading">{view.ring.centre}</Text>
+          <Text variant="body-small" themeColor="textSecondary" style={styles.caption}>
+            {view.ring.unit}
+          </Text>
+        </View>
+        <Text variant="body">{view.caption}</Text>
+        <View style={styles.bars}>
+          {view.ring.segments.map((segment, index) => (
+            <View key={index} style={[styles.bar, { backgroundColor: segment === 'filled' || segment === 'success' ? accent.fill : segment === 'dashed' ? accent.muted : theme.colors.surfaceRaised }]} />
+          ))}
+        </View>
+        {hero.chip && <StreakChip label={hero.chip} />}
+        {hero.best && (
+          <Text variant="body-small" themeColor="textSecondary">
+            {hero.best}
+          </Text>
+        )}
       </View>
 
-      <Text variant="body">{view.caption}</Text>
       {view.pendingSyncNote && (
         <View style={styles.noteRow}>
           <Icon name="arrows-clockwise" size="xs" color="status-warning-text" />
@@ -97,22 +93,9 @@ const styles = StyleSheet.create({
   block: {
     gap: spacingTokens['3'],
   },
-  main: {
-    gap: spacingTokens['4'],
-  },
-  mainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  mainStacked: {
-    alignItems: 'flex-start',
-  },
-  numeralColumn: {
-    gap: spacingTokens['1'],
-  },
-  numeralColumnRow: {
-    flex: 1,
-  },
+  weekCard: { borderRadius: 20, padding: spacingTokens['4'], gap: spacingTokens['3'] },
+  bars: { flexDirection: 'row', gap: spacingTokens['2'] },
+  bar: { flex: 1, height: 8, borderRadius: 4 },
   captionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -120,10 +103,6 @@ const styles = StyleSheet.create({
   },
   caption: {
     flexShrink: 1,
-  },
-  ringColumn: {
-    alignItems: 'flex-start',
-    gap: spacingTokens['3'],
   },
   noteRow: {
     flexDirection: 'row',

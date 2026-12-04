@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { LogEntrySheet } from '@/components/LogEntrySheet';
 import { ProgressMeasurements, type MeasurementDisplayRow } from '@/components/progress/ProgressMeasurements';
 import { ProgressPhotos, type PhotoDisplay } from '@/components/progress/ProgressPhotos';
@@ -11,7 +12,6 @@ import { progressStyles as styles } from '@/components/progress/progressStyles';
 import { ProgressSkeleton } from '@/components/progress/ProgressSkeleton';
 import { ProgressWeightBlock } from '@/components/progress/ProgressWeightBlock';
 import { WeightChart } from '@/components/WeightChart';
-import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -320,12 +320,7 @@ function ProgressScreenContent() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {/* Story 31.4: Progress is a pushed stack screen (no tab), reached from the Profile row, so it has the Back header the other pushed screens have. The title row is never
             inside the skeleton. */}
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
-          <Text variant="title" accessibilityRole="header" style={styles.headerTitle}>
-            {t('progress.screen.title')}
-          </Text>
-        </View>
+        <AppHeader title={t('progress.screen.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />
 
         <ScrollView
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacingTokens['7'] }]}

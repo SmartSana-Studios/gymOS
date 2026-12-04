@@ -103,7 +103,7 @@ function ShieldArea({ view, onDismissNotice }: { view: CardView; onDismissNotice
 
 const styles = StyleSheet.create({
   section: {
-    gap: Spacing.two,
+    gap: spacingTokens['4'],
   },
   goalRow: {
     flexDirection: 'row',
@@ -124,6 +124,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexWrap: 'wrap',
     columnGap: Spacing.three,
+    rowGap: spacingTokens['2'],
   },
   shieldLine: {
     flexShrink: 1,

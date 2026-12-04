@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { ProgressPhotoFrame } from '@/components/progress/ProgressPhotoFrame';
 import { progressStyles as styles } from '@/components/progress/progressStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { SwitchRow } from '@/components/ui/SwitchRow';
@@ -43,6 +43,8 @@ export default function ProgressPhotoDetailScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const mountedRef = useRef(true);
   useEffect(() => {
+    // Set on every run: React re-runs effects on a mounted screen (a live code update does), and a flag left false makes every later load return early.
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
@@ -120,12 +122,7 @@ export default function ProgressPhotoDetailScreen() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {/* The title row sits above the photo, never over it. */}
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))} />
-          <Text variant="title" accessibilityRole="header" style={styles.headerTitle}>
-            {t('progress.photoDetail.title')}
-          </Text>
-        </View>
+        <AppHeader title={t('progress.photoDetail.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/progress'))} />
 
         <ScrollView contentContainerStyle={[styles.viewerContent, { paddingBottom: insets.bottom + spacingTokens['7'] }]}>
           <View style={styles.padded}>

@@ -39,6 +39,8 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   /** Story 36.2: the group's name (the visible label above the control, "Appearance"). It names the container and is joined to every option's position hint. */
   label?: string;
+  /** PREVIEW (2026-12-04): a shorter control for a settings card. The hit area keeps the touch minimum through `hitSlop`. */
+  compact?: boolean;
 }
 
 /**
@@ -54,7 +56,7 @@ export interface SegmentedControlProps<T extends string> {
  * Every look is `lib/ui/segmentedSpec.ts`; the spec is memoised per theme and
  * accent so a render builds nothing.
  */
-export function SegmentedControl<T extends string>({ options, value, onChange, label }: SegmentedControlProps<T>) {
+export function SegmentedControl<T extends string>({ options, value, onChange, label, compact }: SegmentedControlProps<T>) {
   const theme = useTheme();
   const accent = useAccent();
   const { fontScale } = useWindowDimensions();
@@ -66,7 +68,7 @@ export function SegmentedControl<T extends string>({ options, value, onChange, l
   return layout === 'stack' ? (
     <StackedRows options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} groupLabel={label} />
   ) : (
-    <SegmentRow options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} groupLabel={label} />
+    <SegmentRow options={options} selectedIndex={selectedIndex} onChange={onChange} spec={spec} groupLabel={label} compact={compact} />
   );
 }
 
@@ -76,6 +78,7 @@ interface PartProps<T extends string> {
   onChange: (value: T) => void;
   spec: SegmentedSpec;
   groupLabel?: string;
+  compact?: boolean;
 }
 
 const styles = StyleSheet.create({
@@ -90,12 +93,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  optionCompact: { minHeight: 34, paddingVertical: 4 },
   label: { textAlign: 'center' },
   stack: { gap: spacingTokens['touch-gap'] },
   row: { minHeight: STACKED_ROW_MIN_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: spacingTokens['4'], borderRadius: radiusTokens.control },
   rowLabel: { flex: 1 },
 });
 
+const COMPACT_SLOP = { top: 7, bottom: 7 };
 const SLIDE_EASING = Easing.bezier(...motionEasings.standard);
 const RTL = I18nManager.isRTL;
 
@@ -104,7 +109,7 @@ function useMark(position: { index: number; count: number }, groupLabel?: string
   return segmentHint(t('controls.positionOf', position), groupLabel);
 }
 
-function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec, groupLabel }: PartProps<T>) {
+function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec, groupLabel, compact }: PartProps<T>) {
   const reduceMotion = useReduceMotion();
   const [optionWidth, setOptionWidth] = useState(0);
   const [x] = useState(() => new Animated.Value(0));
@@ -160,6 +165,7 @@ function SegmentRow<T extends string>({ options, selectedIndex, onChange, spec, 
           spec={spec}
           // Before the first layout the thumb is not drawn yet, so the selected segment draws its own thumb colours.
           bare={optionWidth === 0 || selectedIndex < 0}
+          compact={compact}
           onPress={() => onChange(option.value)}
         />
       ))}
@@ -175,6 +181,7 @@ function Segment({
   groupLabel,
   spec,
   bare,
+  compact,
   onPress,
 }: {
   label: string;
@@ -184,6 +191,7 @@ function Segment({
   groupLabel?: string;
   spec: SegmentedSpec;
   bare: boolean;
+  compact?: boolean;
   onPress: () => void;
 }) {
   const focus = useFocusRing();
@@ -201,8 +209,9 @@ function Segment({
       onPress={onPress}
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
-      style={bareStyle ? [styles.option, bareStyle] : styles.option}>
-      <Text variant={selected ? spec.selectedType : spec.unselectedType} style={labelStyle}>
+      hitSlop={compact ? COMPACT_SLOP : undefined}
+      style={[styles.option, compact && styles.optionCompact, bareStyle]}>
+      <Text variant={compact ? (selected ? 'body-small-strong' : 'body-small') : selected ? spec.selectedType : spec.unselectedType} style={labelStyle}>
         {label}
       </Text>
       <FocusRing visible={focus.focused} radius={spec.trackRadius} />

@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { DetailRowList } from '@/components/DetailRowList';
 import { PlanSkeleton } from '@/components/plan/PlanSkeleton';
 import { PlanSummary } from '@/components/plan/PlanSummary';
 import { planStyles as styles } from '@/components/plan/planStyles';
-import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { LiveAlert } from '@/components/ui/LiveAlert';
@@ -214,12 +214,7 @@ function PlanScreenContent() {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         {/* The title row is never inside the skeleton: the title at the start, the close control at the END edge (this screen is a modal). */}
-        <View style={styles.header}>
-          <Text variant="heading" accessibilityRole="header" style={styles.headerTitle}>
-            {t('plan.title')}
-          </Text>
-          <BackControl kind="close" onPress={() => router.back()} />
-        </View>
+        <AppHeader title={t('plan.title')} onClose={() => router.back()} />
 
         {/* Story 36.8: a plain scroll container (no logic): a long plan name or a large font never cuts the rows off. */}
         <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacingTokens['7'] }]}>

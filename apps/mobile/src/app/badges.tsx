@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { BadgeDetailSheet } from '@/components/BadgeDetailSheet';
 import { BadgeShelfSkeleton, BadgeTile } from '@/components/BadgeTile';
 import { ShareImageHost } from '@/components/ShareImageHost';
-import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { RefreshRow } from '@/components/ui/RefreshRow';
@@ -97,14 +97,7 @@ function BadgesScreenContent() {
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-          <View style={styles.headerText}>
-            <Text variant="title" accessibilityRole="header">
-              {view.title}
-            </Text>
-          </View>
-        </View>
+        <AppHeader title={view.title} onBack={() => router.back()} />
 
         <ScrollView
           contentContainerStyle={styles.content}
@@ -191,7 +184,7 @@ const styles = StyleSheet.create({
   content: {
     alignItems: 'center',
     paddingHorizontal: spacingTokens['screen-margin'],
-    paddingTop: spacingTokens['section-gap'],
+    paddingTop: spacingTokens['2'],
     paddingBottom: spacingTokens['section-gap'],
   },
   column: {

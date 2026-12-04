@@ -3,10 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { LeaderboardGap, LeaderboardRow } from '@/components/LeaderboardRow';
 import { LeaderboardNotice } from '@/components/LeaderboardNotice';
 import { OwnRankBlock } from '@/components/OwnRankBlock';
-import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
@@ -77,19 +77,7 @@ function LeaderboardScreenContent() {
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-          <View style={styles.headerText}>
-            <Text variant="title" accessibilityRole="header">
-              {view.title}
-            </Text>
-            {view.subtitle ? (
-              <Text variant="body-small" themeColor="textSecondary">
-                {view.subtitle}
-              </Text>
-            ) : null}
-          </View>
-        </View>
+        <AppHeader title={view.title} subtitle={view.subtitle} onBack={() => router.back()} />
 
         {view.face === 'notice' && view.notice ? (
           <View style={styles.noticeBody}>
@@ -186,7 +174,7 @@ const styles = StyleSheet.create({
   content: {
     gap: spacingTokens['5'],
     paddingHorizontal: spacingTokens['screen-margin'],
-    paddingTop: spacingTokens['section-gap'],
+    paddingTop: spacingTokens['2'],
     paddingBottom: spacingTokens['section-gap'],
   },
   banner: {

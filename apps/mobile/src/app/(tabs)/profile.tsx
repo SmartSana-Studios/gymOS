@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { LogEntrySheet } from '@/components/LogEntrySheet';
 import { ProfileAccountRows } from '@/components/profile/ProfileAccountRows';
 import { ProfileIdentity } from '@/components/profile/ProfileIdentity';
@@ -16,7 +17,6 @@ import { ProfileStatStrip } from '@/components/profile/ProfileStatStrip';
 import { ProfileToast } from '@/components/profile/ProfileToast';
 import { ProfileTrainingRows } from '@/components/profile/ProfileTrainingRows';
 import { ProfileVersionLine } from '@/components/profile/ProfileVersionLine';
-import { Text } from '@/components/ui/Text';
 import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
 import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
@@ -51,20 +51,14 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <AppHeader title={t('profile.title')} />
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}>
-          <View style={styles.title}>
-            <Text variant="subheading" accessibilityRole="header">
-              {t('profile.title')}
-            </Text>
-          </View>
-
           <ProfileIdentity
             loading={profile.loading}
             loadError={profile.loadError}
             onRetry={() => void profile.loadProfile()}
             photoUri={profile.displayPhotoUri}
-            editing={profile.editing}
-            onPressAvatar={profile.handleOpenPhotoPicker}
+            onStartEdit={profile.handleStartEdit}
             displayName={profile.displayName}
             gymName={profile.gymName}
             gymLogoUrl={profile.gymLogoUrl}
@@ -81,13 +75,14 @@ export default function ProfileScreen() {
                 onStartEdit={profile.handleStartEdit}
                 onCancelEdit={profile.handleCancelEdit}
                 edit={{
+                  displayName: profile.displayName,
+                  photoUri: profile.displayPhotoUri,
                   editName: profile.editName,
                   onChangeName: profile.setEditName,
                   phone: profile.phone,
                   editError: profile.editError,
                   photoPermissionDenied: profile.photoPermissionDenied,
-                  hasPhoto: profile.displayPhotoUri !== null,
-                  onPickPhoto: profile.handleOpenPhotoPicker,
+                  onPickSource: (source) => void profile.handlePickPhoto(source),
                   canSave: profile.canSaveEdit,
                   submitting: profile.editSubmitting,
                   onSave: profile.handleSaveProfile,

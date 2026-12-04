@@ -139,6 +139,15 @@
       "light": "Clair",
       "dark": "Sombre"
     },
+    "textSize": {
+      "title": "Taille du texte",
+      "small": "Petite",
+      "standard": "Normale",
+      "large": "Grande",
+      "xlarge": "Très grande",
+      "sampleTitle": "Cours haut du corps",
+      "sample": "Voici l'aspect du texte dans toute l'application."
+    },
     "history": "Historique",
     "logOut": "Se déconnecter",
     "logOutConfirmTitle": "Se déconnecter de GymOS ?",
@@ -188,7 +197,7 @@
       "n05": "Paiement échoué",
       "n06": "Salle calme",
       "n07": "Rappel de cours",
-      "n08": "Rappel de série",
+      "n08": "Rappel de flamme",
       "unknown": "Notification"
     },
     "row": {
@@ -727,8 +736,8 @@
         "fresh_one": "Nouvelle semaine. {{count}} visite pour fermer votre cercle.",
         "fresh_other": "Nouvelle semaine. {{count}} visites pour fermer votre cercle.",
         "met": "Objectif atteint. Belle semaine.",
-        "metStreak_one": "Objectif atteint. Votre série passera à {{count}} semaine à la fin de la semaine.",
-        "metStreak_other": "Objectif atteint. Votre série passera à {{count}} semaines à la fin de la semaine.",
+        "metStreak_one": "Objectif atteint. Votre flamme passera à {{count}} semaine à la fin de la semaine.",
+        "metStreak_other": "Objectif atteint. Votre flamme passera à {{count}} semaines à la fin de la semaine.",
         "extra_one": "{{count}} visite en plus cette semaine.",
         "extra_other": "{{count}} visites en plus cette semaine."
       },
@@ -745,22 +754,22 @@
       "weeks_one": "{{count}} semaine d'affilée",
       "weeks_other": "{{count}} semaines d'affilée",
       "first": "Première semaine réussie",
-      "firstWeek": "Fermez votre cercle pour lancer votre série.",
-      "startsMonday": "Votre série démarre lundi prochain. Les visites de cette semaine figurent déjà dans votre calendrier.",
+      "firstWeek": "Fermez votre cercle pour allumer votre flamme.",
+      "startsMonday": "Votre flamme s'allume lundi prochain. Les visites de cette semaine figurent déjà dans votre calendrier.",
       "nextShield_one": "Encore {{count}} semaine avant votre prochain bouclier",
       "nextShield_other": "Encore {{count}} semaines avant votre prochain bouclier",
       "shieldMax": "Vous détenez le maximum de {{max}} boucliers.",
       "daily_one": "{{count}} jour d'affilée",
       "daily_other": "{{count}} jours d'affilée",
-      "best_one": "Meilleure série : {{count}} semaine",
-      "best_other": "Meilleure série : {{count}} semaines",
-      "tab": "Série",
-      "off": "Votre série hebdomadaire arrive bientôt.",
+      "best_one": "Meilleure flamme : {{count}} semaine",
+      "best_other": "Meilleure flamme : {{count}} semaines",
+      "tab": "Flamme",
+      "off": "Votre flamme hebdomadaire arrive bientôt.",
       "weeksCaption_one": "semaine d'affilée",
       "weeksCaption_other": "semaines d'affilée",
       "ringOf": "sur {{goal}}",
-      "errorTitle": "Impossible de charger votre série",
-      "title": "Série",
+      "errorTitle": "Impossible de charger votre flamme",
+      "title": "Flamme",
       "badgesRow": {
         "some": "{{n}} badges sur {{total}}",
         "none": "Votre premier badge est à une visite"
@@ -793,31 +802,31 @@
       "chip_one": "{{count}} bouclier",
       "chip_other": "{{count}} boucliers",
       "saved": {
-        "week_one": "Votre bouclier a sauvé la semaine du {{date}}. Votre série reste à {{count}} semaine.",
-        "week_other": "Votre bouclier a sauvé la semaine du {{date}}. Votre série reste à {{count}} semaines.",
+        "week_one": "Votre bouclier a sauvé la semaine du {{date}}. Votre flamme reste à {{count}} semaine.",
+        "week_other": "Votre bouclier a sauvé la semaine du {{date}}. Votre flamme reste à {{count}} semaines.",
         "weekShort": "Votre bouclier a sauvé la semaine du {{date}}.",
-        "day": "Votre bouclier a sauvé le {{date}}. Votre série continue."
+        "day": "Votre bouclier a sauvé le {{date}}. Votre flamme continue."
       },
-      "earned": "Vous avez gagné un bouclier. Il évitera qu'une semaine manquée mette fin à votre série.",
+      "earned": "Vous avez gagné un bouclier. Il évitera qu'une semaine manquée mette fin à votre flamme.",
       "explainer": {
-        "title": "Bouclier de série",
+        "title": "Bouclier de flamme",
         "holding": "Vous en détenez {{held}} sur {{max}}.",
-        "body_one": "Chaque tranche de {{count}} semaine d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre série tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas.",
-        "body_other": "Chaque tranche de {{count}} semaines d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre série tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas."
+        "body_one": "Chaque tranche de {{count}} semaine d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre flamme tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas.",
+        "body_other": "Chaque tranche de {{count}} semaines d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre flamme tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas."
       },
       "gotIt": "Compris",
       "mascot": ""
     },
     "comeback": {
       "title": "On s'y remet",
-      "best_one": "Votre meilleure série : {{count}} semaine. Elle reste à votre palmarès.",
-      "best_other": "Votre meilleure série : {{count}} semaines. Elle reste à votre palmarès.",
+      "best_one": "Votre meilleure flamme : {{count}} semaine. Elle reste à votre palmarès.",
+      "best_other": "Votre meilleure flamme : {{count}} semaines. Elle reste à votre palmarès.",
       "goal": "Venez {{n}} fois en {{days}} jours pour reprendre votre élan.",
       "progress": "{{done}} visites sur {{total}}",
       "windowRestart": "Vos {{days}} jours repartent à votre prochaine visite.",
       "restored": {
         "title": "Vous voilà de retour.",
-        "body": "Votre nouvelle série démarre la première semaine où vous fermez votre cercle."
+        "body": "Votre nouvelle flamme s'allume la première semaine où vous fermez votre cercle."
       },
       "mascot": ""
     },
@@ -858,8 +867,8 @@
         "pending_other": "{{count}} jours, puis {{next}} dès le {{date}}"
       },
       "reminder": {
-        "label": "Rappel de série",
-        "helper": "Un rappel à {{time}}, seulement quand une visite aujourd'hui permet de garder votre semaine ou votre série."
+        "label": "Rappel de flamme",
+        "helper": "Un rappel à {{time}}, seulement quand une visite aujourd'hui permet de garder votre semaine ou votre flamme."
       },
       "anonymous": {
         "label": "Apparaître comme Anonyme dans le classement de la salle",
@@ -887,10 +896,10 @@
     },
     "home": {
       "error": "Impossible de charger votre semaine. Tirez pour actualiser.",
-      "settleError": "Impossible de mettre à jour votre série pour l'instant. Nous réessaierons.",
+      "settleError": "Impossible de mettre à jour votre flamme pour l'instant. Nous réessaierons.",
       "line": {
-        "streak_one": "Série de {{count}} semaine",
-        "streak_other": "Série de {{count}} semaines",
+        "streak_one": "Flamme de {{count}} semaine",
+        "streak_other": "Flamme de {{count}} semaines",
         "week": "{{done}} sur {{goal}} cette semaine"
       },
       "rank": "Rang {{n}} sur {{total}} ce mois-ci"
@@ -1032,7 +1041,7 @@
         "first": "Venez une fois pour l'obtenir",
         "visits_one": "Encore {{count}} visite",
         "visits_other": "Encore {{count}} visites",
-        "weeks": "Gardez une série pendant 4 semaines",
+        "weeks": "Gardez votre flamme pendant 4 semaines",
         "weeksProgress": "{{n}} semaines sur 4"
       },
       "grantsNothing": "Les badges sont pour vous. Ils ne débloquent rien.",
@@ -1058,7 +1067,7 @@
       "body_other": "Venez aujourd'hui : encore {{count}} visites pour fermer votre cercle."
     },
     "daily": {
-      "title": "Votre série de {{n}} jours",
+      "title": "Votre flamme de {{n}} jours",
       "body": "Venez aujourd'hui pour la prolonger."
     },
     "mascot": ""
