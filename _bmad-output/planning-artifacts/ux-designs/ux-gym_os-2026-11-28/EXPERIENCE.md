@@ -93,7 +93,7 @@ Verified against `apps/mobile/src/app` on 2026-11-28: 34 files, 3 layouts, **31 
 | MA-16 | `/classes` | Tab 3 | Tab, Home "Upcoming classes" with `?tab=bookings` | Book and cancel classes |
 | MA-24 | `/streak` | Tab 4 | Tab, Home streak line | Weekly ring, leaderboard standing, calendar, badges |
 | MA-12 | `/profile` | Tab 5 | Tab, Home avatar | Identity, settings, log out |
-| MA-11 | `/history` | In `(tabs)` folder, not a bar tab; pushed | MA-12, MA-09 activity rows | Check-ins and Payments list |
+| MA-11 | `/history` | Pushed, outside the tabs, no tab bar | MA-12, MA-09 activity rows | Check-ins and Payments list |
 | MA-14 | `/history/payment/[id]` | Pushed | MA-11, MA-09 | Read-only receipt |
 | MA-13 | `/plan` | Modal | MA-09 status area, MA-11 | Read-only plan details |
 | MA-30 | `/renew` | Modal | MA-09 Renew | Mobile-money renewal |

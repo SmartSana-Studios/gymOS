@@ -184,6 +184,9 @@ function RootNavigator() {
               JSX subtree, which is what let it reach useOfflineSync() without
               OfflineSyncProvider actually being an ancestor. */}
           <Stack.Screen name="workout-plan" />
+          {/* MA-11 and MA-14: History and the payment receipt are pushed stack routes. As unlisted folders under `(tabs)` the native tab bar sent every visit back to Home. */}
+          <Stack.Screen name="history/index" />
+          <Stack.Screen name="history/payment/[id]" />
           {/* Story 30.5 (MA-18): the attendance calendar, a pushed full-screen route with no tab bar. Registered inside the group for the same reason as
               workout-plan: it reads useOfflineSync(), so it must render under OfflineSyncProvider. */}
           <Stack.Screen name="calendar" />

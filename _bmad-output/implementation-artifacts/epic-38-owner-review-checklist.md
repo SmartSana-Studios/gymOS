@@ -56,8 +56,8 @@ MA-22 is reserved, has no route, is not built and is not reviewed. The dev-only 
 | 14 | MA-16 | `/classes` | `(tabs)/classes/index.tsx` | Tab 3, Home Upcoming classes |
 | 15 | MA-24 | `/streak` | `(tabs)/streak/index.tsx` | Tab 4, Home streak line |
 | 16 | MA-12 | `/profile` | `(tabs)/profile.tsx` | Tab 5, Home avatar |
-| 17 | MA-11 | `/history` | `(tabs)/history/index.tsx` | MA-12, MA-09 activity rows |
-| 18 | MA-14 | `/history/payment/[id]` | `(tabs)/history/payment/[id].tsx` | MA-11, MA-09 |
+| 17 | MA-11 | `/history` | `history/index.tsx` | MA-12, MA-09 activity rows |
+| 18 | MA-14 | `/history/payment/[id]` | `history/payment/[id].tsx` | MA-11, MA-09 |
 | 19 | MA-13 | `/plan` | `plan.tsx` | MA-09 status area, MA-11 |
 | 20 | MA-30 | `/renew` | `renew.tsx` | MA-09 Renew |
 | 21 | MA-17 | `/pay-session` | `pay-session.tsx` | MA-09, MA-10 Pay now |

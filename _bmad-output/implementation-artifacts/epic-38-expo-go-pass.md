@@ -79,3 +79,11 @@ Owner: "profile is loading endlessly". Evidence: local API log, 12:21:54, the pr
 ## Approval (2026-12-04)
 
 Owner: "profile loads now, flamme is good, approved, commit". Committed locally. Same message, open: "the version 1.9 , its too local and poor"; "in home, the recent activity, the elements have arrows, where does it lead to".
+
+## History unreachable and version footer (2026-12-04)
+
+Owner: "the version 1.9 , its too local and poor"; "in home, the recent activity, the elements have arrows, where does it lead to".
+
+- The rows lead to History (a check-in) and the receipt (a payment). On a phone neither could open: both were under `app/(tabs)` without a native tab. Moved to `app/history/`; `lib/tabRoutes.source.test.ts` guards it; decisions.md entry. Seen working in the browser only. **Open: check History on an installed 1.8, which has the same layout.**
+- Footer: after the Ladder settings footer (Mobbin): app mark, name and version, privacy policy link (owner.gymosapps.com/privacy).
+- Test server: the tunnels dropped (error 530); restarted on port 8083 because 8082 stayed held.

@@ -256,10 +256,6 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
   const ADOPTERS = [
     'app/(tabs)/checkin.tsx',
     'app/(tabs)/classes/index.tsx',
-    // Story 36.9: History (the warning banner on the screen; the empty state, error face and Refresh row in the list; the skeleton and the status chip in their own files).
-    'app/(tabs)/history/index.tsx',
-    // Story 36.8: the receipt (the error face; the skeleton and the status chip in their own files).
-    'app/(tabs)/history/payment/[id].tsx',
     'app/(tabs)/index.tsx',
     'app/(tabs)/streak/index.tsx',
     // Story 36.3: the one ToastHost, mounted at the root.
@@ -267,6 +263,10 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     'app/badges.tsx',
     'app/calendar.tsx',
     'app/goal.tsx',
+    // Story 36.9: History (the warning banner on the screen; the empty state, error face and Refresh row in the list; the skeleton and the status chip in their own files).
+    'app/history/index.tsx',
+    // Story 36.8: the receipt (the error face; the skeleton and the status chip in their own files).
+    'app/history/payment/[id].tsx',
     'app/leaderboard.tsx',
     // Story 36.12: Notifications (the shared toast on the screen; the empty state and error face in the list, the skeleton in its own file).
     'app/notifications.tsx',
@@ -351,7 +351,7 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     // Story 36.9: History adds its screen and its list (the list reads the face type).
     // Story 36.12: Notifications adds its screen and its list.
     // Story 37.7: the onboarding plan step adds its screen.
-    expect(adopters).toEqual(['app/(tabs)/history/index.tsx', 'app/(tabs)/history/payment/[id].tsx', 'app/(tabs)/index.tsx', 'app/notifications.tsx', 'app/onboarding/plan.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx', 'components/history/HistoryList.tsx', 'components/notifications/NotificationsList.tsx']);
+    expect(adopters).toEqual(['app/(tabs)/index.tsx', 'app/history/index.tsx', 'app/history/payment/[id].tsx', 'app/notifications.tsx', 'app/onboarding/plan.tsx', 'app/plan.tsx', 'app/progress/entries.tsx', 'app/progress/index.tsx', 'app/workout-plan.tsx', 'components/ClassesAvailableList.tsx', 'components/ClassesBookingsList.tsx', 'components/history/HistoryList.tsx', 'components/notifications/NotificationsList.tsx']);
   });
 });
 

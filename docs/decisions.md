@@ -4,6 +4,12 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-04 — History and the payment receipt are root stack routes (member app)
+
+**Fault.** `history/` lived in `app/(tabs)/` with no `NativeTabs.Trigger`. expo-router 58 (`useVisibleTabsWithRedirect`) sends a focused route with no trigger back to the initial tab, so on a phone the rows on Home and Profile could not open History or a receipt. `origin/master` (1.8.0) has the same layout; not yet checked on an installed 1.8. The web build uses a different tab component, so browser checks did not show it.
+
+**Decision.** The two screens move to `app/history/`, registered in the signed-in group of the root stack, as the Progress screens were in Story 31.4. Same URLs. No tab bar under them, so no tab bar inset. Rule: every route under `app/(tabs)/` needs its own tab trigger.
+
 ## 2026-12-03 — Epic 38 review fixes: the owner's documents and kits made to work as written; gesture handler is still linked natively (mobile revamp)
 
 **What was wrong and is fixed.** The Epic 18 seed could not run (tier and gym names have been upper-cased since migration 0159) and both phone resets failed on a member with a subscription or a registered push token; `scripts/epic18-qa/free-phone-a.sql` now takes phone A explicitly and the README says what that destroys. The checklist test required the owner's fields to stay empty; it now accepts them empty or well formed (a day written YYYY-MM-DD beside a decision, a build id holding an EAS id or a commit, a failing route with all five cells) and fails other shapes. The neutral suspended wording inside the app was unreachable with the kit: `states.mjs suspend-in-place on|off` suspends the signed-in member's own gym with triggers off for that statement (checked against the local API, not on a phone). The release runbook now fetches before it compares migrations with the production ledger head, gets onto the merge commit before the production build, puts the sign-in with the 1.9 build after the upload instead of before the first build, builds worktrees in the home folder (`/workspaces` is not writable), and rolls back per platform when the two stores differ.

@@ -163,6 +163,7 @@
     },
     "errorLoadTitle": "Couldn't load your profile",
     "version": "Version {{version}}",
+    "privacy": "Privacy policy",
     "anonymousOffline": "You're offline. Connect to change this.",
     "stats": {
       "goalCaption_one": "day a week",

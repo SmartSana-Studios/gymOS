@@ -111,7 +111,7 @@ describe('no raw date or number call outside the formatting module', () => {
 // `lib/paymentReceiptView.ts`), so the table above lost their two raw calls; they and the pure files that format their dates hold none.
 describe('the plan and the receipt hold no raw date call (Story 36.8)', () => {
   it('neither screen nor either view file has a raw date or number call, and the two views use the formatters', () => {
-    for (const name of ['app/plan.tsx', 'app/(tabs)/history/payment/[id].tsx', 'lib/planDetailsView.ts', 'lib/paymentReceiptView.ts']) {
+    for (const name of ['app/plan.tsx', 'app/history/payment/[id].tsx', 'lib/planDetailsView.ts', 'lib/paymentReceiptView.ts']) {
       const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
       expect(code.match(RAW_CALL), name).toBeNull();
       expect(code, name).not.toContain('formatWithLocale(');
@@ -125,7 +125,7 @@ describe('the plan and the receipt hold no raw date call (Story 36.8)', () => {
 // calls (three are left: Story 35.8, 34.x and 37.7); the screen and the pure file hold none.
 describe('History holds no raw date call (Story 36.9)', () => {
   it('neither the screen nor the view file has a raw date or number call, and the view uses the formatters', () => {
-    for (const name of ['app/(tabs)/history/index.tsx', 'lib/historyView.ts']) {
+    for (const name of ['app/history/index.tsx', 'lib/historyView.ts']) {
       const code = stripComments(readFileSync(join(SRC, name), 'utf8'));
       expect(code.match(RAW_CALL), name).toBeNull();
       expect(code, name).not.toContain('formatWithLocale(');

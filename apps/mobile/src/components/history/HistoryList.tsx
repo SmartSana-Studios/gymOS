@@ -14,7 +14,6 @@ import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
-import { BottomTabInset } from '@/constants/theme';
 import type { IconName } from '@/constants/icons';
 import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
@@ -145,7 +144,7 @@ export function HistoryList({
       onEndReached={onEndReached}
       onEndReachedThreshold={0.5}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['3'] }]}
+      contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + spacingTokens['3'] }]}
       ListEmptyComponent={
         <View style={styles.state}>
           <EmptyState icon={emptyIcon} title={emptyTitle} body={emptyBody} action={emptyAction} />

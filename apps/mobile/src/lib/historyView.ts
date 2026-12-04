@@ -18,7 +18,7 @@ export interface HistoryCheckIn {
   checkedOutAt: string | null;
 }
 
-/** Hours and minutes between check-in and check-out (moved as the same text from `app/(tabs)/history/index.tsx`; the arithmetic of the dashboard's attendance page). */
+/** Hours and minutes between check-in and check-out (moved as the same text from `app/history/index.tsx`; the arithmetic of the dashboard's attendance page). */
 export function durationParts(checkedInAt: string, checkedOutAt: string): { hours: number; minutes: number } {
   const ms = new Date(checkedOutAt).getTime() - new Date(checkedInAt).getTime();
   const totalMinutes = Math.max(0, Math.round(ms / 60000));

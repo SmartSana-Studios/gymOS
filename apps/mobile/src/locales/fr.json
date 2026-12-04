@@ -163,6 +163,7 @@
     },
     "errorLoadTitle": "Impossible de charger votre profil",
     "version": "Version {{version}}",
+    "privacy": "Politique de confidentialité",
     "anonymousOffline": "Vous êtes hors ligne. Connectez-vous pour modifier ce réglage.",
     "stats": {
       "goalCaption_one": "jour par semaine",

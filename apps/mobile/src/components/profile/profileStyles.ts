@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { colorTokens, spacingTokens } from '@/constants/tokens';
+import { colorTokens, radiusTokens, spacingTokens } from '@/constants/tokens';
 
 /** Story 36.2: the one shared StyleSheet of the Profile screen and its pieces, in tokens only (no colour, no physical side: colours come from `useTheme().colors` at the
  * piece, sides are `start` and `end`). `ListRow` insets itself by `screen-margin`; every other block of Profile pads itself with `padded`. */
@@ -31,7 +31,11 @@ export const profileStyles = StyleSheet.create({
   block: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['3'], paddingBottom: spacingTokens['4'], gap: spacingTokens['2'] },
   notificationsError: { paddingHorizontal: spacingTokens['screen-margin'], gap: spacingTokens['2'] },
   logOut: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['section-gap'] },
-  version: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['4'] },
+  version: { alignItems: 'center', paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['6'], gap: spacingTokens['1'] },
+  versionRow: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['2'] },
+  versionMark: { width: 28, height: 28, borderRadius: radiusTokens.sm },
+  versionLink: { minHeight: spacingTokens['touch-min-android'], justifyContent: 'center', paddingHorizontal: spacingTokens['4'] },
+  versionLinkText: { textDecorationLine: 'underline' },
   noticeSafeArea: { flex: 1, paddingHorizontal: spacingTokens['screen-margin'] },
   noticeBack: { alignItems: 'flex-start' },
   toast: { position: 'absolute', start: spacingTokens['screen-margin'], end: spacingTokens['screen-margin'] },

@@ -175,14 +175,14 @@ const EPIC_36_FILES = [
   'lib/workoutPlanView.ts',
   // Story 36.8: the membership plan and the payment receipt (the screens compose inside a ScrollView, the pieces and the shared detail rows are prop-only, the rules are pure).
   'app/plan.tsx',
-  'app/(tabs)/history/payment/[id].tsx',
+  'app/history/payment/[id].tsx',
   'components/DetailRowList.tsx',
   ...PLAN_PIECES,
   ...RECEIPT_PIECES,
   'lib/planDetailsView.ts',
   'lib/paymentReceiptView.ts',
   // Story 36.9: History (the screen keeps the loaders and composes, the pieces are prop-only, the rules are pure).
-  'app/(tabs)/history/index.tsx',
+  'app/history/index.tsx',
   ...HISTORY_PIECES,
   'lib/historyView.ts',
   // Story 36.11: Renew and Pay for session, restyled (each screen keeps its phase machine as the same text, the pieces are prop-only, the timeline is a shared component over a pure table).
@@ -1496,7 +1496,7 @@ describe('the Membership plan (Story 36.8)', () => {
 });
 
 describe('the Payment receipt (Story 36.8)', () => {
-  const screen = stripComments(source('app/(tabs)/history/payment/[id].tsx'));
+  const screen = stripComments(source('app/history/payment/[id].tsx'));
   const summary = stripComments(source('components/receipt/ReceiptSummary.tsx'));
   const skeleton = stripComments(source('components/receipt/ReceiptSkeleton.tsx'));
   const view = stripComments(source('lib/paymentReceiptView.ts'));
@@ -1519,9 +1519,9 @@ describe('the Payment receipt (Story 36.8)', () => {
 
   it('holds no old building block, text arrow, hex literal (#F87171 is gone), raw date call, label-and-value colon, template-string join or printed currency field', () => {
     expect(screen).not.toMatch(/StyleSheet\.create|ThemedText|ThemedView|<Pressable|<Card\b|ActivityIndicator|toLocaleDateString|formatReceiptDate/);
-    expect(source('app/(tabs)/history/payment/[id].tsx')).not.toMatch(/←|#F87171/);
-    expect(hexLiterals(source('app/(tabs)/history/payment/[id].tsx'))).toEqual([]);
-    expect(physicalSides(source('app/(tabs)/history/payment/[id].tsx'))).toEqual([]);
+    expect(source('app/history/payment/[id].tsx')).not.toMatch(/←|#F87171/);
+    expect(hexLiterals(source('app/history/payment/[id].tsx'))).toEqual([]);
+    expect(physicalSides(source('app/history/payment/[id].tsx'))).toEqual([]);
     expect(screen).not.toMatch(/\}: \{|Label'\)\}:|\$\{t\(|receipt\.currency|receipt\.amount\}/);
     expect(view).not.toMatch(/\$\{t\(|\+ ['"`]/);
   });
@@ -1543,7 +1543,7 @@ describe('the Payment receipt (Story 36.8)', () => {
     expect(screen.indexOf('<BackControl kind="back" onPress={() => router.back()} />')).toBeGreaterThan(-1);
     expect(screen.indexOf('<BackControl')).toBeLessThan(open);
     expect(screen).toContain('<Text variant="heading" accessibilityRole="header"');
-    expect(screen).toContain("paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4']");
+    expect(screen).toContain("paddingBottom: insets.bottom + spacingTokens['4']");
     expect(skeleton).not.toMatch(/BackControl|Button|Pressable|onPress|Banner/);
     expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
     // Back only: no share, copy or refund action.
@@ -1614,7 +1614,7 @@ describe('the Payment receipt (Story 36.8)', () => {
   it('the screens left the hex allowlist (11 to 9) and the list only shrank', () => {
     const list = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
     expect(list).not.toContain('src/app/plan.tsx');
-    expect(list).not.toContain('src/app/(tabs)/history/payment/[id].tsx');
+    expect(list).not.toContain('src/app/history/payment/[id].tsx');
     expect(list.length).toBeLessThanOrEqual(9);
   });
 
@@ -1643,7 +1643,7 @@ describe('the Payment receipt (Story 36.8)', () => {
 });
 
 describe('History (Story 36.9)', () => {
-  const file = 'app/(tabs)/history/index.tsx';
+  const file = 'app/history/index.tsx';
   const screen = stripComments(source(file));
   const list = stripComments(source('components/history/HistoryList.tsx'));
   const header = stripComments(source('components/history/HistoryHeader.tsx'));
@@ -1769,7 +1769,8 @@ describe('History (Story 36.9)', () => {
     expect(list).toContain('stickySectionHeadersEnabled={false}');
     expect(list).toContain('refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}');
     expect(list).toContain('<RefreshRow updatedAt={updatedAt} onRefresh={onRefresh} refreshing={refreshing} />');
-    expect(list).toContain('paddingBottom: insets.bottom + BottomTabInset + spacingTokens');
+    // 2026-12-04: History is a pushed route outside the tabs, so no tab bar inset.
+    expect(list).toContain('paddingBottom: insets.bottom + spacingTokens');
     expect(list).toContain('const stacked = historyRowStacks(fontScale);');
     // Epic 36 review retarget: the error face and the inline retry row are LiveAlert with the alert role (Android live region, iOS announce()).
     expect(list.match(/<LiveAlert [^>]*role="alert"/g)).toHaveLength(2);
@@ -1829,7 +1830,7 @@ describe('History (Story 36.9)', () => {
 
   it('the screen left the hex allowlist (9 to 8) and the list only shrank', () => {
     const allowlist = (JSON.parse(readFileSync(fileURLToPath(new URL('../../eslint/hex-allowlist.json', import.meta.url)), 'utf8')) as { files: string[] }).files;
-    expect(allowlist).not.toContain('src/app/(tabs)/history/index.tsx');
+    expect(allowlist).not.toContain('src/app/history/index.tsx');
     expect(allowlist.length).toBeLessThanOrEqual(8);
   });
 
@@ -2265,7 +2266,7 @@ describe('the Epic 36 code review fixes', () => {
     'components/profile/ProfileIdentity.tsx',
     'components/progress/ProgressPhotoFrame.tsx',
     'app/plan.tsx',
-    'app/(tabs)/history/payment/[id].tsx',
+    'app/history/payment/[id].tsx',
     'app/progress/photo/[id].tsx',
     'app/progress/index.tsx',
     'app/progress/entries.tsx',

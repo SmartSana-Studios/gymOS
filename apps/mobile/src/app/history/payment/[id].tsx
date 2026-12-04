@@ -11,7 +11,6 @@ import { ReceiptSummary } from '@/components/receipt/ReceiptSummary';
 import { receiptStyles as styles } from '@/components/receipt/receiptStyles';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { LiveAlert } from '@/components/ui/LiveAlert';
-import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
 import { amountParts, receiptRows, receiptStatus } from '@/lib/paymentReceiptView';
@@ -23,10 +22,8 @@ import { getPaymentReceipt, type PaymentReceipt } from '@/services/payments';
 // Story 36.8: the rules the screen used to hold inline (the method and status words, the plan or session line, the dates) live in lib/paymentReceiptView.ts, pure and tested;
 // the screen keeps the load flow as the same text and composes the pieces under components/receipt and the shared detail rows. The receipt's content and `getPaymentReceipt` are not touched.
 
-/** MA-14. Nested child route of `(tabs)/history/` (Scope Notes) -- reached
- * via `router.push('/history/payment/${id}')` from the Payments tab (Task
- * 4), needs no `Stack.Screen` registration in `_layout.tsx` (unlike `/plan`,
- * a root-level sibling of `(tabs)`). Read-only, no actions (AC #2: "no
+/** MA-14. Reached via `router.push('/history/payment/${id}')` from History's
+ * Payments list and Home's recent activity; registered in the root stack. Read-only, no actions (AC #2: "no
  * refund action available to the member"). On mount, resolves the caller's
  * own `members.id` + `gym_id` + `name` (extended past every prior screen's
  * duplicated resolution block, which only ever selects `id` -- this screen
@@ -127,8 +124,8 @@ export default function PaymentDetailScreen() {
         {/* The title row is never inside the skeleton. */}
         <AppHeader title={t('paymentDetail.title')} onBack={() => router.back()} />
 
-        {/* Story 36.8: a plain scroll container (no logic), over the native tab bar this nested History route sits above. */}
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}>
+        {/* Story 36.8: a plain scroll container (no logic). A pushed route: no tab bar under it. */}
+        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacingTokens['4'] }]}>
           {state === 'skeleton' ? <ReceiptSkeleton /> : null}
 
           {state === 'error' ? (

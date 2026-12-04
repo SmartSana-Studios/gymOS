@@ -201,8 +201,8 @@ describe('the three places the sweep changed', () => {
 const CHANGED_SINCE_FORK = [
   'app/(tabs)/checkin.tsx',
   'app/(tabs)/classes/index.tsx',
-  'app/(tabs)/history/index.tsx',
-  'app/(tabs)/history/payment/[id].tsx',
+  'app/history/index.tsx',
+  'app/history/payment/[id].tsx',
   'app/(tabs)/index.tsx',
   'app/(tabs)/profile.tsx',
   'app/(tabs)/streak/index.tsx',
