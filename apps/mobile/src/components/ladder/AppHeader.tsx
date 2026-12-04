@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import type { ReactNode, Ref } from 'react';
+import { StyleSheet, View, type HostInstance } from 'react-native';
 
 import { BackControl } from '@/components/ui/BackControl';
 import { Text } from '@/components/ui/Text';
@@ -9,6 +9,7 @@ import { spacingTokens } from '@/constants/tokens';
  * space under it is a margin, not part of its height. Back sits at the start of a pushed screen, Close at the end of a modal; a tab may pass its own `start` and `end`. */
 export function AppHeader({
   title,
+  titleRef,
   subtitle,
   onBack,
   onClose,
@@ -16,6 +17,8 @@ export function AppHeader({
   end,
 }: {
   title: string;
+  /** For a screen that moves the screen reader focus to its title. */
+  titleRef?: Ref<HostInstance>;
   subtitle?: string | null;
   onBack?: () => void;
   onClose?: () => void;
@@ -27,7 +30,7 @@ export function AppHeader({
       {onBack ? <BackControl kind="back" onPress={onBack} /> : start}
       <View style={styles.words}>
         {title ? (
-          <Text variant="heading" accessibilityRole="header">
+          <Text ref={titleRef} variant="heading" accessibilityRole="header">
             {title}
           </Text>
         ) : null}

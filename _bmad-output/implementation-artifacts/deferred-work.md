@@ -3135,3 +3135,28 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   closes_in: Story 38.7 (owner review)
   summary: Owner steps the Epic 38 review fixes could not try: the in-place suspension on a phone (MA-10, MA-16, MA-26, MA-17, MA-30; only the server refusals and reads were checked locally); a gym logo uploaded through a dashboard started against the API tunnel and seen on a phone; `scripts/epic19-qa/start-edge-functions.sh` and the development build with these steps.
   evidence: `scripts/epic38-qa/README.md`.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: The Ladder restyle leaves unused helpers (`optionLadderSpec` and its constants, `ladderLine`, `lockoutRegionHeight`), their comments and tests.
+  evidence: No screen calls them; remove them with the old-look pins once the owner approves the look.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: The lockout screen can strand a member: when the resync returns no lock or fails, Try again stays disabled and Android back is swallowed.
+  evidence: `app/onboarding/lockout.tsx` sets `lockedUntil` to null in that branch and `expired` needs it non-null; present before this restyle (Story 37.4 pins no new affordance).
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: Unverified, medium if true: on a small Android phone the body profile weight field may sit behind the pinned Save and Skip area with the keyboard up.
+  evidence: No device here; settle it in the phone check by tapping next from the height field.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: Unverified, medium if true: Continue on sign-up step 1 may leave the keyboard up over step 2, which would not know it is there.
+  evidence: `app/onboarding/profile.tsx` replaces the screen without `Keyboard.dismiss()`; settle it in the phone check, the fix is one call as on the phone screen.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: `FormFrame` keeps a private copy of `hooks/use-keyboard-shown`.
+  evidence: The sign-up frame uses both in one screen, so they can drift; import the shared hook.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: The Body profile row in Profile does not open the screen: the tap lands on Home.
+  evidence: The route is in the `onboarding` group, closed to onboarded members (`app/_layout.tsx`); seen in the web build, same guard and push on origin/master, not yet checked on an installed 1.8.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: Photos of people with no model release must be replaced or cleared before this branch is merged or built for stores.
+  evidence: `apps/mobile/assets/photos-preview/CREDITS.md`; Home, Profile and the sign-up steps use them.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
+  summary: On the Light setting the phone and code screens probably draw light-theme error and spinner colours on their dark frame.
+  evidence: `app/onboarding/phone.tsx` and `otp.tsx` call `useTheme()` outside the `AuthScreen` dark scope (commit 3f197a28); read from the source, not seen; `useSignUpTheme()` is the matching fix.

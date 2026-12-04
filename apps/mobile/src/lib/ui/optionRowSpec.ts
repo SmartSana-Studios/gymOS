@@ -84,10 +84,10 @@ export function optionGridSpec(selected: boolean, colors: ResolvedColors, accent
   return Object.freeze({
     minHeight: OPTION_GRID_MIN_HEIGHT,
     radius: OPTION_GRID_RADIUS,
-    background: selected ? accent.muted : 'transparent',
-    pressedBackground: selected ? accent.muted : colors.surface,
+    background: selected ? accent.muted : colors.surface,
+    pressedBackground: selected ? accent.muted : colors.surfaceRaised,
     borderWidth,
-    borderColor: selected ? accent.fill : colors.borderStrong,
+    borderColor: selected ? accent.fill : colors.border,
     padding: OPTION_GRID_PADDING + OPTION_GRID_SELECTED_BORDER - borderWidth,
     glyphWeight: selected ? 'fill' : 'regular',
     showsCheck: selected,

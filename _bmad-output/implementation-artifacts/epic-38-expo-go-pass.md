@@ -95,3 +95,27 @@ Owner: "lands on history screen"; "please make a better language selection , you
 ## Keyboard on the code screen (2026-12-04)
 
 Owner: "i so much like the login screens"; the code screen "starts below" the keyboard left open by the phone screen. Fix: `Keyboard.dismiss()` on Continue and on a verified code; `OtpInput` `autoFocusDelayMs` (500 ms) instead of `autoFocus`. Browser shows the code field focused on arrival; the keyboard itself can only be checked on the phone. The sign-up profile step may share the fault (not restyled yet).
+
+## Lockout and sign-up steps (2026-12-04)
+
+Spec `spec-ladder-look-lockout-and-sign-up-steps.md`. Uncommitted preview, waiting for the owner's phone check.
+
+Done: the lockout screen sits in the sign-in frame (`rack` photo, no back control, platform accent). New `components/ladder/StepScreen.tsx` (always dark, photo band hidden while the keyboard is up, back control, step progress, uppercase headline, pinned pill) carries steps 1 to 4 (`press`, `sprint`, `ropes`, `dumbbell`) and body profile in sign-up (`back`); body profile opened from Profile has `AppHeader`, follows the app theme and keeps the gym accent. Progress bar, goal tiles, experience cards and the plan summary restyled; the experience ladder line is gone. Screen logic unchanged. Headline text scaling is capped at 140%.
+
+Checked: typecheck clean, lint 0 errors, i18n pass. Headless web screenshots in English and French at 390x844 and 360x640 (lockout locked and expired; steps 1 to 4 with loading, load error, no plan, save failed; body profile in sign-up and from Profile), plus 200% text emulated at 360 wide: no word broken, screens scroll, goal tiles one per row. One fault found and fixed: the French "?" alone on a line in the goal headline at 360. Web only: no keyboard, no native fonts, text scaling and the price's shrink-to-fit are not the device's.
+
+Tests: 118 failing of 5031 (95 before); `lib/ladderSteps.source.test.ts` (new, passes) covers the behaviour table and re-pins the logic and accessibility checks that the failing old tests no longer reach. The 23 new ones: 17 pin the old look or composition (`epic37Screens.source.test.ts`: Lockout 3, Profile step 2, Goal and experience 5, Plan 2, Body profile 2; `actionsFields.source.test.ts` 1, the new `FormFrame` importer; `optionRowSpec.test.ts` 2, the unselected goal tile) and 6 are "byte-identical to HEAD" guards that fail while the files are uncommitted.
+
+Review (three reviewers): the test gaps closed, the experience card glyph now fills when selected and lines up when stacked, the no-break space written as an escape. Triage in the spec; later items in `deferred-work.md`.
+
+Open:
+- On the Light setting the phone and code screens probably draw light-theme error colours on their dark frame (read from the source, not seen).
+- **Body profile row in Profile does not open it.** Seen in the web build: the tap lands on Home, because the route is under the `onboarding` group, closed to an onboarded member. The same guard and push are on origin/master. Not changed (routing, outside this pass).
+- Phone check: keyboard on the name field (step 1) and the body fields; the price on step 4 at the largest text size.
+- On approval: the old-look pins, the design documents, add `StepScreen.tsx` to the changed-files list of `formatAndLayout`, remove the now unused `optionLadderSpec`, `ladderLine`, `lockoutRegionHeight`; the photos with people have no model release.
+
+## Phone check of the sign-up restyle (2026-12-04)
+
+First load in Expo Go failed with "Cannot find native module 'ExpoSQLite'" and "'ExpoCrypto'" (Xiaomi M2010J19SG, Android 10). After a force stop of Expo Go was suggested, the next load had neither error and the owner signed in; cause not established.
+
+Owner, new member: "everthy seems ok , except that , clicking body proprofile from profile menu sends yuou to hom". Member with sign-up finished (Light errors and lockout): "all worked well". Also: "that slight onboaridng screen that shows before disappearing when account is already configured, its not good experience". Approved ("i wanted to approuve"); restyle committed locally. Both faults go to the next pass.

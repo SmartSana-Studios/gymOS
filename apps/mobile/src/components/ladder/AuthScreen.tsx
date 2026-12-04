@@ -17,6 +17,33 @@ import { pinnedBottomPadding } from '@/lib/ui/formFrameSpec';
 const BLACK = colorTokens['scanner-ground'];
 const PHOTO_SHARE = 0.7;
 const APP_NAME = 'GymOS';
+/** How far the uppercase headline of the lockout and the sign-up steps follows the system font size. At 200% on a 360-wide screen a long French word in capitals ("D'EXPÉRIENCE")
+ * would be broken in two; the headline is already large text. Everything else scales in full. */
+export const HEADLINE_MAX_SCALE = 1.4;
+
+/** A photo that fades into the page: darkened at the top for the status bar and the back control, the page colour at its foot. Fills its parent. Shared by the sign-in frame and the
+ * photo band of the sign-up steps. */
+export function PhotoWash({ photo }: { photo: number }) {
+  const { colors } = useTheme();
+  // One gradient id per instance: screens stay mounted under each other, and the browser build resolves a repeated id to the first (hidden) one.
+  const washId = `photo-wash-${useId().replace(/[^a-z0-9]/gi, '')}`;
+  return (
+    <>
+      <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
+        <Defs>
+          <LinearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={BLACK} stopOpacity="0.6" />
+            <Stop offset="0.35" stopColor={BLACK} stopOpacity="0.35" />
+            <Stop offset="0.72" stopColor={colors.background} stopOpacity="0.85" />
+            <Stop offset="1" stopColor={colors.background} stopOpacity="1" />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${washId})`} />
+      </Svg>
+    </>
+  );
+}
 
 /** Owner, 2026-12-04, after the Ladder sign-in screens on Mobbin: a photo that fades into the page, with the words and controls stacked at the foot. Always dark, because
  * the words sit on and under a photo. The keyboard lifts the stack; the photo stays. */
@@ -36,24 +63,11 @@ function AuthBody({ photo, onBack, children }: { photo: number; onBack?: () => v
   const insets = useSafeAreaInsets();
   const keyboardShown = useKeyboardShown();
   const isFocused = useIsFocused();
-  // One gradient id per screen: screens stay mounted under each other, and the browser build resolves a repeated id to the first (hidden) one.
-  const washId = `auth-wash-${useId().replace(/[^a-z0-9]/gi, '')}`;
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       {isFocused ? <StatusBar style="light" /> : null}
       <View style={[styles.photo, { height: Math.round(height * PHOTO_SHARE) }]}>
-        <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
-        <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-          <Defs>
-            <LinearGradient id={washId} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={BLACK} stopOpacity="0.6" />
-              <Stop offset="0.35" stopColor={BLACK} stopOpacity="0.35" />
-              <Stop offset="0.72" stopColor={colors.background} stopOpacity="0.85" />
-              <Stop offset="1" stopColor={colors.background} stopOpacity="1" />
-            </LinearGradient>
-          </Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${washId})`} />
-        </Svg>
+        <PhotoWash photo={photo} />
       </View>
       <SafeAreaView style={styles.screen} edges={['top', 'left', 'right']}>
         <View style={styles.top}>

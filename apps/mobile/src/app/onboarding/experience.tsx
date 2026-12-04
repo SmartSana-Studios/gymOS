@@ -1,43 +1,37 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View, type HostInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 
-import { BackControl } from '@/components/ui/BackControl';
-import { Button } from '@/components/ui/Button';
-import { FormFrame } from '@/components/ui/FormFrame';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PillButton } from '@/components/ladder/PillButton';
+import { StepScreen } from '@/components/ladder/StepScreen';
 import { OptionRow } from '@/components/ui/OptionRow';
 import { ProgressSteps } from '@/components/ui/ProgressSteps';
-import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
-import { useTheme } from '@/hooks/use-theme';
-import { focusElement } from '@/lib/a11y';
+import { FONT_SCALE_STACK, focusElement } from '@/lib/a11y';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
-import { EXPERIENCE_OPTIONS, experienceFromValue, ladderLine } from '@/lib/onboardingOptions';
+import { EXPERIENCE_OPTIONS, experienceFromValue } from '@/lib/onboardingOptions';
 
 const TOTAL_STEPS = 4;
 const CURRENT_STEP = 3;
 const FOCUS_DELAY_MS = 120;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  safeArea: { flex: 1 },
-  header: { paddingStart: spacingTokens['2'], minHeight: spacingTokens['touch-min'], justifyContent: 'center', alignItems: 'flex-start' },
-  body: { gap: spacingTokens['4'] },
+  cards: { gap: spacingTokens['3'] },
 });
 
 /** MA-07. Local state only (Story 2.7 Task 3/5) -- nothing is written to
  * `members` until MA-08's "Confirm and start".
  *
- * Story 37.6: presentation only. The same shape as the goal step: the Single-question step in
- * the shared form frame with Continue pinned; the three levels, their glyph sizes and
- * descriptions are the pure lib/onboardingOptions.ts, drawn by the shared option row's ladder
- * variant. The selection, the context and the push below are the same text as before. */
+ * Story 37.6: presentation only. The same shape as the goal step: the Single-question step
+ * (the Ladder sign-up frame, with Continue pinned); the three levels, their glyph sizes and
+ * descriptions are the pure lib/onboardingOptions.ts, drawn as cards by the shared option row's
+ * ladder variant. The selection, the context and the push below are the same text as before. */
 export default function ExperienceScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { fontScale } = useWindowDimensions();
   const { experienceLevel, setExperienceLevel } = useOnboardingProgress();
   const titleRef = useRef<HostInstance>(null);
 
@@ -64,51 +58,40 @@ export default function ExperienceScreen() {
   }
 
   const question = t('onboarding.experience.title');
+  // At a large font size the glyph goes above the words, so a long level name keeps the card's full width.
+  const stacked = fontScale > FONT_SCALE_STACK;
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* The safe area takes top, left and right; the form frame carries the bottom inset with its pinned action, so it is applied once. */}
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-        </View>
-
-        <FormFrame action={<Button label={t('common.continue')} disabled={experienceLevel === null} onPress={handleContinue} />}>
-          <View style={styles.body}>
-            <ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />
-
-            <Text ref={titleRef} variant="headline" accessibilityRole="header">
-              {question}
-            </Text>
-            <Text variant="body" themeColor="textSecondary">
-              {t('onboarding.experience.subtitle')}
-            </Text>
-
-            <View accessibilityRole="radiogroup">
-              {EXPERIENCE_OPTIONS.map((option, index) => (
-                <OptionRow
-                  key={option.value}
-                  variant="ladder"
-                  value={option.value}
-                  label={t(option.labelKey)}
-                  description={t(option.descriptionKey)}
-                  glyph={option.glyph}
-                  glyphPoints={option.glyphPoints}
-                  line={ladderLine(index, EXPERIENCE_OPTIONS.length)}
-                  selected={experienceLevel === option.value}
-                  onSelect={selectLevel}
-                  accessibilityLabel={t('onboarding.optionLabelDescribed', {
-                    name: t(option.labelKey),
-                    description: t(option.descriptionKey),
-                    position: index + 1,
-                    count: EXPERIENCE_OPTIONS.length,
-                  })}
-                />
-              ))}
-            </View>
-          </View>
-        </FormFrame>
-      </SafeAreaView>
-    </View>
+    <StepScreen
+      photo={PHOTOS.ropes}
+      onBack={() => router.back()}
+      progress={<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />}
+      title={question}
+      titleRef={titleRef}
+      subtitle={t('onboarding.experience.subtitle')}
+      action={<PillButton flush label={t('common.continue')} disabled={experienceLevel === null} onPress={handleContinue} />}>
+      <View accessibilityRole="radiogroup" style={styles.cards}>
+        {EXPERIENCE_OPTIONS.map((option, index) => (
+          <OptionRow
+            key={option.value}
+            variant="ladder"
+            value={option.value}
+            label={t(option.labelKey)}
+            description={t(option.descriptionKey)}
+            glyph={option.glyph}
+            glyphPoints={option.glyphPoints}
+            stacked={stacked}
+            selected={experienceLevel === option.value}
+            onSelect={selectLevel}
+            accessibilityLabel={t('onboarding.optionLabelDescribed', {
+              name: t(option.labelKey),
+              description: t(option.descriptionKey),
+              position: index + 1,
+              count: EXPERIENCE_OPTIONS.length,
+            })}
+          />
+        ))}
+      </View>
+    </StepScreen>
   );
 }

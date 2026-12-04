@@ -2,22 +2,21 @@ import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type HostInstance } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DetailRowList } from '@/components/DetailRowList';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PillButton } from '@/components/ladder/PillButton';
+import { StepScreen, useSignUpTheme } from '@/components/ladder/StepScreen';
 import { OnboardingPlanSkeleton } from '@/components/plan/OnboardingPlanSkeleton';
 import { OnboardingPlanSummary } from '@/components/plan/OnboardingPlanSummary';
-import { BackControl } from '@/components/ui/BackControl';
 import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
 import { ErrorFace } from '@/components/ui/ErrorFace';
-import { FormFrame } from '@/components/ui/FormFrame';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { ProgressSteps } from '@/components/ui/ProgressSteps';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
-import { useTheme } from '@/hooks/use-theme';
 import { focusElement } from '@/lib/a11y';
 import { confirmLogOut } from '@/lib/logOut';
 import { useOfflineSync } from '@/lib/offline-sync-context';
@@ -31,9 +30,6 @@ const CURRENT_STEP = 4;
 const FOCUS_DELAY_MS = 120;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  safeArea: { flex: 1 },
-  header: { paddingStart: spacingTokens['2'], minHeight: spacingTokens['touch-min'], justifyContent: 'center', alignItems: 'flex-start' },
   body: { gap: spacingTokens['4'] },
   // The detail rows inset themselves by the screen margin and the form frame's column does too: the rows bleed back out by one margin so the inset is applied once.
   rows: { marginHorizontal: -spacingTokens['screen-margin'] },
@@ -98,13 +94,13 @@ function isSubscriptionRow(value: unknown): value is SubscriptionRowFromDb {
  * (Scope Note #4).
  *
  * Story 37.7: presentation only, plus the one specified Log out in the no-plan state. The
- * Single-question step with a summary in the shared form frame with "Confirm and start"
- * pinned; what the plan reads as is the pure lib/onboardingPlanView.ts. The load and the
+ * Single-question step with a summary (the Ladder sign-up frame, with "Confirm and start"
+ * pinned); what the plan reads as is the pure lib/onboardingPlanView.ts. The load and the
  * confirm below are the same text as before. */
 export default function PlanScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors } = useSignUpTheme();
   const { isConnected } = useOfflineSync();
   const { goal, experienceLevel, language, reset } = useOnboardingProgress();
   const titleRef = useRef<HostInstance>(null);
@@ -290,70 +286,60 @@ export default function PlanScreen() {
   const saveError = t('onboarding.plan.errorSaveFailed');
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* The safe area takes top, left and right; the form frame carries the bottom inset with its pinned action, so it is applied once. */}
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        <View style={styles.header}>
-          <BackControl kind="back" onPress={() => router.back()} />
-        </View>
-
-        <FormFrame
-          action={
-            <>
-              <Button label={t('onboarding.plan.confirmButton')} disabled={!plan || !goal || !experienceLevel || loading} loading={submitting} onPress={handleConfirm} />
-              {/* EXPERIENCE.md MA-08 error state: inline under the button; tapping "Confirm and start" again is the retry. Warning tone, glyph plus words, announced. */}
-              {submitError ? (
-                <LiveAlert message={saveError} style={styles.errorLine}>
-                  <View style={styles.errorIcon}>
-                    <Icon name="warning-circle" size="sm" color="status-warning-text" />
-                  </View>
-                  <Text variant="body-small" style={[styles.errorText, { color: colors.status.warning.text }]}>
-                    {saveError}
-                  </Text>
-                </LiveAlert>
-              ) : null}
-            </>
-          }>
-          <View style={styles.body}>
-            <ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />
-
-            <Text ref={titleRef} variant="headline" accessibilityRole="header">
-              {t('onboarding.plan.title')}
-            </Text>
-
-            {state === 'skeleton' ? <OnboardingPlanSkeleton /> : null}
-
-            {state === 'error' ? (
-              <LiveAlert message={[t('plan.errorLoadTitle'), errorBody]} role="alert">
-                <ErrorFace title={t('plan.errorLoadTitle')} body={errorBody} onRetry={() => void handleRetry()} retrying={retrying} />
-              </LiveAlert>
-            ) : null}
-
-            {/* Distinct from `loadError` (Review finding): a member with no active subscription can never succeed by retrying the same query, so it is a neutral sentence with its own way out. */}
-            {state === 'empty' && noPlanAssigned ? (
-              <View style={styles.noPlan}>
-                <Banner tone="neutral" message={t('onboarding.plan.errorNoPlanAssigned')} />
-                <View style={styles.noPlanActions}>
-                  <Button label={t('common.tryAgain')} variant="secondary" onPress={() => void loadPlan()} />
-                  <Button label={t('profile.logOut')} variant="tertiary" onPress={handleLogOut} />
-                </View>
+    <StepScreen
+      photo={PHOTOS.dumbbell}
+      onBack={() => router.back()}
+      progress={<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />}
+      title={t('onboarding.plan.title')}
+      titleRef={titleRef}
+      action={
+        <>
+          <PillButton flush label={t('onboarding.plan.confirmButton')} disabled={!plan || !goal || !experienceLevel || loading} loading={submitting} onPress={handleConfirm} />
+          {/* EXPERIENCE.md MA-08 error state: inline under the button; tapping "Confirm and start" again is the retry. Warning tone, glyph plus words, announced. */}
+          {submitError ? (
+            <LiveAlert message={saveError} style={styles.errorLine}>
+              <View style={styles.errorIcon}>
+                <Icon name="warning-circle" size="sm" color="status-warning-text" />
               </View>
-            ) : null}
+              <Text variant="body-small" style={[styles.errorText, { color: colors.status.warning.text }]}>
+                {saveError}
+              </Text>
+            </LiveAlert>
+          ) : null}
+        </>
+      }>
+      <View style={styles.body}>
+        {state === 'skeleton' ? <OnboardingPlanSkeleton /> : null}
 
-            {state === 'content' && view ? (
-              <>
-                <OnboardingPlanSummary name={view.name} price={view.price} period={view.period} spoken={view.spoken} />
-                <View style={styles.rows}>
-                  <DetailRowList rows={view.rows} />
-                </View>
-                <Text variant="body-small" themeColor="textSecondary">
-                  {t('onboarding.plan.note')}
-                </Text>
-              </>
-            ) : null}
+        {state === 'error' ? (
+          <LiveAlert message={[t('plan.errorLoadTitle'), errorBody]} role="alert">
+            <ErrorFace title={t('plan.errorLoadTitle')} body={errorBody} onRetry={() => void handleRetry()} retrying={retrying} />
+          </LiveAlert>
+        ) : null}
+
+        {/* Distinct from `loadError` (Review finding): a member with no active subscription can never succeed by retrying the same query, so it is a neutral sentence with its own way out. */}
+        {state === 'empty' && noPlanAssigned ? (
+          <View style={styles.noPlan}>
+            <Banner tone="neutral" message={t('onboarding.plan.errorNoPlanAssigned')} />
+            <View style={styles.noPlanActions}>
+              <Button label={t('common.tryAgain')} variant="secondary" onPress={() => void loadPlan()} />
+              <Button label={t('profile.logOut')} variant="tertiary" onPress={handleLogOut} />
+            </View>
           </View>
-        </FormFrame>
-      </SafeAreaView>
-    </View>
+        ) : null}
+
+        {state === 'content' && view ? (
+          <>
+            <OnboardingPlanSummary name={view.name} price={view.price} period={view.period} spoken={view.spoken} />
+            <View style={styles.rows}>
+              <DetailRowList rows={view.rows} />
+            </View>
+            <Text variant="body-small" themeColor="textSecondary">
+              {t('onboarding.plan.note')}
+            </Text>
+          </>
+        ) : null}
+      </View>
+    </StepScreen>
   );
 }

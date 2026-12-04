@@ -6,8 +6,11 @@ import { StyleSheet, View, type HostInstance, type TextInputInstance } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BrandedWait } from '@/components/BrandedWait';
+import { AppHeader } from '@/components/ladder/AppHeader';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PillButton } from '@/components/ladder/PillButton';
+import { StepScreen } from '@/components/ladder/StepScreen';
 import { LogEntrySheet } from '@/components/LogEntrySheet';
-import { BackControl } from '@/components/ui/BackControl';
 import { Button } from '@/components/ui/Button';
 import { FormFrame } from '@/components/ui/FormFrame';
 import { Icon } from '@/components/ui/Icon';
@@ -23,6 +26,7 @@ import { decimalForSchema } from '@/lib/decimalInput';
 import { changeField, blurField, initialForm, submitForm, type FormState } from '@/lib/fieldValidation';
 import { BODY_FIELD_ORDER, bodyProfileFace, bodyProfileRules, HEIGHT_FIELD, WEIGHT_FIELD, type BodyField } from '@/lib/onboardingBodyProfile';
 import { supabase } from '@/lib/supabase';
+import { ThemeScope } from '@/lib/theme-context';
 import { getCurrentMember } from '@/services/progress';
 
 // Review finding: how long goHome() waits for the shared `isOnboarded`
@@ -34,7 +38,6 @@ const FOCUS_DELAY_MS = 120;
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   safeArea: { flex: 1 },
-  header: { paddingStart: spacingTokens['2'], minHeight: spacingTokens['touch-min'], justifyContent: 'center', alignItems: 'flex-start' },
   body: { gap: spacingTokens['4'] },
   fields: { gap: spacingTokens['4'] },
   logEntry: { alignSelf: 'flex-start' },
@@ -43,8 +46,8 @@ const styles = StyleSheet.create({
   errorText: { flex: 1 },
 });
 
-/** MA-27, opened from Profile (`?from=profile`) it takes the gym accent like every authenticated screen; in onboarding it keeps the platform accent (a gym colour is never shown
- * before a gym is known, EXPERIENCE "Accent scope"). The provider is the only thing the two branches differ by. */
+/** MA-27, opened from Profile (`?from=profile`) it is an in-app screen: the app theme and the gym accent. In onboarding it keeps the platform accent (a gym colour is never shown
+ * before a gym is known, EXPERIENCE "Accent scope") and is dark like the other sign-up steps; the scope sits here so the colours the screen reads and the log sheet are dark too. */
 export default function BodyProfileScreen() {
   const { from } = useLocalSearchParams<{ from?: string }>();
   if (from === 'profile') {
@@ -54,7 +57,11 @@ export default function BodyProfileScreen() {
       </GymAccentColorProvider>
     );
   }
-  return <BodyProfileContent />;
+  return (
+    <ThemeScope scheme="dark">
+      <BodyProfileContent />
+    </ThemeScope>
+  );
 }
 
 /** Story 10.1 Task 6. No MA screen ID assigned in EXPERIENCE.md -- a genuine
@@ -68,7 +75,8 @@ export default function BodyProfileScreen() {
  * Progress tab exists (Story 10.3): a "Log your first entry" action opens
  * the same route-agnostic LogEntrySheet used later.
  *
- * Story 37.8: presentation only. The Single-question step in the shared form frame with Save pinned (and Skip under it); the field rules, the validation timing and the faces are
+ * Story 37.8: presentation only. The Single-question step with Save pinned (and Skip under it): in onboarding the Ladder sign-up frame, from Profile the shared header bar over the
+ * shared form frame; the field rules, the validation timing and the faces are
  * the pure lib/onboardingBodyProfile.ts over the shared lib/fieldValidation.ts; the end of onboarding is the branded wait. The read, the write, `goHome` and their order below are the
  * same text as before, apart from the lines that report an error. */
 function BodyProfileContent() {
@@ -256,75 +264,83 @@ function BodyProfileContent() {
   }
 
   const saveError = t('progress.bodyProfile.errorSaveFailed');
+  const title = t('progress.bodyProfile.title');
+  const subtitle = t('progress.bodyProfile.subtitle');
+
+  const action = (
+    <>
+      {saveFailed ? (
+        <LiveAlert key={failAttempt} message={saveError} style={styles.errorLine}>
+          <View style={styles.errorIcon}>
+            <Icon name="warning-circle" size="sm" color="status-warning-text" />
+          </View>
+          <Text variant="body-small" style={[styles.errorText, { color: colors.status.warning.text }]}>
+            {saveError}
+          </Text>
+        </LiveAlert>
+      ) : null}
+      <PillButton flush label={t('progress.bodyProfile.save')} loading={saving} onPress={handleSavePress} />
+      <Button label={t('progress.bodyProfile.skip')} variant="tertiary" disabled={saving} onPress={() => void goHome()} />
+    </>
+  );
+
+  const fields = (
+    <View style={styles.body}>
+      <View style={styles.fields}>
+        <Input
+          ref={heightRef}
+          label={t('progress.bodyProfile.heightLabel')}
+          value={heightCm}
+          onChangeText={(text) => setField(HEIGHT_FIELD, (field) => changeField(field, text, rules[HEIGHT_FIELD]))}
+          onBlur={() => setField(HEIGHT_FIELD, (field) => blurField(field, rules[HEIGHT_FIELD]))}
+          onSubmitEditing={() => weightRef.current?.focus()}
+          error={form[HEIGHT_FIELD].error}
+          keyboardType="decimal-pad"
+          returnKeyType="next"
+        />
+        <Input
+          ref={weightRef}
+          label={t('progress.bodyProfile.weightLabel')}
+          value={startingWeightKg}
+          onChangeText={(text) => setField(WEIGHT_FIELD, (field) => changeField(field, text, rules[WEIGHT_FIELD]))}
+          onBlur={() => setField(WEIGHT_FIELD, (field) => blurField(field, rules[WEIGHT_FIELD]))}
+          error={form[WEIGHT_FIELD].error}
+          keyboardType="decimal-pad"
+          returnKeyType="done"
+        />
+      </View>
+
+      <View style={styles.logEntry}>
+        <Button ref={logButtonRef} label={t('progress.bodyProfile.logFirstEntry')} variant="tertiary" onPress={() => setSheetVisible(true)} />
+      </View>
+    </View>
+  );
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* The safe area takes top, left and right; the form frame carries the bottom inset with its pinned actions, so it is applied once. */}
-      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        {/* Opened from Profile the screen is a pushed route and has the shared back control; in onboarding there is none (the system gesture still returns to the plan step). */}
-        {from === 'profile' ? (
-          <View style={styles.header}>
-            <BackControl kind="back" onPress={() => router.back()} />
-          </View>
-        ) : null}
+    <>
+      {/* Opened from Profile the screen is a pushed route with the shared header bar; in onboarding there is no back control (the system gesture still returns to the plan step). */}
+      {from === 'profile' ? (
+        <View style={[styles.screen, { backgroundColor: colors.background }]}>
+          {/* The safe area takes top, left and right; the form frame carries the bottom inset with its pinned actions, so it is applied once. */}
+          <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+            <AppHeader title={title} titleRef={titleRef} onBack={() => router.back()} />
+            <FormFrame action={action}>
+              <View style={styles.body}>
+                <Text variant="body" themeColor="textSecondary">
+                  {subtitle}
+                </Text>
+                {fields}
+              </View>
+            </FormFrame>
+          </SafeAreaView>
+        </View>
+      ) : (
+        <StepScreen photo={PHOTOS.back} title={title} titleRef={titleRef} subtitle={subtitle} action={action}>
+          {fields}
+        </StepScreen>
+      )}
 
-        <FormFrame
-          action={
-            <>
-              {saveFailed ? (
-                <LiveAlert key={failAttempt} message={saveError} style={styles.errorLine}>
-                  <View style={styles.errorIcon}>
-                    <Icon name="warning-circle" size="sm" color="status-warning-text" />
-                  </View>
-                  <Text variant="body-small" style={[styles.errorText, { color: colors.status.warning.text }]}>
-                    {saveError}
-                  </Text>
-                </LiveAlert>
-              ) : null}
-              <Button label={t('progress.bodyProfile.save')} loading={saving} onPress={handleSavePress} />
-              <Button label={t('progress.bodyProfile.skip')} variant="tertiary" disabled={saving} onPress={() => void goHome()} />
-            </>
-          }>
-          <View style={styles.body}>
-            <Text ref={titleRef} variant="headline" accessibilityRole="header">
-              {t('progress.bodyProfile.title')}
-            </Text>
-            <Text variant="body" themeColor="textSecondary">
-              {t('progress.bodyProfile.subtitle')}
-            </Text>
-
-            <View style={styles.fields}>
-              <Input
-                ref={heightRef}
-                label={t('progress.bodyProfile.heightLabel')}
-                value={heightCm}
-                onChangeText={(text) => setField(HEIGHT_FIELD, (field) => changeField(field, text, rules[HEIGHT_FIELD]))}
-                onBlur={() => setField(HEIGHT_FIELD, (field) => blurField(field, rules[HEIGHT_FIELD]))}
-                onSubmitEditing={() => weightRef.current?.focus()}
-                error={form[HEIGHT_FIELD].error}
-                keyboardType="decimal-pad"
-                returnKeyType="next"
-              />
-              <Input
-                ref={weightRef}
-                label={t('progress.bodyProfile.weightLabel')}
-                value={startingWeightKg}
-                onChangeText={(text) => setField(WEIGHT_FIELD, (field) => changeField(field, text, rules[WEIGHT_FIELD]))}
-                onBlur={() => setField(WEIGHT_FIELD, (field) => blurField(field, rules[WEIGHT_FIELD]))}
-                error={form[WEIGHT_FIELD].error}
-                keyboardType="decimal-pad"
-                returnKeyType="done"
-              />
-            </View>
-
-            <View style={styles.logEntry}>
-              <Button ref={logButtonRef} label={t('progress.bodyProfile.logFirstEntry')} variant="tertiary" onPress={() => setSheetVisible(true)} />
-            </View>
-          </View>
-        </FormFrame>
-
-        <LogEntrySheet visible={sheetVisible} onClose={() => setSheetVisible(false)} onSaved={() => setSheetVisible(false)} returnFocusRef={logButtonRef} />
-      </SafeAreaView>
-    </View>
+      <LogEntrySheet visible={sheetVisible} onClose={() => setSheetVisible(false)} onSaved={() => setSheetVisible(false)} returnFocusRef={logButtonRef} />
+    </>
   );
 }

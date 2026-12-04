@@ -2,16 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BackHandler, StyleSheet, View } from 'react-native';
 
-import { Button } from '@/components/ui/Button';
+import { AuthScreen, HEADLINE_MAX_SCALE } from '@/components/ladder/AuthScreen';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PillButton } from '@/components/ladder/PillButton';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
-import { useTheme } from '@/hooks/use-theme';
 import { announce } from '@/lib/a11y';
-import { lockoutAnnouncement, lockoutCountdownText, lockoutRegionHeight, lockoutSpokenCountdown } from '@/lib/otpView';
+import { lockoutAnnouncement, lockoutCountdownText, lockoutSpokenCountdown } from '@/lib/otpView';
 import { supabase } from '@/lib/supabase';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
 
@@ -58,10 +58,7 @@ async function readLockoutHint(): Promise<{ phone: string; lockedUntil: string }
  * route param (e.g. the app was killed and relaunched mid-lockout). */
 export default function LockoutScreen() {
   const { t } = useTranslation();
-  const { colors } = useTheme();
   const router = useRouter();
-  const { height: windowHeight } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
   const { phone: contextPhone } = useOnboardingProgress();
   const params = useLocalSearchParams<{ lockedUntil?: string }>();
   // `resolvedPhone` is derived, not stored: it is the context phone when we
@@ -146,70 +143,29 @@ export default function LockoutScreen() {
   }, [remainingSeconds, lockedUntil, t]);
 
   return (
-    <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      {/* The safe area takes all four edges once; there is no frame and no second inset. */}
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView contentContainerStyle={styles.scrollContent}>
-          {/* The region is 80% of the free height with the block centred in it, so the block's centre is at 40%; a minimum, so a large font grows it and the screen scrolls. */}
-          <View style={[styles.region, { minHeight: lockoutRegionHeight(windowHeight, insets.top, insets.bottom) }]}>
-            <View style={styles.block}>
-              <Icon name="lock-simple" size="xl" />
-              <Text variant="heading" accessibilityRole="header" style={styles.centered}>
-                {t('onboarding.lockout.title')}
-              </Text>
-              <Text variant="body" themeColor="textSecondary" style={styles.centered}>
-                {t('onboarding.lockout.explanation')}
-              </Text>
+    <AuthScreen photo={PHOTOS.rack}>
+      <View style={styles.heading}>
+        <Icon name="lock-simple" size="xl" />
+        <Text variant="headline" accessibilityRole="header" maxFontSizeMultiplier={HEADLINE_MAX_SCALE} style={styles.upper}>
+          {t('onboarding.lockout.title')}
+        </Text>
+        <Text variant="body" themeColor="textSecondary">
+          {t('onboarding.lockout.explanation')}
+        </Text>
+      </View>
 
-              {!expired && (
-                <Text
-                  variant="hero-numeral"
-                  accessible
-                  accessibilityRole="timer"
-                  accessibilityLabel={lockoutSpokenCountdown(t, remainingSeconds)}
-                  style={styles.centered}>
-                  {lockoutCountdownText(remainingSeconds)}
-                </Text>
-              )}
+      {!expired && (
+        <Text variant="hero-numeral" accessible accessibilityRole="timer" accessibilityLabel={lockoutSpokenCountdown(t, remainingSeconds)}>
+          {lockoutCountdownText(remainingSeconds)}
+        </Text>
+      )}
 
-              <View style={styles.button}>
-                <Button label={t('onboarding.lockout.tryAgain')} disabled={!expired} onPress={() => router.replace('/onboarding/phone')} />
-              </View>
-            </View>
-          </View>
-        </ScrollView>
-      </SafeAreaView>
-    </View>
+      <PillButton label={t('onboarding.lockout.tryAgain')} disabled={!expired} onPress={() => router.replace('/onboarding/phone')} />
+    </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: spacingTokens['screen-margin'],
-  },
-  region: {
-    width: '100%',
-    maxWidth: spacingTokens['content-max-width'],
-    alignSelf: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacingTokens['4'],
-  },
-  block: {
-    alignItems: 'center',
-    gap: spacingTokens['3'],
-  },
-  centered: {
-    textAlign: 'center',
-  },
-  button: {
-    marginTop: spacingTokens['3'],
-    alignSelf: 'stretch',
-  },
+  heading: { gap: spacingTokens['3'] },
+  upper: { textTransform: 'uppercase' },
 });
