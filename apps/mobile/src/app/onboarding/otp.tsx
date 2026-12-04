@@ -13,6 +13,7 @@ import { OtpInput } from '@/components/ui/OtpInput';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { useSession } from '@/hooks/use-session';
 import { useTheme } from '@/hooks/use-theme';
 import { announce } from '@/lib/a11y';
 import { useOfflineSync } from '@/lib/offline-sync-context';
@@ -25,16 +26,21 @@ import {
   phoneLastDigits,
   resendCountdownText,
   resendLineVisible,
+  signUpStepToOpen,
   wrongCodeFeedback,
   type OtpErrorKind,
+  type SignUpStep,
 } from '@/lib/otpView';
 import { spokenCountdown } from '@/lib/spoken';
 import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/withTimeout';
 
 const CODE_LENGTH = 6;
 const INITIAL_COUNTDOWN_SECONDS = 60;
 // The code keyboard opens once the screen has arrived (the push takes about 350 ms), so the layout hears it open and lifts the boxes above it.
 const KEYBOARD_DELAY_MS = 500;
+// The longest the spinner waits for the account state after a correct code.
+const ACCOUNT_READ_TIMEOUT_MS = 8000;
 
 const styles = StyleSheet.create({
   heading: { gap: spacingTokens['2'] },
@@ -54,11 +60,16 @@ export default function OtpScreen() {
   const reduceMotion = useReduceMotion();
   const { isConnected } = useOfflineSync();
   const { phone, setOtpVerified } = useOnboardingProgress();
+  const { refresh, isOnboarded, isSuspended, isAwaitingRegistration } = useSession();
   const [code, setCode] = useState('');
   const [error, setError] = useState<OtpErrorKind | null>(null);
   // Bumped on every failure, so the same words are announced again on a second one.
   const [errorAttempt, setErrorAttempt] = useState(0);
-  const [verifying, setVerifying] = useState(false);
+  const [checking, setVerifying] = useState(false);
+  // Held from the accepted code until the account state is read. A correct code opens the session before the app knows whether sign-up is finished, so opening a step at once
+  // drew it for a member who was about to leave it for Home (found 2026-12-04).
+  const [heldStep, setHeldStep] = useState<SignUpStep | null>(null);
+  const verifying = checking || heldStep !== null;
   const [countdown, setCountdown] = useState(INITIAL_COUNTDOWN_SECONDS);
   const [resending, setResending] = useState(false);
   // Lazy useState initialiser rather than `useRef(...).current`: this value is
@@ -88,6 +99,12 @@ export default function OtpScreen() {
     const timer = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
     return () => clearInterval(timer);
   }, [countdown]);
+
+  // A member who is finished, suspended or awaiting registration is not sent anywhere: the root guards take them out of onboarding, under this screen's spinner.
+  useEffect(() => {
+    const step = signUpStepToOpen(heldStep, { isOnboarded, isSuspended, isAwaitingRegistration });
+    if (step !== null) router.replace(step);
+  }, [heldStep, isOnboarded, isSuspended, isAwaitingRegistration, router]);
 
   function playShake() {
     Animated.sequence([
@@ -145,7 +162,9 @@ export default function OtpScreen() {
 
       Keyboard.dismiss();
       setOtpVerified(true);
-      router.replace(userRow?.display_name ? '/onboarding/goal' : '/onboarding/profile');
+      // Resolves once the account state is committed. When it cannot be read, or not in time, the step opens; a state committed later still lets the root guards move the member.
+      await withTimeout(refresh(), ACCOUNT_READ_TIMEOUT_MS);
+      setHeldStep(userRow?.display_name ? '/onboarding/goal' : '/onboarding/profile');
     } catch {
       showError(otpFailureKind(isConnectedRef.current));
       setCode('');
@@ -268,7 +287,7 @@ export default function OtpScreen() {
       </View>
 
       <View style={styles.resendRow}>
-        <Button variant="tertiary" label={t('onboarding.otp.resendLink')} disabled={countdown > 0} loading={resending} onPress={handleResend} />
+        <Button variant="tertiary" label={t('onboarding.otp.resendLink')} disabled={countdown > 0 || verifying} loading={resending} onPress={handleResend} />
         {resendLineVisible(countdown) ? (
           <Text variant="body-small" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.resendIn', { countdown: spokenCountdown(t, countdown) })}>
             {t('onboarding.otp.resendIn', { countdown: resendCountdownText(countdown) })}

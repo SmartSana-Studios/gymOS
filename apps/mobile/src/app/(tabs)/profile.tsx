@@ -46,7 +46,7 @@ export default function ProfileScreen() {
   const openBadges = useCallback(() => router.push('/badges'), [router]);
   const openLeaderboard = useCallback(() => router.push('/leaderboard'), [router]);
   const openProgress = useCallback(() => router.push('/progress'), [router]);
-  const openBodyProfile = useCallback(() => router.push({ pathname: '/onboarding/body-profile', params: { from: 'profile' } }), [router]);
+  const openBodyProfile = useCallback(() => router.push({ pathname: '/body-profile', params: { from: 'profile' } }), [router]);
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>

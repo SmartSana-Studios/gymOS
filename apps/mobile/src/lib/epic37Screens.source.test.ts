@@ -529,14 +529,14 @@ describe('Verification code (Story 37.3)', () => {
     );
   });
 
-  it('verifyCode takes the code as an argument and keeps its calls in today\'s order: verifyOtp, the display_name lookup, setOtpVerified, then the replace to goal or profile', () => {
+  it('verifyCode takes the code as an argument and keeps its calls in order: verifyOtp, the display_name lookup, setOtpVerified, the account state read, then the held step goal or profile', () => {
     const flow = between('async function verifyCode(codeToVerify: string) {', 'function handleCodeChange');
     expect(flow).toMatch(/if \(!phone\) return;\s*setVerifying\(true\);\s*setError\(null\);/);
     expect(flow).toMatch(/supabase\.auth\.verifyOtp\(\{\s*phone,\s*token: codeToVerify,\s*type: 'sms',\s*\}\)/);
     expect(flow).toContain('if (verifyError || !data.session) {');
     expect(flow).toMatch(/\.from\('users'\)\s*\.select\('display_name'\)\s*\.eq\('id', data\.session\.user\.id\)\s*\.single\(\);/);
     expect(flow.indexOf('verifyOtp')).toBeLessThan(flow.indexOf(".from('users')"));
-    expect(flow).toMatch(/setOtpVerified\(true\);\s*router\.replace\(userRow\?\.display_name \? '\/onboarding\/goal' : '\/onboarding\/profile'\);/);
+    expect(flow).toMatch(/setOtpVerified\(true\);\s*await withTimeout\(refresh\(\), ACCOUNT_READ_TIMEOUT_MS\);\s*setHeldStep\(userRow\?\.display_name \? '\/onboarding\/goal' : '\/onboarding\/profile'\);/);
     expect(flow.indexOf('setOtpVerified(true)')).toBeGreaterThan(flow.indexOf(".from('users')"));
     expect(flow).toMatch(/\} finally \{\s*setVerifying\(false\);\s*\}/);
     expect(screen.match(/supabase\.auth\.verifyOtp\(/g)).toHaveLength(1);
@@ -654,7 +654,7 @@ describe('Verification code (Story 37.3)', () => {
   });
 
   it('the resend row is a tertiary button disabled while counting with a spinner while sending, and a countdown line that is not a live region', () => {
-    expect(screen).toContain('<Button variant="tertiary" label={t(\'onboarding.otp.resendLink\')} disabled={countdown > 0} loading={resending} onPress={handleResend} />');
+    expect(screen).toContain('<Button variant="tertiary" label={t(\'onboarding.otp.resendLink\')} disabled={countdown > 0 || verifying} loading={resending} onPress={handleResend} />');
     expect(screen).toContain('{resendLineVisible(countdown) ? (');
     expect(screen).toContain("t('onboarding.otp.resendIn', { countdown: resendCountdownText(countdown) })");
     expect(screen).toContain("t('onboarding.otp.resendIn', { countdown: spokenCountdown(t, countdown) })");

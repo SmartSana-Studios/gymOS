@@ -305,7 +305,7 @@ describe('the screen only composes (Story 36.1)', () => {
     for (const route of ['/history', '/goal', '/calendar', '/badges', '/leaderboard', '/progress']) {
       expect(screen.match(new RegExp(`router\\.push\\('${route}'\\)`, 'g')), route).toHaveLength(1);
     }
-    expect(screen).toMatch(/router\.push\(\{ pathname: '\/onboarding\/body-profile', params: \{ from: 'profile' \} \}\)/);
+    expect(screen).toMatch(/router\.push\(\{ pathname: '\/body-profile', params: \{ from: 'profile' \} \}\)/);
   });
 
   it('hosts LogEntrySheet (it owns a service) and the first-open notice only while the settings are read', () => {

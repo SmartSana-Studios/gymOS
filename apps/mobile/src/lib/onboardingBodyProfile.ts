@@ -54,6 +54,16 @@ export function bodyProfileRules(invalidMessage: string): FormRules {
   });
 }
 
+/** Whether the saved values are in the fields: only `ready` may be edited and saved. */
+export type SavedBodyRead = 'reading' | 'failed' | 'ready';
+
+/** A saved value as the text of its field: nothing saved is an empty field, and French shows its decimal comma. Every digit is kept, so an unedited field saves what it read. */
+export function savedBodyText(value: number | null, language: string): string {
+  if (value === null) return '';
+  const text = String(value);
+  return language === 'fr' ? text.replace('.', ',') : text;
+}
+
 /** The three faces of the screen: the form, the branded wait, and the wait once the redirect has taken longer than the timeout. */
 export type BodyProfileFace = 'form' | 'wait' | 'waitTimedOut';
 

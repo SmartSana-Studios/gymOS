@@ -151,6 +151,19 @@ export function wrongCodeFeedback(reduceMotion: boolean): WrongCodeFeedback {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
+// After a correct code
+// ---------------------------------------------------------------------------------------------------------------------------------------------
+
+/** The sign-up step a correct code leads to when the member still has sign-up to do. */
+export type SignUpStep = '/onboarding/goal' | '/onboarding/profile';
+
+/** The step to open now, from the one held since the code was accepted and the account state in force: none for a member whose sign-up is finished, whose gym is suspended or
+ * whose registration is awaited, because the root guards take them out of onboarding. A state that could not be read leaves all three false, so the step opens. */
+export function signUpStepToOpen(held: SignUpStep | null, account: { isOnboarded: boolean; isSuspended: boolean; isAwaitingRegistration: boolean }): SignUpStep | null {
+  return account.isOnboarded || account.isSuspended || account.isAwaitingRegistration ? null : held;
+}
+
+// ---------------------------------------------------------------------------------------------------------------------------------------------
 // The resend row
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 

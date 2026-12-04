@@ -119,3 +119,20 @@ Open:
 First load in Expo Go failed with "Cannot find native module 'ExpoSQLite'" and "'ExpoCrypto'" (Xiaomi M2010J19SG, Android 10). After a force stop of Expo Go was suggested, the next load had neither error and the owner signed in; cause not established.
 
 Owner, new member: "everthy seems ok , except that , clicking body proprofile from profile menu sends yuou to hom". Member with sign-up finished (Light errors and lockout): "all worked well". Also: "that slight onboaridng screen that shows before disappearing when account is already configured, its not good experience". Approved ("i wanted to approuve"); restyle committed locally. Both faults go to the next pass.
+
+## Body profile route and the sign-up flash (2026-12-04)
+
+Spec `spec-fix-body-profile-route-and-sign-in-flash.md`. Uncommitted, waiting for the owner's phone check.
+
+Done: the Profile row opens a new onboarded-group route, `app/body-profile.tsx` (the same screen). From Profile the saved height and starting weight fill the two fields; until they have been read the fields are disabled and Save is busy; a read that fails, or has not answered after 8 s, hides Save and shows a warning line with Try again. A bare link to the route goes to Profile. After a correct code the screen reads the account state before it opens any sign-up step (`signUpStepToOpen`, `lib/otpView.ts`), with its spinner as the wait (8 s at most, then the step opens) and Resend off meanwhile. Sign-up body profile unchanged.
+
+Checked: `lib/signInRoutes.source.test.ts` (new) covers the spec's table, `lib/readSavedBody.test.ts` and `lib/withTimeout.test.ts` the read and its limit; `body-profile.tsx` is listed as a second route in `lib/reviewChecklist.source.test.ts`. Web build at 390x844 on the local stack: finished member goes from the code to Home with no sign-up step drawn; unfinished, new, suspended and unreadable state as specified; Body profile from Profile (read, Back, Skip, unchanged Save, cleared weight, failed read, retry) in English, French values and failure at 360 wide. That web run was before the review changes (the two 8 s limits, Resend off, the busy Save, the bare-link redirect). Web only: no phone check yet.
+
+Found and fixed:
+- **A member awaiting registration did not reach the awaiting screen.** They landed on `/dev/design-check`, on a cold launch too, so the code screen was not the cause. When a root guard closes, expo-router redirects to the first open route in its own order, and the unguarded `dev/design-check` came before `awaiting-registration`; with the dev route in its release form (emulated in the web bundle) the app looped between `/` and `/dev/design-check`. The route is on this branch only, not on origin/master. Fixed in `app/_layout.tsx`: the dev page is always declared inside `Stack.Protected guard={__DEV__ && !showAwaiting}`; a web check reached the waiting screen. `lib/signInRoutes.source.test.ts` checks the first open route of each account state with the router's own sort.
+
+After the review fixes: web check on the local stack passed (busy Save during the read, failed read after 8 s with a working retry, a bare `/body-profile` ending on Profile, a stalled account read opening the goal step after 8 s). Typecheck, lint (0 errors) and i18n pass; mobile tests 112 of 5052 fail in a simulated commit (old-design pins, none new), 119 uncommitted (7 guards compare with the last commit). No ci-local run.
+
+Owed from the owner: phone check of Body profile from Profile, of sign-in on a finished account, and the commit. Open question: the sign-up wording ("Skip", "Log your first progress entry") when opened from Profile.
+
+The owner answered "1" to the decision list (commit): committed locally. No phone result had been reported at that point.

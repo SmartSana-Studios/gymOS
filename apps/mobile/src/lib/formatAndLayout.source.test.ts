@@ -209,6 +209,7 @@ const CHANGED_SINCE_FORK = [
   'app/_layout.tsx',
   'app/awaiting-registration.tsx',
   'app/badges.tsx',
+  'app/body-profile.tsx',
   'app/calendar.tsx',
   'app/celebration/[milestoneId].tsx',
   'app/dev/design-check.tsx',

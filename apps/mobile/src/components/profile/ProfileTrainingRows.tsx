@@ -27,7 +27,7 @@ type Props = {
 };
 
 /** Story 36.2 (MA-12): the Training group: the section header and plain divided rows with no icon: the weekly goal (not gated; its value, which may wrap, is the meta
- * line), My visits, Badges and the Anonymous row (each behind the engagement flag), then the always-shown Progress, Body profile (`/onboarding/body-profile?from=profile`)
+ * line), My visits, Badges and the Anonymous row (each behind the engagement flag), then the always-shown Progress, Body profile (`/body-profile?from=profile`)
  * and Log progress entry (it opens `LogEntrySheet`, which the screen hosts). The rows that read as one phrase carry the hook's full label, since a pressable row with a
  * label hides its children from a screen reader. Props only: every destination is a callback, the router is the screen's. */
 export function ProfileTrainingRows({

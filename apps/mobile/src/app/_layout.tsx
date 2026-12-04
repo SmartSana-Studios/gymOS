@@ -200,6 +200,8 @@ function RootNavigator() {
           <Stack.Screen name="progress/index" />
           <Stack.Screen name="progress/entries" />
           <Stack.Screen name="progress/photo/[id]" />
+          {/* MA-27 from the Profile row. The sign-up step under `onboarding` is closed to an onboarded member, so Profile has its own route to the same screen. */}
+          <Stack.Screen name="body-profile" />
           {/* Story 30.7 (MA-20): the milestone celebration, pushed once over Home. A fade, and no swipe-down: [Keep going] or Android back closes it. */}
           <Stack.Screen name="celebration/[milestoneId]" options={{ animation: 'fade', gestureEnabled: false }} />
         </Stack.Protected>
@@ -216,8 +218,13 @@ function RootNavigator() {
           <Stack.Screen name="onboarding" />
         </Stack.Protected>
 
-        {/* Story 32.3: the dev-only design check page (gymos://dev/design-check). Registered only when __DEV__ and outside every Stack.Protected group, so it is in no production group. The route file requires the page (src/dev/DesignCheck.tsx) only when __DEV__ and redirects home otherwise, so release bundles do not carry the page. */}
-        {__DEV__ ? <Stack.Screen name="dev/design-check" /> : null}
+        {/* Story 32.3: the dev-only design check page (gymos://dev/design-check). The route file requires the page (src/dev/DesignCheck.tsx) only when __DEV__ and redirects home
+            otherwise, so release bundles do not carry the page. It is always declared here, closed in release and while registration is awaited: a route file the layout does not
+            name stays open, and when a guard closes the router goes to the first open route in its own order (index and group routes first, then by length of name, dynamic ones last),
+            which for an awaiting member was this one, not their screen. */}
+        <Stack.Protected guard={__DEV__ && !showAwaiting}>
+          <Stack.Screen name="dev/design-check" />
+        </Stack.Protected>
       </Stack>
     </GymAccentColorProvider>
   );

@@ -75,7 +75,10 @@ function unquote(cell: string): string {
   return cell.replace(/^`|`$/g, '');
 }
 
-/** Every screen file under apps/mobile/src/app, relative to it, without layouts and the dev-only design check page. */
+/** Route files that are a second way in to a screen already listed, not screens of their own: `body-profile.tsx` is MA-27 from Profile. */
+const SECOND_ROUTES = ['body-profile.tsx'];
+
+/** Every screen file under apps/mobile/src/app, relative to it, without layouts, second routes to a screen and the dev-only design check page. */
 function screenFiles(dir = APP_DIR, base = ''): string[] {
   const out: string[] = [];
   for (const name of readdirSync(dir)) {
@@ -83,7 +86,7 @@ function screenFiles(dir = APP_DIR, base = ''): string[] {
     if (statSync(join(dir, name)).isDirectory()) {
       if (rel === 'dev') continue;
       out.push(...screenFiles(join(dir, name), rel));
-    } else if (name.endsWith('.tsx') && !name.startsWith('_layout')) {
+    } else if (name.endsWith('.tsx') && !name.startsWith('_layout') && !SECOND_ROUTES.includes(rel)) {
       out.push(rel);
     }
   }

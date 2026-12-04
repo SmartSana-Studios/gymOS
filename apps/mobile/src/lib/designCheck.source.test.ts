@@ -18,19 +18,10 @@ describe('design check page is dev-only (UX-DR, AC 5)', () => {
     expect(screen).toMatch(/if \(!__DEV__\) return null;/);
   });
 
-  it('the route is registered once, behind __DEV__', () => {
+  it('the route is registered once, behind a guard that is closed outside __DEV__ and while registration is awaited', () => {
     const registrations = layout.match(/<Stack\.Screen name="dev\/design-check"/g) ?? [];
     expect(registrations).toHaveLength(1);
-    expect(layout).toMatch(/\{__DEV__ \? <Stack\.Screen name="dev\/design-check" \/> : null\}/);
-  });
-
-  it('the route sits inside no Stack.Protected group, so it is in no production group', () => {
-    const at = layout.indexOf('name="dev/design-check"');
-    expect(at).toBeGreaterThan(0);
-    const before = layout.slice(0, at);
-    const opens = (before.match(/<Stack\.Protected\b/g) ?? []).length;
-    const closes = (before.match(/<\/Stack\.Protected>/g) ?? []).length;
-    expect(opens - closes).toBe(0);
+    expect(layout).toMatch(/<Stack\.Protected guard=\{__DEV__ && !showAwaiting\}>\s*<Stack\.Screen name="dev\/design-check" \/>\s*<\/Stack\.Protected>/);
   });
 
   it('shows the Type section with both spine amounts', () => {

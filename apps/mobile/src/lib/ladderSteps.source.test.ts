@@ -307,7 +307,7 @@ describe('body profile: its fields and pinned actions', () => {
     expect(body.match(/keyboardType="decimal-pad"/g)).toHaveLength(2);
     expect(body).toContain("label={t('progress.bodyProfile.heightLabel')}");
     expect(body).toContain("label={t('progress.bodyProfile.weightLabel')}");
-    expect(body).toContain("<PillButton flush label={t('progress.bodyProfile.save')} loading={saving} onPress={handleSavePress} />");
+    expect(body).toContain("<PillButton flush label={t('progress.bodyProfile.save')} loading={saving || savedRead === 'reading'} onPress={handleSavePress} />");
     expect(body).toContain("<Button label={t('progress.bodyProfile.skip')} variant=\"tertiary\" disabled={saving} onPress={() => void goHome()} />");
     expect(body.indexOf("t('progress.bodyProfile.save')")).toBeLessThan(body.indexOf("t('progress.bodyProfile.skip')"));
     expect(body).not.toMatch(/ScrollView|KeyboardAvoidingView|useSafeAreaInsets|Pressable|ProgressSteps|stepProgress/);

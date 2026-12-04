@@ -24,15 +24,20 @@ import { useTheme } from '@/hooks/use-theme';
 import { announce, focusElement } from '@/lib/a11y';
 import { decimalForSchema } from '@/lib/decimalInput';
 import { changeField, blurField, initialForm, submitForm, type FormState } from '@/lib/fieldValidation';
-import { BODY_FIELD_ORDER, bodyProfileFace, bodyProfileRules, HEIGHT_FIELD, WEIGHT_FIELD, type BodyField } from '@/lib/onboardingBodyProfile';
+import { i18n } from '@/lib/i18n';
+import { BODY_FIELD_ORDER, bodyProfileFace, bodyProfileRules, HEIGHT_FIELD, savedBodyText, WEIGHT_FIELD, type BodyField, type SavedBodyRead } from '@/lib/onboardingBodyProfile';
+import { readSavedBody } from '@/lib/readSavedBody';
 import { supabase } from '@/lib/supabase';
 import { ThemeScope } from '@/lib/theme-context';
+import { withTimeout } from '@/lib/withTimeout';
 import { getCurrentMember } from '@/services/progress';
 
 // Review finding: how long goHome() waits for the shared `isOnboarded`
 // state (see below) to flip before showing a retry option instead of a
 // silent, indefinite spinner.
 const REDIRECT_TIMEOUT_MS = 8000;
+// A read of the saved values that has not answered by then is a failed one, so the member gets the warning and the retry.
+const SAVED_READ_TIMEOUT_MS = 8000;
 const FOCUS_DELAY_MS = 120;
 
 const styles = StyleSheet.create({
@@ -77,8 +82,8 @@ export default function BodyProfileScreen() {
  *
  * Story 37.8: presentation only. The Single-question step with Save pinned (and Skip under it): in onboarding the Ladder sign-up frame, from Profile the shared header bar over the
  * shared form frame; the field rules, the validation timing and the faces are
- * the pure lib/onboardingBodyProfile.ts over the shared lib/fieldValidation.ts; the end of onboarding is the branded wait. The read, the write, `goHome` and their order below are the
- * same text as before, apart from the lines that report an error. */
+ * the pure lib/onboardingBodyProfile.ts over the shared lib/fieldValidation.ts; the end of onboarding is the branded wait. The write, `goHome` and their order below are the
+ * same text as before, apart from the lines that report an error. The write sends both fields, so opened from Profile the saved values are read into them first. */
 function BodyProfileContent() {
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -117,6 +122,11 @@ function BodyProfileContent() {
   // after a "Try Again" tap had no timer left to ever flip
   // `redirectTimedOut` again, spinning forever with no way back.
   const [redirectAttempt, setRedirectAttempt] = useState(0);
+  // From Profile the fields start with the saved values, and nothing is edited or saved until they have been read: a blank the member never saw filled must not erase a value.
+  // In sign-up there is nothing to read.
+  const [savedRead, setSavedRead] = useState<SavedBodyRead>(from === 'profile' ? 'reading' : 'ready');
+  const [readAttempt, setReadAttempt] = useState(0);
+  const unread = savedRead !== 'ready';
   const titleRef = useRef<HostInstance>(null);
   const logButtonRef = useRef<HostInstance>(null);
   const heightRef = useRef<TextInputInstance>(null);
@@ -130,6 +140,30 @@ function BodyProfileContent() {
     const timer = setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (from !== 'profile') return;
+    let cancelled = false;
+    void withTimeout(readSavedBody(), SAVED_READ_TIMEOUT_MS)
+      .catch(() => null)
+      .then((saved) => {
+        if (cancelled) return;
+        if (!saved) {
+          setSavedRead('failed');
+          return;
+        }
+        setForm(
+          initialForm({
+            [HEIGHT_FIELD]: savedBodyText(saved.height_cm, i18n.language),
+            [WEIGHT_FIELD]: savedBodyText(saved.starting_weight_kg, i18n.language),
+          }),
+        );
+        setSavedRead('ready');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [from, readAttempt]);
 
   useEffect(() => {
     if (!redirecting || isOnboarded) return;
@@ -154,6 +188,11 @@ function BodyProfileContent() {
     if (result.announce !== null && form[result.focus].error === result.announce) announce(result.announce);
     (result.focus === HEIGHT_FIELD ? heightRef : weightRef).current?.focus();
     return true;
+  }
+
+  function retryRead() {
+    setSavedRead('reading');
+    setReadAttempt((attempt) => attempt + 1);
   }
 
   function handleSavePress() {
@@ -266,6 +305,7 @@ function BodyProfileContent() {
   const saveError = t('progress.bodyProfile.errorSaveFailed');
   const title = t('progress.bodyProfile.title');
   const subtitle = t('progress.bodyProfile.subtitle');
+  const readError = t('progress.bodyProfile.errorLoadFailed');
 
   const action = (
     <>
@@ -279,7 +319,21 @@ function BodyProfileContent() {
           </Text>
         </LiveAlert>
       ) : null}
-      <PillButton flush label={t('progress.bodyProfile.save')} loading={saving} onPress={handleSavePress} />
+      {savedRead === 'failed' ? (
+        <>
+          <LiveAlert key={readAttempt} message={readError} style={styles.errorLine}>
+            <View style={styles.errorIcon}>
+              <Icon name="warning-circle" size="sm" color="status-warning-text" />
+            </View>
+            <Text variant="body-small" style={[styles.errorText, { color: colors.status.warning.text }]}>
+              {readError}
+            </Text>
+          </LiveAlert>
+          <Button label={t('common.tryAgain')} variant="tertiary" onPress={retryRead} />
+        </>
+      ) : null}
+      {/* Save cannot be pressed until the saved values are in the fields: it writes both, so a blank the member never saw filled would erase a value. Busy while they are read, gone if the read failed. */}
+      {savedRead === 'failed' ? null : <PillButton flush label={t('progress.bodyProfile.save')} loading={saving || savedRead === 'reading'} onPress={handleSavePress} />}
       <Button label={t('progress.bodyProfile.skip')} variant="tertiary" disabled={saving} onPress={() => void goHome()} />
     </>
   );
@@ -295,6 +349,7 @@ function BodyProfileContent() {
           onBlur={() => setField(HEIGHT_FIELD, (field) => blurField(field, rules[HEIGHT_FIELD]))}
           onSubmitEditing={() => weightRef.current?.focus()}
           error={form[HEIGHT_FIELD].error}
+          disabled={unread}
           keyboardType="decimal-pad"
           returnKeyType="next"
         />
@@ -305,6 +360,7 @@ function BodyProfileContent() {
           onChangeText={(text) => setField(WEIGHT_FIELD, (field) => changeField(field, text, rules[WEIGHT_FIELD]))}
           onBlur={() => setField(WEIGHT_FIELD, (field) => blurField(field, rules[WEIGHT_FIELD]))}
           error={form[WEIGHT_FIELD].error}
+          disabled={unread}
           keyboardType="decimal-pad"
           returnKeyType="done"
         />

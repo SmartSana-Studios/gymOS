@@ -21,9 +21,9 @@ const OVERLAY = stripComments(source('components/LaunchOverlay.tsx'));
 const CONDITION = '(isLoading || !themeReady || (!fontsLoaded && !fontsError))';
 
 describe('the root layout keeps its gate (UX-DR97)', () => {
-  it('has the three Stack.Protected guards, then the onboarding guard, in the same order', () => {
+  it('has the three Stack.Protected guards, then the onboarding guard, in the same order, and the dev page guard last', () => {
     const guards = [...LAYOUT.matchAll(/<Stack\.Protected guard=\{([^}]+)\}>/g)].map((m) => m[1]);
-    expect(guards).toEqual(['isFullyOnboarded', 'showSuspended', 'showAwaiting', '!isFullyOnboarded && !showSuspended && !showAwaiting']);
+    expect(guards).toEqual(['isFullyOnboarded', 'showSuspended', 'showAwaiting', '!isFullyOnboarded && !showSuspended && !showAwaiting', '__DEV__ && !showAwaiting']);
   });
 
   it('keeps the gate definitions and the single early return on the same condition', () => {
