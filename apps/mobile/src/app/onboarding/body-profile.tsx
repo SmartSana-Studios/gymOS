@@ -304,7 +304,10 @@ function BodyProfileContent() {
 
   const saveError = t('progress.bodyProfile.errorSaveFailed');
   const title = t('progress.bodyProfile.title');
-  const subtitle = t('progress.bodyProfile.subtitle');
+  // From Profile the member has finished sign-up: nothing is skipped, leaving is a cancel, and an entry is not their first.
+  const subtitle = from === 'profile' ? t('progress.bodyProfile.subtitleFromProfile') : t('progress.bodyProfile.subtitle');
+  const leaveLabel = from === 'profile' ? t('common.cancel') : t('progress.bodyProfile.skip');
+  const logEntryLabel = from === 'profile' ? t('profile.logProgressEntry') : t('progress.bodyProfile.logFirstEntry');
   const readError = t('progress.bodyProfile.errorLoadFailed');
 
   const action = (
@@ -334,7 +337,7 @@ function BodyProfileContent() {
       ) : null}
       {/* Save cannot be pressed until the saved values are in the fields: it writes both, so a blank the member never saw filled would erase a value. Busy while they are read, gone if the read failed. */}
       {savedRead === 'failed' ? null : <PillButton flush label={t('progress.bodyProfile.save')} loading={saving || savedRead === 'reading'} onPress={handleSavePress} />}
-      <Button label={t('progress.bodyProfile.skip')} variant="tertiary" disabled={saving} onPress={() => void goHome()} />
+      <Button label={leaveLabel} variant="tertiary" disabled={saving} onPress={() => void goHome()} />
     </>
   );
 
@@ -367,7 +370,7 @@ function BodyProfileContent() {
       </View>
 
       <View style={styles.logEntry}>
-        <Button ref={logButtonRef} label={t('progress.bodyProfile.logFirstEntry')} variant="tertiary" onPress={() => setSheetVisible(true)} />
+        <Button ref={logButtonRef} label={logEntryLabel} variant="tertiary" onPress={() => setSheetVisible(true)} />
       </View>
     </View>
   );

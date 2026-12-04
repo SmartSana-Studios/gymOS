@@ -3164,6 +3164,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-fix-body-profile-route-and-sign-in-flash.md`
   summary: Body profile opened from Profile still uses the sign-up wording ("Log your first progress entry", "You can skip this and add it later", "Skip").
   evidence: The from=profile variant has carried this copy since before this change; it was unreachable on a phone until the route was fixed. New wording in both languages is the owner's choice.
+  status: resolved 2026-12-04, the owner chose "Cancel", no skip sentence and "Log a progress entry" for the variant opened from Profile.
 - source_spec: `_bmad-output/implementation-artifacts/spec-fix-body-profile-route-and-sign-in-flash.md`
   summary: No test executes the session hook's refresh() to show it settles only after the account state is committed, which the code screen now relies on.
   evidence: The mobile Vitest has no renderer; the tests read source text only. Breaking the await inside refresh() would bring the sign-up flash back with those tests passing.

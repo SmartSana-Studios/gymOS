@@ -205,6 +205,18 @@ describe('body profile from Profile', () => {
   });
 });
 
+describe('body profile wording', () => {
+  it('from Profile nothing is skipped or first: Cancel, no skip sentence and "Log a progress entry"; sign-up keeps its words', () => {
+    expect(body).toContain("const subtitle = from === 'profile' ? t('progress.bodyProfile.subtitleFromProfile') : t('progress.bodyProfile.subtitle');");
+    expect(body).toContain("const leaveLabel = from === 'profile' ? t('common.cancel') : t('progress.bodyProfile.skip');");
+    expect(body).toContain("const logEntryLabel = from === 'profile' ? t('profile.logProgressEntry') : t('progress.bodyProfile.logFirstEntry');");
+    const words = (locale: string) =>
+      JSON.parse(readFileSync(join(SRC, `locales/${locale}.json`), 'utf8')) as { common: { cancel: string }; profile: { logProgressEntry: string }; progress: { bodyProfile: Record<string, string> } };
+    expect([words('en').common.cancel, words('en').profile.logProgressEntry, words('en').progress.bodyProfile.subtitleFromProfile]).toEqual(['Cancel', 'Log a progress entry', 'Optional — helps your coach personalise your plan.']);
+    expect([words('fr').common.cancel, words('fr').profile.logProgressEntry, words('fr').progress.bodyProfile.subtitleFromProfile]).toEqual(['Annuler', 'Enregistrer une entrée de progression', 'Facultatif — aide votre coach à personnaliser votre plan.']);
+  });
+});
+
 describe('the onboarding group is closed to a member whose sign-up is finished', () => {
   /** Every source file below src/, as a path from there. */
   function files(dir = ''): string[] {

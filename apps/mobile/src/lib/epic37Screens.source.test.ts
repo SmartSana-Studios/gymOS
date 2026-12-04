@@ -1473,8 +1473,8 @@ describe('Body profile and the end of onboarding (Story 37.8)', () => {
     expect(screen).toContain('<FormFrame');
     expect(screen).toContain("<SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>");
     expect(screen).toContain("<Button label={t('progress.bodyProfile.save')} loading={saving} onPress={handleSavePress} />");
-    expect(screen).toContain("<Button label={t('progress.bodyProfile.skip')} variant=\"tertiary\" disabled={saving} onPress={() => void goHome()} />");
-    expect(screen.indexOf("t('progress.bodyProfile.save')")).toBeLessThan(screen.indexOf("t('progress.bodyProfile.skip')"));
+    expect(screen).toContain('<Button label={leaveLabel} variant="tertiary" disabled={saving} onPress={() => void goHome()} />');
+    expect(screen.indexOf("t('progress.bodyProfile.save')")).toBeLessThan(screen.indexOf('label={leaveLabel}'));
     // Save stays enabled with both fields empty (both are optional): there is no disabled condition on it.
     expect(screen).not.toMatch(/label=\{t\('progress\.bodyProfile\.save'\)\}[^>]*disabled/);
     expect(screen).not.toMatch(/ScrollView|KeyboardAvoidingView|useSafeAreaInsets|Pressable/);
@@ -1511,7 +1511,7 @@ describe('Body profile and the end of onboarding (Story 37.8)', () => {
   });
 
   it('the Log entry sheet opens from a shared tertiary button, closes on saved and on close, takes the button as its focus return, and is not edited', () => {
-    expect(screen).toContain("<Button ref={logButtonRef} label={t('progress.bodyProfile.logFirstEntry')} variant=\"tertiary\" onPress={() => setSheetVisible(true)} />");
+    expect(screen).toContain('<Button ref={logButtonRef} label={logEntryLabel} variant="tertiary" onPress={() => setSheetVisible(true)} />');
     expect(screen).toContain('<LogEntrySheet visible={sheetVisible} onClose={() => setSheetVisible(false)} onSaved={() => setSheetVisible(false)} returnFocusRef={logButtonRef} />');
   });
 

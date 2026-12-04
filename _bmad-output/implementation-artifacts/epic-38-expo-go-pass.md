@@ -136,3 +136,5 @@ After the review fixes: web check on the local stack passed (busy Save during th
 Owed from the owner: phone check of Body profile from Profile, of sign-in on a finished account, and the commit. Open question: the sign-up wording ("Skip", "Log your first progress entry") when opened from Profile.
 
 The owner answered "1" to the decision list (commit): committed locally. No phone result had been reported at that point.
+
+Wording from Profile (owner: "yes make that change"): "Cancel" in place of "Skip", the subtitle without the skip sentence, and "Log a progress entry"; sign-up keeps its words. English and French checked in the web build, 390 and 360 wide. Typecheck, lint (0 errors) and i18n pass; 114 of 5053 mobile tests failed before the commit, the 112 from before plus 2 guards that compare with the last commit. Committed locally on the owner's word.

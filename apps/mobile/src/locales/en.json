@@ -497,6 +497,7 @@
     "bodyProfile": {
       "title": "Your body profile",
       "subtitle": "Optional — helps your coach personalise your plan. You can skip this and add it later.",
+      "subtitleFromProfile": "Optional — helps your coach personalise your plan.",
       "heightLabel": "Height (cm)",
       "weightLabel": "Starting weight (kg)",
       "logFirstEntry": "Log your first progress entry",

@@ -497,6 +497,7 @@
     "bodyProfile": {
       "title": "Votre profil corporel",
       "subtitle": "Facultatif — aide votre coach à personnaliser votre plan. Vous pouvez passer cette étape et la compléter plus tard.",
+      "subtitleFromProfile": "Facultatif — aide votre coach à personnaliser votre plan.",
       "heightLabel": "Taille (cm)",
       "weightLabel": "Poids de départ (kg)",
       "logFirstEntry": "Enregistrer votre première entrée de progression",
