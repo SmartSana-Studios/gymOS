@@ -59,16 +59,6 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacingTokens['1'],
-    paddingHorizontal: spacingTokens['1'],
-    minHeight: spacingTokens['touch-min'],
-  },
-  headerTitle: {
-    flex: 1,
-  },
   content: {
     gap: spacingTokens['4'],
     paddingBottom: spacingTokens['7'],

@@ -143,13 +143,13 @@ describe('the notice row', () => {
     const notice = build(SAVED, {}, lang).notice;
     expect(notice?.id).toBe('saved:2026-11-16');
     expect(notice?.kind).toBe('saved');
-    expect(notice?.text).toBe(lang === 'en' ? 'Your Shield saved the week of 16 Nov. Your streak is still 6 weeks.' : 'Votre bouclier a sauvé la semaine du 16 novembre. Votre série reste à 6 semaines.');
+    expect(notice?.text).toBe(lang === 'en' ? 'Your Shield saved the week of 16 Nov. Your streak is still 6 weeks.' : 'Votre bouclier a sauvé la semaine du 16 novembre. Votre flamme reste à 6 semaines.');
     expect(build({ ...SAVED, savedWeekStreak: 1 }).notice?.text).toContain('still 1 week.');
   });
   it.each(LANGS)('Shield earned (%s)', (lang) => {
     const notice = build({ shieldEarnedWeek: '2026-11-16' }, {}, lang).notice;
     expect(notice?.id).toBe('earned:2026-11-16');
-    expect(notice?.text).toBe(lang === 'en' ? 'You earned a Shield. It will keep a missed week from ending your streak.' : "Vous avez gagné un bouclier. Il évitera qu'une semaine manquée mette fin à votre série.");
+    expect(notice?.text).toBe(lang === 'en' ? 'You earned a Shield. It will keep a missed week from ending your streak.' : "Vous avez gagné un bouclier. Il évitera qu'une semaine manquée mette fin à votre flamme.");
   });
   it('shows only the newest settled week, never an older one', () => {
     expect(build({ savedWeekStart: '2026-11-09', savedWeekStreak: 6 }).notice).toBeNull();
@@ -240,7 +240,7 @@ describe('the comeback card', () => {
     const c = build(row, {}, lang).comeback;
     expect(c?.phase).toBe('restored');
     expect(c?.restored?.title).toBe(lang === 'en' ? "You're back." : 'Vous voilà de retour.');
-    expect(c?.restored?.body).toBe(lang === 'en' ? 'Your new streak starts the first week you close your ring.' : 'Votre nouvelle série démarre la première semaine où vous fermez votre cercle.');
+    expect(c?.restored?.body).toBe(lang === 'en' ? 'Your new streak starts the first week you close your ring.' : 'Votre nouvelle flamme s\'allume la première semaine où vous fermez votre cercle.');
     expect(c?.restored?.id).toBe('restored:2026-11-17');
     // Once recorded as shown, it reads gone on the next load.
     expect(build(row, { seen: new Set(['restored:2026-11-17']) }, lang).comeback).toBeNull();

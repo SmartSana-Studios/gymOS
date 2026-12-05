@@ -1,15 +1,15 @@
 import { homeStreakNumeral } from '@/lib/homeStreakLine';
-import { amountFit } from '@/lib/numeralFit';
+import type { ResolvedColors } from '@/lib/themeResolve';
 import type { TFn } from '@/lib/weeklyGoalSheet';
-import { RING_DIAMETER, shouldStack, type HomeEngagementView } from '@/lib/weeklyRing';
+import type { HomeEngagementView, SegmentKind } from '@/lib/weeklyRing';
 import type { Engagement } from '@/services/engagement';
 
-/** Story 35.4 (MA-24 upper half, UX-DR21, UX-DR43, UX-DR104, UX-DR159): the pure part of the Streak tab's hero block. It re-expresses numbers the ring view and the
- * engagement row already hold and decides nothing new: the numeral is Home's own (`homeStreakNumeral`, never re-derived), the ring-only words are the sentence Home's
- * line uses, and the layout and the ring sweep are rules a test can run. No I/O and no date work. */
+/** Story 35.4 (MA-24 upper half, UX-DR43, UX-DR104, UX-DR159): the pure part of the Streak tab's hero block. It re-expresses numbers the ring view and the
+ * engagement row already hold and decides nothing new: the numeral is Home's own (`homeStreakNumeral`, never re-derived), the words without a numeral are the sentence
+ * Home's line uses, and the look of a week bar is a rule a test can run. No I/O and no date work. */
 
-/** What the block draws. `numeral` set: the weeks-in-a-row numeral with `caption` under it and the ring at the end. `numeral` null: the ring alone, with
- * `ringCentre` and `ringOf` inside it and `spoken` as the caption. `spoken` is the block's one sentence either way. */
+/** What the block draws. `numeral` set: the weeks-in-a-row numeral on the photo with `caption` under it. `numeral` null: `spoken` is on the photo instead.
+ * `spoken` is the block's one sentence either way. */
 export interface StreakHeroView {
   /** The streak weeks, a whole number of 1 or more; null for zero, `best`, `firstWeek`, `none` and any malformed count. */
   numeral: number | null;
@@ -48,28 +48,19 @@ export function buildStreakHero(view: HomeEngagementView, engagement: Engagement
   };
 }
 
-/** The block's side margins and the gap between the numeral and the ring, in points. */
-const SCREEN_MARGIN = 16;
-const NUMERAL_RING_GAP = 16;
-
-/** The numeral sits beside the ring ("row") unless the window is narrow or the text large (`shouldStack`, the ring card's own rule) or the weeks would not fit in
- * the width left beside the ring (`amountFit`, digits only), in which case the ring goes under the numeral ("stacked"). Without a numeral there is nothing to fit. */
-export function streakHeroLayout(width: number, fontScale: number, weeks: number | null): 'row' | 'stacked' {
-  if (shouldStack(width, fontScale)) return 'stacked';
-  if (weeks === null) return 'row';
-  const available = width - SCREEN_MARGIN * 2 - RING_DIAMETER - NUMERAL_RING_GAP;
-  const fit = amountFit({ digits: String(weeks).length, separators: 0, fontScale, availableWidth: available });
-  return fit.fits ? 'row' : 'stacked';
+/** One bar of the week card, one per visit of the goal. */
+export interface WeekBarLook {
+  readonly backgroundColor: string;
+  readonly borderColor: string;
+  readonly borderWidth: number;
+  readonly borderStyle: 'solid' | 'dashed';
 }
 
-/** The 0 to 1 opacity of the fill on segment `index` while the ring sweeps at `progress` (0 to 1). The `filledCount` segments that carry a fill appear in
- * order, the first from 0 at the start of the sweep and the last to 1 at its end; a segment with no fill is 0 whatever the progress, and every filled one is 1
- * at progress 1. A worklet: it runs on the UI thread inside the ring's animated props. */
-export function ringReveal(progress: number, index: number, filledCount: number): number {
-  'worklet';
-  if (!(filledCount > 0) || !(index >= 0) || index >= filledCount) return 0;
-  if (!(progress > 0)) return 0;
-  if (progress >= 1) return 1;
-  const position = progress * filledCount - index;
-  return position <= 0 ? 0 : position >= 1 ? 1 : position;
+/** A done visit is a bar in the gym colour. A bar still to do has a solid `border-strong` outline (3:1 on the card) and one waiting to sync a dashed one on the
+ * accent wash: the wash alone can be as faint as the empty bar for a dark gym colour, so the outline is what tells them apart. Every bar has the same border width,
+ * so none changes size. */
+export function weekBarLook(kind: SegmentKind, colors: ResolvedColors, accent: { readonly fill: string; readonly muted: string }): WeekBarLook {
+  if (kind === 'filled' || kind === 'success') return { backgroundColor: accent.fill, borderColor: accent.fill, borderWidth: 1, borderStyle: 'solid' };
+  const waiting = kind === 'dashed';
+  return { backgroundColor: waiting ? accent.muted : colors.surfaceRaised, borderColor: colors.borderStrong, borderWidth: 1, borderStyle: waiting ? 'dashed' : 'solid' };
 }

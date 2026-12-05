@@ -2,39 +2,48 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// Story 34.5: the Home header, the two notices and the front-desk sheet, pinned on the source (the mobile Vitest has no renderer). The rules they draw from
-// (the badge text, the label, the hit area, the sheet's block) are tested in homeView.test.ts; the branding cache in gymAccentCache.test.ts.
+// Story 34.5: the Home header, the two notices and the front-desk sheet, pinned on the source (the mobile Vitest has no renderer). Since the Ladder look the header is
+// `components/ladder/HomeBar.tsx` in the shared `AppHeader` bar. The rules they draw from (the badge text, the label, the sheet's block) are tested in
+// homeView.test.ts; the branding cache in gymAccentCache.test.ts.
 
 const read = (rel: string) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8');
 const code = (rel: string) => read(rel).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 const HEX = /#[0-9A-Fa-f]{3,8}\b|rgba?\(/;
 
-describe('the header (UX-DR83, UX-DR184, UX-DR185)', () => {
-  const header = code('components/home/HomeHeader.tsx');
+describe('the header (FR-261, UX-DR83, UX-DR184, UX-DR185)', () => {
+  const bar = code('components/ladder/HomeBar.tsx');
+  const shared = code('components/ladder/AppHeader.tsx');
 
-  it('draws the gym logo at 40 and the name in body-strong at most two lines, and the 36 pt avatar with no gym mark', () => {
-    expect(header).toContain('<GymLogo uri={gymLogoUrl} size={40} />');
-    expect(header).toContain('variant="body-strong" truncate="two-lines"');
-    expect(header).toContain('<Avatar size={36} name={displayName} photoUri={avatarUrl} />');
-    expect(header).not.toMatch(/from 'react-native'[^;]*\bImage\b/);
-    expect(header).not.toMatch(/<Image\b/);
+  it('draws the 36 pt avatar in its ring, then the gym logo at 40 beside the gym name; a gym with no logo gets the shared fallback (nothing)', () => {
+    expect(bar).toContain('<Avatar size={36} name={displayName} photoUri={avatarUrl} />');
+    expect(bar).toContain('<GymLogo uri={gymLogoUrl} size={40} />');
+    expect(bar.indexOf('<Avatar')).toBeLessThan(bar.indexOf('<GymLogo'));
+    expect(bar).toContain("title={gymName ?? ''}");
+    expect(bar).not.toMatch(/from 'react-native'[^;]*\bImage\b/);
+    expect(bar).not.toMatch(/<Image\b/);
+    const logo = code('components/ui/GymLogo.tsx');
+    expect(logo).toContain('if (source === null) return null;');
+    expect(code('app/(tabs)/index.tsx')).toMatch(/<HomeBar\s+gymName=\{home\.gymName\}\s+gymLogoUrl=\{home\.gymLogoUrl\}/);
   });
 
   it('uses start and end only, never left or right', () => {
-    expect(header).not.toMatch(/\b(left|right|marginLeft|marginRight|paddingLeft|paddingRight)\b/);
+    for (const file of [bar, shared]) expect(file).not.toMatch(/\b(left|right|marginLeft|marginRight|paddingLeft|paddingRight)\b/);
     expect(code('components/home/BellBadge.tsx')).not.toMatch(/\b(left|right)\s*:/);
     expect(code('components/home/BellBadge.tsx')).toMatch(/top: 2, end: 2/);
   });
 
-  it('gives the bell and the avatar 44 (iOS) or 48 (Android) hit areas with 8 between them, and keeps them from shrinking', () => {
-    expect(header).toContain('headerTargetSize(Platform.OS)');
-    expect(header).toContain('gap: TOUCH_GAP');
-    expect(header).toMatch(/actions: \{[^}]*flexShrink: 0/);
-    expect(header).toMatch(/branding: \{[^}]*flexShrink: 1/);
+  it('gives the bell and the avatar 48 hit areas at the two ends, and a long gym name wraps between them instead of pushing them off', () => {
+    expect(bar).toMatch(/bell: \{ width: 48, height: 48/);
+    expect(bar).toMatch(/hitSlop=\{4\} style=\{\[styles\.avatarRing/);
+    expect(bar).toMatch(/avatarRing: \{ width: 40, height: 40/);
+    // A wrapped name grows the bar and keeps a margin above and below it; the logo narrows the room for the name.
+    expect(shared).toContain("words: { flex: 1, paddingVertical: spacingTokens['1'] },");
+    expect(shared).not.toContain('numberOfLines');
   });
 
-  it('labels the bell with the number through bellLabel, and the badge itself is hidden from assistive technology', () => {
-    expect(header).toContain('bellLabel(unreadNotificationCount, t)');
+  it('labels the avatar Profile and the bell with the number through bellLabel, and the badge itself is hidden from assistive technology', () => {
+    expect(bar).toContain("accessibilityLabel={t('profile.title')}");
+    expect(bar).toContain('bellLabel(unreadNotificationCount, t)');
     expect(code('components/home/BellBadge.tsx')).toContain('no-hide-descendants');
   });
 
@@ -47,7 +56,7 @@ describe('the header (UX-DR83, UX-DR184, UX-DR185)', () => {
   });
 
   it('no hex literal in any file this story touched on Home', () => {
-    for (const rel of ['components/home/HomeHeader.tsx', 'components/home/BellBadge.tsx', 'components/home/HomeOfflineBanner.tsx', 'components/home/HomeDenialNotice.tsx', 'components/home/FrontDeskSheet.tsx', 'app/(tabs)/index.tsx']) {
+    for (const rel of ['components/ladder/HomeBar.tsx', 'components/ladder/AppHeader.tsx', 'components/home/BellBadge.tsx', 'components/home/HomeOfflineBanner.tsx', 'components/home/HomeDenialNotice.tsx', 'components/home/FrontDeskSheet.tsx', 'app/(tabs)/index.tsx']) {
       expect(code(rel), rel).not.toMatch(HEX);
     }
   });

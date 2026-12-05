@@ -32,6 +32,7 @@ const PROFILE_PIECES = [
   'components/profile/ProfileEditSection.tsx',
   'components/profile/ProfileIdentity.tsx',
   'components/profile/ProfileLogOutRow.tsx',
+  'components/profile/ProfileMenu.tsx',
   'components/profile/ProfileNoticeModal.tsx',
   'components/profile/ProfileNotifications.tsx',
   'components/profile/ProfilePreferences.tsx',
@@ -49,7 +50,6 @@ const PROFILE_FILES = ['app/(tabs)/profile.tsx', 'hooks/use-profile.ts', 'hooks/
 const SCREEN_FILES = [
   'app/(tabs)/index.tsx',
   'components/WeeklyRingCard.tsx',
-  'components/GoalRing.tsx',
   'hooks/use-home-engagement.ts',
   'hooks/use-focus-toast.ts',
   'lib/weeklyRing.ts',
@@ -134,7 +134,16 @@ const SCREEN_FILES = [
   // Story 34.3: Home's loading hook and its eleven prop-only pieces. Same rules (no sentence, no date construction). lib/homeView.ts is not scanned: it
   // legitimately builds dates (its three raw locale calls are in the table of localeFormat.source.test.ts).
   'hooks/use-home-data.ts',
-  'components/home/HomeHeader.tsx',
+  // The Ladder look: Home's bar and week strip, and the header, photo card, pill, stat ring and frames they and the other screens share. Same rules.
+  'components/ladder/AppHeader.tsx',
+  'components/ladder/AuthScreen.tsx',
+  'components/ladder/HomeBar.tsx',
+  'components/ladder/PhotoCard.tsx',
+  'components/ladder/PillButton.tsx',
+  'components/ladder/StatRing.tsx',
+  'components/ladder/StepScreen.tsx',
+  'components/ladder/WeekStrip.tsx',
+  'components/ladder/photos.ts',
   'components/home/HomeOfflineBanner.tsx',
   'components/home/HomeDenialNotice.tsx',
   'components/home/HomeWorkoutSection.tsx',
@@ -368,8 +377,8 @@ describe('Streak tab ring card and Profile row open /calendar (closes the 30.4 c
     // Story 36.1 retarget: the row is in `components/profile/ProfileTrainingRows.tsx` (its destination is the `onOpenCalendar` callback, whose `router.push('/calendar')` is the
     // screen's) and the reads are in `hooks/use-profile.ts`. Same gate, same row, same key, same reads.
     const rows = stripComments(source('components/profile/ProfileTrainingRows.tsx'));
-    // Story 36.2 retarget: the row is a `ListRow` with the same gate, key and callback; the screen's destination is the stable `openCalendar` callback.
-    expect(rows).toMatch(/engagementEnabled && <ListRow title=\{t\('engage\.calendar\.title'\)\}[^>]*onPress=\{onOpenCalendar\}/);
+    // Story 36.2 retarget: the row is a menu row with the same gate, key and callback; the screen's destination is the stable `openCalendar` callback.
+    expect(rows).toMatch(/engagementEnabled && <ProfileMenuRow icon="calendar-blank" title=\{t\('engage\.calendar\.title'\)\}[^>]*onPress=\{onOpenCalendar\}/);
     expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain("const openCalendar = useCallback(() => router.push('/calendar'), [router]);");
     expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain('onOpenCalendar={openCalendar}');
     const profile = stripComments(source('hooks/use-profile.ts'));
@@ -530,7 +539,8 @@ describe('the notice: nothing is marked by opening or leaving, and the board wai
   });
 
   it('leaving never calls anything: the screen back button only goes back', () => {
-    expect(stripped('app/leaderboard.tsx')).toMatch(/onPress=\{\(\) => router\.back\(\)\}/);
+    expect(stripped('app/leaderboard.tsx')).toMatch(/onBack=\{\(\) => router\.back\(\)\}/);
+    expect(stripped('app/leaderboard.tsx').match(/router\.back\(\)/g)).toHaveLength(1);
   });
 });
 

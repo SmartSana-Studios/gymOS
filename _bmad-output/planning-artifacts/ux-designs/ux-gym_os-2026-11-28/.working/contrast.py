@@ -64,9 +64,9 @@ def adjust(hexv, backgrounds, target, theme):
 
 T = {
  'dark': dict(
-   background='#0A0F17', surface='#141F30', surfaceRaised='#1B2A41',
+   background='#0B0B0D', surface='#17181B', surfaceRaised='#232428',
    textPrimary='#F5F6F7', textSecondary='#9AA5B1', textTertiary='#8794A5',
-   border='#26374F', borderStrong='#6B7F9B',
+   border='#2E3035', borderStrong='#6B7F9B',
    accent='#E0971F', onAccent='#000000',
    success_text='#4ADE80', success_fill='#22C55E', success_tint='#0F2F1E', success_on='#000000',
    warning_text='#FBBF24', warning_fill='#F59E0B', warning_tint='#33260D', warning_on='#000000',

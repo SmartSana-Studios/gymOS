@@ -19,7 +19,6 @@ import type { Engagement } from '@/services/engagement';
 
 import type { TFn } from './weeklyGoalSheet';
 import {
-  arcPaths,
   buildHomeEngagementView,
   buildSegments,
   engagementCacheKey,
@@ -28,7 +27,6 @@ import {
   msLeftInDay,
   queuedTodayCount,
   readEngagementCache,
-  shouldStack,
   timeLeftParts,
   writeEngagementCache,
   type CardView,
@@ -153,7 +151,7 @@ const FIXTURES: Fixture[] = [
     name: 'streak 0 with a best of 8',
     over: { row: { streakWeeks: 0, bestStreakWeeks: 8 } },
     en: { centre: '2 / 3', caption: '1 more visit closes your ring.', streak: 'Best: 8 weeks', a11y: 'Weekly goal: 2 of 3 visit days this week. 1 more visit closes your ring.' },
-    fr: { centre: '2 / 3', caption: 'Encore 1 visite pour fermer votre cercle.', streak: 'Meilleure série : 8 semaines', a11y: 'Objectif de la semaine : 2 sur 3 jours de visite. Encore 1 visite pour fermer votre cercle.' },
+    fr: { centre: '2 / 3', caption: 'Encore 1 visite pour fermer votre cercle.', streak: 'Meilleure flamme : 8 semaines', a11y: 'Objectif de la semaine : 2 sur 3 jours de visite. Encore 1 visite pour fermer votre cercle.' },
   },
   {
     name: 'streak 0 with best 0 shows nothing',
@@ -165,19 +163,19 @@ const FIXTURES: Fixture[] = [
     name: 'release week: ring only',
     over: { row: { inReleaseWeek: true, hasSettledWeek: false, streakWeeks: 0, bestStreakWeeks: 0, atRiskWeekly: true } },
     en: { centre: '2 / 3', caption: "Your streak starts next Monday. This week's visits still show on your calendar.", streak: null, a11y: 'Weekly goal: 2 of 3 visit days this week. 1 more visit closes your ring.' },
-    fr: { centre: '2 / 3', caption: 'Votre série démarre lundi prochain. Les visites de cette semaine figurent déjà dans votre calendrier.', streak: null, a11y: 'Objectif de la semaine : 2 sur 3 jours de visite. Encore 1 visite pour fermer votre cercle.' },
+    fr: { centre: '2 / 3', caption: 'Votre flamme s\'allume lundi prochain. Les visites de cette semaine figurent déjà dans votre calendrier.', streak: null, a11y: 'Objectif de la semaine : 2 sur 3 jours de visite. Encore 1 visite pour fermer votre cercle.' },
   },
   {
     name: 'first week: no chip, the first-week line',
     over: { row: { hasSettledWeek: false, streakWeeks: 0, bestStreakWeeks: 0 } },
     en: { centre: '2 / 3', caption: '1 more visit closes your ring.', streak: 'Close your ring to start your streak.', a11y: 'Weekly goal: 2 of 3 visit days this week. 1 more visit closes your ring.' },
-    fr: { centre: '2 / 3', caption: 'Encore 1 visite pour fermer votre cercle.', streak: 'Fermez votre cercle pour lancer votre série.', a11y: 'Objectif de la semaine : 2 sur 3 jours de visite. Encore 1 visite pour fermer votre cercle.' },
+    fr: { centre: '2 / 3', caption: 'Encore 1 visite pour fermer votre cercle.', streak: 'Fermez votre cercle pour allumer votre flamme.', a11y: 'Objectif de la semaine : 2 sur 3 jours de visite. Encore 1 visite pour fermer votre cercle.' },
   },
   {
     name: 'goal met: the chip shows the settled count, the caption the count it becomes',
     over: { row: { visitsThisWeek: 3, goalMet: true, visitsNeeded: 0, streakWeeks: 5, streakIfMet: 6 } },
     en: { centre: '3 / 3', caption: 'Goal met. Your streak becomes 6 weeks when the week ends.', streak: '5 weeks in a row', a11y: 'Weekly goal met: 3 of 3.' },
-    fr: { centre: '3 / 3', caption: 'Objectif atteint. Votre série passera à 6 semaines à la fin de la semaine.', streak: "5 semaines d'affilée", a11y: 'Objectif de la semaine atteint : 3 sur 3.' },
+    fr: { centre: '3 / 3', caption: 'Objectif atteint. Votre flamme passera à 6 semaines à la fin de la semaine.', streak: "5 semaines d'affilée", a11y: 'Objectif de la semaine atteint : 3 sur 3.' },
   },
   {
     name: 'goal met with no streak yet',
@@ -260,7 +258,6 @@ describe('ring segments', () => {
   it('one segment per goal day, for every goal from 1 to 7', () => {
     for (let goal = 1; goal <= 7; goal++) {
       expect(card({ row: { goal, visitsThisWeek: 0, visitsNeeded: goal } }).ring.segments).toHaveLength(goal);
-      expect(arcPaths(goal)).toHaveLength(goal);
     }
   });
 
@@ -274,22 +271,6 @@ describe('ring segments', () => {
     expect(buildSegments(3, 0, false, 2)).toEqual(['dashed', 'dashed', 'empty']);
     expect(buildSegments(3, 3, true, 2)).toEqual(['success', 'success', 'success']);
     expect(buildSegments(7, 1, false, 0)).toEqual(['filled', 'empty', 'empty', 'empty', 'empty', 'empty', 'empty']);
-  });
-});
-
-describe('arc geometry', () => {
-  it('draws a full circle for a goal of one (no gap) and a gap between the segments otherwise', () => {
-    expect(arcPaths(1)[0]).toMatch(/^M [\d.]+ [\d.]+ A 54 54 0 1 1 /);
-    const [a, b] = arcPaths(2);
-    expect(a).not.toBe(b);
-    expect(a).toMatch(/^M [\d.]+ [\d.]+ A 54 54 0 0 1 /);
-  });
-
-  it('starts at twelve o clock', () => {
-    // 60 +- (gap/2) degrees from the top: x is just right of the centre, y at the top of the ring (stroke centre line r = 54 from centre 60).
-    const start = arcPaths(3)[0].split(' ');
-    expect(Number(start[1])).toBeGreaterThan(60);
-    expect(Number(start[2])).toBeLessThan(7);
   });
 });
 
@@ -699,14 +680,5 @@ describe('the device cache', () => {
     expect(isEngagement(null)).toBe(false);
     for (const goal of [0, 8, -1, 3.5]) expect(isEngagement({ ...ROW, goal })).toBe(false);
     for (const goal of [1, 7]) expect(isEngagement({ ...ROW, goal })).toBe(true);
-  });
-});
-
-describe('layout', () => {
-  it('stacks the card under 360pt width or above 1.3 font scale', () => {
-    expect(shouldStack(359, 1)).toBe(true);
-    expect(shouldStack(360, 1)).toBe(false);
-    expect(shouldStack(412, 1.3)).toBe(false);
-    expect(shouldStack(412, 1.31)).toBe(true);
   });
 });

@@ -100,8 +100,8 @@ describe('buildHomeStreakLine', () => {
   it('reads the streak in weeks when a run is active', () => {
     expect(line({ streakWeeks: 3 })).toBe('3-week streak');
     expect(line({ streakWeeks: 12 })).toBe('12-week streak');
-    expect(line({ streakWeeks: 3 }, 'fr')).toBe('Série de 3 semaines');
-    expect(line({ streakWeeks: 1 }, 'fr')).toBe('Série de 1 semaine');
+    expect(line({ streakWeeks: 3 }, 'fr')).toBe('Flamme de 3 semaines');
+    expect(line({ streakWeeks: 1 }, 'fr')).toBe('Flamme de 1 semaine');
   });
 
   it('a first settled week is a one-week streak, not "0"', () => {

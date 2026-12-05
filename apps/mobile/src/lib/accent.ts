@@ -184,7 +184,7 @@ function lowestOf(hex: string, backgrounds: readonly string[]): number {
 }
 
 /** `accent-muted`: `fill` at 14% over the surface it sits on. For the platform
- * accent over `surface` this is `#31302E` in dark and `#E9E0CA` in light. */
+ * accent over `surface` this is `#332A1C` in dark and `#E9E0CA` in light. */
 export function accentMutedOver(fill: string, surfaceHex: string): string {
   return blend(fill, surfaceHex, MUTED_ALPHA);
 }

@@ -138,3 +138,14 @@ Owed from the owner: phone check of Body profile from Profile, of sign-in on a f
 The owner answered "1" to the decision list (commit): committed locally. No phone result had been reported at that point.
 
 Wording from Profile (owner: "yes make that change"): "Cancel" in place of "Skip", the subtitle without the skip sentence, and "Log a progress entry"; sign-up keeps its words. English and French checked in the web build, 390 and 360 wide. Typecheck, lint (0 errors) and i18n pass; 114 of 5053 mobile tests failed before the commit, the 112 from before plus 2 guards that compare with the last commit. Committed locally on the owner's word.
+
+## The look recorded as the design (2026-12-04, into 2026-12-05)
+
+Spec `spec-record-the-ladder-look.md`, from the triage `ladder-look-triage-112.md`. Uncommitted.
+
+Done: the faults of the triage fixed (focus rings, the language buttons' spoken label, dark error colours on the phone and code screens, muted accent, splash colour and image, money width, Streak loading placeholder, photo cards at large text); the gym logo back in Home's bar and the faint shapes strengthened (both decided 2026-12-04); a wrapped gym name keeps 4 above and below in the header bar; unused code and its tests removed; `DESIGN.md` and `EXPERIENCE.md` rewritten to the built look; decisions.md entry; later items in `deferred-work.md`.
+
+Checked: mobile tests 0 of 5115 fail, uncommitted and in a simulated commit; typecheck clean; lint 0 errors; i18n pass; the Android development bundle builds. The tests of the fixed faults were run against an export of e3ff9f48 and failed there, except the header-wrap padding pins (`homeHeader.source.test.ts`, `epic36Screens.source.test.ts`), added later: they assert text the old code does not contain. Web screenshots on the local stack at 390x844 and 360x640, English and French, Dark and Light (sign-in, lockout, sign-up steps 2 to 4, Home, Upcoming classes, Streak and its loading placeholder, calendar, Profile and the edit drawer, Body profile from Profile), keyboard focus rings, and emulated 200% text on Home, Streak and Profile (no photo card clips; the stacked Profile stats overlap in the web build only, where `flex: 0` means something else than on a phone). Web only: no phone check of any of it.
+
+Owed from the owner: the phone check (dashed waiting bar on Android, gym logo with a real logo, Light-setting errors, Profile stats at the largest text, photo cards at the largest text, how far down Home's primary action sits on a small Android phone), the splash after a native build, model releases or new photos, the commit.
+

@@ -119,7 +119,7 @@ describe('tile states in English and French', () => {
     ['en', 2, '2 of 4 weeks'],
     ['en', 0, 'Keep a streak going for 4 weeks'],
     ['fr', 3, '3 semaines sur 4'],
-    ['fr', 0, 'Gardez une série pendant 4 semaines'],
+    ['fr', 0, 'Gardez votre flamme pendant 4 semaines'],
   ] as const)('locked, 4 weeks (%s, progress %i): "%s"', (lang, progress, line) => {
     expect(buildBadgeTile(locked('four_weeks', null, progress), makeT(lang), lang).line).toBe(line);
   });
@@ -395,8 +395,8 @@ describe('the screen files', () => {
     const badges = profile.indexOf('onPress={onOpenBadges}');
     expect(calendar).toBeGreaterThan(-1);
     expect(badges).toBeGreaterThan(calendar);
-    // Story 36.2 retarget: the rows are plain `ListRow`s, so the gate is `{engagementEnabled && <ListRow` instead of `{engagementEnabled && (`.
-    const gate = profile.lastIndexOf('{engagementEnabled && <ListRow', badges);
+    // Story 36.2 retarget: each row is gated inline, `{engagementEnabled && <ProfileMenuRow` (the menu row of the Ladder look), instead of `{engagementEnabled && (`.
+    const gate = profile.lastIndexOf('{engagementEnabled && <ProfileMenuRow', badges);
     expect(gate).toBeGreaterThan(calendar);
     expect(profile).toContain("t('engage.profile.badges.row')");
     expect(read('hooks/use-profile.ts')).toContain('useBadgeRows(engagementEnabled,');

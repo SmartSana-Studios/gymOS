@@ -24,21 +24,21 @@ function surfaces(scheme: Scheme): string[] {
 
 describe('computed contrast reproduces the DESIGN.md rows', () => {
   const cases: [string, (s: Scheme) => number, { dark: number; light: number }][] = [
-    ['text-primary on background', (s) => contrastRatio(resolveColors(s).textPrimary, resolveColors(s).background), { dark: 17.75, light: 15.72 }],
-    ['text-secondary, lowest of the three surfaces', (s) => lowest(resolveColors(s).textSecondary, surfaces(s)), { dark: 5.77, light: 6.69 }],
-    ['text-tertiary, lowest of the three surfaces', (s) => lowest(resolveColors(s).textTertiary, surfaces(s)), { dark: 4.68, light: 5.01 }],
-    ['border-strong, lowest of the three surfaces', (s) => lowest(resolveColors(s).borderStrong, surfaces(s)), { dark: 3.53, light: 3.22 }],
-    ['platform accent-fill, lowest of the three surfaces', (s) => lowest(resolveColors(s).accentFill, surfaces(s)), { dark: 5.93, light: 3.05 }],
+    ['text-primary on background', (s) => contrastRatio(resolveColors(s).textPrimary, resolveColors(s).background), { dark: 18.17, light: 15.72 }],
+    ['text-secondary, lowest of the three surfaces', (s) => lowest(resolveColors(s).textSecondary, surfaces(s)), { dark: 6.2, light: 6.69 }],
+    ['text-tertiary, lowest of the three surfaces', (s) => lowest(resolveColors(s).textTertiary, surfaces(s)), { dark: 5.03, light: 5.01 }],
+    ['border-strong, lowest of the three surfaces', (s) => lowest(resolveColors(s).borderStrong, surfaces(s)), { dark: 3.79, light: 3.22 }],
+    ['platform accent-fill, lowest of the three surfaces', (s) => lowest(resolveColors(s).accentFill, surfaces(s)), { dark: 6.36, light: 3.05 }],
     ['on-accent on platform accent-fill', (s) => contrastRatio(resolveColors(s).onAccent, resolveColors(s).accentFill), { dark: 8.62, light: 6.02 }],
-    // DESIGN.md prints 5.22 (dark, danger on raised, the lowest of the three surfaces) and 6.03 (light,
+    // DESIGN.md prints 5.61 (dark, danger on raised, the lowest of the three surfaces) and 6.03 (light,
     // action on background). The light figure is the lowest against `background` only; against all three
     // surfaces it is 5.51 (action on surface), pinned in its own test below. Both clear 4.5.
-    ['status text, six roles, lowest (dark: any surface; light: on background)', (s) => Math.min(...STATUS_ROLES.map((r) => lowest(resolveColors(s).status[r].text, s === 'dark' ? surfaces(s) : [resolveColors(s).background]))), { dark: 5.22, light: 6.03 }],
-    ['status fill, six roles, lowest against background', (s) => Math.min(...STATUS_ROLES.map((r) => contrastRatio(resolveColors(s).status[r].fill, resolveColors(s).background))), { dark: 4.17, light: 4.62 }],
+    ['status text, six roles, lowest (dark: any surface; light: on background)', (s) => Math.min(...STATUS_ROLES.map((r) => lowest(resolveColors(s).status[r].text, s === 'dark' ? surfaces(s) : [resolveColors(s).background]))), { dark: 5.61, light: 6.03 }],
+    ['status fill, six roles, lowest against background', (s) => Math.min(...STATUS_ROLES.map((r) => contrastRatio(resolveColors(s).status[r].fill, resolveColors(s).background))), { dark: 4.27, light: 4.62 }],
     ['status on-fill on fill, six roles, lowest', (s) => Math.min(...STATUS_ROLES.map((r) => contrastRatio(resolveColors(s).status[r].onFill, resolveColors(s).status[r].fill))), { dark: 4.56, light: 4.83 }],
     ['status text on its own tint, six roles, lowest', (s) => Math.min(...STATUS_ROLES.map((r) => contrastRatio(resolveColors(s).status[r].text, resolveColors(s).status[r].tint))), { dark: 5.9, light: 5.2 }],
     ['inverse-text on inverse-surface', (s) => contrastRatio(resolveColors(s).inverseText, resolveColors(s).inverseSurface), { dark: 17.75, light: 15.19 }],
-    ['focus ring (text-primary), lowest of the three surfaces', (s) => lowest(resolveColors(s).textPrimary, surfaces(s)), { dark: 13.35, light: 14.37 }],
+    ['focus ring (text-primary), lowest of the three surfaces', (s) => lowest(resolveColors(s).textPrimary, surfaces(s)), { dark: 14.33, light: 14.37 }],
   ];
 
   for (const [name, measure, expected] of cases) {

@@ -39,17 +39,21 @@ describe('resolveTypography', () => {
   });
 
   it('converts em tracking to points', () => {
-    expect(resolveTypography('label').letterSpacing).toBe(0.84);
+    // The tracking follows the resolved size: Default first, Extra large (the type scale itself) beside it.
+    expect(resolveTypography('label').letterSpacing).toBe(0.66);
+    expect(resolveTypography('label', false, 'xlarge').letterSpacing).toBe(0.84);
     expect(resolveTypography('display-numeral').letterSpacing).toBe(-0.72);
-    expect(resolveTypography('headline').letterSpacing).toBe(-0.16);
-    expect(resolveTypography('title').letterSpacing).toBe(-0.14);
+    expect(resolveTypography('headline').letterSpacing).toBe(-0.12);
+    expect(resolveTypography('headline', false, 'xlarge').letterSpacing).toBe(-0.16);
+    expect(resolveTypography('title').letterSpacing).toBe(-0.105);
+    expect(resolveTypography('title', false, 'xlarge').letterSpacing).toBe(-0.14);
     expect(resolveTypography('body').letterSpacing).toBe(0);
     expect(trackingPoints(14, 0.06)).toBe(0.84);
   });
 
-  it('carries size and line height through unchanged', () => {
+  it('carries the type scale through unchanged at Extra large', () => {
     for (const name of TYPOGRAPHY_NAMES) {
-      const resolved = resolveTypography(name);
+      const resolved = resolveTypography(name, false, 'xlarge');
       expect(resolved.fontSize).toBe(typographyTokens[name].fontSize);
       expect(resolved.lineHeight).toBe(typographyTokens[name].lineHeight);
     }
@@ -95,8 +99,42 @@ describe('Bold Text weight mapping (UX-DR27)', () => {
   it('resolves body to the SemiBold family and caption to Bold when Bold Text is on, same size', () => {
     expect(resolveTypography('body', true).fontFamily).toBe('Barlow_600SemiBold');
     expect(resolveTypography('caption', true).fontFamily).toBe('Barlow_700Bold');
-    expect(resolveTypography('body', true).fontSize).toBe(16);
+    expect(resolveTypography('body', true).fontSize).toBe(13);
+    expect(resolveTypography('body', true, 'xlarge').fontSize).toBe(16);
     expect(resolveTypography('display-numeral', true).fontFamily).toBe('Barlow_800ExtraBold');
+  });
+});
+
+describe('the four text sizes (owner, 2026-12-04)', () => {
+  // [size, line height] of the styles the member's text size changes. Every other style, the numerals included, keeps the type scale at every step.
+  const SIZES = {
+    small: { headline: [22, 29], title: [19, 26], heading: [16, 22], subheading: [14, 20], body: [12, 18], 'body-strong': [12, 18], 'body-small': [11, 16], 'body-small-strong': [11, 16], button: [12, 18], label: [11, 16] },
+    standard: { headline: [24, 31], title: [21, 28], heading: [17, 24], subheading: [15, 21], body: [13, 20], 'body-strong': [13, 20], 'body-small': [12, 18], 'body-small-strong': [12, 18], button: [13, 19], label: [11, 16] },
+    large: { headline: [26, 34], title: [23, 30], heading: [19, 26], subheading: [16, 22], body: [14, 21], 'body-strong': [14, 21], 'body-small': [13, 19], 'body-small-strong': [13, 19], button: [14, 20], label: [12, 18] },
+  } as const;
+
+  it.each(['small', 'standard', 'large'] as const)('%s resolves each style to its recorded size, and the rest to the type scale', (size) => {
+    const changed: Partial<Record<string, readonly [number, number]>> = SIZES[size];
+    for (const name of TYPOGRAPHY_NAMES) {
+      const resolved = resolveTypography(name, false, size);
+      const token = typographyTokens[name];
+      expect([resolved.fontSize, resolved.lineHeight], name).toEqual(changed[name] ?? [token.fontSize, token.lineHeight]);
+    }
+  });
+
+  it('Default is the step in force when none is passed, and no style ever shrinks from one step to the next', () => {
+    for (const name of TYPOGRAPHY_NAMES) {
+      expect(resolveTypography(name)).toBe(resolveTypography(name, false, 'standard'));
+      const sizes = (['small', 'standard', 'large', 'xlarge'] as const).map((size) => resolveTypography(name, false, size).fontSize);
+      expect([...sizes].sort((a, b) => a - b), name).toEqual(sizes);
+    }
+    expect(readFileSync(fileURLToPath(new URL('./textSizeStore.ts', import.meta.url)), 'utf8')).toContain("let current: TextSize = 'standard';");
+  });
+
+  it('the older ThemedText styles are the Large sizes, scaled for the other three steps', () => {
+    const themed = readFileSync(fileURLToPath(new URL('../components/themed-text.tsx', import.meta.url)), 'utf8');
+    expect(themed).toContain('const SCALE = { small: 0.86, standard: 0.93, xlarge: 1.12 } as const;');
+    expect(themed).toContain("size === 'large' ? null : scaled(styles[type], size)");
   });
 });
 

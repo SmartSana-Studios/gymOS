@@ -3,7 +3,7 @@ import { useSyncExternalStore } from 'react';
 
 import type { TextSize } from '@/lib/typography';
 
-/** PREVIEW (owner's phone pass, 2026-12-04): the member's text size, Small, Default, Large or Extra large. Device-wide, like the theme choice, so it survives log-out. The system's
+/** Owner's phone pass, 2026-12-04: the member's text size, Small, Default, Large or Extra large. Device-wide, like the theme choice, so it survives log-out. The system's
  * own font scale still applies on top. */
 export const TEXT_SIZE_KEY = 'gymos-text-size';
 export const TEXT_SIZE_VALUES: readonly TextSize[] = ['small', 'standard', 'large', 'xlarge'];

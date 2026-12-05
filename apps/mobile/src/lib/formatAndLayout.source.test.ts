@@ -11,7 +11,7 @@ import { formatFcfa } from '@/lib/localeFormat';
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
 
-// Story 38.4 (UX-DR171, UX-DR172, DoD-S4): one place formats dates, numbers and amounts, and the files the revamp touched lay out with logical start and end.
+// Story 38.4 (UX-DR171, UX-DR172, DoD-S4): one place formats dates, numbers and amounts, and every screen and component lays out with logical start and end.
 // Read with the TypeScript parser (comments are never code). This proves what a machine can read: not that a screen looks right.
 
 const SRC = fileURLToPath(new URL('..', import.meta.url)).replace(/[\\/]$/, '');
@@ -191,217 +191,8 @@ describe('the three places the sweep changed', () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
-// Logical start and end, and no text glyph as an icon, in the files changed since the fork
+// Logical start and end, and no text glyph as an icon, in every screen and component
 // ---------------------------------------------------------------------------------------------------------------------------------------------
-
-/**
- * The files under `app/` and `components/` that changed since the fork and still exist, tests left out: `git diff --name-only b133dc0 -- apps/mobile/src/app
- * apps/mobile/src/components` at the time of Story 38.4. A file added or changed later must be added here: the folder test below fails for a new file.
- */
-const CHANGED_SINCE_FORK = [
-  'app/(tabs)/checkin.tsx',
-  'app/(tabs)/classes/index.tsx',
-  'app/history/index.tsx',
-  'app/history/payment/[id].tsx',
-  'app/(tabs)/index.tsx',
-  'app/(tabs)/profile.tsx',
-  'app/(tabs)/streak/index.tsx',
-  'app/_layout.tsx',
-  'app/awaiting-registration.tsx',
-  'app/badges.tsx',
-  'app/body-profile.tsx',
-  'app/calendar.tsx',
-  'app/celebration/[milestoneId].tsx',
-  'app/dev/design-check.tsx',
-  'app/goal.tsx',
-  'app/leaderboard.tsx',
-  'app/notifications.tsx',
-  'app/onboarding/_layout.tsx',
-  'app/onboarding/body-profile.tsx',
-  'app/onboarding/experience.tsx',
-  'app/onboarding/goal.tsx',
-  'app/onboarding/language.tsx',
-  'app/onboarding/lockout.tsx',
-  'app/onboarding/otp.tsx',
-  'app/onboarding/phone.tsx',
-  'app/onboarding/plan.tsx',
-  'app/onboarding/profile.tsx',
-  'app/pay-session.tsx',
-  'app/plan.tsx',
-  'app/progress/entries.tsx',
-  'app/progress/index.tsx',
-  'app/progress/photo/[id].tsx',
-  'app/renew.tsx',
-  'app/suspended.tsx',
-  'app/workout-plan.tsx',
-  'components/AppearanceControl.tsx',
-  'components/AtRiskHint.tsx',
-  'components/BadgeDetailSheet.tsx',
-  'components/BadgeTile.tsx',
-  'components/BrandedWait.tsx',
-  'components/CalendarDayCell.tsx',
-  'components/CalendarGrid.tsx',
-  'components/CalendarPanel.tsx',
-  'components/CelebrationBackdrop.tsx',
-  'components/CelebrationMiniMonth.tsx',
-  'components/ClassesAvailableList.tsx',
-  'components/ClassesBookingsList.tsx',
-  'components/ClassesDayHeader.tsx',
-  'components/ClassesSkeleton.tsx',
-  'components/ClassesToast.tsx',
-  'components/ComebackCard.tsx',
-  'components/CountUpNumeral.tsx',
-  'components/DayStrip.tsx',
-  'components/DetailRowList.tsx',
-  'components/GateIdentity.tsx',
-  'components/GoalOption.tsx',
-  'components/GoalRing.tsx',
-  'components/HomeStreakLine.tsx',
-  'components/LaunchOverlay.tsx',
-  'components/LeaderboardHomeCard.tsx',
-  'components/LeaderboardNotice.tsx',
-  'components/LeaderboardRow.tsx',
-  'components/LogEntryPhotoField.tsx',
-  'components/LogEntrySheet.tsx',
-  'components/MonthBar.tsx',
-  'components/NotificationIcon.tsx',
-  'components/OwnRankBlock.tsx',
-  'components/RewardsCard.tsx',
-  'components/ShareImageComposition.tsx',
-  'components/ShareImageHost.tsx',
-  'components/ShieldChip.tsx',
-  'components/ShieldExplainerSheet.tsx',
-  'components/ShieldNoticeRow.tsx',
-  'components/StampSegments.tsx',
-  'components/StreakChip.tsx',
-  'components/StreakHero.tsx',
-  'components/StreakToast.tsx',
-  'components/ThemeCrossFade.tsx',
-  'components/Tile.tsx',
-  'components/WeeklyRingCard.tsx',
-  'components/WeightChart.tsx',
-  'components/app-tabs.tsx',
-  'components/app-tabs.web.tsx',
-  'components/celebrationBackdropImage.ts',
-  'components/checkin/CheckInHeader.tsx',
-  'components/checkin/CheckInOverlay.tsx',
-  'components/checkin/CheckInPermissionFace.tsx',
-  'components/checkin/OverlayButton.tsx',
-  'components/checkin/ScannerViewfinder.tsx',
-  'components/classesEmptyImage.ts',
-  'components/classesStyles.ts',
-  'components/history/HistoryCheckInRow.tsx',
-  'components/history/HistoryHeader.tsx',
-  'components/history/HistoryList.tsx',
-  'components/history/HistoryPaymentRow.tsx',
-  'components/history/HistorySkeleton.tsx',
-  'components/history/historyStyles.ts',
-  'components/home/BellBadge.tsx',
-  'components/home/FrontDeskSheet.tsx',
-  'components/home/HomeDenialNotice.tsx',
-  'components/home/HomeHeader.tsx',
-  'components/home/HomeHero.tsx',
-  'components/home/HomeLoadError.tsx',
-  'components/home/HomeOccupancy.tsx',
-  'components/home/HomeOfflineBanner.tsx',
-  'components/home/HomeRecentActivity.tsx',
-  'components/home/HomeSessionsRow.tsx',
-  'components/home/HomeSkeleton.tsx',
-  'components/home/HomeToast.tsx',
-  'components/home/HomeUpcomingClasses.tsx',
-  'components/home/HomeWorkoutSection.tsx',
-  'components/home/LoyaltyProgress.tsx',
-  'components/home/OccupancyMeter.tsx',
-  'components/home/SessionChip.tsx',
-  'components/notifications/NotificationRow.tsx',
-  'components/notifications/NotificationsHeader.tsx',
-  'components/notifications/NotificationsList.tsx',
-  'components/notifications/NotificationsSkeleton.tsx',
-  'components/notifications/notificationsStyles.ts',
-  'components/payment/PaymentAmountBlock.tsx',
-  'components/payment/PaymentErrorFace.tsx',
-  'components/payment/PaymentFailure.tsx',
-  'components/payment/PaymentInitiateError.tsx',
-  'components/payment/PaymentPayerPhone.tsx',
-  'components/payment/PaymentPhaseMessage.tsx',
-  'components/payment/PaymentSkeleton.tsx',
-  'components/payment/PaymentSuccess.tsx',
-  'components/payment/paymentStyles.ts',
-  'components/plan/OnboardingPlanSkeleton.tsx',
-  'components/plan/OnboardingPlanSummary.tsx',
-  'components/plan/PlanSkeleton.tsx',
-  'components/plan/PlanSummary.tsx',
-  'components/plan/planStyles.ts',
-  'components/profile/ProfileAccountRows.tsx',
-  'components/profile/ProfileEditSection.tsx',
-  'components/profile/ProfileIdentity.tsx',
-  'components/profile/ProfileLogOutRow.tsx',
-  'components/profile/ProfileNoticeModal.tsx',
-  'components/profile/ProfileNotifications.tsx',
-  'components/profile/ProfilePreferences.tsx',
-  'components/profile/ProfileSkeleton.tsx',
-  'components/profile/ProfileStatStrip.tsx',
-  'components/profile/ProfileSwitchBlock.tsx',
-  'components/profile/ProfileToast.tsx',
-  'components/profile/ProfileTrainingRows.tsx',
-  'components/profile/ProfileVersionLine.tsx',
-  'components/profile/profileStyles.ts',
-  'components/progress/ProgressEntriesSkeleton.tsx',
-  'components/progress/ProgressEntryListRow.tsx',
-  'components/progress/ProgressMeasurements.tsx',
-  'components/progress/ProgressPhotoFrame.tsx',
-  'components/progress/ProgressPhotos.tsx',
-  'components/progress/ProgressSkeleton.tsx',
-  'components/progress/ProgressWeightBlock.tsx',
-  'components/progress/progressStyles.ts',
-  'components/receipt/ReceiptSkeleton.tsx',
-  'components/receipt/ReceiptSummary.tsx',
-  'components/receipt/receiptStyles.ts',
-  'components/themed-text.tsx',
-  'components/ui/AmountText.tsx',
-  'components/ui/Avatar.tsx',
-  'components/ui/BackControl.tsx',
-  'components/ui/Banner.tsx',
-  'components/ui/BottomSheet.tsx',
-  'components/ui/Button.tsx',
-  'components/ui/Card.tsx',
-  'components/ui/CountryPickerModal.tsx',
-  'components/ui/CountryRow.tsx',
-  'components/ui/EmptyState.tsx',
-  'components/ui/ErrorFace.tsx',
-  'components/ui/FocusRing.tsx',
-  'components/ui/FormFrame.tsx',
-  'components/ui/GymLogo.tsx',
-  'components/ui/Icon.tsx',
-  'components/ui/IconChip.tsx',
-  'components/ui/Input.tsx',
-  'components/ui/ListRow.tsx',
-  'components/ui/LiveAlert.tsx',
-  'components/ui/NoticeCard.tsx',
-  'components/ui/OptionRow.tsx',
-  'components/ui/OtpInput.tsx',
-  'components/ui/PermissionNotice.tsx',
-  'components/ui/PhoneInput.tsx',
-  'components/ui/ProgressSteps.tsx',
-  'components/ui/RefreshRow.tsx',
-  'components/ui/SectionHeader.tsx',
-  'components/ui/SegmentedControl.tsx',
-  'components/ui/SheetHeader.tsx',
-  'components/ui/Skeleton.tsx',
-  'components/ui/StatNumeral.tsx',
-  'components/ui/StatusChip.tsx',
-  'components/ui/SwitchRow.tsx',
-  'components/ui/Text.tsx',
-  'components/ui/Timeline.tsx',
-  'components/ui/Toast.tsx',
-  'components/workout/WorkoutExerciseRow.tsx',
-  'components/workout/WorkoutPlanHeader.tsx',
-  'components/workout/WorkoutPlanSkeleton.tsx',
-  'components/workout/workoutStyles.ts',
-];
-
-/** The files under the two folders that the revamp had not touched when the list was written. They are not scanned; one that is changed later moves to the list above. */
-const UNTOUCHED_SINCE_FORK = ['app/(tabs)/_layout.tsx', 'components/themed-view.tsx'];
 
 // The corner radii name the vertical side first (borderTopLeftRadius), so it is optional here; the logical forms (borderTopStartRadius, borderStartStartRadius) do not match.
 const PHYSICAL_PROPERTY = /^(?:(?:margin|padding)(?:Left|Right)|border(?:Top|Bottom)?(?:Left|Right)\w*)$/;
@@ -431,21 +222,19 @@ function layoutProblems(tree: ts.SourceFile): string[] {
   return found;
 }
 
-/** Lines that may stay physical, by file, each with a reason. Empty: nothing the revamp touched needs it. */
+/** Lines that may stay physical, by file, each with a reason. Empty: no screen or component needs it. */
 const LAYOUT_ALLOWLIST: readonly { file: string; problem: string; reason: string }[] = [];
 
-describe('the files changed since the fork lay out with start and end and draw no text glyph as an icon', () => {
+describe('every screen and component lays out with start and end and draws no text glyph as an icon', () => {
   const folderFiles = SOURCE_FILES.filter((file) => file.startsWith('app/') || file.startsWith('components/'));
 
-  it('every file under app/ and components/ is on one of the two lists, and every listed file exists', () => {
-    expect(folderFiles.filter((file) => !CHANGED_SINCE_FORK.includes(file) && !UNTOUCHED_SINCE_FORK.includes(file)), 'add the new file to CHANGED_SINCE_FORK').toEqual([]);
-    expect([...CHANGED_SINCE_FORK, ...UNTOUCHED_SINCE_FORK].filter((file) => !folderFiles.includes(file)), 'remove the file that is gone').toEqual([]);
-    expect(CHANGED_SINCE_FORK.filter((file) => UNTOUCHED_SINCE_FORK.includes(file))).toEqual([]);
-    expect(new Set(CHANGED_SINCE_FORK).size).toBe(CHANGED_SINCE_FORK.length);
+  it('the scan takes in both folders, whole', () => {
+    expect(folderFiles.length).toBeGreaterThan(150);
+    for (const file of ['app/_layout.tsx', 'app/(tabs)/_layout.tsx', 'components/themed-view.tsx', 'components/ladder/HomeBar.tsx', 'components/profile/ProfileMenu.tsx', 'components/TextSizeControl.tsx']) expect(folderFiles).toContain(file);
   });
 
   it('no physical margin, padding, border, text alignment or lone offset, and no arrow, chevron, check or warning glyph', () => {
-    const found = CHANGED_SINCE_FORK.flatMap((file) => (TREES.has(file) ? layoutProblems(TREES.get(file) as ts.SourceFile).map((problem) => ({ file, problem })) : []));
+    const found = folderFiles.flatMap((file) => layoutProblems(TREES.get(file) as ts.SourceFile).map((problem) => ({ file, problem })));
     const fresh = found.filter((hit) => !LAYOUT_ALLOWLIST.some((entry) => entry.file === hit.file && entry.problem === hit.problem));
     expect(fresh.map((hit) => `${hit.file}: ${hit.problem}`)).toEqual([]);
     expect(LAYOUT_ALLOWLIST.filter((entry) => !found.some((hit) => hit.file === entry.file && hit.problem === entry.problem)), 'stale entries').toEqual([]);

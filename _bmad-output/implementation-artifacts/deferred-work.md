@@ -3139,6 +3139,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
   summary: The Ladder restyle leaves unused helpers (`optionLadderSpec` and its constants, `ladderLine`, `lockoutRegionHeight`), their comments and tests.
   evidence: No screen calls them; remove them with the old-look pins once the owner approves the look.
+  status: resolved 2026-12-04 by spec-record-the-ladder-look.md (helpers, comments and tests removed).
 - source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
   summary: The lockout screen can strand a member: when the resync returns no lock or fails, Try again stays disabled and Android back is swallowed.
   evidence: `app/onboarding/lockout.tsx` sets `lockedUntil` to null in that branch and `expired` needs it non-null; present before this restyle (Story 37.4 pins no new affordance).
@@ -3160,6 +3161,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-ladder-look-lockout-and-sign-up-steps.md`
   summary: On the Light setting the phone and code screens probably draw light-theme error and spinner colours on their dark frame.
   evidence: `app/onboarding/phone.tsx` and `otp.tsx` call `useTheme()` outside the `AuthScreen` dark scope (commit 3f197a28); read from the source, not seen; `useSignUpTheme()` is the matching fix.
+  status: resolved 2026-12-04 by spec-record-the-ladder-look.md (both screens take `useSignUpTheme()`).
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-fix-body-profile-route-and-sign-in-flash.md`
   summary: Body profile opened from Profile still uses the sign-up wording ("Log your first progress entry", "You can skip this and add it later", "Skip").
@@ -3168,3 +3170,36 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-fix-body-profile-route-and-sign-in-flash.md`
   summary: No test executes the session hook's refresh() to show it settles only after the account state is committed, which the code screen now relies on.
   evidence: The mobile Vitest has no renderer; the tests read source text only. Breaking the await inside refresh() would bring the sign-up flash back with those tests passing.
+
+## Deferred from: recording the Ladder look (2026-12-04)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: Amend the PRD for the approved look: the 14 sp floor for essential text is not met at the default text size; the FR-253 headline ratio is not met at the default size nor by the header-bar titles; the accent also draws gym identity on Home and Profile (FR-260); photography is used as structure on five screens and more than the three stock images (FR-266); the lockout and sign-up headlines cap at 140% font scale.
+  evidence: `DESIGN.md` (Brand & Style, Colors, Typography, Imagery), `EXPERIENCE.md` (Accessibility Floor, Per-screen), `docs/decisions.md` 2026-12-04.
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: Rename the font families: Poppins 400 to 700 is loaded under the `Barlow_*` names, so the tokens, `DESIGN.md`'s typography block and the tests all say Barlow where Poppins is drawn.
+  evidence: `apps/mobile/src/app/_layout.tsx`, `apps/mobile/assets/fonts-preview/` (a folder name that also says preview, as does `assets/photos-preview/`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: The new splash colour and image need a native build to be seen, and the Android adaptive icon background and other leftover navy values were not changed.
+  evidence: `apps/mobile/app.json`, `DESIGN.md` (Components, launch).
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: The plan chip on Profile (`accent-text` on `accent-muted`) is under 4.5:1: 3.72 to 4.01 on Light for the tested accents and 4.45 for a grey accent on Dark. Not on the list of fixes the owner decided.
+  evidence: Computed with `lib/accent.ts` and `lib/color-contrast.ts`; `components/profile/ProfileIdentity.tsx`; `DESIGN.md` (Colors).
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: The three pressables of the week card on Streak (the goal row, the goal hint and the whole Streak block) draw no focus ring of their own (the card was not on the list of controls to fix).
+  evidence: `apps/mobile/src/components/WeeklyRingCard.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: Faint shapes outside the 2026-12-04 decision stay under 3:1: the empty day circles of the Home week strip, the unfilled day arcs and the empty segments of the occupancy meter (`border`, 1.34 on Dark). Each is also said in words or by a mark.
+  evidence: `components/ladder/WeekStrip.tsx`, `components/home/OccupancyMeter.tsx`, `DESIGN.md` (Colors).
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: Still unused after the dead-code pass: `ringCentre` and `ringOf` copy, `LANGUAGE_LABEL` and `LANGUAGE_LABEL_WORDS`, and the `row` variant of `OptionRow`.
+  evidence: `apps/mobile/src/lib/languageRows.ts`, `lib/streakHero.ts`, `components/ui/OptionRow.tsx`, `locales/en.json`, `locales/fr.json`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: Radius 20 (Ladder cards) has no token; the code writes the number.
+  evidence: `components/ladder/WeekStrip.tsx`, `components/home/HomeHero.tsx` (`NOTICE_RADIUS`), `components/StreakHero.tsx`, `DESIGN.md` (Shapes).
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: French strings still say "cercle" (and English "ring") for the weekly goal although the shape is now bars.
+  evidence: `locales/fr.json`, `locales/en.json` (streak and at-risk lines).
+- source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
+  summary: Phone checks owed for this pass: the dashed outline of a waiting week bar on Android; the gym logo in Home's bar with a real logo; error colours on the phone and code screens on Light; the splash (needs a build); photo cards at the largest system text; on a small Android phone, how far down Home's primary action sits (EXPERIENCE.md, MA-09 Fold rule).
+  evidence: The suite has no renderer; the web build is not the device.

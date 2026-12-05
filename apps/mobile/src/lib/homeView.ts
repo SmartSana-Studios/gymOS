@@ -227,7 +227,7 @@ export function firstNameOf(displayName: string | null): string | null {
   return displayName?.trim().split(/\s+/)[0] ?? null;
 }
 
-// Story 34.5: the header's bell badge, its label, its hit area and the front-desk sheet's "show this at the desk" block.
+// Story 34.5: the header's bell badge, its label and the front-desk sheet's "show this at the desk" block.
 
 /** The badge counts to this and then reads "9+" (UX-DR83). */
 export const BELL_BADGE_CAP = 9;
@@ -243,12 +243,6 @@ export function bellBadgeText(count: number): string | null {
 /** The bell's accessibility label: the plain title with nothing unread, else the title with the real number (not the capped one: "12 unread", UX-DR83). */
 export function bellLabel(count: number, t: TFn): string {
   return Number.isFinite(count) && count >= 1 ? t('home.header.bellUnread', { count: Math.floor(count) }) : t('notifications.title');
-}
-
-/** The side of a header control's hit area: 44 on iOS, 48 on Android (UX-DR156; the figures of `TOUCH_MIN` in lib/a11y.ts, restated here because that file imports
- * react-native and this one stays loadable by the node tests). The two controls sit 8 apart (`TOUCH_GAP`). */
-export function headerTargetSize(platform: string): number {
-  return platform === 'android' ? 48 : 44;
 }
 
 export interface FrontDeskDetails {

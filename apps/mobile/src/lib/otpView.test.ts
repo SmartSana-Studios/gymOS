@@ -5,11 +5,8 @@ import { BARLOW_800_METRICS } from '@/lib/numeralFit';
 import { NUMERAL_MAX_FONT_SCALE, typographyTokens } from '@/constants/typography';
 import { formatCountdown } from '@/lib/localeFormat';
 import {
-  LOCKOUT_REGION_SHARE,
   lockoutAnnouncement,
   lockoutCountdownText,
-  lockoutFreeHeight,
-  lockoutRegionHeight,
   lockoutSpokenCountdown,
   maskPhone,
   OTP_BOX_INPUT_FLAGS,
@@ -232,21 +229,6 @@ describe('lockoutAnnouncement (exactly twice: start and expiry)', () => {
       if (moment !== 'none') spoken.push(moment);
     }
     expect(spoken).toEqual(['start', 'expired']);
-  });
-});
-
-describe('the lockout block position (centre at 40% of the free height)', () => {
-  it('the region is 80% of the free height, so a block centred in it has its centre at 40%', () => {
-    expect(LOCKOUT_REGION_SHARE).toBe(0.8);
-    expect(lockoutRegionHeight(800, 0, 0)).toBe(640);
-    expect(lockoutRegionHeight(800, 50, 30)).toBe(576);
-    expect(lockoutFreeHeight(800, 50, 30)).toBe(720);
-    expect(lockoutRegionHeight(568, 20, 0)).toBe(Math.round(548 * 0.8));
-  });
-
-  it('a degenerate window never goes negative', () => {
-    expect(lockoutRegionHeight(0, 50, 30)).toBe(0);
-    expect(lockoutRegionHeight(Number.NaN, 0, 0)).toBe(0);
   });
 });
 

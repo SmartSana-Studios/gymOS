@@ -181,9 +181,6 @@ export function resendLineVisible(seconds: number): boolean {
 // The lockout screen (Story 37.4, MA-04)
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
-/** MA-04: the centred block's vertical centre is at 40% of the free height, so the region it is centred in is 80% of it. */
-export const LOCKOUT_REGION_SHARE = 0.8;
-
 /** "04:59": two-digit minutes and seconds (the old screen's `formatCountdown`, moved unchanged: the same arithmetic, so a clamped negative shows "00:00"). */
 export function lockoutCountdownText(totalSeconds: number): string {
   const clamped = Math.max(0, totalSeconds);
@@ -208,15 +205,4 @@ export function lockoutAnnouncement(startAnnounced: boolean, remainingSeconds: n
   if (!hasLock) return 'none';
   if (!startAnnounced) return remainingSeconds > 0 ? 'start' : 'none';
   return remainingSeconds <= 0 ? 'expired' : 'none';
-}
-
-/** The free height: the window less the top and bottom safe areas, never below 0 (a non-finite input counts as 0). */
-export function lockoutFreeHeight(windowHeight: number, topInset: number, bottomInset: number): number {
-  const free = (Number.isFinite(windowHeight) ? windowHeight : 0) - (Number.isFinite(topInset) ? topInset : 0) - (Number.isFinite(bottomInset) ? bottomInset : 0);
-  return Math.max(0, free);
-}
-
-/** The height of the region the lockout block is centred in: 80% of the free height, so the block's centre is at 40%. Used as a minimum, so a tall block (a large font) grows it and the screen scrolls. */
-export function lockoutRegionHeight(windowHeight: number, topInset: number, bottomInset: number): number {
-  return Math.round(lockoutFreeHeight(windowHeight, topInset, bottomInset) * LOCKOUT_REGION_SHARE);
 }

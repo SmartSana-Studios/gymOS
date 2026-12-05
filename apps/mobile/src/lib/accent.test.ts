@@ -27,16 +27,16 @@ vi.setConfig({ testTimeout: 30_000 });
 type Row = readonly [string, string, Scheme, string, string, string, string, string, string, string, string];
 
 const FIXTURES: readonly Row[] = [
-  ['platform gold', '#E0971F', 'dark', '#E0971F', '5.93', '#E0971F', '5.93', '#000000', '8.62', '6.79', '6.79'],
-  ['very pale yellow', '#FFF3B0', 'dark', '#FFF3B0', '12.86', '#FFF3B0', '12.86', '#000000', '18.70', '14.74', '14.74'],
-  ['very dark navy', '#12122E', 'dark', '#6D7093', '3.02', '#8A8EB2', '4.53', '#FFFFFF', '4.78', '5.20', '3.46'],
-  ['near black', '#050505', 'dark', '#737373', '3.05', '#909090', '4.52', '#FFFFFF', '4.74', '5.19', '3.49'],
-  ['pure white', '#FFFFFF', 'dark', '#FFFFFF', '14.44', '#FFFFFF', '14.44', '#000000', '21.00', '16.56', '16.56'],
-  ['mid green', '#2E8B57', 'dark', '#2E8B57', '3.40', '#46A16B', '4.52', '#000000', '4.95', '5.18', '3.90'],
-  ['royal blue', '#1E40AF', 'dark', '#426CDE', '3.05', '#5F8CFF', '4.60', '#FFFFFF', '4.74', '5.27', '3.49'],
-  ['hot pink', '#FF2D87', 'dark', '#FF2D87', '4.11', '#FF4D90', '4.62', '#000000', '5.98', '5.29', '4.71'],
-  ['grey', '#808080', 'dark', '#808080', '3.66', '#909090', '4.52', '#000000', '5.32', '5.19', '4.19'],
-  ['red', '#D32F2F', 'dark', '#D73332', '3.03', '#FB5851', '4.55', '#FFFFFF', '4.76', '5.22', '3.48'],
+  ['platform gold', '#E0971F', 'dark', '#E0971F', '6.36', '#E0971F', '6.36', '#000000', '8.62', '7.28', '7.28'],
+  ['very pale yellow', '#FFF3B0', 'dark', '#FFF3B0', '13.81', '#FFF3B0', '13.81', '#000000', '18.70', '15.81', '15.81'],
+  ['very dark navy', '#12122E', 'dark', '#686C8E', '3.04', '#8488AC', '4.50', '#FFFFFF', '5.09', '5.16', '3.49'],
+  ['near black', '#050505', 'dark', '#6E6E6E', '3.04', '#8C8C8C', '4.61', '#FFFFFF', '5.10', '5.28', '3.48'],
+  ['pure white', '#FFFFFF', 'dark', '#FFFFFF', '15.50', '#FFFFFF', '15.50', '#000000', '21.00', '17.75', '17.75'],
+  ['mid green', '#2E8B57', 'dark', '#2E8B57', '3.65', '#419C67', '4.56', '#000000', '4.95', '5.22', '4.18'],
+  ['royal blue', '#1E40AF', 'dark', '#3D66D8', '3.02', '#5885FA', '4.54', '#FFFFFF', '5.13', '5.20', '3.46'],
+  ['hot pink', '#FF2D87', 'dark', '#FF2D87', '4.41', '#FF3589', '4.52', '#000000', '5.98', '5.18', '5.05'],
+  ['grey', '#808080', 'dark', '#808080', '3.93', '#8C8C8C', '4.61', '#000000', '5.32', '5.28', '4.50'],
+  ['red', '#D32F2F', 'dark', '#D32F2F', '3.11', '#F4514A', '4.52', '#FFFFFF', '4.98', '5.18', '3.57'],
   ['platform gold', '#E0971F', 'light', '#BC7C06', '3.05', '#956100', '4.60', '#000000', '6.02', '4.60', '3.05'],
   ['very pale yellow', '#FFF3B0', 'light', '#978B4B', '3.00', '#796D2D', '4.55', '#000000', '6.11', '4.55', '3.00'],
   ['very dark navy', '#12122E', 'light', '#12122E', '15.94', '#12122E', '15.94', '#FFFFFF', '18.23', '15.94', '15.94'],
@@ -87,16 +87,16 @@ describe('the DESIGN.md rows', () => {
     };
   };
 
-  it('#12122E very dark navy in dark: fill #6D7093 (3.02), text #8A8EB2 (4.53), white (4.78)', () => {
-    expect(at('#12122E', 'dark')).toMatchObject({ fill: '#6D7093', fillRatio: '3.02', text: '#8A8EB2', textRatio: '4.53', onAccent: '#FFFFFF', onRatio: '4.78' });
+  it('#12122E very dark navy in dark: fill #686C8E (3.04), text #8488AC (4.50), white (5.09)', () => {
+    expect(at('#12122E', 'dark')).toMatchObject({ fill: '#686C8E', fillRatio: '3.04', text: '#8488AC', textRatio: '4.50', onAccent: '#FFFFFF', onRatio: '5.09' });
   });
 
   it('#FFF3B0 very pale yellow in light: fill #978B4B (3.00), text #796D2D (4.55), black (6.11)', () => {
     expect(at('#FFF3B0', 'light')).toMatchObject({ fill: '#978B4B', fillRatio: '3.00', text: '#796D2D', textRatio: '4.55', onAccent: '#000000', onRatio: '6.11' });
   });
 
-  it('#2E8B57 mid green: dark text #46A16B (4.52), light text #197C49 (4.57), fill kept in both', () => {
-    expect(at('#2E8B57', 'dark')).toMatchObject({ fill: '#2E8B57', text: '#46A16B', textRatio: '4.52' });
+  it('#2E8B57 mid green: dark text #419C67 (4.56), light text #197C49 (4.57), fill kept in both', () => {
+    expect(at('#2E8B57', 'dark')).toMatchObject({ fill: '#2E8B57', text: '#419C67', textRatio: '4.56' });
     expect(at('#2E8B57', 'light')).toMatchObject({ fill: '#2E8B57', text: '#197C49', textRatio: '4.57' });
   });
 
@@ -114,7 +114,7 @@ describe('the DESIGN.md rows', () => {
       expect(got.onAccent).toBe(c.onAccent);
       expect(accentMutedOver(got.fill, c.surface)).toBe(c.accentMuted);
     }
-    expect(accentMutedOver('#E0971F', colorTokens['surface-dark'])).toBe('#31302E');
+    expect(accentMutedOver('#E0971F', colorTokens['surface-dark'])).toBe('#332A1C');
     expect(accentMutedOver('#BC7C06', colorTokens['surface-light'])).toBe('#E9E0CA');
   });
 });

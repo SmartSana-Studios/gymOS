@@ -29,13 +29,12 @@ function components(): string[] {
 }
 
 describe('the Home components take props only (Story 34.3)', () => {
-  it('there are the eleven the story names less the two the hero replaced, plus the hero, the sessions row, the bell badge and the front-desk sheet (34.5), the occupancy meter, session chip, loyalty progress and skeleton (34.6), and no other kind of file beside them', () => {
+  it('there are the eleven the story names less the two the hero replaced and the header the Ladder bar replaced, plus the hero, the sessions row, the bell badge and the front-desk sheet (34.5), the occupancy meter, session chip, loyalty progress and skeleton (34.6), and no other kind of file beside them', () => {
     expect(components()).toEqual(
       [
         'BellBadge',
         'FrontDeskSheet',
         'HomeDenialNotice',
-        'HomeHeader',
         'HomeHero',
         'HomeLoadError',
         'HomeOccupancy',

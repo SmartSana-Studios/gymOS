@@ -26,8 +26,8 @@ const HIDDEN = Object.freeze({ accessibilityElementsHidden: true, importantForAc
 
 /**
  * Story 37.5 (UX-DR54; DESIGN "Step progress", EXPERIENCE `step-progress`): the step indicator of the four onboarding step screens (profile, goal, experience and plan) and nowhere
- * else. One label "Step n of 4", drawn in capitals, above four segments, 4 high with a gap of 4 and pill caps, `accent-fill` up to the step and the quiet `border` after (the label
- * carries the count), from the start edge. The label is
+ * else. One label "Step n of 4", drawn in capitals, above four segments, 4 high with a gap of 4 and pill caps, `accent-fill` up to the step and `border-strong` after (3:1 against the page,
+ * so the steps still to come are seen), from the start edge. The label is
  * ONE ICU message (`onboarding.stepIndicator`, `step` and `total`). The whole block is one element with the `progressbar` role, the value 1 to the total and the label as its
  * text; the segments and the drawn label are hidden from assistive technology so nothing is read twice. Not interactive. Onboarding never mounts `GymAccentColorProvider`, so the
  * accent is the platform's (`constants/brand.ts`). No animated value and no per-frame work: the caller changes its step by navigating.
@@ -48,7 +48,7 @@ function ProgressStepsBase({ totalSteps, currentStep }: ProgressStepsProps) {
       </View>
       <View style={styles.track} {...HIDDEN}>
         {model.segments.map((filled, index) => (
-          <View key={index} style={[styles.segment, { backgroundColor: filled ? accent.fill : theme.colors.border }]} />
+          <View key={index} style={[styles.segment, { backgroundColor: filled ? accent.fill : theme.colors.borderStrong }]} />
         ))}
       </View>
     </View>

@@ -9,13 +9,13 @@ import type { HomeClassRow } from '@/lib/homeView';
 
 const ART = [PHOTOS.back, PHOTOS.headphones, PHOTOS.ropes];
 
-/** PREVIEW (2026-12-04): the nearest booked classes as a sideways row of photo cards, after Ladder on Mobbin. */
+/** 2026-12-04: the nearest booked classes as a sideways row of photo cards, after Ladder on Mobbin. */
 export function HomeUpcomingClasses({ rows, onPress }: { rows: readonly HomeClassRow[]; onPress: () => void }) {
   const { t } = useTranslation();
   return (
     <View>
       <SectionHeader title={t('home.upcomingClasses')} onSeeAll={onPress} />
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.row}>
         {rows.map((row, index) => (
           <PhotoCard key={row.id} photo={ART[index % ART.length]!} height={220} title={row.title} subtitle={row.meta} onPress={onPress} style={styles.card} />
         ))}
@@ -25,6 +25,8 @@ export function HomeUpcomingClasses({ rows, onPress }: { rows: readonly HomeClas
 }
 
 const styles = StyleSheet.create({
-  row: { paddingHorizontal: spacingTokens['screen-margin'], gap: spacingTokens['3'] },
+  // The scroll view clips: room above and below for the cards' focus ring, taken back outside so nothing moves.
+  scroll: { marginVertical: -spacingTokens['1'] },
+  row: { paddingHorizontal: spacingTokens['screen-margin'], paddingVertical: spacingTokens['1'], gap: spacingTokens['3'] },
   card: { width: 260 },
 });

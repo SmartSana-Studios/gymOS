@@ -1,4 +1,4 @@
-/** PREVIEW (2026-12-04): the bundled photos. Credits in assets/photos-preview/CREDITS.md. */
+/** 2026-12-04: the bundled photos. Credits in assets/photos-preview/CREDITS.md. */
 export const PHOTOS = {
   press: require('../../../assets/photos-preview/press.webp') as number,
   back: require('../../../assets/photos-preview/back.webp') as number,

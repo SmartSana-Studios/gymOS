@@ -34,7 +34,7 @@ export interface WeeklyRingSectionProps {
 const TARGET = Platform.OS === 'android' ? TOUCH_MIN.android : TOUCH_MIN.ios;
 
 /** Story 30.4 / MA-09 N1, redrawn in Story 35.4 (MA-24 upper half): the Streak tab's top section: the goal row, the one-time default-goal hint, then the hero block
- * (`StreakHero`: the weeks numeral beside the goal ring, or the ring alone), with no card and no heading row (the tab's own title is the heading). Layout only: `view`
+ * (`StreakHero`: the photo card and the week card with one bar per visit of the goal), with no card and no heading row (the tab's own title is the heading). Layout only: `view`
  * (lib/weeklyRing.ts) and `hero` (lib/streakHero.ts) hold every decision and every word. The block is one button that opens the calendar (Story 30.5, `onPressCard`);
  * the skeleton and the error face are not. Story 31.1 adds, BESIDE that button (siblings, so their taps never open the calendar), the Shield chip with its
  * next-Shield line, one notice banner and the comeback card (restyled in Story 35.5); the daily chip stays unrendered. */

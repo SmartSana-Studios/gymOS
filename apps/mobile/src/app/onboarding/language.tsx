@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AuthBrand, AuthScreen } from '@/components/ladder/AuthScreen';
 import { PHOTOS } from '@/components/ladder/photos';
+import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { colorTokens, radiusTokens, spacingTokens } from '@/constants/tokens';
@@ -59,26 +60,35 @@ export default function LanguageScreen() {
         </Text>
       </View>
       <View accessibilityRole="radiogroup" style={styles.choices}>
-        {LANGUAGE_ROWS.map((row) => {
-          const chosen = selected === row.code;
-          const color = chosen ? BLACK : WHITE;
-          return (
-            <Pressable
-              key={row.code}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: chosen }}
-              accessibilityLabel={t('onboarding.language.rowLabel', { name: row.name, position: languageRowPosition(row.code), count: LANGUAGE_ROWS.length })}
-              accessibilityLanguage={row.code}
-              onPress={() => selectLanguage(row.code)}
-              style={({ pressed }) => [styles.choice, chosen && styles.chosen, pressed && styles.pressed]}>
-              <Text variant="button" style={[styles.words, { color }]}>
-                {t('onboarding.language.continueIn', { lng: row.code })}
-              </Text>
-              <Icon name="caret-right" size="xs" tint={color} />
-            </Pressable>
-          );
-        })}
+        {LANGUAGE_ROWS.map((row) => (
+          <LanguageButton key={row.code} row={row} chosen={selected === row.code} onSelect={selectLanguage} />
+        ))}
       </View>
     </AuthScreen>
+  );
+}
+
+/** One language, in its own words. The spoken label starts with the words on the button (WCAG 2.5.3, so voice control finds it) and adds the position. */
+function LanguageButton({ row, chosen, onSelect }: { row: (typeof LANGUAGE_ROWS)[number]; chosen: boolean; onSelect: (code: string) => void }) {
+  const { t } = useTranslation();
+  const focus = useFocusRing();
+  const color = chosen ? BLACK : WHITE;
+  const words = t('onboarding.language.continueIn', { lng: row.code });
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: chosen }}
+      accessibilityLabel={t('onboarding.language.rowLabel', { lng: row.code, name: words, position: languageRowPosition(row.code), count: LANGUAGE_ROWS.length })}
+      accessibilityLanguage={row.code}
+      onPress={() => onSelect(row.code)}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      style={({ pressed }) => [styles.choice, chosen && styles.chosen, pressed && styles.pressed]}>
+      <Text variant="button" style={[styles.words, { color }]}>
+        {words}
+      </Text>
+      <Icon name="caret-right" size="xs" tint={color} />
+      <FocusRing visible={focus.focused} radius={radiusTokens.full} />
+    </Pressable>
   );
 }

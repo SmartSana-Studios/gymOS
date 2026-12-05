@@ -7,6 +7,7 @@ import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 import { BADGE_CODES } from '@/lib/badgeCodes';
 import type { StatKey } from '@/lib/profileStats';
+import { statWaveOpacity } from '@/lib/ui/statWaveSpec';
 
 const SIZE = 88;
 const C = SIZE / 2;
@@ -16,7 +17,7 @@ const DAYS = 7;
 /** The streak ring leaves 60 degrees open at the bottom for the flame. */
 const OPEN = 60;
 
-/** PREVIEW (2026-12-04), after the four different stat rings of the Ladder profile on Mobbin: each stat has its own ring in the gym colour.
+/** 2026-12-04, after the four different stat rings of the Ladder profile on Mobbin: each stat has its own ring in the gym colour.
  * Weeks in a row: a fading gradient arc with a flame. Days a week: seven arcs, one per day, the goal filled. Badges: a circle filled with a wave up to the share earned. */
 export function StatRing({ kind, value }: { kind: StatKey; value: number }) {
   const accent = useAccent();
@@ -74,6 +75,9 @@ function DayArcs({ filled }: { filled: number }) {
 
 function Wave({ share }: { share: number }) {
   const accent = useAccent();
+  const { colors } = useTheme();
+  // Fainter only for a gym colour that would swallow the numeral.
+  const opacity = statWaveOpacity(accent.fill, colors.background, colors.textPrimary);
   const inner = R - 4;
   // The surface sits between a quarter and three quarters up, so the wave always shows.
   const level = C + inner - 2 * inner * Math.min(0.75, Math.max(0.25, share * 0.75));
@@ -88,8 +92,8 @@ function Wave({ share }: { share: number }) {
       </Defs>
       <Circle cx={C} cy={C} r={R + 2} stroke={accent.fill} strokeOpacity={0.45} strokeWidth={2} fill="none" />
       <G clipPath="url(#statWaveClip)">
-        <Path d={water(-5, 9)} fill={accent.fill} fillOpacity={0.25} />
-        <Path d={water(3, -8)} fill={accent.fill} fillOpacity={0.5} />
+        <Path d={water(-5, 9)} fill={accent.fill} fillOpacity={opacity.back} />
+        <Path d={water(3, -8)} fill={accent.fill} fillOpacity={opacity.front} />
       </G>
     </>
   );

@@ -7,8 +7,6 @@ import { spacingTokens } from '@/constants/tokens';
 export const planStyles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['1'], paddingStart: spacingTokens['screen-margin'], paddingEnd: spacingTokens['1'], minHeight: spacingTokens['touch-min'] },
-  headerTitle: { flex: 1 },
   content: { gap: spacingTokens['3'] },
   padded: { paddingHorizontal: spacingTokens['screen-margin'] },
   summary: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['2'], gap: spacingTokens['2'] },

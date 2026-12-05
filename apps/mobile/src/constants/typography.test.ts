@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { designSpineTypography } from '@/lib/designSpineTypography.testsupport';
+import { resolveTypography } from '@/lib/typography';
 
 import {
   LABEL_UPPERCASE_CALLERS,
@@ -73,37 +74,38 @@ describe('typography table equals the DESIGN.md typography block', () => {
   });
 });
 
-describe('FR-253 and the size floors (UX-DR20, UX-DR25)', () => {
-  const body = typographyTokens.body.fontSize;
+describe('FR-253 and the size floors (UX-DR20, UX-DR25), on the sizes a member sees', () => {
+  const SIZES = ['small', 'standard', 'large', 'xlarge'] as const;
+  const numerals = TYPOGRAPHY_NAMES.filter((n) => typographyTokens[n].numeral);
+  const under14 = (size: (typeof SIZES)[number]) => TYPOGRAPHY_NAMES.filter((n) => resolveTypography(n, false, size).fontSize < 14).sort();
 
-  it('headline is exactly 2 times body (32 and 16)', () => {
-    expect(body).toBe(16);
-    expect(typographyTokens.headline.fontSize).toBe(2 * body);
+  it('headline over body: exactly 2 at Extra large (32 and 16); 24 over 13 at Default, the owner decision of 2026-12-04, and never under 1.8', () => {
+    const ratio = (size: (typeof SIZES)[number]) => resolveTypography('headline', false, size).fontSize / resolveTypography('body', false, size).fontSize;
+    expect(ratio('xlarge')).toBe(2);
+    expect([resolveTypography('headline').fontSize, resolveTypography('body').fontSize]).toEqual([24, 13]);
+    for (const size of SIZES) expect(ratio(size), size).toBeGreaterThanOrEqual(1.8);
   });
 
-  it('every numeral style is at least 2 times body', () => {
-    const sizes = TYPOGRAPHY_NAMES.filter((n) => typographyTokens[n].numeral).map((n) => typographyTokens[n].fontSize);
-    expect(sizes).toEqual([72, 48, 96, 32]);
-    for (const size of sizes) expect(size).toBeGreaterThanOrEqual(2 * body);
+  it('every numeral style is at least 2 times body at every text size', () => {
+    expect(numerals.map((n) => resolveTypography(n).fontSize)).toEqual([72, 48, 96, 32]);
+    for (const size of SIZES) for (const name of numerals) expect(resolveTypography(name, false, size).fontSize).toBeGreaterThanOrEqual(2 * resolveTypography('body', false, size).fontSize);
   });
 
-  it('every essential style is at least 14; caption and tab-label are the only ones below, both non-essential', () => {
-    const below = TYPOGRAPHY_NAMES.filter((n) => typographyTokens[n].fontSize < 14);
-    expect(below).toEqual(['caption', 'tab-label']);
-    for (const name of below) {
+  it('the 14 floor holds in full only at Extra large; below it, the styles under 14 are exactly the recorded ones and nothing is under 11', () => {
+    expect(under14('xlarge')).toEqual(['caption', 'tab-label']);
+    expect(under14('large')).toEqual(['body-small', 'body-small-strong', 'caption', 'label', 'tab-label']);
+    expect(under14('standard')).toEqual(['body', 'body-small', 'body-small-strong', 'body-strong', 'button', 'caption', 'label', 'tab-label']);
+    expect(under14('small')).toEqual(under14('standard'));
+    for (const size of SIZES) for (const name of TYPOGRAPHY_NAMES) expect(resolveTypography(name, false, size).fontSize, `${name} ${size}`).toBeGreaterThanOrEqual(11);
+    expect(Math.min(...TYPOGRAPHY_NAMES.map((n) => resolveTypography(n).fontSize))).toBe(11);
+    for (const name of ['caption', 'tab-label'] as const) {
       expect(typographyTokens[name].fontSize).toBe(12);
       expect(typographyTokens[name].nonEssential).toBe(true);
     }
-    for (const name of TYPOGRAPHY_NAMES) {
-      const token = typographyTokens[name];
-      if (!token.nonEssential) expect(token.fontSize).toBeGreaterThanOrEqual(14);
-    }
   });
 
-  it('line height is never below font size', () => {
-    for (const name of TYPOGRAPHY_NAMES) {
-      expect(typographyTokens[name].lineHeight).toBeGreaterThanOrEqual(typographyTokens[name].fontSize);
-    }
+  it('line height is never below font size at any text size', () => {
+    for (const size of SIZES) for (const name of TYPOGRAPHY_NAMES) expect(resolveTypography(name, false, size).lineHeight).toBeGreaterThanOrEqual(resolveTypography(name, false, size).fontSize);
   });
 });
 

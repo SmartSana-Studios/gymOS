@@ -12,7 +12,7 @@ type Props = {
   stacked: boolean;
 };
 
-/** PREVIEW (2026-12-04): the stats as a row of rings with the numeral inside, after the Ladder and WHOOP profiles on Mobbin. */
+/** 2026-12-04: the stats as a row of rings with the numeral inside, after the Ladder and WHOOP profiles on Mobbin. */
 export function ProfileStatStrip({ stats, stacked }: Props) {
   if (stats.length === 0) return null;
   return (

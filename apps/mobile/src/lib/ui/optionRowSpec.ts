@@ -6,7 +6,7 @@ import type { ButtonAccent } from '@/lib/ui/buttonSpec';
  * Story 37.1 (UX-DR53; DESIGN.md Components, "Option row"): what the row variant of the option row looks like, as data. The row is `min-height` 64 (the language rows ask for
  * 72), inset by `screen-margin`, with a divider in `border`. Selected: a `check` (24, `text-primary`) at the end edge and a 2-point `accent-fill` underline in place of the
  * divider; unselected shows no mark; the check is what survives a monochrome or high-contrast display. Pressed: the `surface` background. The underline always lives in a
- * 2-point slot, so selecting a row changes neither its height nor the width of its border (the epic's rule). The ladder (MA-07) and grid (MA-06) variants are Story 37.6's.
+ * 2-point slot, so selecting a row changes neither its height nor the width of its border (the epic's rule). The ladder (MA-07) and grid (MA-06) variants are below.
  * Pure: no react-native import.
  */
 
@@ -50,9 +50,9 @@ export function optionRowMinHeight(titleIsHeadline: boolean): number {
 }
 
 /**
- * Story 37.6 (UX-DR53, UX-DR112, UX-DR113; DESIGN "Option row", grid and ladder variants): the two other variants of the option row, as data. Both keep the row's rules: a tap
- * selects and the caller never deselects, selecting never changes the size of the control or moves its content, and the `check` repeats the selection so colour is never the only
- * signal. The accent is the platform's on the onboarding screens.
+ * Story 37.6 (UX-DR53, UX-DR112, UX-DR113; DESIGN "Option row", grid and ladder variants): the two other variants of the option row, one filled card whose look is data.
+ * Both keep the row's rules: a tap selects and the caller never deselects, selecting never changes the size of the control or moves its content, and the `check` repeats
+ * the selection so colour is never the only signal. The accent is the platform's on the onboarding screens.
  */
 
 /** Grid (MA-06): the tile's least height, its glyph (the 48-point size `xl`), its outline widths and its radius token (`lg`). */
@@ -87,7 +87,8 @@ export function optionGridSpec(selected: boolean, colors: ResolvedColors, accent
     background: selected ? accent.muted : colors.surface,
     pressedBackground: selected ? accent.muted : colors.surfaceRaised,
     borderWidth,
-    borderColor: selected ? accent.fill : colors.border,
+    // At rest the outline is what shows the tile can be chosen, so it is `border-strong` (3:1), not the hairline `border`.
+    borderColor: selected ? accent.fill : colors.borderStrong,
     padding: OPTION_GRID_PADDING + OPTION_GRID_SELECTED_BORDER - borderWidth,
     glyphWeight: selected ? 'fill' : 'regular',
     showsCheck: selected,
@@ -95,43 +96,5 @@ export function optionGridSpec(selected: boolean, colors: ResolvedColors, accent
   });
 }
 
-/** Ladder (MA-07): the node column the glyphs and the line share, the line's width, and how far the line stops short of a glyph. */
+/** Ladder (MA-07): the column the growing glyph sits in. Its card is the grid tile's (`optionGridSpec`). */
 export const OPTION_LADDER_NODE_WIDTH = 40;
-export const OPTION_LADDER_LINE_WIDTH = 2;
-export const OPTION_LADDER_NODE_GAP = 4;
-/** The ladder sits in the screen's own column (the form frame already insets it), so a rung adds only a little padding for its pressed ground. */
-export const OPTION_LADDER_PADDING_HORIZONTAL = spacingTokens['2'];
-
-export interface OptionLadderSpec {
-  readonly paddingHorizontal: number;
-  readonly nodeWidth: number;
-  readonly lineWidth: number;
-  readonly lineColor: string;
-  /** The line's offset from the start edge of the node column, so it runs through the middle. */
-  readonly lineStart: number;
-  /** The quiet ground behind a glyph that the line stops short of, and the padding that makes it stop `OPTION_LADDER_NODE_GAP` away. */
-  readonly nodeBackground: string;
-  /** The same ground while the rung is pressed (the rung shows the surface colour). */
-  readonly nodePressedBackground: string;
-  readonly nodeGap: number;
-  /** The line runs on past the rung's content into the underline slot, so the line has no gap between two rungs. */
-  readonly lineBleed: number;
-  /** The same selected and rest look as the row variant: the 2-point accent underline and the check. */
-  readonly row: OptionRowSpec;
-}
-
-export function optionLadderSpec(selected: boolean, colors: ResolvedColors, accent: Pick<ButtonAccent, 'fill'>): OptionLadderSpec {
-  const row = optionRowSpec(selected, colors, accent);
-  return Object.freeze({
-    paddingHorizontal: OPTION_LADDER_PADDING_HORIZONTAL,
-    nodeWidth: OPTION_LADDER_NODE_WIDTH,
-    lineWidth: OPTION_LADDER_LINE_WIDTH,
-    lineColor: colors.borderStrong,
-    lineStart: (OPTION_LADDER_NODE_WIDTH - OPTION_LADDER_LINE_WIDTH) / 2,
-    nodeBackground: colors.background,
-    nodePressedBackground: colors.surface,
-    nodeGap: OPTION_LADDER_NODE_GAP,
-    lineBleed: OPTION_ROW_UNDERLINE_SLOT,
-    row,
-  });
-}

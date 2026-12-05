@@ -734,7 +734,7 @@ describe('Shield-saved weeks (Story 31.1)', () => {
     expect(cell(view, '2026-11-14').shield).toBe(false);
     expect(cell(view, '2026-11-09').shield).toBe(false);
     expect(cell(view, '2026-11-08').shield).toBe(false);
-    const words = lang === 'en' ? 'Your Shield saved Sunday 15 November. Your run goes on.' : 'Votre bouclier a sauvé le dimanche 15 novembre. Votre série continue.';
+    const words = lang === 'en' ? 'Your Shield saved Sunday 15 November. Your run goes on.' : 'Votre bouclier a sauvé le dimanche 15 novembre. Votre flamme continue.';
     expect(cell(view, '2026-11-15').accessibilityLabel).toContain(words);
     expect(cell(view, '2026-11-14').accessibilityLabel).not.toContain('Shield');
   });

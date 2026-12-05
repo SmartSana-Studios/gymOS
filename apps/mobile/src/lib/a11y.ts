@@ -9,7 +9,6 @@ import { AccessibilityInfo, type HostInstance } from 'react-native';
 
 /** Hit area minimum, in points (iOS) or dp (Android): `spacing.touch-min` and `spacing.touch-min-android`. Eight between adjacent targets. */
 export const TOUCH_MIN = { ios: 44, android: 48 } as const;
-export const TOUCH_GAP = 8;
 
 export interface HitSlop {
   top: number;

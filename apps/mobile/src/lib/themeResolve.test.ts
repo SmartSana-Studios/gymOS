@@ -28,8 +28,10 @@ function allKeys(value: unknown, out: string[] = []): string[] {
 describe('resolveColors', () => {
   it('returns every role under its unsuffixed name', () => {
     const dark = resolveColors('dark');
-    expect(dark.background).toBe('#0A0F17');
-    expect(dark.surfaceRaised).toBe('#1B2A41');
+    expect(dark.background).toBe('#0B0B0D');
+    expect(dark.surface).toBe('#17181B');
+    expect(dark.surfaceRaised).toBe('#232428');
+    expect(dark.border).toBe('#2E3035');
     expect(dark.textPrimary).toBe('#F5F6F7');
     expect(dark.inverseSurface).toBe('#F5F6F7');
     expect(dark.scrim).toBe('rgba(0,0,0,0.60)');
@@ -130,21 +132,12 @@ describe('same reference every time (the weakest supported phone, owner decision
 });
 
 describe('legacy keys: the eight keys 47 screens read', () => {
-  // Colors.dark before Story 32.2.
-  const BEFORE = {
-    text: '#F5F6F7',
-    background: '#0A0F17',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#9AA5B1',
-    surface: '#141F30',
-    surfaceElevated: '#1B2A41',
-    border: '#26374F',
-  } as const;
+  // The eight names of Colors before Story 32.2; each is now an alias of a token.
+  const LEGACY_KEYS = ['text', 'background', 'backgroundElement', 'backgroundSelected', 'textSecondary', 'surface', 'surfaceElevated', 'border'] as const;
 
   it('exposes exactly the eight legacy keys beside colors', () => {
     expect(Object.keys(resolveTheme('dark')).sort()).toEqual(
-      [...Object.keys(BEFORE), 'colors', 'highContrast'].sort(),
+      [...LEGACY_KEYS, 'colors', 'highContrast'].sort(),
     );
   });
 
@@ -161,15 +154,21 @@ describe('legacy keys: the eight keys 47 screens read', () => {
     expect(t.border).toBe(c.border);
   });
 
-  it('dark parity: every legacy key returns what it did before, except exactly two', () => {
+  it('dark: every legacy key equals its current token, and none holds a value of its own', () => {
     const t = resolveTheme('dark');
-    const changed = (Object.keys(BEFORE) as (keyof typeof BEFORE)[]).filter(
-      (key) => t[key] !== BEFORE[key],
-    );
-    expect(changed.sort()).toEqual(['backgroundElement', 'backgroundSelected']);
-    // The two off-palette greys the DESIGN migration table retires.
-    expect(t.backgroundElement).toBe('#1B2A41');
-    expect(t.backgroundSelected).toBe('#31302E');
+    expect(Object.fromEntries(LEGACY_KEYS.map((key) => [key, t[key]]))).toEqual({
+      text: colorTokens['text-primary-dark'],
+      background: colorTokens['background-dark'],
+      backgroundElement: colorTokens['surface-raised-dark'],
+      backgroundSelected: colorTokens['accent-muted-dark'],
+      textSecondary: colorTokens['text-secondary-dark'],
+      surface: colorTokens['surface-dark'],
+      surfaceElevated: colorTokens['surface-raised-dark'],
+      border: colorTokens['border-dark'],
+    });
+    // The two off-palette greys the DESIGN migration table retired stay retired.
+    expect(t.backgroundElement).toBe('#232428');
+    expect(t.backgroundSelected).toBe('#332A1C');
   });
 
   it('legacyColors is a pure alias map over resolved colours', () => {

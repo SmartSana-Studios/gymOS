@@ -5,7 +5,7 @@ import { BackControl } from '@/components/ui/BackControl';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 
-/** PREVIEW (owner's phone pass, 2026-12-04): the one header bar of every screen. It sits above the scroll view so it never moves. The bar is compact (one touch target high); the
+/** Owner's phone pass, 2026-12-04: the one header bar of every screen. It sits above the scroll view so it never moves. The bar is compact (one touch target high); the
  * space under it is a margin, not part of its height. Back sits at the start of a pushed screen, Close at the end of a modal; a tab may pass its own `start` and `end`. */
 export function AppHeader({
   title,
@@ -56,5 +56,6 @@ const styles = StyleSheet.create({
   },
   startTight: { paddingStart: spacingTokens['2'], gap: spacingTokens['1'] },
   endTight: { paddingEnd: spacingTokens['2'] },
-  words: { flex: 1 },
+  // A title that wraps grows the bar; this keeps it off the status bar and off the margin below. One line stays inside the 48.
+  words: { flex: 1, paddingVertical: spacingTokens['1'] },
 });

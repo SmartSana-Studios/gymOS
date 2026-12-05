@@ -64,13 +64,3 @@ export function experienceFromValue(value: string): ExperienceLevelInput | null 
 export function goalGridColumns(fontScale: number): 1 | 2 {
   return fontScale > FONT_SCALE_STACK ? 1 : 2;
 }
-
-/** Where the ladder's line runs through one rung: from the middle of the first rung (the line starts at its glyph) to the middle of the last (it ends at its glyph). */
-export interface LadderLine {
-  readonly startsAtMiddle: boolean;
-  readonly endsAtMiddle: boolean;
-}
-
-export function ladderLine(index: number, count: number): LadderLine {
-  return Object.freeze({ startsAtMiddle: index <= 0, endsAtMiddle: index >= count - 1 });
-}

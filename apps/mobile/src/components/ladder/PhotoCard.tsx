@@ -3,8 +3,9 @@ import { type ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
+import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Text } from '@/components/ui/Text';
-import { colorTokens, spacingTokens } from '@/constants/tokens';
+import { colorTokens, radiusTokens, spacingTokens } from '@/constants/tokens';
 import { ThemeScope } from '@/lib/theme-context';
 
 const WHITE = colorTokens['scanner-text'];
@@ -26,7 +27,8 @@ export function Scrim() {
   );
 }
 
-/** PREVIEW (2026-12-04), after the Ladder workout cards on Mobbin: a tall photo, a small tag at the top start, a large uppercase title at the bottom. */
+/** After the Ladder workout cards on Mobbin: a tall photo, a small tag at the top start, a large uppercase title at the bottom. `height` is the card's least height:
+ * at large text the words make the card taller instead of being clipped. */
 export function PhotoCard({
   photo,
   height,
@@ -51,6 +53,7 @@ export function PhotoCard({
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const focus = useFocusRing();
   const body = (
     <>
       <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -81,17 +84,19 @@ export function PhotoCard({
       </ThemeScope>
     </>
   );
-  return onPress ? (
-    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} style={({ pressed }) => [styles.card, { height }, style, pressed && styles.pressed]}>
-      {body}
+  if (!onPress) return <View style={[styles.card, { minHeight: height }, style]}>{body}</View>;
+  return (
+    // The ring is drawn outside the card, so the button around it does not clip; the card inside it does.
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} onFocus={focus.onFocus} onBlur={focus.onBlur} style={({ pressed }) => [style, pressed && styles.pressed]}>
+      <View style={[styles.card, styles.fill, { minHeight: height }]}>{body}</View>
+      <FocusRing visible={focus.focused} radius={radiusTokens.xl} />
     </Pressable>
-  ) : (
-    <View style={[styles.card, { height }, style]}>{body}</View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 24, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: BLACK },
+  card: { borderRadius: radiusTokens.xl, overflow: 'hidden', justifyContent: 'flex-end', backgroundColor: BLACK },
+  fill: { flexGrow: 1 },
   pressed: { opacity: 0.85 },
   tag: { position: 'absolute', top: 0, start: spacingTokens['4'], paddingHorizontal: spacingTokens['3'], paddingVertical: spacingTokens['2'], borderBottomStartRadius: 12, borderBottomEndRadius: 12, backgroundColor: colorTokens['scanner-scrim'] },
   foot: { padding: spacingTokens['5'], gap: spacingTokens['2'] },

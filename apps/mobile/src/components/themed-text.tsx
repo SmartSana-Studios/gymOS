@@ -41,7 +41,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 // misleading here.
 const SCALE = { small: 0.86, standard: 0.93, xlarge: 1.12 } as const;
 
-/** PREVIEW: the styles below are the Large sizes; the other choices scale them. */
+/** The styles below are the Large sizes; the other choices scale them. */
 function scaled(base: { fontSize?: number; lineHeight?: number }, size: keyof typeof SCALE) {
   return { fontSize: Math.round((base.fontSize ?? 14) * SCALE[size]), lineHeight: Math.round((base.lineHeight ?? 21) * SCALE[size]) };
 }

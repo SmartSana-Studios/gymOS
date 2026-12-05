@@ -13,7 +13,6 @@ import {
   OPTION_ROW_MIN_HEIGHT,
   OPTION_ROW_UNDERLINE_SLOT,
   optionGridSpec,
-  optionLadderSpec,
   optionRowMinHeight,
   optionRowSpec,
 } from './optionRowSpec';
@@ -63,7 +62,7 @@ describe('option row, row variant', () => {
   });
 });
 
-// Story 37.6 (UX-DR53, UX-DR112, UX-DR113): the grid tile and the ladder rung as data, over both themes.
+// Story 37.6 (UX-DR53, UX-DR112, UX-DR113): the grid tile as data (the experience level is the same card), over both themes.
 
 const GRID_ACCENT = { fill: '#336699', muted: '#CCDDEE' };
 
@@ -76,13 +75,14 @@ describe('option row, grid variant', () => {
     expect(spec.radius).toBe(radiusTokens.lg);
   });
 
-  it.each(SCHEMES)('%s: unselected is a 1-point border-strong outline on no wash with the Regular glyph and no check', (scheme) => {
+  it.each(SCHEMES)('%s: unselected is a 1-point border-strong outline, 3:1 against the page, on surface with the Regular glyph and no check', (scheme) => {
     const colors = resolveColors(scheme);
     const off = optionGridSpec(false, colors, GRID_ACCENT);
     expect(off.borderWidth).toBe(1);
     expect(off.borderColor).toBe(colors.borderStrong);
-    expect(off.background).toBe('transparent');
-    expect(off.pressedBackground).toBe(colors.surface);
+    expect(contrastRatio(off.borderColor, colors.background)).toBeGreaterThanOrEqual(3);
+    expect(off.background).toBe(colors.surface);
+    expect(off.pressedBackground).toBe(colors.surfaceRaised);
     expect(off.glyphWeight).toBe('regular');
     expect(off.showsCheck).toBe(false);
   });
@@ -112,33 +112,7 @@ describe('option row, grid variant', () => {
 });
 
 describe('option row, ladder variant', () => {
-  it('has a 40-wide node column with a 2-point line through its middle', () => {
-    const spec = optionLadderSpec(false, resolveColors('light'), ACCENT);
+  it('keeps one 40-wide column for the growing glyph, so every label starts on the same line', () => {
     expect(OPTION_LADDER_NODE_WIDTH).toBe(40);
-    expect(spec.nodeWidth).toBe(40);
-    expect(spec.lineWidth).toBe(2);
-    expect(spec.lineStart + spec.lineWidth / 2).toBe(spec.nodeWidth / 2);
-  });
-
-  it.each(SCHEMES)('%s: the line is border-strong, the glyph\'s ground is the screen ground (surface while pressed) and the line bleeds across the underline slot', (scheme) => {
-    const colors = resolveColors(scheme);
-    const spec = optionLadderSpec(false, colors, ACCENT);
-    expect(spec.lineColor).toBe(colors.borderStrong);
-    expect(spec.nodeBackground).toBe(colors.background);
-    expect(spec.nodePressedBackground).toBe(colors.surface);
-    expect(spec.lineBleed).toBe(spec.row.underlineSlot);
-    expect(spec.nodeGap).toBeGreaterThan(0);
-  });
-
-  it.each(SCHEMES)('%s: selection is the row variant\'s check and 2-point accent underline in the same slot, so a rung never changes size', (scheme) => {
-    const colors = resolveColors(scheme);
-    const on = optionLadderSpec(true, colors, ACCENT);
-    const off = optionLadderSpec(false, colors, ACCENT);
-    expect(on.row.showsCheck).toBe(true);
-    expect(on.row.lineHeight).toBe(2);
-    expect(on.row.lineColor).toBe(ACCENT.fill);
-    expect(off.row.showsCheck).toBe(false);
-    expect(off.row.lineHeight).toBe(1);
-    expect(on.row.underlineSlot).toBe(off.row.underlineSlot);
   });
 });

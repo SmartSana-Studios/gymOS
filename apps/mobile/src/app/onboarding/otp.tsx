@@ -6,6 +6,7 @@ import { ActivityIndicator, Animated, Keyboard, StyleSheet, View } from 'react-n
 
 import { AuthScreen } from '@/components/ladder/AuthScreen';
 import { PHOTOS } from '@/components/ladder/photos';
+import { useSignUpTheme } from '@/components/ladder/StepScreen';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
@@ -14,7 +15,6 @@ import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
 import { useReduceMotion } from '@/hooks/use-reduce-motion';
 import { useSession } from '@/hooks/use-session';
-import { useTheme } from '@/hooks/use-theme';
 import { announce } from '@/lib/a11y';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
@@ -56,7 +56,8 @@ const styles = StyleSheet.create({
 export default function OtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { colors } = useTheme();
+  // The screen sits outside the frame's dark scope: asked for plainly, the colours would follow the Light setting onto the dark page.
+  const { colors } = useSignUpTheme();
   const reduceMotion = useReduceMotion();
   const { isConnected } = useOfflineSync();
   const { phone, setOtpVerified } = useOnboardingProgress();

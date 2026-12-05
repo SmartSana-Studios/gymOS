@@ -3,14 +3,17 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 
+import { resolveAccent } from '@/lib/accent';
+import { contrastRatio } from '@/lib/color-contrast';
+import { resolveColors } from '@/lib/themeResolve';
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
 import type { Engagement } from '@/services/engagement';
 
 import { buildHomeStreakLine, homeStreakNumeral } from './homeStreakLine';
-import { buildStreakHero, ringReveal, streakHeroLayout } from './streakHero';
+import { buildStreakHero, weekBarLook } from './streakHero';
 import type { TFn } from './weeklyGoalSheet';
-import { buildHomeEngagementView, buildSegments, shouldStack, type HomeEngagementInput } from './weeklyRing';
+import { buildHomeEngagementView, type HomeEngagementInput } from './weeklyRing';
 
 // The storage module is mocked (vitest hoists this above the imports): weeklyRing.ts imports it for the device cache.
 vi.mock('@react-native-async-storage/async-storage', () => ({ default: { getItem: vi.fn(async () => null), setItem: vi.fn() } }));
@@ -156,7 +159,7 @@ describe('buildStreakHero: the numeral', () => {
   });
 });
 
-describe('buildStreakHero: no streak, the ring carries the block', () => {
+describe('buildStreakHero: no streak, this week carries the block', () => {
   it('1 of 3: centre 1, "of 3", the Home sentence, no numeral', () => {
     const h = hero({ row: { visitsThisWeek: 1, hasSettledWeek: false, streakWeeks: 0, bestStreakWeeks: 0, visitsNeeded: 2 } });
     expect(h).toMatchObject({ numeral: null, caption: null, ringCentre: '1', ringOf: 'of 3', spoken: '1 of 3 this week', chip: 'Close your ring to start your streak.', best: null });
@@ -193,7 +196,7 @@ describe('buildStreakHero: no streak, the ring carries the block', () => {
     expect(hero({ row: { inReleaseWeek: true, streakWeeks: 0, bestStreakWeeks: 0, hasSettledWeek: false } })).toMatchObject({ chip: null, best: null, numeral: null });
   });
 
-  it('a met goal with no streak is the ring alone with the full centre', () => {
+  it('a met goal with no streak has no numeral and the full count', () => {
     const h = hero({ row: { visitsThisWeek: 3, goalMet: true, visitsNeeded: 0, streakWeeks: 0, bestStreakWeeks: 0, streakIfMet: null } });
     expect(h).toMatchObject({ numeral: null, ringCentre: '3', ringOf: 'of 3', chip: null, best: null });
   });
@@ -223,69 +226,28 @@ describe('buildStreakHero: faces', () => {
   });
 });
 
-describe('streakHeroLayout', () => {
-  it('360 wide at 100% is a row; 359 and 131% stack; three digits at 360 stay a row', () => {
-    expect(streakHeroLayout(360, 1, 3)).toBe('row');
-    expect(streakHeroLayout(359, 1, 3)).toBe('stacked');
-    expect(streakHeroLayout(360, 1.31, 3)).toBe('stacked');
-    expect(streakHeroLayout(360, 1, 100)).toBe('row');
-  });
+// The week card's bars sit on `surface`: a bar that is not done must still be seen (3:1), and one waiting to sync must be told from an empty one by its shape.
+describe('weekBarLook', () => {
+  const GYMS = [null, '#1B2A41', '#111111', '#FFFFFF', '#FFF3B0', '#FF1493', '#2E8B57'] as const;
 
-  it('130% still fits at 360 (the cap), 1.3 is not above the stack threshold', () => {
-    expect(shouldStack(360, 1.3)).toBe(false);
-    expect(streakHeroLayout(360, 1.3, 12)).toBe('row');
-  });
+  for (const scheme of ['dark', 'light'] as const) {
+    const colors = resolveColors(scheme);
+    it.each(GYMS)(`${scheme}, gym colour %s: every kind of bar reaches 3:1 against the card, by its fill or its outline`, (hex) => {
+      const accent = resolveAccent(hex, scheme);
+      for (const kind of ['filled', 'success'] as const) expect(contrastRatio(weekBarLook(kind, colors, accent).backgroundColor, colors.surface)).toBeGreaterThanOrEqual(3);
+      for (const kind of ['empty', 'dashed'] as const) expect(contrastRatio(weekBarLook(kind, colors, accent).borderColor, colors.surface)).toBeGreaterThanOrEqual(3);
+    });
 
-  it('a wide enough window with a very long count stacks when the digits would not fit beside the ring', () => {
-    // amountFit lets the numeral shrink to 60%, so only a count of eight digits or more outgrows the 192 pt beside the ring.
-    expect(streakHeroLayout(360, 1, 123456789)).toBe('stacked');
-    expect(streakHeroLayout(360, 1, 1234567)).toBe('row');
-  });
-
-  it('without a numeral it is a row unless the window rule stacks it', () => {
-    expect(streakHeroLayout(360, 1, null)).toBe('row');
-    expect(streakHeroLayout(320, 1, null)).toBe('stacked');
-  });
-});
-
-describe('ringReveal', () => {
-  it('starts at 0, is half way in order at 0.5 and is 1 at the end', () => {
-    expect([0, 1, 2].map((i) => ringReveal(0, i, 3))).toEqual([0, 0, 0]);
-    expect([0, 1, 2].map((i) => ringReveal(0.5, i, 3))).toEqual([1, 0.5, 0]);
-    expect([0, 1, 2].map((i) => ringReveal(1, i, 3))).toEqual([1, 1, 1]);
-  });
-
-  it('an unfilled segment is 0 at every progress, and a ring with nothing filled never shows a fill', () => {
-    for (const progress of [0, 0.3, 0.5, 1]) {
-      expect(ringReveal(progress, 2, 2)).toBe(0);
-      expect(ringReveal(progress, 0, 0)).toBe(0);
-    }
-  });
-
-  it('is always between 0 and 1, rises with progress and never lights a later segment before an earlier one', () => {
-    for (let index = 0; index < 5; index++) {
-      let last = 0;
-      for (let step = 0; step <= 20; step++) {
-        const value = ringReveal(step / 20, index, 5);
-        expect(value).toBeGreaterThanOrEqual(last);
-        expect(value).toBeLessThanOrEqual(1);
-        last = value;
-        if (index > 0) expect(value).toBeLessThanOrEqual(ringReveal(step / 20, index - 1, 5));
-      }
-    }
-  });
-
-  it('a progress outside 0..1 or NaN is clamped and a bad index is 0', () => {
-    expect(ringReveal(-1, 0, 3)).toBe(0);
-    expect(ringReveal(2, 0, 3)).toBe(1);
-    expect(ringReveal(Number.NaN, 0, 3)).toBe(0);
-    expect(ringReveal(1, -1, 3)).toBe(0);
-  });
-
-  it('fits the ring: the filled count of the segments is what the sweep reveals', () => {
-    const filled = buildSegments(5, 3, false, 1).filter((kind) => kind === 'filled' || kind === 'success').length;
-    expect([0, 1, 2, 3, 4].map((i) => ringReveal(1, i, filled))).toEqual([1, 1, 1, 0, 0]);
-  });
+    it(`${scheme}: waiting is a dashed outline on the wash, empty a solid one, and no bar changes size`, () => {
+      const accent = resolveAccent(null, scheme);
+      const empty = weekBarLook('empty', colors, accent);
+      const waiting = weekBarLook('dashed', colors, accent);
+      expect(empty).toMatchObject({ backgroundColor: colors.surfaceRaised, borderColor: colors.borderStrong, borderStyle: 'solid' });
+      expect(waiting).toMatchObject({ backgroundColor: accent.muted, borderColor: colors.borderStrong, borderStyle: 'dashed' });
+      expect(weekBarLook('filled', colors, accent)).toMatchObject({ backgroundColor: accent.fill, borderColor: accent.fill, borderStyle: 'solid' });
+      expect(new Set((['filled', 'success', 'dashed', 'empty'] as const).map((kind) => weekBarLook(kind, colors, accent).borderWidth))).toEqual(new Set([1]));
+    });
+  }
 });
 
 describe('the words come from the catalogue', () => {

@@ -98,7 +98,7 @@ describe('provider wiring', () => {
 describe('fixed-dark and invariant surfaces (AC 4)', () => {
   it('SHARE_BACKGROUND is the background-dark token', () => {
     expect(SHARE_BACKGROUND).toBe(colorTokens['background-dark']);
-    expect(SHARE_BACKGROUND).toBe('#0A0F17');
+    expect(SHARE_BACKGROUND).toBe('#0B0B0D');
   });
 
   it('the share image is composed inside a dark ThemeScope', () => {

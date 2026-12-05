@@ -10,7 +10,7 @@ import { useTheme } from '@/hooks/use-theme';
 import type { DayCellView } from '@/lib/calendarView';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 
-/** PREVIEW (2026-12-04), after the Ladder week row on Mobbin: this week's seven days in a card, each with its date, a filled tick on a visit day and a ring on today. */
+/** 2026-12-04, after the Ladder week row on Mobbin: this week's seven days in a card, each with its date, a filled tick on a visit day and a ring on today. */
 export function WeekStrip() {
   const { colors } = useTheme();
   const accent = useAccent();

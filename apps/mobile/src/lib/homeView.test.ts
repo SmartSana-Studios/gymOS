@@ -17,7 +17,6 @@ import {
   formatDateOnly,
   formatSessionUsableDate,
   frontDeskDetails,
-  headerTargetSize,
   homeSectionPresence,
   loyaltyShape,
   mergeRecentActivity,
@@ -243,14 +242,6 @@ describe('the bell badge', () => {
     expect(bellLabel(3, t)).toBe('home.header.bellUnread|{"count":3}');
     expect(bellLabel(12, t)).toBe('home.header.bellUnread|{"count":12}');
     expect(bellLabel(-2, t)).toBe('notifications.title');
-  });
-});
-
-describe('the header hit areas', () => {
-  it('are 44 on iOS and 48 on Android', () => {
-    expect(headerTargetSize('ios')).toBe(44);
-    expect(headerTargetSize('android')).toBe(48);
-    expect(headerTargetSize('web')).toBe(44);
   });
 });
 

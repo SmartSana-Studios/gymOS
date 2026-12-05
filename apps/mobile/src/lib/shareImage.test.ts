@@ -49,7 +49,7 @@ describe('the size', () => {
   it('is composed at 360 by 640 pt on the card background and captured at 1080 by 1920 px (3x)', () => {
     const c = buildShareComposition(milestone());
     expect([c.width, c.height, c.background]).toEqual([SHARE_POINT_WIDTH, SHARE_POINT_HEIGHT, SHARE_BACKGROUND]);
-    expect([SHARE_POINT_WIDTH, SHARE_POINT_HEIGHT, SHARE_BACKGROUND]).toEqual([360, 640, '#0A0F17']);
+    expect([SHARE_POINT_WIDTH, SHARE_POINT_HEIGHT, SHARE_BACKGROUND]).toEqual([360, 640, '#0B0B0D']);
     expect([SHARE_PX_WIDTH / SHARE_POINT_WIDTH, SHARE_PX_HEIGHT / SHARE_POINT_HEIGHT]).toEqual([3, 3]);
   });
 

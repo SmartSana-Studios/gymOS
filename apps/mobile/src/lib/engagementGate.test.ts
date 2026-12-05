@@ -260,7 +260,7 @@ describe('the Progress screens are stack routes, not tabs (Story 31.4)', () => {
 
   it('the Progress screen has a Back header like the other pushed screens, and its inner pushes keep their URLs', () => {
     const screen = code('app/progress/index.tsx');
-    expect(screen).toContain("onPress={() => (router.canGoBack() ? router.back() : router.replace('/profile'))}");
+    expect(screen).toContain("<AppHeader title={t('progress.screen.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/profile'))} />");
     expect(screen).not.toContain('BottomTabInset');
     expect(code('app/progress/entries.tsx')).not.toContain('BottomTabInset');
     expect(screen).toContain("router.push('/progress/entries')");

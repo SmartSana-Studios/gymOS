@@ -11,6 +11,10 @@ declare module 'node:fs' {
   export function existsSync(path: string): boolean;
   export function statSync(path: string): { isDirectory(): boolean };
 }
+declare module 'node:zlib' {
+  /** ladderGaps.source.test.ts reads the first pixel of the splash PNG. */
+  export function inflateSync(data: Uint8Array): Uint8Array;
+}
 declare module 'node:url' {
   export function fileURLToPath(url: string | URL): string;
 }

@@ -7,12 +7,12 @@ import { Keyboard, StyleSheet, View, type TextInputInstance } from 'react-native
 import { AuthScreen } from '@/components/ladder/AuthScreen';
 import { PHOTOS } from '@/components/ladder/photos';
 import { PillButton } from '@/components/ladder/PillButton';
+import { useSignUpTheme } from '@/components/ladder/StepScreen';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { PhoneInput } from '@/components/ui/PhoneInput';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
-import { useTheme } from '@/hooks/use-theme';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
 import { errorAfterEdit, PHONE_ERROR_KEYS, phoneErrorTone, phoneFieldInvalid, sendFailureKind, showInvalidOnBlur, type PhoneErrorKind } from '@/lib/phoneEntry';
@@ -30,7 +30,8 @@ const styles = StyleSheet.create({
 export default function PhoneScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const { colors } = useTheme();
+  // The screen sits outside the frame's dark scope: asked for plainly, the colours would follow the Light setting onto the dark page.
+  const { colors } = useSignUpTheme();
   const { isConnected } = useOfflineSync();
   const { phone: prefillPhone, setPhone } = useOnboardingProgress();
   // Story 16.2: PhoneInput itself parses `prefillPhone` (any country, not

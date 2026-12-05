@@ -30,7 +30,7 @@ export const colorTokens = {
   'accent-fill-dark': '#E0971F',
   'accent-text-dark': '#E0971F',
   'on-accent-dark': '#000000',
-  'accent-muted-dark': '#31302E',
+  'accent-muted-dark': '#332A1C',
   'inverse-surface-dark': '#F5F6F7',
   'inverse-text-dark': '#0A0F17',
   'scrim-dark': 'rgba(0,0,0,0.60)',

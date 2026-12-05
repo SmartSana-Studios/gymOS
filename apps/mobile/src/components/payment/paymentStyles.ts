@@ -8,8 +8,6 @@ import { spacingTokens } from '@/constants/tokens';
 export const paymentStyles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['1'], paddingStart: spacingTokens['screen-margin'], paddingEnd: spacingTokens['1'], minHeight: spacingTokens['touch-min'] },
-  headerTitle: { flex: 1 },
   padded: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['2'] },
   face: { gap: spacingTokens['4'], alignItems: 'flex-start' },
   amountBlock: { gap: spacingTokens['2'] },

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type AccessibilityRole } from 'react-native';
 
 import { Card } from '@/components/ui/Card';
+import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Icon } from '@/components/ui/Icon';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
@@ -10,7 +11,7 @@ import { radiusTokens, spacingTokens } from '@/constants/tokens';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 
-/** PREVIEW (owner's phone pass, 2026-12-04): a group of rows in one rounded card, each row with its glyph in a tinted tile, after the grouped settings lists the owner
+/** Owner's phone pass, 2026-12-04: a group of rows in one rounded card, each row with its glyph in a tinted tile, after the grouped settings lists the owner
  * pointed at on Mobbin (Runna, Withings). */
 export function ProfileMenu({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -40,11 +41,14 @@ export function ProfileMenuRow({
 }) {
   const { colors } = useTheme();
   const accent = useAccent();
+  const focus = useFocusRing();
   return (
     <Pressable
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.surfaceRaised }]}>
       <View style={[styles.tile, { backgroundColor: accent.muted }]}>
         <Icon name={icon} size="sm" tint={accent.text} />
@@ -60,6 +64,8 @@ export function ProfileMenuRow({
         </View>
         <Icon name="caret-right" size="xs" color="text-secondary" />
       </View>
+      {/* Inside the row: the card clips what is drawn outside it. */}
+      <FocusRing visible={focus.focused} radius={radiusTokens.lg} inside />
     </Pressable>
   );
 }

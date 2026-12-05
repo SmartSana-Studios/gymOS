@@ -11,7 +11,7 @@ import { setTextSize, TEXT_SIZE_VALUES, useTextSize } from '@/lib/textSizeStore'
 const THUMB = 24;
 const LAST = TEXT_SIZE_VALUES.length - 1;
 
-/** PREVIEW (2026-12-04), after the text size screens of XChat and Grok on Mobbin: a stepped slider from a small A to a large A, with a live preview under it. A tap or
+/** 2026-12-04, after the text size screens of XChat and Grok on Mobbin: a stepped slider from a small A to a large A, with a live preview under it. A tap or
  * a drag resizes the whole app at once. A screen reader adjusts it one step at a time. */
 export function TextSizeControl() {
   const { t } = useTranslation();

@@ -9,10 +9,12 @@ import { ProfileSkeleton } from '@/components/profile/ProfileSkeleton';
 import { profileStyles as styles } from '@/components/profile/profileStyles';
 import { Avatar } from '@/components/ui/Avatar';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { GymLogo } from '@/components/ui/GymLogo';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
+import { colorTokens, radiusTokens } from '@/constants/tokens';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -39,6 +41,8 @@ export function ProfileIdentity({ loading, loadError, onRetry, photoUri, onStart
   const { t } = useTranslation();
   const { colors } = useTheme();
   const accent = useAccent();
+  const editFocus = useFocusRing();
+  const avatarFocus = useFocusRing();
 
   if (loading) return <ProfileSkeleton />;
 
@@ -50,7 +54,7 @@ export function ProfileIdentity({ loading, loadError, onRetry, photoUri, onStart
     );
   }
 
-  // PREVIEW (2026-12-04): cover band, overlapping avatar and large name, after the Ladder and Tonal profiles on Mobbin.
+  // 2026-12-04: cover band, overlapping avatar and large name, after the Ladder and Tonal profiles on Mobbin.
   const avatar = (
     <View style={[styles.avatarRing, { backgroundColor: colors.background }]}>
       <Avatar name={displayName} photoUri={photoUri} size={96} />
@@ -63,13 +67,17 @@ export function ProfileIdentity({ loading, loadError, onRetry, photoUri, onStart
       <View style={styles.cover}>
         <Image source={PHOTOS.ropes} style={StyleSheet.absoluteFill} contentFit="cover" />
         <Scrim />
-        <Pressable accessibilityRole="button" accessibilityLabel={t('profile.editProfile')} onPress={onStartEdit} style={styles.coverEdit}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('profile.editProfile')} onPress={onStartEdit} onFocus={editFocus.onFocus} onBlur={editFocus.onBlur} style={styles.coverEdit}>
           <Icon name="pencil-simple" size="sm" color="scanner-text" />
+          {/* White and inside the dark disc, so it reads over any photo in either theme. */}
+          <FocusRing visible={editFocus.focused} radius={radiusTokens.full} color={colorTokens['scanner-text']} inside />
         </Pressable>
       </View>
       <View style={styles.identity}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')} onPress={onStartEdit}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('profile.changePhoto')} onPress={onStartEdit} onFocus={avatarFocus.onFocus} onBlur={avatarFocus.onBlur} style={styles.avatarButton}>
           {avatar}
+          {/* Inside the ground-coloured rim, so it never lands on the cover photo. */}
+          <FocusRing visible={avatarFocus.focused} radius={radiusTokens.full} inside />
         </Pressable>
         <Text variant="headline" accessibilityRole="header" style={styles.name}>
           {displayName}

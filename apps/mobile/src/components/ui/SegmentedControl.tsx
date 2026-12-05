@@ -39,7 +39,7 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   /** Story 36.2: the group's name (the visible label above the control, "Appearance"). It names the container and is joined to every option's position hint. */
   label?: string;
-  /** PREVIEW (2026-12-04): a shorter control for a settings card. The hit area keeps the touch minimum through `hitSlop`. */
+  /** 2026-12-04: a shorter control for a settings card. The hit area keeps the touch minimum through `hitSlop`. */
   compact?: boolean;
 }
 

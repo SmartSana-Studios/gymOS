@@ -133,6 +133,7 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
         <HomeBar
           gymName={home.gymName}
+          gymLogoUrl={home.gymLogoUrl}
           displayName={home.displayName}
           avatarUrl={home.avatarUrl}
           unreadNotificationCount={home.unreadNotificationCount}
@@ -233,10 +234,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: { paddingTop: spacingTokens['2'] },
   // The header, the hero and the notices keep their side margin and their 12 gap; the lists below run edge to edge because `ListRow` and `SectionHeader` inset themselves.
-  padded: {
-    paddingHorizontal: spacingTokens['screen-margin'],
-    gap: spacingTokens['3'],
-  },
+  padded: { paddingHorizontal: spacingTokens['screen-margin'], gap: spacingTokens['3'] },
   heroBlock: {
     marginTop: spacingTokens['4'],
   },

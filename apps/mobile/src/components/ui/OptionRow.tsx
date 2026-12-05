@@ -184,7 +184,8 @@ function LadderVariant({ value, label, selected, onSelect, accessibilityLabel, g
           {label}
         </Text>
         {description ? (
-          <Text variant="body-small" themeColor="textSecondary">
+          // On the selected wash only `text-primary` is allowed.
+          <Text variant="body-small" themeColor={selected ? 'textPrimary' : 'textSecondary'}>
             {description}
           </Text>
         ) : null}

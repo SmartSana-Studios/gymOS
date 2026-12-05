@@ -32,8 +32,10 @@ describe('the Profile group order (Account, Training, Preferences, Notifications
   it('each group piece opens with its own section header, so the headers read in the same order', () => {
     for (const group of PROFILE_GROUPS) {
       const { piece, headerKey } = GROUP_PIECES[group];
-      expect(source(`components/profile/${piece}.tsx`), group).toContain(`<SectionHeader title={t('${headerKey}')} />`);
+      expect(source(`components/profile/${piece}.tsx`), group).toContain(`<ProfileMenu title={t('${headerKey}')}>`);
     }
+    // The menu card opens with the section header, drawn from that title.
+    expect(source('components/profile/ProfileMenu.tsx')).toMatch(/<SectionHeader title=\{title\} \/>\s*<Card/);
   });
 
   it('the identity and the stat strip come first, Log out and the version line last', () => {
@@ -66,7 +68,7 @@ describe('the stat strip is gated on the engagement area', () => {
   });
 
   it('every stat passes its spoken form, and the strip stacks above 130% through the pure rule', () => {
-    expect(source('components/profile/ProfileStatStrip.tsx')).toContain('spoken={stat.spoken}');
+    expect(source('components/profile/ProfileStatStrip.tsx')).toContain('accessible accessibilityLabel={stat.spoken}');
     expect(screen).toContain('<ProfileStatStrip stats={profile.stats} stacked={statStripStacks(fontScale)} />');
   });
 

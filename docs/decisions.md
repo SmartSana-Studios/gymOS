@@ -4,6 +4,22 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-04 — The Ladder look is the recorded design of the member app (mobile revamp)
+
+**Decided by the owner.** After the phone pass in Expo Go the owner rejected the first build of the UX spine and approved the Ladder look screen by screen: photographs on sign-in, sign-up, Home, Streak and Profile, one fixed header bar, a pill button, a near-black dark theme, Poppins at smaller sizes with a four-step text size, always-dark sign-in and sign-up, French "flamme" for the streak, headlines capped at 140% on lockout and the sign-up steps (passed on the phone). Same day: the gym logo (40) returns to Home's bar beside the gym's name, and faint shapes are strengthened to the 3:1 floor.
+
+**Recorded in.** `DESIGN.md` and `EXPERIENCE.md` (`_bmad-output/planning-artifacts/ux-designs/ux-gym_os-2026-11-28/`) describe the built look, and the tests that parse `DESIGN.md` hold the code to it. The occupancy meter's documented colours were also corrected to what has been built since Story 34.6 (filled `text-secondary`, empty `border`).
+
+**Fixed on adoption** (faults the triage of the failing tests found): a focus ring on the controls the triage listed (Profile menu rows, language buttons, edit-drawer photo rows and avatar, cover pencil and Profile avatar, Home avatar and bell, Home notice bar, pressable photo cards, privacy link; the goal row, the goal hint and the Streak block button in `components/WeeklyRingCard.tsx` still have none); the language buttons' spoken label contains the visible words; the phone and code screens draw dark error and spinner colours on the Light setting; `accent-muted-dark` takes its computed value; the splash colour and splash image match the dark page; the money-numeral width is measured for Poppins; the Streak loading placeholder draws the week bars; photo cards grow with large text; empty and waiting week bars have an outline (dashed when waiting); unselected option tiles and unfilled progress segments use `border-strong`; the wave on a Profile stat circle fades for the few accents that need it (`lib/ui/statWaveSpec.ts`). `GoalRing`, `HomeHeader` and the other code the redesign left unused went, with the tests that pinned only them.
+
+**PRD rules the look breaks, accepted for now.** Essential text is under 14 sp at the default size (met at Extra large); the FR-253 headline ratio is not met at the default size (headline 24 against body 13) nor by the header-bar titles; the accent also draws gym identity on Home and Profile (FR-260); photography is used as structure (FR-266). The PRD amendment is in `deferred-work.md`.
+
+**Names that no longer say what they hold.** Poppins 400 to 700 is loaded under the Barlow family names (`app/_layout.tsx`); the 800 numerals stay Barlow because Poppins has no tabular figures. Renaming the families was left out: it touches every style and every typography test.
+
+**Still owed before a merge or a store build.** Model releases for, or replacement of, the photographs of people (`apps/mobile/assets/photos-preview/CREDITS.md`); a native build to show the new splash (the Android adaptive icon background is still navy); the font family rename; the contrast of the Profile plan chip; the phone check of the fixes above (the suite has no renderer, and dashed borders and focus rings were not seen on a device).
+
+---
+
 ## 2026-12-04 — History and the payment receipt are root stack routes (member app)
 
 **Fault.** `history/` lived in `app/(tabs)/` with no `NativeTabs.Trigger`. expo-router 58 (`useVisibleTabsWithRedirect`) sends a focused route with no trigger back to the initial tab, so on a phone the rows on Home and Profile could not open History or a receipt. `origin/master` (1.8.0) has the same layout; not yet checked on an installed 1.8. The web build uses a different tab component, so browser checks did not show it.

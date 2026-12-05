@@ -8,8 +8,6 @@ import { spacingTokens } from '@/constants/tokens';
 export const progressStyles = StyleSheet.create({
   container: { flex: 1 },
   safeArea: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['1'], paddingHorizontal: spacingTokens['1'], minHeight: spacingTokens['touch-min'] },
-  headerTitle: { flex: 1 },
   content: { gap: spacingTokens['3'] },
   padded: { paddingHorizontal: spacingTokens['screen-margin'] },
   block: { paddingHorizontal: spacingTokens['screen-margin'], gap: spacingTokens['2'] },

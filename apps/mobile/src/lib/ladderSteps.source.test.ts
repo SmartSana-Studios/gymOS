@@ -195,12 +195,12 @@ describe('the shared parts of the look', () => {
     expect(pill).toContain('<FocusRing visible={focus.focused} radius={radiusTokens.pill} />');
   });
 
-  it.each<Scheme>(['dark', 'light'])('%s: an unselected choice card is the surface with a border outline, raised while pressed', (scheme) => {
+  it.each<Scheme>(['dark', 'light'])('%s: an unselected choice card is the surface with a border-strong outline, raised while pressed', (scheme) => {
     const colors = resolveColors(scheme);
     const spec = optionGridSpec(false, colors, { fill: '#336699', muted: '#112233' });
     expect(spec.background).toBe(colors.surface);
     expect(spec.pressedBackground).toBe(colors.surfaceRaised);
-    expect(spec.borderColor).toBe(colors.border);
+    expect(spec.borderColor).toBe(colors.borderStrong);
     expect(spec.borderWidth).toBe(1);
   });
 
@@ -287,7 +287,8 @@ describe('the four steps: progress, back, logic and what each may not hold', () 
     expect(card).toContain('<Icon name={glyph} points={glyphPoints} weight={spec.glyphWeight} />');
     expect(card).toContain('stacked && styles.nodeStacked');
     expect(optionRow).toContain("nodeStacked: { alignItems: 'flex-start' },");
-    expect(card).toContain('<Text variant="body-small" themeColor="textSecondary">');
+    // On the selected card's accent wash only `text-primary` is allowed (DESIGN.md option-row).
+    expect(card).toContain("<Text variant=\"body-small\" themeColor={selected ? 'textPrimary' : 'textSecondary'}>");
     expect(card).toContain('spec.showsCheck');
   });
 

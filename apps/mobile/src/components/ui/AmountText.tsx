@@ -12,7 +12,7 @@ export interface AmountTextProps {
   separators?: number;
   /** The currency unit, already translated ("FCFA"). */
   unit: string;
-  /** Story 36.11: the real width of `unit` in em when it is not "FCFA" (the 32.3 default, 2.42), so the inline-or-below choice uses the unit's own width. */
+  /** Story 36.11: the real width of `unit` in em when it is not "FCFA" (the default, `FCFA_UNIT_EM`), so the inline-or-below choice uses the unit's own width. */
   unitEm?: number;
   /** Story 36.11: what a screen reader says for the amount and its unit as one element ("25,000 francs CFA"); defaults to the value and the unit. */
   label?: string;

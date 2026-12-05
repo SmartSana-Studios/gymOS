@@ -63,8 +63,8 @@ export type TextSize = 'small' | 'standard' | 'large' | 'xlarge';
 type Sizes = Partial<Record<TypographyName, readonly [number, number]>>;
 
 // Owner, 2026-12-04: [size, line height] per text size, chosen with Poppins. Numerals and any style not listed keep the token. The default sizes are under the UX-DR25
-// 14 pt floor; DESIGN.md is still to be reconciled.
-const PREVIEW_SIZES: Readonly<Record<TextSize, Sizes>> = {
+// 14 pt floor (DESIGN.md, Typography).
+const TEXT_SIZE_TABLE: Readonly<Record<TextSize, Sizes>> = {
   small: {
     headline: [22, 29], title: [19, 26], heading: [16, 22], subheading: [14, 20], body: [12, 18], 'body-strong': [12, 18],
     'body-small': [11, 16], 'body-small-strong': [11, 16], button: [12, 18], label: [11, 16],
@@ -86,7 +86,7 @@ function build(bold: boolean, size: TextSize): Readonly<Record<TypographyName, R
   for (const name of TYPOGRAPHY_NAMES) {
     const token = typographyTokens[name];
     const weight = bold ? boldTextWeight(token.fontWeight) : token.fontWeight;
-    const [fontSize, lineHeight] = PREVIEW_SIZES[size][name] ?? [token.fontSize, token.lineHeight];
+    const [fontSize, lineHeight] = TEXT_SIZE_TABLE[size][name] ?? [token.fontSize, token.lineHeight];
     table[name] = Object.freeze({
       fontFamily: BARLOW_FAMILY[weight],
       fontSize,

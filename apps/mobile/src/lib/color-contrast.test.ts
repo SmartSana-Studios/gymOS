@@ -30,7 +30,7 @@ describe('contrastRatio', () => {
   });
 
   it('gives the DESIGN.md figure for text-primary on background in dark', () => {
-    expect(contrastRatio('#F5F6F7', '#0A0F17')).toBeCloseTo(17.75, 2);
+    expect(contrastRatio('#F5F6F7', '#0B0B0D')).toBeCloseTo(18.17, 2);
   });
 });
 

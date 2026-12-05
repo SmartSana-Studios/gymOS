@@ -7,7 +7,7 @@ import { FONT_SCALE_STACK } from '@/lib/a11y';
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
 
-import { EXPERIENCE_OPTIONS, GOAL_OPTIONS, experienceFromValue, goalFromValue, goalGridColumns, ladderLine } from './onboardingOptions';
+import { EXPERIENCE_OPTIONS, GOAL_OPTIONS, experienceFromValue, goalFromValue, goalGridColumns } from './onboardingOptions';
 
 // Story 37.6 (MA-06, MA-07): the two option lists, defined once. `lib/a11y.ts` (the 1.3 threshold) imports react-native: the suite has no renderer, so it is mocked, as in largeFontLayout.test.ts.
 vi.mock('react-native', () => ({ AccessibilityInfo: {}, Platform: { OS: 'ios' } }));
@@ -97,17 +97,5 @@ describe('goalGridColumns', () => {
     expect(goalGridColumns(1.3)).toBe(2);
     expect(goalGridColumns(1.31)).toBe(1);
     expect(goalGridColumns(2)).toBe(1);
-  });
-});
-
-describe('ladderLine', () => {
-  it('starts at the middle of the first rung, ends at the middle of the last, and runs through the ones between', () => {
-    expect(ladderLine(0, 3)).toEqual({ startsAtMiddle: true, endsAtMiddle: false });
-    expect(ladderLine(1, 3)).toEqual({ startsAtMiddle: false, endsAtMiddle: false });
-    expect(ladderLine(2, 3)).toEqual({ startsAtMiddle: false, endsAtMiddle: true });
-  });
-
-  it('a single rung has a line of no length (it starts and ends at the middle)', () => {
-    expect(ladderLine(0, 1)).toEqual({ startsAtMiddle: true, endsAtMiddle: true });
   });
 });
