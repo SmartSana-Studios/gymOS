@@ -35,9 +35,9 @@ scripts/epic19-qa/start-mobile.sh              # Metro + 2 Cloudflare tunnels; p
 Dashboard logins, password `Epic19Pass!`: `owner@` `supervisor@` `manager@` `receptionist@` `coach@` + `epic19qa.test`.
 The gym QR is on Settings (the phone scans it off the dashboard screen).
 
-**Phone**: install Expo Go (SDK 57), open the `exps://…trycloudflare.com` URL the script prints (or scan its QR).
+**Phone**: install Expo Go (SDK 58), open the `exps://…trycloudflare.com` URL the script prints (or scan its QR).
 Sign in with `+237 699000001` or `+237 670000001`, OTP `123456`. The tunnel URLs change on every run.
-If Expo Go cannot run the app (a native module), use `MODE=dev-client` with a GymOS development build instead.
+If Expo Go cannot run the app (a native module), or for the Epic 38 owner review, use `MODE=dev-client` with a GymOS development build instead (see `scripts/epic38-qa/README.md`).
 
 ### Put the phone member in a state, then scan
 ```

@@ -1,21 +1,35 @@
 import { initiatePaymentSchema } from '@gymos/types';
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
+import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
+import { PaymentErrorFace } from '@/components/payment/PaymentErrorFace';
+import { PaymentFailure } from '@/components/payment/PaymentFailure';
+import { PaymentInitiateError } from '@/components/payment/PaymentInitiateError';
+import { PaymentPayerPhone } from '@/components/payment/PaymentPayerPhone';
+import { PaymentPhaseMessage } from '@/components/payment/PaymentPhaseMessage';
+import { PaymentSkeleton } from '@/components/payment/PaymentSkeleton';
+import { PaymentSuccess } from '@/components/payment/PaymentSuccess';
+import { paymentStyles } from '@/components/payment/paymentStyles';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
-import { PhoneInput } from '@/components/ui/PhoneInput';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
+import { FormFrame } from '@/components/ui/FormFrame';
+import { Text } from '@/components/ui/Text';
+import { Timeline } from '@/components/ui/Timeline';
 import * as Haptics from 'expo-haptics';
 
-import { Spacing } from '@/constants/theme';
 import { resolveRefusal, SESSION_LAPSE_DAYS } from '@/lib/sessionState';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
+import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
+import { useTheme } from '@/hooks/use-theme';
+import { formatFcfa } from '@/lib/localeFormat';
+import { paymentAnnouncementKey, paymentPulseKey, paymentTimelineSteps } from '@/lib/paymentTimeline';
+import { amountParts } from '@/lib/paymentReceiptView';
 import { subscribeToPaymentStatus, fetchPaymentStatus, type WatchedPaymentStatus } from '@/lib/realtime/paymentStatus';
+import { spokenAmountFcfa } from '@/lib/spoken';
 import { supabase } from '@/lib/supabase';
 import { isSubscriptionStatus } from '@/constants/subscription-status';
 import {
@@ -65,8 +79,9 @@ export default function PaySessionScreen() {
 }
 
 function PaySessionScreenContent() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
+  const { colors } = useTheme();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -82,6 +97,8 @@ function PaySessionScreenContent() {
   // during this story's live-evidence session.
   const [payerPhone, setPayerPhone] = useState(DEFAULT_PHONE_PREFIX);
   const [payerPhoneError, setPayerPhoneError] = useState<string | null>(null);
+  // Epic 36 review: set only where this session sends the request; a resumed pending payment leaves it null, and the timeline then names no number.
+  const [sentPhone, setSentPhone] = useState<string | null>(null);
 
   const [phase, setPhase] = useState<SessionPhase>('idle');
   const [initiatedPaymentId, setInitiatedPaymentId] = useState<string | null>(null);
@@ -246,11 +263,13 @@ function PaySessionScreenContent() {
 
     const phoneCheck = initiatePaymentSchema.shape.phoneNumber.safeParse(payerPhone.trim());
     if (!phoneCheck.success) {
-      setPayerPhoneError(t('renew.errors.payerPhoneInvalid'));
+      setPayerPhoneError(t('paySession.errors.payerPhoneInvalid'));
       return;
     }
 
     setPhase('sending');
+    // Epic 36 review: the number this session actually sent the request to, so the timeline never names the registered number of a resumed payment.
+    setSentPhone(phoneCheck.data);
 
     const result = await initiateSessionPayment(phoneCheck.data);
     if (result.code !== 'success' || !result.paymentId) {
@@ -281,176 +300,111 @@ function PaySessionScreenContent() {
     router.replace('/checkin');
   }
 
+  // Story 36.11: everything below only decides what is drawn, from the `phase` above; no effect, handler or timer is touched.
   const isWatching = phase === 'pending' || phase === 'stillWaiting';
+  const amount = useMemo(() => (plan ? amountParts(plan.planPrice, i18n.language) : null), [plan, i18n.language]);
+  const timelineSteps = useMemo(() => paymentTimelineSteps(phase, sentPhone, t), [phase, sentPhone, t]);
+  const announcementKey = paymentAnnouncementKey(phase, {
+    sent: 'paymentTimeline.announce.sent',
+    stillWaiting: 'paySession.pending.stillWaiting',
+    confirmed: 'paySession.success.title',
+    notApproved: 'paySession.pending.failed',
+  });
+  useAnnounceOnChange(phase, announcementKey ? t(announcementKey) : '');
+
+  // The primary action of the phase, pinned above the keyboard by the frame; a pending payment has none. The phase is announced by `useAnnounceOnChange` (UX-DR158), so the
+  // polite live region this screen used to wrap its phase cards in is gone: one way to say it, never both.
+  const action =
+    phase === 'verified' ? (
+      <Button label={t('paySession.success.scanButton')} onPress={handleScanNow} />
+    ) : phase === 'flagged' ? (
+      <>
+        <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
+        <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
+      </>
+    ) : isWatching ? null : (
+      <>
+        {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
+        <Button
+          label={
+            phase === 'sending'
+              ? t('paySession.sendingPaymentRequest')
+              : t('paySession.confirmButton', { amount: plan ? formatFcfa(plan.planPrice, i18n.language) : '' })
+          }
+          loading={phase === 'sending'}
+          onPress={() => void handleConfirm()}
+        />
+        {initiateError && (
+          <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
+        )}
+      </>
+    );
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[paymentStyles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={paymentStyles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row is never inside the skeleton or a face: the title at the start, Close at the END edge (this screen is a modal). */}
+        <AppHeader title={t('paySession.title')} onClose={() => router.back()} />
 
-        <ThemedText type="subtitle">{t('paySession.title')}</ThemedText>
-
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
+        {loading && <PaymentSkeleton />}
 
         {!loading && loadError && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('paySession.errors.loadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadPaySession()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-            <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-          </Card>
+          <View style={paymentStyles.padded}>
+            <PaymentErrorFace
+              title={t('paySession.errors.loadTitle')}
+              body={t('paySession.errors.loadFailed')}
+              tone="warning"
+              onRetry={() => void loadPaySession()}
+              backLabel={t('common.back')}
+              onBack={() => router.back()}
+            />
+          </View>
         )}
 
         {!loading && !loadError && notAvailable && (
-          <Card style={styles.card}>
-            <ThemedText type="small" style={styles.error}>
-              {t('paySession.errors.notAvailable')}
-            </ThemedText>
-            <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-          </Card>
+          <View style={paymentStyles.padded}>
+            <PaymentErrorFace
+              title={t('paySession.errors.notAvailableTitle')}
+              body={t('paySession.errors.notAvailable')}
+              tone="info"
+              backLabel={t('common.back')}
+              onBack={() => router.back()}
+            />
+          </View>
         )}
 
         {!loading && !loadError && !notAvailable && plan && (
-          <>
-            <Card style={styles.card}>
-              <View style={styles.row}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.plan')}
-                </ThemedText>
-                <ThemedText type="default">{plan.planName}</ThemedText>
-              </View>
-              <View style={styles.row}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.price')}
-                </ThemedText>
-                <ThemedText type="default">
-                  {plan.planPrice} {plan.planCurrency}
-                </ThemedText>
-              </View>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('paySession.coversDay')}
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                {t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })}
-              </ThemedText>
-            </Card>
+          <FormFrame action={action}>
+            <View style={paymentStyles.body}>
+              <PaymentAmountBlock amount={amount} amountSpoken={spokenAmountFcfa(t, plan.planPrice, i18n.language)} planName={plan.planName}>
+                <Text variant="body-small" themeColor="textSecondary">
+                  {t('paySession.coversDay')}
+                </Text>
+                <Text variant="body-small" themeColor="textSecondary">
+                  {t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })}
+                </Text>
+              </PaymentAmountBlock>
 
-            {phase === 'idle' || phase === 'sending' ? (
-              <Card style={styles.card}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.payerPhone')}
-                </ThemedText>
-                <PhoneInput
-                  countries="tara-money"
+              {phase === 'idle' || phase === 'sending' ? (
+                <PaymentPayerPhone
+                  label={t('paySession.payerPhone')}
+                  hint={t('paySession.payerPhoneHint')}
                   value={payerPhone}
-                  onChange={(v) => setPayerPhone(v ?? '')}
+                  onChange={setPayerPhone}
                   disabled={phase === 'sending'}
+                  error={payerPhoneError}
                 />
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('renew.payerPhoneHint')}
-                </ThemedText>
-                {payerPhoneError && (
-                  <ThemedText type="small" style={styles.error}>
-                    {payerPhoneError}
-                  </ThemedText>
-                )}
-              </Card>
-            ) : null}
+              ) : null}
 
-            <View accessibilityLiveRegion="polite" style={styles.liveRegion}>
-            {phase === 'verified' ? (
-              <Card style={styles.card}>
-                <ThemedText type="default">{t('paySession.success.title')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('paySession.success.description')}
-                </ThemedText>
-                <Button label={t('paySession.success.scanButton')} onPress={handleScanNow} />
-              </Card>
-            ) : phase === 'flagged' ? (
-              <Card style={styles.card}>
-                <ThemedText type="small" style={styles.error}>
-                  {t('renew.pending.failed')}
-                </ThemedText>
-                <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
-                <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-              </Card>
-            ) : isWatching ? (
-              <Card style={styles.card}>
-                <ThemedText type="default">{t('renew.pending.title')}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {t('paySession.pending.description')}
-                </ThemedText>
-                {phase === 'stillWaiting' && (
-                  <ThemedText type="small" themeColor="textSecondary">
-                    {t('renew.pending.stillWaiting')}
-                  </ThemedText>
-                )}
-              </Card>
-            ) : (
-              <>
-                {initiateError && (
-                  <ThemedText type="small" style={styles.error} accessibilityRole="alert">
-                    {initiateError}
-                  </ThemedText>
-                )}
-                <Button
-                  label={
-                    phase === 'sending'
-                      ? t('renew.sendingPaymentRequest')
-                      : t('paySession.confirmButton', { amount: plan.planPrice, currency: plan.planCurrency })
-                  }
-                  loading={phase === 'sending'}
-                  onPress={() => void handleConfirm()}
-                />
-                {initiateError && (
-                  <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
-                )}
-              </>
-            )}
+              {timelineSteps ? <Timeline steps={timelineSteps} runKey={paymentPulseKey(phase)} /> : null}
+
+              {phase === 'stillWaiting' ? <PaymentPhaseMessage message={t('paySession.pending.stillWaiting')} /> : null}
+              {phase === 'verified' ? <PaymentSuccess title={t('paySession.success.title')} description={t('paySession.success.description')} /> : null}
+              {phase === 'flagged' ? <PaymentFailure message={t('paySession.pending.failed')} /> : null}
             </View>
-          </>
+          </FormFrame>
         )}
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  liveRegion: {
-    gap: Spacing.three,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  card: {
-    gap: Spacing.two,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  error: {
-    color: '#F87171',
-  },
-});

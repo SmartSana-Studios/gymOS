@@ -1,3 +1,4 @@
+import { formatWithLocale } from '@/lib/localeFormat';
 import { intlLocale, parseDateOnly } from '@/lib/weeklyGoalSheet';
 
 /** Story 30.5 (FR-224, NFR-028; MA-18): the month grid and every date label of the calendar, as plain calendar-date arithmetic on `YYYY-MM-DD`
@@ -108,7 +109,7 @@ export function earliestMonth(firstVisitDay: string | null, currentMonth: string
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
 function part(date: Date, language: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(intlLocale(language), { ...options, timeZone: 'UTC' }).format(date);
+  return formatWithLocale(date, intlLocale(language), { ...options, timeZone: 'UTC' });
 }
 
 /** "November 2026" / "novembre 2026". */

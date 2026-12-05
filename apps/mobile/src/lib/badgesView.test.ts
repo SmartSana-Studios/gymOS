@@ -30,6 +30,7 @@ import {
   buildShelfView,
   buildSheetView,
   clearBadgesCache,
+  badgesRowTitle,
   earnedCount,
   lockedLine,
   parseStoredBadges,
@@ -118,7 +119,7 @@ describe('tile states in English and French', () => {
     ['en', 2, '2 of 4 weeks'],
     ['en', 0, 'Keep a streak going for 4 weeks'],
     ['fr', 3, '3 semaines sur 4'],
-    ['fr', 0, 'Gardez une série pendant 4 semaines'],
+    ['fr', 0, 'Gardez votre flamme pendant 4 semaines'],
   ] as const)('locked, 4 weeks (%s, progress %i): "%s"', (lang, progress, line) => {
     expect(buildBadgeTile(locked('four_weeks', null, progress), makeT(lang), lang).line).toBe(line);
   });
@@ -136,7 +137,7 @@ describe('tile states in English and French', () => {
   });
 
   it('the glyphs are the UX table\'s', () => {
-    expect(SHELF.map((row) => badgeGlyph(row.code))).toEqual(['flag', 'looks-one', 'local-fire-department', 'military-tech', 'shield']);
+    expect(SHELF.map((row) => badgeGlyph(row.code))).toEqual(['flag', 'star', 'medal', 'trophy', 'shield']);
   });
 });
 
@@ -308,6 +309,30 @@ describe('the Profile row value', () => {
   });
 });
 
+describe('the Streak badges row title (Story 35.6)', () => {
+  it.each(['en', 'fr'] as const)('2 of 5 earned, none earned and nothing known (%s)', (lng) => {
+    const t = makeT(lng);
+    expect(badgesRowTitle(SHELF, t)).toBe(t('engage.streak.badgesRow.some', { n: 2, total: 5 }));
+    expect(badgesRowTitle(NEW_MEMBER, t)).toBe(t('engage.streak.badgesRow.none'));
+    expect(badgesRowTitle(null, t)).toBe(t('engage.profile.badges.row'));
+  });
+
+  it('reads as the story words in English and keeps the earned count and total of profileBadgesValue', () => {
+    const t = makeT('en');
+    expect(badgesRowTitle(SHELF, t)).toBe('2 of 5 badges');
+    expect(badgesRowTitle(NEW_MEMBER, t)).toBe('Your first badge is one visit away');
+    expect(badgesRowTitle(null, t)).toBe('Badges');
+    expect(badgesRowTitle(SHELF, t)).toContain(profileBadgesValue(SHELF, t) ?? '');
+  });
+
+  it('the accessibility label is still "Badges, 2 of 5" built from the Profile value', () => {
+    const t = makeT('en');
+    const value = profileBadgesValue(SHELF, t);
+    expect(`${t('engage.profile.badges.row')}, ${value}`).toBe('Badges, 2 of 5');
+    expect(profileBadgesValue(null, t)).toBeNull();
+  });
+});
+
 describe('the device copy', () => {
   it('is keyed per user and gym and versioned', () => {
     expect(badgesStoreKey('u1', 'g1')).toBe('gymos.badges.v1.u1.g1');
@@ -363,23 +388,34 @@ describe('the screen files', () => {
   });
 
   it('the Profile row sits after the calendar row inside the engagement gate and opens /badges', () => {
-    const profile = read('app/(tabs)/profile.tsx');
-    const calendar = profile.indexOf("router.push('/calendar')");
-    const badges = profile.indexOf("router.push('/badges')");
+    // Story 36.1 retarget: the rows are `components/profile/ProfileTrainingRows.tsx` (the push is a callback prop there, `router.push('/badges')` is the screen's), the
+    // read of the shelf is `hooks/use-profile.ts`. Same order, same gate, same key, same destination.
+    const profile = read('components/profile/ProfileTrainingRows.tsx');
+    const calendar = profile.indexOf('onPress={onOpenCalendar}');
+    const badges = profile.indexOf('onPress={onOpenBadges}');
     expect(calendar).toBeGreaterThan(-1);
     expect(badges).toBeGreaterThan(calendar);
-    const gate = profile.lastIndexOf('{engagementEnabled && (', badges);
+    // Story 36.2 retarget: each row is gated inline, `{engagementEnabled && <ProfileMenuRow` (the menu row of the Ladder look), instead of `{engagementEnabled && (`.
+    const gate = profile.lastIndexOf('{engagementEnabled && <ProfileMenuRow', badges);
     expect(gate).toBeGreaterThan(calendar);
     expect(profile).toContain("t('engage.profile.badges.row')");
-    expect(profile).toContain('useBadgeRows(engagementEnabled,');
+    expect(read('hooks/use-profile.ts')).toContain('useBadgeRows(engagementEnabled,');
+    expect(read('app/(tabs)/profile.tsx')).toContain("const openBadges = useCallback(() => router.push('/badges'), [router]);");
+    expect(read('app/(tabs)/profile.tsx')).toContain('onOpenBadges={openBadges}');
   });
 
-  it('the tiles are two equal columns: a cell is half the row and never grows, so the lone fifth tile keeps its column (skeletons share the cell)', () => {
+  // Story 35.9 retargets this pin (the hero and the grid of the other four replace five equal tiles): the grid tiles are still equal columns, a cell is one share of its row
+  // (`flex: 1`), an odd last tile keeps the first column beside an empty cell, and the skeleton tiles share the same cells.
+  it('the grid tiles are equal columns: a cell is one share of its row, the lone odd tile keeps its column beside an empty cell (skeletons share the cell)', () => {
     const tile = read('components/BadgeTile.tsx');
-    expect(tile).toMatch(/cell: \{\s*width: '50%',/);
-    expect(tile).not.toMatch(/flexGrow|flexBasis/);
-    expect(tile.match(/style=\{styles\.cell\}/g)).toHaveLength(2);
-    expect(read('app/badges.tsx')).not.toMatch(/gap: Spacing\.three,\s*\},\s*errorCard/);
+    const screen = read('app/badges.tsx');
+    expect(screen).toMatch(/cell: \{\s*flex: 1,/);
+    expect(screen).not.toMatch(/flexBasis|width: '50%'/);
+    expect(screen).toContain('{row.length < columns ? <View style={styles.cell} /> : null}');
+    expect(screen.match(/style=\{styles\.cell\}/g)).toHaveLength(2);
+    expect(tile).toMatch(/skeletonCell: \{ flex: 1 \}/);
+    expect(tile.match(/style=\{styles\.skeletonCell\}/g)).toHaveLength(1);
+    expect(screen).not.toMatch(/gap: Spacing\.three,\s*\},\s*errorCard/);
   });
 
   it('both hooks decide through the tested pure functions', () => {

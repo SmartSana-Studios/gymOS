@@ -138,7 +138,7 @@ export interface DayCellView {
   lit: boolean;
   /** Today's 2pt ring: accent, warning (at risk), or dashed (a visit waiting to sync). */
   outline: CellOutline;
-  glyph: 'check' | 'schedule' | null;
+  glyph: 'check' | 'clock' | null;
   /** Story 30.7: 7, 30 or 100 on the day of that visit (the star badge in a corner of the cell); null on every other day. */
   milestone: number | null;
   /** Story 31.1: the Sunday of a week a Shield saved (the shield glyph in a corner of the cell). */
@@ -309,7 +309,7 @@ export function buildCalendarView(input: CalendarInput): CalendarView {
       numeral: dayNumeral(date),
       lit,
       outline: !isToday ? 'none' : cellAtRisk ? 'warning' : pending ? 'dashed' : 'accent',
-      glyph: cellAtRisk ? 'schedule' : lit ? 'check' : null,
+      glyph: cellAtRisk ? 'clock' : lit ? 'check' : null,
       milestone,
       shield,
       hoursText: cellAtRisk ? atRiskHours : null,

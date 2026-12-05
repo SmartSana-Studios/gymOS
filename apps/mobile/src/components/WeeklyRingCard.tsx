@@ -1,264 +1,132 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { useState } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Platform, Pressable, StyleSheet, View, type HostInstance } from 'react-native';
 
-import { AtRiskHint } from '@/components/AtRiskHint';
 import { ComebackCard } from '@/components/ComebackCard';
-import { GoalRing, WARNING_COLOR } from '@/components/GoalRing';
 import { ShieldChip } from '@/components/ShieldChip';
 import { ShieldExplainerSheet } from '@/components/ShieldExplainerSheet';
 import { ShieldNoticeRow } from '@/components/ShieldNoticeRow';
-import { ThemedText } from '@/components/themed-text';
-import { Card } from '@/components/ui/Card';
-import { IconChip } from '@/components/ui/IconChip';
+import { StreakHero, StreakHeroSkeleton } from '@/components/StreakHero';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
 import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { RING_DIAMETER, shouldStack, type CardView, type HomeEngagementView, type StreakView } from '@/lib/weeklyRing';
+import { spacingTokens } from '@/constants/tokens';
+import { TOUCH_MIN } from '@/lib/a11y';
+import type { StreakHeroView } from '@/lib/streakHero';
+import type { CardView, HomeEngagementView } from '@/lib/weeklyRing';
 
 export interface WeeklyRingSectionProps {
   view: HomeEngagementView;
+  /** Story 35.4: the hero block's words and numbers (`buildStreakHero`); null for every face but a card. */
+  hero: StreakHeroView | null;
   onGoalPress: () => void;
   /** Tapping the one-time default-goal hint dismisses it. */
   onGoalHintPress: () => void;
-  /** The whole card opens the calendar (Story 30.5). The goal button and the goal hint above it stay separate targets. */
+  /** The whole block opens the calendar (Story 30.5). The goal row and the goal hint above it stay separate targets. */
   onPressCard: () => void;
   /** Story 31.1: the member dismissed the Shield notice row with this id. */
   onDismissNotice: (id: string) => void;
+  /** Story 35.4: "Try again" on the error face reloads the ring (the screen's `loadRing`). */
+  onRetry: () => void;
 }
 
-/** Story 30.4 / MA-09 N1: the Home "This week" section: heading row, goal button, then one flat Card with the Goal Ring, the streak area, the caption
- * and the footer. Layout only: `view` (lib/weeklyRing.ts) holds every decision and every word. The card is one button that opens the calendar (Story
- * 30.5, `onPressCard`); the skeleton and the error face are not. Story 31.1 adds, BESIDE that button (siblings, so their taps never open the calendar), the Shield
- * chip with its next-Shield line, one notice row and the comeback card; the daily chip stays unrendered. */
-export function WeeklyRingSection({ view, onGoalPress, onGoalHintPress, onPressCard, onDismissNotice }: WeeklyRingSectionProps) {
-  const theme = useTheme();
+const TARGET = Platform.OS === 'android' ? TOUCH_MIN.android : TOUCH_MIN.ios;
+
+/** Story 30.4 / MA-09 N1, redrawn in Story 35.4 (MA-24 upper half): the Streak tab's top section: the goal row, the one-time default-goal hint, then the hero block
+ * (`StreakHero`: the photo card and the week card with one bar per visit of the goal), with no card and no heading row (the tab's own title is the heading). Layout only: `view`
+ * (lib/weeklyRing.ts) and `hero` (lib/streakHero.ts) hold every decision and every word. The block is one button that opens the calendar (Story 30.5, `onPressCard`);
+ * the skeleton and the error face are not. Story 31.1 adds, BESIDE that button (siblings, so their taps never open the calendar), the Shield chip with its
+ * next-Shield line, one notice banner and the comeback card (restyled in Story 35.5); the daily chip stays unrendered. */
+export function WeeklyRingSection({ view, hero, onGoalPress, onGoalHintPress, onPressCard, onDismissNotice, onRetry }: WeeklyRingSectionProps) {
+  const { t } = useTranslation();
   if (view.kind === 'hidden') return null;
 
   return (
     <View style={styles.section}>
-      <View style={styles.headingRow}>
-        <ThemedText type="smallBold" accessibilityRole="header">
-          {view.title}
-        </ThemedText>
-        {view.kind === 'card' && (
-          <Pressable accessibilityRole="button" onPress={onGoalPress} hitSlop={Spacing.one} style={styles.goalButton}>
-            <MaterialIcons name="edit" size={16} color={theme.textSecondary} />
-            <ThemedText type="smallBold" themeColor="textSecondary" style={styles.goalButtonText}>
-              {view.goalButton.label}
-            </ThemedText>
-          </Pressable>
-        )}
-      </View>
+      {view.kind === 'card' && (
+        <Pressable accessibilityRole="button" onPress={onGoalPress} style={styles.goalRow}>
+          <Text variant="body-small-strong" themeColor="textSecondary" style={styles.goalText}>
+            {view.goalButton.label}
+          </Text>
+          <Icon name="pencil-simple" size="xs" color="text-secondary" />
+        </Pressable>
+      )}
 
       {view.kind === 'card' && view.goalHint && (
-        <Pressable accessibilityRole="button" onPress={onGoalHintPress}>
-          <ThemedText type="small" themeColor="textSecondary">
+        <Pressable accessibilityRole="button" onPress={onGoalHintPress} style={styles.hintRow}>
+          <Text variant="body-small" themeColor="textSecondary">
             {view.goalHint}
-          </ThemedText>
+          </Text>
         </Pressable>
       )}
 
-      {view.kind === 'card' ? (
-        // The whole card is one button: its label carries the ring sentence and the at-risk sentence, so nothing a screen reader read before is lost.
+      {view.kind === 'card' && hero && (
+        // The whole block is one button: its label carries the ring sentence and the at-risk sentence, so nothing a screen reader read before is lost.
         <Pressable accessibilityRole="button" accessibilityLabel={view.cardLabel} accessibilityHint={view.cardHint} onPress={onPressCard}>
-          <Card variant="flat" style={styles.card}>
-            <CardBody view={view} />
-          </Card>
+          <StreakHero view={view} hero={hero} />
         </Pressable>
-      ) : (
-        <Card variant="flat" style={styles.card}>
-          {view.kind === 'skeleton' && <CardSkeleton />}
-          {view.kind === 'error' && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {view.message}
-            </ThemedText>
-          )}
-        </Card>
       )}
+      {view.kind === 'skeleton' && <StreakHeroSkeleton />}
+      {view.kind === 'error' && <ErrorFace title={t('engage.streak.errorTitle')} body={view.message} onRetry={onRetry} />}
 
       {view.kind === 'card' && <ShieldArea view={view} onDismissNotice={onDismissNotice} />}
     </View>
   );
 }
 
-/** Story 31.1: everything Shield and comeback under the card. The chip and the line sit in one row; the explainer sheet opens from the chip. */
+/** Story 31.1, restyled in Story 35.5 (MA-24 Shield, notice and comeback sections): everything Shield and comeback under the hero button, as its siblings (so their taps never
+ * open the calendar). The row (chip first, then the next-Shield line), one notice banner and the comeback card, in that order. The explainer sheet opens from the chip and
+ * returns focus to it. */
 function ShieldArea({ view, onDismissNotice }: { view: CardView; onDismissNotice: (id: string) => void }) {
   const [explainerOpen, setExplainerOpen] = useState(false);
+  const chipRef = useRef<HostInstance>(null);
   const { chip, nextLine, notice, explainer, comeback } = view.shield;
   return (
     <>
       {(chip || nextLine) && (
         <View style={styles.shieldRow}>
-          {chip && <ShieldChip chip={chip} onPress={() => setExplainerOpen(true)} />}
+          {chip && <ShieldChip ref={chipRef} chip={chip} onPress={() => setExplainerOpen(true)} />}
           {nextLine && (
-            <ThemedText type="small" themeColor="textSecondary" style={styles.shieldLine}>
+            <Text variant="body-small" themeColor="textSecondary" style={styles.shieldLine}>
               {nextLine}
-            </ThemedText>
+            </Text>
           )}
         </View>
       )}
       {notice && <ShieldNoticeRow notice={notice} onDismiss={onDismissNotice} />}
       {comeback && <ComebackCard view={comeback} />}
-      {chip && <ShieldExplainerSheet visible={explainerOpen} view={explainer} onClose={() => setExplainerOpen(false)} />}
+      {chip && <ShieldExplainerSheet visible={explainerOpen} view={explainer} onClose={() => setExplainerOpen(false)} returnFocusRef={chipRef} />}
     </>
-  );
-}
-
-function CardBody({ view }: { view: CardView }) {
-  const { width, fontScale } = useWindowDimensions();
-  const stacked = shouldStack(width, fontScale);
-
-  return (
-    <View style={styles.body}>
-      <View style={[styles.main, stacked ? styles.mainStacked : styles.mainRow]}>
-        <GoalRing ring={view.ring} />
-        <View style={[styles.text, stacked && styles.textStacked]}>
-          <StreakArea streak={view.streak} />
-          <ThemedText type="small">{view.caption}</ThemedText>
-          {view.pendingSyncNote && (
-            <View style={styles.noteRow}>
-              <MaterialIcons name="sync" size={16} color={WARNING_COLOR} />
-              <ThemedText type="small" themeColor="textSecondary" style={styles.noteText}>
-                {view.pendingSyncNote}
-              </ThemedText>
-            </View>
-          )}
-        </View>
-      </View>
-      {view.hint && <AtRiskHint hint={view.hint} />}
-      {view.settleError && (
-        <ThemedText type="small" themeColor="textSecondary">
-          {view.settleError}
-        </ThemedText>
-      )}
-    </View>
-  );
-}
-
-function StreakArea({ streak }: { streak: StreakView }) {
-  if (streak.kind === 'none') return null;
-  if (streak.kind === 'chip') {
-    return (
-      <View accessible accessibilityLabel={streak.label} style={styles.chipRow}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <IconChip icon="local-fire-department" tint="accent" />
-        </View>
-        <ThemedText type="smallBold" style={styles.chipText}>
-          {streak.label}
-        </ThemedText>
-      </View>
-    );
-  }
-  return (
-    <ThemedText type="small" themeColor="textSecondary">
-      {streak.label}
-    </ThemedText>
-  );
-}
-
-function CardSkeleton() {
-  const theme = useTheme();
-  const block = { backgroundColor: theme.border };
-  return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.skeleton}>
-      <View style={[styles.skeletonCircle, block]} />
-      <View style={styles.skeletonLines}>
-        <View style={[styles.skeletonLine, block, { width: '70%' }]} />
-        <View style={[styles.skeletonLine, block, { width: '45%' }]} />
-      </View>
-    </View>
   );
 }
 
 const styles = StyleSheet.create({
   section: {
-    gap: Spacing.two,
+    gap: spacingTokens['4'],
   },
-  headingRow: {
+  goalRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    minHeight: 44,
+    alignSelf: 'flex-start',
+    gap: spacingTokens['2'],
+    minHeight: TARGET,
   },
-  goalButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-    minHeight: 44,
-    flexShrink: 1,
-    paddingLeft: Spacing.two,
-  },
-  goalButtonText: {
+  goalText: {
     flexShrink: 1,
   },
-  card: {
-    minHeight: 168,
+  hintRow: {
     justifyContent: 'center',
-  },
-  body: {
-    gap: Spacing.three,
-  },
-  main: {
-    gap: Spacing.three,
-  },
-  mainRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  mainStacked: {
-    alignItems: 'center',
-  },
-  text: {
-    flex: 1,
-    gap: Spacing.two,
-  },
-  textStacked: {
-    flex: 0,
-    alignSelf: 'stretch',
-  },
-  chipRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-  },
-  chipText: {
-    flexShrink: 1,
+    minHeight: TARGET,
   },
   shieldRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
     columnGap: Spacing.three,
+    rowGap: spacingTokens['2'],
   },
   shieldLine: {
     flexShrink: 1,
-  },
-  noteRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.one,
-  },
-  noteText: {
-    flexShrink: 1,
-  },
-  skeleton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.three,
-  },
-  skeletonCircle: {
-    width: RING_DIAMETER,
-    height: RING_DIAMETER,
-    borderRadius: RING_DIAMETER / 2,
-    opacity: 0.5,
-  },
-  skeletonLines: {
-    flex: 1,
-    gap: Spacing.two,
-  },
-  skeletonLine: {
-    height: 14,
-    borderRadius: Spacing.one,
-    opacity: 0.5,
   },
 });

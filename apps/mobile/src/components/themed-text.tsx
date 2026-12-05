@@ -1,15 +1,17 @@
-import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps } from 'react-native';
 
-import { Fonts, ThemeColor } from '@/constants/theme';
+import { ThemeColor } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useTextSize } from '@/lib/textSizeStore';
 
 export type ThemedTextProps = TextProps & {
-  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'linkPrimary' | 'code' | 'statNumeral';
+  type?: 'default' | 'title' | 'small' | 'smallBold' | 'subtitle' | 'link' | 'statNumeral';
   themeColor?: ThemeColor;
 };
 
 export function ThemedText({ style, type = 'default', themeColor, ...rest }: ThemedTextProps) {
   const theme = useTheme();
+  const size = useTextSize();
 
   return (
     <Text
@@ -21,9 +23,8 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         type === 'smallBold' && styles.smallBold,
         type === 'subtitle' && styles.subtitle,
         type === 'link' && styles.link,
-        type === 'linkPrimary' && styles.linkPrimary,
-        type === 'code' && styles.code,
         type === 'statNumeral' && styles.statNumeral,
+        size === 'large' ? null : scaled(styles[type], size),
         style,
       ]}
       {...rest}
@@ -38,33 +39,41 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
 // in which Barlow font-family is selected, setting a numeric fontWeight
 // alongside a specific static font-family is ignored by RN and would be
 // misleading here.
+const SCALE = { small: 0.86, standard: 0.93, xlarge: 1.12 } as const;
+
+/** The styles below are the Large sizes; the other choices scale them. */
+function scaled(base: { fontSize?: number; lineHeight?: number }, size: keyof typeof SCALE) {
+  return { fontSize: Math.round((base.fontSize ?? 14) * SCALE[size]), lineHeight: Math.round((base.lineHeight ?? 21) * SCALE[size]) };
+}
+
+// Owner, 2026-12-04: these base sizes are the Large text size; `SCALE` derives the other three.
 const styles = StyleSheet.create({
   small: {
     fontFamily: 'Barlow_500Medium',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
   },
   smallBold: {
     fontFamily: 'Barlow_600SemiBold',
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 13,
+    lineHeight: 19,
   },
   default: {
     fontFamily: 'Barlow_400Regular',
-    fontSize: 16,
-    lineHeight: 24,
+    fontSize: 14,
+    lineHeight: 21,
   },
   title: {
     fontFamily: 'Barlow_800ExtraBold',
-    fontSize: 40,
-    lineHeight: 46,
+    fontSize: 32,
+    lineHeight: 40,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
   subtitle: {
     fontFamily: 'Barlow_700Bold',
-    fontSize: 26,
-    lineHeight: 32,
+    fontSize: 21,
+    lineHeight: 28,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -76,18 +85,7 @@ const styles = StyleSheet.create({
   },
   link: {
     fontFamily: 'Barlow_500Medium',
-    lineHeight: 30,
-    fontSize: 14,
-  },
-  linkPrimary: {
-    fontFamily: 'Barlow_600SemiBold',
-    lineHeight: 30,
-    fontSize: 14,
-    color: '#3c87f7',
-  },
-  code: {
-    fontFamily: Fonts.mono,
-    fontWeight: Platform.select({ android: 700 }) ?? 500,
-    fontSize: 12,
+    lineHeight: 28,
+    fontSize: 13,
   },
 });

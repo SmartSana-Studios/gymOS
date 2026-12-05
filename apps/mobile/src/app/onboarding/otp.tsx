@@ -1,62 +1,76 @@
+import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Animated, Pressable, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { parsePhoneNumberFromString } from 'libphonenumber-js';
+import { ActivityIndicator, Animated, Keyboard, StyleSheet, View } from 'react-native';
 
+import { AuthScreen } from '@/components/ladder/AuthScreen';
+import { PHOTOS } from '@/components/ladder/photos';
+import { useSignUpTheme } from '@/components/ladder/StepScreen';
+import { Button } from '@/components/ui/Button';
+import { Icon } from '@/components/ui/Icon';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { OtpInput } from '@/components/ui/OtpInput';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { supabase } from '@/lib/supabase';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { useReduceMotion } from '@/hooks/use-reduce-motion';
+import { useSession } from '@/hooks/use-session';
+import { announce } from '@/lib/a11y';
+import { useOfflineSync } from '@/lib/offline-sync-context';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
+import {
+  maskPhone,
+  OTP_ERROR_KEYS,
+  otpErrorTone,
+  otpFailureKind,
+  phoneLastDigits,
+  resendCountdownText,
+  resendLineVisible,
+  signUpStepToOpen,
+  wrongCodeFeedback,
+  type OtpErrorKind,
+  type SignUpStep,
+} from '@/lib/otpView';
+import { spokenCountdown } from '@/lib/spoken';
+import { supabase } from '@/lib/supabase';
+import { withTimeout } from '@/lib/withTimeout';
 
 const CODE_LENGTH = 6;
 const INITIAL_COUNTDOWN_SECONDS = 60;
+// The code keyboard opens once the screen has arrived (the push takes about 350 ms), so the layout hears it open and lifts the boxes above it.
+const KEYBOARD_DELAY_MS = 500;
+// The longest the spinner waits for the account state after a correct code.
+const ACCOUNT_READ_TIMEOUT_MS = 8000;
 
-// Cameroon's own "+237" is 4 chars -- the only fallback length this app ever
-// had before Story 16.2, kept as the fallback for the (should-be-unreachable)
-// case where `phone` somehow fails to parse here, since it already passed
-// E.164 validation upstream (phone.tsx/phoneEntrySchema) before reaching this
-// screen.
-const FALLBACK_COUNTRY_CODE_LENGTH = 4;
-
-function maskPhone(phone: string): string {
-  // "Sent to +237 ***** XXXX" (country code + last 4 digits shown, rest
-  // masked) -- EXPERIENCE.md MA-03. Country code must stay visible: masking
-  // it too (as an earlier version of this function did) contradicted both
-  // locale files' own helper text ("+237 6 XX XX XX XX") and this
-  // function's own original comment (Review finding, 2026-07-17). Works on
-  // the raw E.164 digit string, not a formatted display value (this app has
-  // no phone formatting library).
-  //
-  // Story 16.2: the country-code length can no longer be hardcoded to 4 --
-  // that assumed every number was Cameroon's "+237". Derived per-number from
-  // its actual parsed calling code (`+1` is 2 chars, `+33`/`+254` are 3-4),
-  // falling back to the old constant only if parsing unexpectedly fails.
-  const parsedCallingCodeLength = parsePhoneNumberFromString(phone)?.countryCallingCode.length;
-  // +1 for the leading "+" itself, which isn't part of countryCallingCode.
-  const countryCodeLength = parsedCallingCodeLength !== undefined ? parsedCallingCodeLength + 1 : FALLBACK_COUNTRY_CODE_LENGTH;
-  const visibleStart = phone.slice(0, countryCodeLength);
-  const visibleEnd = phone.slice(-4);
-  const masked = phone.slice(countryCodeLength, -4).replace(/\d/g, '*');
-  return `${visibleStart}${masked}${visibleEnd}`;
-}
-
-function formatCountdown(seconds: number): string {
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const s = (seconds % 60).toString().padStart(2, '0');
-  return `${m}:${s}`;
-}
+const styles = StyleSheet.create({
+  heading: { gap: spacingTokens['2'] },
+  upper: { textTransform: 'uppercase' },
+  // At least 24 high (never fixed, so a wrapped line at 200% grows it): the spinner or the error, so nothing jumps when either appears.
+  statusLine: { minHeight: 24, justifyContent: 'center' },
+  errorLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
+  errorIcon: { paddingTop: 2 },
+  errorText: { flex: 1 },
+  resendRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: spacingTokens['3'], rowGap: spacingTokens['2'] },
+});
 
 export default function OtpScreen() {
   const { t } = useTranslation();
   const router = useRouter();
+  // The screen sits outside the frame's dark scope: asked for plainly, the colours would follow the Light setting onto the dark page.
+  const { colors } = useSignUpTheme();
+  const reduceMotion = useReduceMotion();
+  const { isConnected } = useOfflineSync();
   const { phone, setOtpVerified } = useOnboardingProgress();
+  const { refresh, isOnboarded, isSuspended, isAwaitingRegistration } = useSession();
   const [code, setCode] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [verifying, setVerifying] = useState(false);
+  const [error, setError] = useState<OtpErrorKind | null>(null);
+  // Bumped on every failure, so the same words are announced again on a second one.
+  const [errorAttempt, setErrorAttempt] = useState(0);
+  const [checking, setVerifying] = useState(false);
+  // Held from the accepted code until the account state is read. A correct code opens the session before the app knows whether sign-up is finished, so opening a step at once
+  // drew it for a member who was about to leave it for Home (found 2026-12-04).
+  const [heldStep, setHeldStep] = useState<SignUpStep | null>(null);
+  const verifying = checking || heldStep !== null;
   const [countdown, setCountdown] = useState(INITIAL_COUNTDOWN_SECONDS);
   const [resending, setResending] = useState(false);
   // Lazy useState initialiser rather than `useRef(...).current`: this value is
@@ -65,12 +79,33 @@ export default function OtpScreen() {
   // initialiser runs once and the value is never reassigned, so the
   // Animated.Value's identity is as stable as the ref's was.
   const [shake] = useState(() => new Animated.Value(0));
+  // The connectivity flag at the moment a call fails, not at the moment this render was made.
+  const isConnectedRef = useRef(isConnected);
+  useEffect(() => {
+    isConnectedRef.current = isConnected;
+  }, [isConnected]);
+
+  function showError(kind: OtpErrorKind) {
+    setError(kind);
+    setErrorAttempt((attempt) => attempt + 1);
+  }
+
+  // Epic 37 review: the spinner is silent without a name, so the start of a verification is announced once (the sixth digit has just been typed), never per render.
+  useEffect(() => {
+    if (verifying) announce(t('onboarding.otp.verifying'));
+  }, [verifying, t]);
 
   useEffect(() => {
     if (countdown <= 0) return;
     const timer = setInterval(() => setCountdown((c) => Math.max(0, c - 1)), 1000);
     return () => clearInterval(timer);
   }, [countdown]);
+
+  // A member who is finished, suspended or awaiting registration is not sent anywhere: the root guards take them out of onboarding, under this screen's spinner.
+  useEffect(() => {
+    const step = signUpStepToOpen(heldStep, { isOnboarded, isSuspended, isAwaitingRegistration });
+    if (step !== null) router.replace(step);
+  }, [heldStep, isOnboarded, isSuspended, isAwaitingRegistration, router]);
 
   function playShake() {
     Animated.sequence([
@@ -79,6 +114,13 @@ export default function OtpScreen() {
       Animated.timing(shake, { toValue: 8, duration: 50, useNativeDriver: true }),
       Animated.timing(shake, { toValue: 0, duration: 50, useNativeDriver: true }),
     ]).start();
+  }
+
+  // Story 37.3 (UX-DR103, UX-DR105): a wrong code shakes unless Reduce Motion is on, and plays the Warning haptic either way.
+  function playWrongCodeFeedback() {
+    const feedback = wrongCodeFeedback(reduceMotion);
+    if (feedback.shake) playShake();
+    if (feedback.haptic) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
   }
 
   // Takes the code to verify as an argument rather than reading the `code`
@@ -97,9 +139,9 @@ export default function OtpScreen() {
       });
 
       if (verifyError || !data.session) {
-        setError(t('onboarding.otp.errorIncorrect'));
+        showError('incorrect');
         setCode('');
-        playShake();
+        playWrongCodeFeedback();
         return;
       }
 
@@ -115,16 +157,18 @@ export default function OtpScreen() {
         .single();
 
       if (userError) {
-        setError(t('onboarding.otp.errorNetwork'));
+        showError(otpFailureKind(isConnectedRef.current));
         return;
       }
 
+      Keyboard.dismiss();
       setOtpVerified(true);
-      router.replace(userRow?.display_name ? '/onboarding/goal' : '/onboarding/profile');
+      // Resolves once the account state is committed. When it cannot be read, or not in time, the step opens; a state committed later still lets the root guards move the member.
+      await withTimeout(refresh(), ACCOUNT_READ_TIMEOUT_MS);
+      setHeldStep(userRow?.display_name ? '/onboarding/goal' : '/onboarding/profile');
     } catch {
-      setError(t('onboarding.otp.errorNetwork'));
+      showError(otpFailureKind(isConnectedRef.current));
       setCode('');
-      playShake();
     } finally {
       setVerifying(false);
     }
@@ -168,7 +212,7 @@ export default function OtpScreen() {
       const result = Array.isArray(resendResult) ? resendResult[0] : resendResult;
 
       if (rpcError || !result) {
-        setError(t('onboarding.otp.errorNetwork'));
+        showError(otpFailureKind(isConnectedRef.current));
         return;
       }
 
@@ -187,7 +231,7 @@ export default function OtpScreen() {
       // story doesn't add).
       const { error: otpError } = await supabase.auth.signInWithOtp({ phone });
       if (otpError) {
-        setError(t('onboarding.otp.errorNetwork'));
+        showError(otpFailureKind(isConnectedRef.current));
         return;
       }
       setCountdown(INITIAL_COUNTDOWN_SECONDS);
@@ -197,66 +241,60 @@ export default function OtpScreen() {
     }
   }
 
+  const errorMessage = error ? t(OTP_ERROR_KEYS[error]) : null;
+  const errorTone = error ? otpErrorTone(error) : null;
+  const errorColor = errorTone === 'warning' ? colors.status.warning.text : colors.status.danger.text;
+  // A wrong code marks the boxes while nothing has been typed since; the first edit returns them to normal.
+  const boxesInvalid = error === 'incorrect' && code.length === 0;
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
-
-        <ThemedText type="subtitle">{t('onboarding.otp.title')}</ThemedText>
+    <AuthScreen photo={PHOTOS.dumbbell} onBack={() => router.back()}>
+      <View style={styles.heading}>
+        <Text variant="headline" accessibilityRole="header" style={styles.upper}>
+          {t('onboarding.otp.title')}
+        </Text>
         {phone && (
-          <ThemedText type="default" themeColor="textSecondary">
+          <Text variant="body" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.subtitleSentToSpoken', { lastDigits: phoneLastDigits(phone) })}>
             {t('onboarding.otp.subtitleSentTo', { maskedPhone: maskPhone(phone) })}
-          </ThemedText>
+          </Text>
         )}
+      </View>
 
-        <OtpInput
-          value={code}
-          onChangeText={handleCodeChange}
-          length={CODE_LENGTH}
-          editable={!verifying}
-          autoFocus
-          shakeValue={shake}
-        />
+      <OtpInput
+        value={code}
+        onChangeText={handleCodeChange}
+        length={CODE_LENGTH}
+        editable={!verifying}
+        autoFocusDelayMs={KEYBOARD_DELAY_MS}
+        shakeValue={shake}
+        invalid={boxesInvalid}
+        accessibilityLabel={t('onboarding.otp.codeLabel', { count: CODE_LENGTH })}
+        accessibilityHint={errorMessage ?? undefined}
+      />
 
-        {verifying && <ActivityIndicator />}
-        {error && (
-          <ThemedText type="small" style={styles.error}>
-            {error}
-          </ThemedText>
-        )}
+      <View style={styles.statusLine}>
+        {verifying ? (
+          <ActivityIndicator color={colors.textSecondary} accessibilityLabel={t('onboarding.otp.verifying')} />
+        ) : errorMessage ? (
+          <LiveAlert key={`${error}-${errorAttempt}`} message={errorMessage} style={styles.errorLine}>
+            <View style={styles.errorIcon}>
+              <Icon name="warning-circle" size="sm" color={errorTone === 'warning' ? 'status-warning-text' : 'status-danger-text'} />
+            </View>
+            <Text variant="body-small" style={[styles.errorText, { color: errorColor }]}>
+              {errorMessage}
+            </Text>
+          </LiveAlert>
+        ) : null}
+      </View>
 
-        <Pressable disabled={countdown > 0 || resending} onPress={handleResend} accessibilityRole="button">
-          <ThemedText type="link" themeColor={countdown > 0 || resending ? 'textSecondary' : 'text'}>
-            {countdown > 0
-              ? t('onboarding.otp.resendCountdown', { countdown: formatCountdown(countdown) })
-              : t('onboarding.otp.resendLink')}
-          </ThemedText>
-        </Pressable>
-      </SafeAreaView>
-    </ThemedView>
+      <View style={styles.resendRow}>
+        <Button variant="tertiary" label={t('onboarding.otp.resendLink')} disabled={countdown > 0 || verifying} loading={resending} onPress={handleResend} />
+        {resendLineVisible(countdown) ? (
+          <Text variant="body-small" themeColor="textSecondary" accessibilityLabel={t('onboarding.otp.resendIn', { countdown: spokenCountdown(t, countdown) })}>
+            {t('onboarding.otp.resendIn', { countdown: resendCountdownText(countdown) })}
+          </Text>
+        ) : null}
+      </View>
+    </AuthScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  error: {
-    color: '#F87171',
-    textAlign: 'center',
-  },
-});

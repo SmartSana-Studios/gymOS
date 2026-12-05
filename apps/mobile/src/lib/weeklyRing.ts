@@ -10,20 +10,10 @@ import type { Engagement, GetMyEngagementResult, OpenEngagementResult } from '@/
  * `atRiskWeekly`. This module imports no date library and does no week or day arithmetic; the only time arithmetic is an instant minus an instant
  * (hours left, and the offline cut-off), done with the server's own timestamps and an offset that corrects the phone clock. */
 
-export const RING_DIAMETER = 120;
-export const RING_STROKE = 12;
-export const RING_GAP_DEGREES = 8;
 /** The skeleton never shows longer than this (a first fetch with no cache, or a settle). */
 export const SKELETON_MAX_MS = 2000;
 /** The hours left are recomputed this often while Home is focused. */
 export const TICK_MS = 60_000;
-/** Below this window width, or above this font scale, the card stacks the ring above the text. */
-export const STACK_MAX_WIDTH = 360;
-export const STACK_MIN_FONT_SCALE = 1.3;
-
-export function shouldStack(windowWidth: number, fontScale: number): boolean {
-  return windowWidth < STACK_MAX_WIDTH || fontScale > STACK_MIN_FONT_SCALE;
-}
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // Hours left
@@ -47,36 +37,12 @@ export function timeLeftParts(leftMs: number): TimeLeft {
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
-// Ring geometry and segments
+// The week's segments
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 
 export type SegmentKind = 'filled' | 'success' | 'dashed' | 'empty';
 
-function round(value: number): number {
-  return Math.round(value * 1000) / 1000;
-}
-
-/** One SVG arc path per segment of a ring of `goal` equal segments with a gap between them, starting at twelve o'clock and running clockwise. A
- * ring of one segment is a full circle with no gap. */
-export function arcPaths(goal: number, diameter = RING_DIAMETER, stroke = RING_STROKE, gapDegrees = RING_GAP_DEGREES): string[] {
-  const centre = diameter / 2;
-  const radius = (diameter - stroke) / 2;
-  const span = 360 / goal;
-  const gap = goal === 1 ? 0 : gapDegrees;
-  const point = (degrees: number) => {
-    const radians = (degrees * Math.PI) / 180;
-    return `${round(centre + radius * Math.cos(radians))} ${round(centre + radius * Math.sin(radians))}`;
-  };
-  return Array.from({ length: goal }, (_, i) => {
-    const start = -90 + i * span + gap / 2;
-    // An SVG arc cannot start and end on the same point, so a full circle stops a hair short.
-    const sweep = Math.min(span - gap, 359.99);
-    const end = start + sweep;
-    return `M ${point(start)} A ${radius} ${radius} 0 ${sweep > 180 ? 1 : 0} 1 ${point(end)}`;
-  });
-}
-
-/** The segments of the ring: the first `min(visits, goal)` filled (all `success` once the goal is met), then one dashed segment per scan queued on
+/** One segment per visit of the goal (a bar of the week card): the first `min(visits, goal)` filled (all `success` once the goal is met), then one dashed segment per scan queued on
  * this device (capped so filled plus dashed never exceeds the goal), then empty ones. */
 export function buildSegments(goal: number, visits: number, goalMet: boolean, queuedScans: number): SegmentKind[] {
   if (goalMet) return Array.from({ length: goal }, () => 'success' as const);

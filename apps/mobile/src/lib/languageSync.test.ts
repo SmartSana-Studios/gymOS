@@ -75,7 +75,8 @@ describe('language sync wiring', () => {
   });
 
   it('the Profile language switcher notes its successful write', () => {
-    expect(read('../app/(tabs)/profile.tsx')).toContain('void noteLanguageSynced(userId, code);');
+    // Story 36.1 retarget: the switcher's handler moved, as the same text, to the Profile hook.
+    expect(read('../hooks/use-profile.ts')).toContain('void noteLanguageSynced(userId, code);');
   });
 
   it('the pure module imports no storage and no Supabase client', () => {

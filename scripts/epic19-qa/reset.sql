@@ -4,7 +4,7 @@ set local session_replication_role = replica;  -- bypass FKs/append-only trigger
 do $$
 declare g uuid; t text;
 begin
-  for g in select id from public.gyms where upper(name) in ('EPIC19 QA GYM', 'EPIC19 QA OTHER GYM') loop
+  for g in select id from public.gyms where upper(name) in ('EPIC19 QA GYM', 'EPIC19 QA OTHER GYM', 'EPIC38 QA SUSPENDED GYM') loop
     for t in select c.conrelid::regclass::text from pg_constraint c
              join pg_attribute a on a.attrelid=c.conrelid and a.attname='gym_id'
              where c.contype='f' and c.confrelid='public.gyms'::regclass loop
@@ -24,6 +24,10 @@ end $$;
 commit;
 
 begin;
+-- A development build registers a push token, and that foreign key does not cascade.
+delete from public.device_push_tokens where user_id in (select id from auth.users
+  where email like '%@epic19qa.test' or phone like '237671900%' or phone like '237671901%'
+     or phone in ('237699000001', '237670000001'));
 delete from public.users where id in (select id from auth.users
   where email like '%@epic19qa.test' or phone like '237671900%' or phone like '237671901%'
      or phone in ('237699000001', '237670000001'));

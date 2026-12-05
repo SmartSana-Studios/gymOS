@@ -441,7 +441,7 @@ export interface RowView {
   rankText: string;
   /** "Tied" on a tie, else null. */
   tied: string | null;
-  icon: 'person' | 'visibility-off';
+  icon: 'user' | 'eye-slash';
   label: string;
   isSelf: boolean;
   /** The visible "You" tag of the member's own row (shape and word, not colour alone). */
@@ -506,7 +506,7 @@ function buildItems(rows: readonly LeaderboardRow[], tab: Tab, t: TFn): (RowView
       key: `row-${row.position}`,
       rankText: String(row.rank),
       tied,
-      icon: row.isAnonymous ? 'visibility-off' : 'person',
+      icon: row.isAnonymous ? 'eye-slash' : 'user',
       label,
       isSelf: row.isSelf,
       selfTag: row.isSelf ? t('engage.leaderboard.row.you') : null,
@@ -612,6 +612,9 @@ export type HomeCardView =
       headline: string;
       /** True when the headline is the rank sentence (drawn as the stat numeral). */
       isRank: boolean;
+      /** Story 35.6 (UX-DR40): `String(standing.rank)` on the rank sentence only (the row's stat-numeral, the same number the headline holds); null for the unranked and
+       * "Not enough members yet" sentences. */
+      rankNumeral: string | null;
       /** Behind / level / leading; null when there is no rank. */
       line: string | null;
       /** "Updated 14:30" while a device copy is on screen. */
@@ -629,6 +632,7 @@ export function buildHomeCardView(input: { load: HomeLoad; t: TFn; language: str
   const { standing } = load;
   let headline: string;
   let isRank = false;
+  let rankNumeral: string | null = null;
   let line: string | null = null;
   if (standing.rankedTotal < MIN_RANKED) {
     headline = t('engage.leaderboard.notEnough.title');
@@ -637,8 +641,9 @@ export function buildHomeCardView(input: { load: HomeLoad; t: TFn; language: str
   } else {
     headline = t('engage.home.rank', { n: standing.rank, total: standing.rankedTotal });
     isRank = true;
+    rankNumeral = String(standing.rank);
     line = standingLine(standing.visitsBehind, t);
   }
   const updated = load.fromCache && load.updatedAtMs !== null ? t('engage.updatedAt', { time: formatClockTime(load.updatedAtMs, language) }) : null;
-  return { kind: 'card', title, headline, isRank, line, updated, accessibilityLabel: [title, headline, line, updated].filter((part): part is string => part !== null).join('. ') };
+  return { kind: 'card', title, headline, isRank, rankNumeral, line, updated, accessibilityLabel: [title, headline, line, updated].filter((part): part is string => part !== null).join('. ') };
 }

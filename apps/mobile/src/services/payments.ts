@@ -31,7 +31,7 @@ interface PaymentListRowFromDb {
 
 /** History screen's Payments tab (AC #1). Cursor (keyset) pagination on
  * `(created_at desc, id desc)`, same `.or('created_at.lt.X,and(created_at.eq.X,id.lt.Y)')`
- * shape as `(tabs)/history/index.tsx`'s `loadCheckInsPage` -- offset-based
+ * shape as `history/index.tsx`'s `loadCheckInsPage` -- offset-based
  * `.range()` pagination drifts/duplicates rows under concurrent inserts
  * (Story 3.10 Review Finding, now-fixed precedent this story must not
  * regress). `subscriptions(plans(name))` is a two-hop nested embed

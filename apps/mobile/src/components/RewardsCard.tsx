@@ -2,24 +2,26 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
-import { StampSegments } from '@/components/StampSegments';
-import { ThemedText } from '@/components/themed-text';
-import { Card } from '@/components/ui/Card';
-import { IconChip } from '@/components/ui/IconChip';
-import { Spacing } from '@/constants/theme';
+import { LoyaltyProgress } from '@/components/home/LoyaltyProgress';
+import { SessionChip } from '@/components/home/SessionChip';
+import { ListRow } from '@/components/ui/ListRow';
+import { SectionHeader } from '@/components/ui/SectionHeader';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
+import { formatWithLocale } from '@/lib/localeFormat';
 import { buildRewardsView, type RewardsData, type RewardsHeadline } from '@/lib/rewards';
 import { readSeenGrants, recordSeenGrants } from '@/services/loyaltySeen';
 
 // Date-only string ("YYYY-MM-DD") built at local midnight, same as Home.
 function formatDateOnly(value: string, locale: string, style: 'medium' | 'long'): string {
   const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(locale, { dateStyle: style });
+  return formatWithLocale(new Date(year, month - 1, day), locale, { dateStyle: style });
 }
 
 function formatInstant(value: string, locale: string, style: 'medium' | 'long'): string {
-  return new Date(value).toLocaleDateString(locale, { dateStyle: style });
+  return formatWithLocale(value, locale, { dateStyle: style });
 }
 
 export interface RewardsCardProps {
@@ -27,8 +29,9 @@ export interface RewardsCardProps {
   planType: string | null;
 }
 
-/** Story 20.6 / MA-09: flat Rewards card on Home. Absent (not empty) unless
- * the program is on or an unexpired free session is held. Read-only. */
+/** Story 20.6 / MA-09: the Rewards block on Home. Absent (not empty) unless
+ * the program is on or an unexpired free session is held. Read-only. Story 34.6: plain rows and whitespace under a section header, never a card (the effects
+ * above the return are Story 20.6's and are not touched): `LoyaltyProgress` for the counter, `ListRow` for the free and paid session rows with a `SessionChip`. */
 export function RewardsCard({ data, planType }: RewardsCardProps) {
   const { t, i18n } = useTranslation();
   const theme = useTheme();
@@ -99,50 +102,40 @@ export function RewardsCard({ data, planType }: RewardsCardProps) {
   }
 
   return (
-    <Card variant="flat" style={styles.card}>
-      <ThemedText type="smallBold">{t('home.rewards.title')}</ThemedText>
+    <View>
+      <SectionHeader title={t('home.rewards.title')} />
 
-      {headline && (
-        <ThemedText type="smallBold" accessibilityLiveRegion="polite" style={{ color: '#4ADE80' }}>
-          {t('home.rewards.headline', { count: headline.validityDays })}
-        </ThemedText>
-      )}
+      {(headline || view.freeDays || progress) && (
+        <View style={styles.body}>
+          {headline && (
+            <Text variant="body-strong" accessibilityLiveRegion="polite" style={{ color: theme.colors.status.success.text }}>
+              {t('home.rewards.headline', { count: headline.validityDays })}
+            </Text>
+          )}
 
-      {view.freeDays && (
-        <ThemedText type="small">
-          {t('home.rewards.freeDays', {
-            count: view.freeDays.days,
-            date: formatDateOnly(view.freeDays.expiryDate, locale, 'medium'),
-          })}
-        </ThemedText>
-      )}
+          {view.freeDays && (
+            <Text variant="body">
+              {t('home.rewards.freeDays', {
+                count: view.freeDays.days,
+                date: formatDateOnly(view.freeDays.expiryDate, locale, 'medium'),
+              })}
+            </Text>
+          )}
 
-      {progress && (
-        <View accessible accessibilityLabel={progressLabel} style={styles.progress}>
-          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.progressInner}>
-            <ThemedText type="smallBold">
-              {t('home.rewards.counter', { current: progress.current, total: progress.total })}
-            </ThemedText>
-            {progress.display === 'segments' ? (
-              <StampSegments total={progress.total} done={progress.current} color={accent} />
-            ) : (
-              <View style={[styles.bar, { backgroundColor: theme.backgroundSelected }]}>
-                <View
-                  style={[
-                    styles.barFill,
-                    { backgroundColor: accent, width: `${(progress.current / progress.total) * 100}%` },
-                  ]}
-                />
-              </View>
-            )}
-            <ThemedText type="small" themeColor="textSecondary">
-              {progressCaption}
-            </ThemedText>
-          </View>
+          {progress && (
+            <LoyaltyProgress
+              current={progress.current}
+              total={progress.total}
+              counter={t('home.rewards.counter', { current: progress.current, total: progress.total })}
+              label={progressLabel}
+              caption={progressCaption}
+              accent={accent}
+            />
+          )}
         </View>
       )}
 
-      {view.rows.map((row) => {
+      {view.rows.map((row, index) => {
         const free = row.kind === 'free';
         const label = t(free ? 'home.rewards.freeRowLabel' : 'home.rewards.paidRowLabel', {
           date: formatInstant(row.usableUntil, locale, 'long'),
@@ -152,45 +145,28 @@ export function RewardsCard({ data, planType }: RewardsCardProps) {
         });
         const dormantNote = free && row.dormant ? t('home.rewards.dormantNote') : null;
         return (
-          <View
-            key={`${row.kind}-${row.id}`}
-            accessible
-            accessibilityLabel={dormantNote ? `${label}. ${dormantNote}` : label}
-            style={styles.row}
-          >
-            <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <IconChip
-                icon={free ? 'card-giftcard' : 'confirmation-number'}
-                tint={free ? (row.dormant ? 'neutral' : 'success') : 'accent'}
-              />
-            </View>
-            <View style={styles.rowText}>
-              <ThemedText type="smallBold">{text}</ThemedText>
-              {dormantNote && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {dormantNote}
-                </ThemedText>
-              )}
-            </View>
+          <View key={`${row.kind}-${row.id}`} accessible accessibilityLabel={dormantNote ? `${label}. ${dormantNote}` : label}>
+            <ListRow
+              icon={free ? 'gift' : 'ticket'}
+              title={text}
+              meta={dormantNote ?? undefined}
+              divider={index < view.rows.length - 1}
+              trailing={free ? <SessionChip kind={row.dormant ? 'dormant' : 'free'} label={t('home.sessions.free')} /> : undefined}
+            />
           </View>
         );
       })}
 
       {footnote && (
-        <ThemedText type="small" themeColor="textSecondary">
+        <Text variant="body-small" themeColor="textSecondary" style={styles.footnote}>
           {footnote}
-        </ThemedText>
+        </Text>
       )}
-    </Card>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.two },
-  progress: { gap: Spacing.one },
-  progressInner: { gap: Spacing.one },
-  bar: { height: 10, borderRadius: 5, overflow: 'hidden' },
-  barFill: { height: 10, borderRadius: 5 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 44 },
-  rowText: { flex: 1 },
+  body: { gap: spacingTokens['3'], paddingHorizontal: spacingTokens['screen-margin'], paddingBottom: spacingTokens['3'] },
+  footnote: { paddingHorizontal: spacingTokens['screen-margin'], paddingTop: spacingTokens['3'] },
 });

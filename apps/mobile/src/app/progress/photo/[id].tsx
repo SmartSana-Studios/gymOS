@@ -1,14 +1,21 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, Pressable, StyleSheet, Switch, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { AppHeader } from '@/components/ladder/AppHeader';
+import { ProgressPhotoFrame } from '@/components/progress/ProgressPhotoFrame';
+import { progressStyles as styles } from '@/components/progress/progressStyles';
+import { Icon } from '@/components/ui/Icon';
+import { LiveAlert } from '@/components/ui/LiveAlert';
+import { SwitchRow } from '@/components/ui/SwitchRow';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
+import { formatShortDate } from '@/lib/localeFormat';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
+import { photoBoxHeight, photoViewerState, validLoggedAt } from '@/lib/progressEntriesView';
 import { setProgressPhotoSharing } from '@/services/progress';
 
 /** Story 10.3 Task 6: resolves Story 10.2's deferred photo-sharing-toggle
@@ -18,18 +25,26 @@ import { setProgressPhotoSharing } from '@/services/progress';
  * screen's photo grid (Task 5), which already has the photo's id/path/
  * shared-state in hand from its own `loadProgressScreenData` fetch --
  * params carry that data across so this screen needs no re-fetch of the
- * `progress_photos` row itself, only a signed URL for the image. */
+ * `progress_photos` row itself, only a signed URL for the image.
+ *
+ * Story 36.6 (MA-29): drawn as the "Photo viewer" on the shared components; the data flow and the sharing toggle below are the same text. The grid also passes the optional
+ * `loggedAt` param (the entry's date) so the photo carries a date label; the three original params keep their shape. */
 export default function ProgressPhotoDetailScreen() {
-  const { id, photoPath, sharedWithCoach } = useLocalSearchParams<{
+  const { id, photoPath, sharedWithCoach, loggedAt } = useLocalSearchParams<{
     id: string;
     photoPath: string;
     sharedWithCoach: string;
+    loggedAt?: string;
   }>();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const router = useRouter();
-  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { colors } = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
   const mountedRef = useRef(true);
   useEffect(() => {
+    // Set on every run: React re-runs effects on a mounted screen (a live code update does), and a flag left false makes every later load return early.
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
@@ -100,101 +115,50 @@ export default function ProgressPhotoDetailScreen() {
     }
   }
 
+  const photoDate = validLoggedAt(loggedAt);
+  const photoLabel = photoDate ? t('progress.photoDetail.photoLabel', { date: formatShortDate(photoDate, i18n.language) }) : t('progress.photoDetail.photoLabelUndated');
+
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/progress'))}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        {/* The title row sits above the photo, never over it. */}
+        <AppHeader title={t('progress.photoDetail.title')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/progress'))} />
 
-        <View style={[styles.imageContainer, { backgroundColor: theme.surfaceElevated }]}>
-          {loadingImage && <ActivityIndicator style={styles.loadingIndicator} />}
-          {!loadingImage && signedUrl && (
-            <Image
-              source={{ uri: signedUrl }}
-              style={styles.image}
-              resizeMode="contain"
-              onError={() => setSignedUrl(null)}
+        <ScrollView contentContainerStyle={[styles.viewerContent, { paddingBottom: insets.bottom + spacingTokens['7'] }]}>
+          <View style={styles.padded}>
+            <ProgressPhotoFrame
+              state={photoViewerState(loadingImage, signedUrl)}
+              uri={signedUrl}
+              height={photoBoxHeight(windowHeight)}
+              label={photoLabel}
+              loadingLabel={t('common.loading')}
+              failureText={t('progress.photoDetail.errorLoadFailed')}
+              onImageError={() => setSignedUrl(null)}
             />
-          )}
-          {!loadingImage && !signedUrl && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('progress.photoDetail.errorLoadFailed')}
-            </ThemedText>
-          )}
-        </View>
-
-        <View style={[styles.toggleRow, { borderTopColor: theme.border }]}>
-          <View style={styles.toggleLabel}>
-            <ThemedText type="default">{t('progress.photoDetail.shareLabel')}</ThemedText>
-            <ThemedText type="small" themeColor="textSecondary">
-              {t('progress.photoDetail.shareDescription')}
-            </ThemedText>
           </View>
-          <Switch
-            accessibilityRole="switch"
-            accessibilityLabel={t('progress.photoDetail.shareLabel')}
-            accessibilityState={{ checked: shared, disabled: togglePending }}
-            disabled={togglePending}
-            value={shared}
-            onValueChange={() => void handleToggleShared()}
-          />
-        </View>
 
-        {toggleError && (
-          <ThemedText type="small" style={styles.error}>
-            {t('progress.photoDetail.errorToggleFailed')}
-          </ThemedText>
-        )}
+          <View style={styles.padded}>
+            <SwitchRow
+              label={t('progress.photoDetail.shareLabel')}
+              helper={t('progress.photoDetail.shareDescription')}
+              value={shared}
+              disabled={togglePending}
+              onValueChange={() => void handleToggleShared()}
+            />
+          </View>
+
+          {toggleError ? (
+            <LiveAlert message={t('progress.photoDetail.errorToggleFailed')} role="alert" style={styles.viewerError}>
+              <View style={styles.viewerErrorIcon}>
+                <Icon name="warning-circle" size="sm" color="status-danger-text" />
+              </View>
+              <Text variant="body-small" style={[styles.viewerErrorText, { color: colors.status.danger.text }]}>
+                {t('progress.photoDetail.errorToggleFailed')}
+              </Text>
+            </LiveAlert>
+          ) : null}
+        </ScrollView>
       </SafeAreaView>
-    </ThemedView>
+    </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  imageContainer: {
-    flex: 1,
-    borderRadius: Spacing.two,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  toggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderTopWidth: 1,
-    paddingTop: Spacing.three,
-    paddingBottom: Spacing.three,
-    gap: Spacing.three,
-  },
-  toggleLabel: {
-    flex: 1,
-    gap: Spacing.half,
-  },
-  error: {
-    color: '#F87171',
-  },
-});

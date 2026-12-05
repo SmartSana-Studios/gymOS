@@ -1,38 +1,48 @@
-import { StyleSheet, View } from 'react-native';
+import { useMemo } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 
-import { CalendarDayCell, CELL_SIZE } from '@/components/CalendarDayCell';
-import { ThemedText } from '@/components/themed-text';
+import { CalendarDayCell } from '@/components/CalendarDayCell';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
-import { SKELETON_CELLS, type WeekView } from '@/lib/calendarView';
+import { hitSlopFor } from '@/lib/a11y';
 import { DAYS_IN_WEEK } from '@/lib/calendarGrid';
-import { Spacing } from '@/constants/theme';
+import { CELL_GAP } from '@/lib/calendarLayout';
+import { SKELETON_CELLS, type WeekView } from '@/lib/calendarView';
 
-/** Story 30.5 / MA-18: the Monday-first weekday header and the rows of day cells, inside the screen's flat Card. Layout only. Each row opens with its
- * group label ("Week of 10 November, 3 visit days"); the weekday header is decoration (every cell carries its full date in its label). */
-export function CalendarGrid({ weekdays, weeks, onPressDay }: { weekdays: string[]; weeks: WeekView[]; onPressDay: (date: string) => void }) {
+const MAX_FONT_SCALE = 1.3;
+
+/** Story 35.3 (UX-DR65; MA-18): the plain month grid, no card. The Monday-first weekday header and the rows of day cells share seven equal flex columns, so a header
+ * letter sits over its cells; each cell is a fixed square (`size`, from `calendarCellSize`) centred in its column and carries a 44 pt (48 Android) hit area through
+ * `hitSlopFor` (neighbouring hit areas overlap by a point or two: the stated exception to the 8 pt gap rule). Rows sit 3 pt apart. Each row opens with its group
+ * label ("Week of 10 November, 3 visit days"), read just before the row's cells and taking no room on screen; a week a Shield saved keeps its hairline under the
+ * row. Layout only. The weekday header is decoration (every cell carries its full date in its label). */
+export function CalendarGrid({ weekdays, weeks, size, onPressDay }: { weekdays: string[]; weeks: WeekView[]; size: number; onPressDay: (date: string) => void }) {
   const theme = useTheme();
+  const hitSlop = useMemo(() => hitSlopFor(size, size, Platform.OS), [size]);
   return (
     <View style={styles.grid}>
       <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.row}>
         {weekdays.map((letter, index) => (
-          <View key={index} style={styles.headerCell}>
-            <ThemedText type="small" themeColor="textSecondary">
+          <View key={index} style={styles.column}>
+            <Text variant="body-small" themeColor="textSecondary" maxFontSizeMultiplier={MAX_FONT_SCALE}>
               {letter}
-            </ThemedText>
+            </Text>
           </View>
         ))}
       </View>
       {weeks.map((week) => (
-        <View key={week.key} style={[styles.row, week.saved && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.border, paddingBottom: Spacing.one }]}>
+        <View key={week.key} style={[styles.row, week.saved && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.colors.border, paddingBottom: spacingTokens['1'] }]}>
           {/* The row's group label: a screen reader meets it just before the row's cells. It takes no room on screen. */}
-          <ThemedText type="small" style={styles.groupLabel}>
+          <Text variant="body-small" style={styles.groupLabel}>
             {week.accessibilityLabel}
-          </ThemedText>
+          </Text>
           {week.cells.map((cell, index) =>
             cell.kind === 'blank' ? (
-              <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.blank} />
+              <View key={index} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={[styles.column, { height: size }]} />
             ) : (
-              <CalendarDayCell key={cell.date} cell={cell} onPress={onPressDay} />
+              <CalendarDayCell key={cell.date} cell={cell} size={size} hitSlop={hitSlop} onPress={onPressDay} />
             ),
           )}
         </View>
@@ -41,16 +51,18 @@ export function CalendarGrid({ weekdays, weeks, onPressDay }: { weekdays: string
   );
 }
 
-/** 35 rounded squares while a month loads. Hidden from a screen reader. */
-export function CalendarSkeleton() {
-  const theme = useTheme();
+/** 35 cell-shaped blocks while a month loads: five rows of seven, the same rows and columns as the grid. They must sit inside the screen's one `SkeletonGroup`, so the
+ * cells and the hero block share one pulse and a screen reader meets the group as one "Loading" element. */
+export function CalendarSkeleton({ size }: { size: number }) {
   const rows = SKELETON_CELLS / DAYS_IN_WEEK;
   return (
-    <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.grid}>
+    <View style={styles.grid}>
       {Array.from({ length: rows }, (_, row) => (
         <View key={row} style={styles.row}>
           {Array.from({ length: DAYS_IN_WEEK }, (_, col) => (
-            <View key={col} style={[styles.skeletonCell, { backgroundColor: theme.border }]} />
+            <View key={col} style={styles.column}>
+              <Skeleton shape="block" width={size} height={size} />
+            </View>
           ))}
         </View>
       ))}
@@ -60,13 +72,12 @@ export function CalendarSkeleton() {
 
 const styles = StyleSheet.create({
   grid: {
-    gap: Spacing.one,
+    gap: CELL_GAP,
   },
   row: {
     flexDirection: 'row',
-    gap: Spacing.one,
   },
-  headerCell: {
+  column: {
     flex: 1,
     alignItems: 'center',
     minWidth: 0,
@@ -77,17 +88,5 @@ const styles = StyleSheet.create({
     height: 1,
     overflow: 'hidden',
     opacity: 0,
-  },
-  blank: {
-    flex: 1,
-    height: CELL_SIZE,
-    minWidth: 0,
-  },
-  skeletonCell: {
-    flex: 1,
-    height: CELL_SIZE,
-    minWidth: 0,
-    borderRadius: 10,
-    opacity: 0.4,
   },
 });

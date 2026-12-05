@@ -9,7 +9,7 @@ Everything is on the **member app** (phone). There is no dashboard or Super Admi
 
 ```
 node scripts/epic30-31-qa/seed.mjs                 # wipes + recreates "Epic19 QA Gym", epoch ON, 14 leaderboard members, phones A and B as "new" (~15 s)
-scripts/epic19-qa/start-mobile.sh                  # Metro + 2 Cloudflare tunnels; prints the exps:// URL for Expo Go (SDK 57)
+scripts/epic19-qa/start-mobile.sh                  # Metro + 2 Cloudflare tunnels; prints the exps:// URL for Expo Go (SDK 58); `MODE=dev-client` for a GymOS development build
 ```
 
 **Sign in on the phone** (every part below uses this): `+237 699000001` (phone **A**, "Amina Njoya") or `+237 670000001` (phone **B**, "Boris Ekani"), OTP **123456**.
@@ -28,6 +28,8 @@ node scripts/epic30-31-qa/epoch.mjs off|on         # dark launch switch
 node scripts/epic30-31-qa/board.mjs full|two|none  # how many OTHER members are ranked on this month's board
 node scripts/epic30-31-qa/job.mjs reminder|settle  # run the N-08 reminder job / the hourly settle job now
 node scripts/epic30-31-qa/teardown.mjs             # RUN BEFORE ci-local or any pgTAP run: deletes the QA gym and sets the epoch back to NULL
+# if you also ran the Epic 18 seed, its gym survives the teardown:
+docker exec -i supabase_db_gym_os psql -U postgres -v ON_ERROR_STOP=1 -q < scripts/epic18-qa/reset.sql
 ```
 
 Today's weekday changes what you see (the week's Monday-first days are computed from today): on a Monday some personas have no "earlier this week" days and `state.mjs` says so. Gym-local time is UTC+1.

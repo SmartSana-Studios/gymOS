@@ -1,3 +1,6 @@
+import { STATE_ROLE } from '@/constants/status-roles';
+import type { StatusRole } from '@/lib/themeResolve';
+
 export type PaymentStatus = 'pending' | 'processing' | 'verified' | 'flagged';
 
 export const PAYMENT_STATUSES: readonly PaymentStatus[] = ['pending', 'processing', 'verified', 'flagged'];
@@ -18,17 +21,17 @@ export function isPaymentMethod(value: string): value is PaymentMethod {
   return (PAYMENT_METHODS as readonly string[]).includes(value);
 }
 
-// Same UX-DR5 "color AND label, never color alone" floor as
-// subscription-status.ts's STATUS_COLORS -- 4 entries, no `failed` (the
-// mockup's "Verified / Pending / Failed" wording doesn't match this schema's
-// real payment_status enum, which has `processing` instead of `failed`).
-// Story 8.5: re-tuned from pastel-light-only values to dark-surface-friendly
-// tints, same semantic hues as subscription-status.ts's STATUS_COLORS.
-export const PAYMENT_STATUS_COLORS: Record<PaymentStatus, { bg: string; border: string; text: string }> = {
-  pending: { bg: '#3A2A12', border: '#5C4420', text: '#FBBF24' },
-  processing: { bg: '#122A3A', border: '#1F4D6B', text: '#60A5FA' },
-  verified: { bg: '#123321', border: '#1F5C3A', text: '#4ADE80' },
-  flagged: { bg: '#3A1414', border: '#5C1F1F', text: '#F87171' },
+// Story 32.4: each payment status maps to a status role, not to hex (colour AND
+// label, never colour alone: UX-DR5). Resolve through `useTheme()`:
+// `badgeColors(PAYMENT_STATUS_COLORS[status], theme.colors)`. 4 entries, no
+// `failed` (the real payment_status enum has `processing` instead).
+// `processing` moves from info blue to the action-required violet (UX-DR9):
+// the member approves on their own phone, so it is the member's own step.
+export const PAYMENT_STATUS_COLORS: Record<PaymentStatus, StatusRole> = {
+  pending: STATE_ROLE.pending,
+  processing: STATE_ROLE.processing,
+  verified: STATE_ROLE.verified,
+  flagged: STATE_ROLE.flagged,
 };
 
 export const paymentStatusLabelKey: Record<PaymentStatus, string> = {

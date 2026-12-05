@@ -1,57 +1,47 @@
 import { StyleSheet, View } from 'react-native';
 
 import { StampSegments } from '@/components/StampSegments';
-import { ThemedText } from '@/components/themed-text';
-import { Card } from '@/components/ui/Card';
-import { Spacing } from '@/constants/theme';
-import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
+import { NoticeCard } from '@/components/ui/NoticeCard';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { useAccent } from '@/hooks/use-gym-accent-color';
 import type { ComebackView } from '@/lib/shieldView';
 
-/** Story 31.1 / MA-09 N2: the comeback card under the "This week" card. Phases (from the view): empty stamp segments with no numeral, "1 / 3" with its
- * accessible label, the lapsed restart line (no warning, no red), and the one-time restored message. The figures are the server's; the best streak is
- * drawn as a `statNumeral`. One accessible element: the view's sentence. Layout only. */
+/** Story 31.1 / MA-09 N2, rebuilt in Story 35.5 (UX-DR75; MA-24 comeback card, the only card on the Streak tab): the shared `NoticeCard` holding the comeback phases
+ * (from the view): empty stamp segments with no numeral, "1 / 3" with its label, the lapsed restart line (no warning, no red) and the one-time restored message.
+ * The figures are the server's; the best streak's numeral is a nested `body-strong`. One accessibility element: the view's sentence. The segments fill with the
+ * gym accent's `fill`. No action: the restored card is recorded as seen when it shows. Layout only. */
 export function ComebackCard({ view }: { view: ComebackView }) {
-  const accent = useGymAccentColor();
+  const accent = useAccent();
   const restored = view.restored;
   return (
-    <Card variant="flat" style={styles.card}>
-      <View accessible accessibilityLabel={view.accessibilityLabel} style={styles.body}>
-        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.body}>
-          <ThemedText type="smallBold">{restored ? restored.title : view.title}</ThemedText>
-          {restored ? (
-            <ThemedText type="small" themeColor="textSecondary">
-              {restored.body}
-            </ThemedText>
-          ) : (
-            <>
-              {view.best && (
-                <ThemedText type="small" themeColor="textSecondary">
-                  {view.best.before}
-                  {view.best.numeral ? <ThemedText type="statNumeral">{view.best.numeral}</ThemedText> : null}
-                  {view.best.after}
-                </ThemedText>
-              )}
-              {view.goalLine && <ThemedText type="small">{view.goalLine}</ThemedText>}
-              {view.segments && (
-                <View style={styles.segmentsRow}>
-                  {view.numeral && <ThemedText type="smallBold">{view.numeral}</ThemedText>}
-                  <View style={styles.segments}>
-                    <StampSegments total={view.segments.total} done={view.segments.done} dashed={view.segments.dashed} color={accent} />
-                  </View>
-                </View>
-              )}
-              {view.restartLine && <ThemedText type="small">{view.restartLine}</ThemedText>}
-            </>
+    <NoticeCard title={restored ? restored.title : view.title} tone="info" accessibilityLabel={view.accessibilityLabel} body={restored ? restored.body : undefined}>
+      {restored ? null : (
+        <>
+          {view.best && (
+            <Text variant="body-small" themeColor="textSecondary">
+              {view.best.before}
+              {view.best.numeral ? <Text variant="body-strong">{view.best.numeral}</Text> : null}
+              {view.best.after}
+            </Text>
           )}
-        </View>
-      </View>
-    </Card>
+          {view.goalLine && <Text variant="body">{view.goalLine}</Text>}
+          {view.segments && (
+            <View style={styles.segmentsRow}>
+              {view.numeral && <Text variant="body-small-strong">{view.numeral}</Text>}
+              <View style={styles.segments}>
+                <StampSegments total={view.segments.total} done={view.segments.done} dashed={view.segments.dashed} color={accent.fill} />
+              </View>
+            </View>
+          )}
+          {view.restartLine && <Text variant="body">{view.restartLine}</Text>}
+        </>
+      )}
+    </NoticeCard>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { gap: Spacing.two },
-  body: { gap: Spacing.one },
-  segmentsRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  segmentsRow: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['2'] },
   segments: { flex: 1 },
 });

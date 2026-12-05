@@ -1,20 +1,22 @@
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Platform, StyleSheet, View } from 'react-native';
 
-import { WARNING_COLOR } from '@/components/GoalRing';
-import { ThemedText } from '@/components/themed-text';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
 import { Spacing } from '@/constants/theme';
 import { useAtRiskPulse } from '@/hooks/use-at-risk-pulse';
+import { useTheme } from '@/hooks/use-theme';
 import type { HintView } from '@/lib/weeklyRing';
 
-/** The at-risk line: glyph `schedule`, the line, the hours left. It pulses three times on each focus, then stays still; with reduce-motion on it never
- * animates and a static 2pt warning outline carries the emphasis. It is announced once per focus through a polite live region (Android) or an
+/** The at-risk line: the `clock` glyph and the sentence with the hours left, in `status-warning-text` (never red), as a plain line with no box (Story 35.4: the border
+ * box and the reduce-motion outline are gone, the glyph and the colour carry it). It pulses three times on each focus, then stays still; with reduce-motion on it
+ * never animates. It is announced once per focus through a polite live region (Android) or an
  * announcement (iOS), never as an alert, and the announced text is frozen at focus time so the minutes ticking do not announce again. Used by Home's
  * "This week" card (Story 30.4) and under the calendar grid (Story 30.5). */
 export function AtRiskHint({ hint }: { hint: HintView }) {
-  const { opacity, reduceMotion } = useAtRiskPulse();
+  const { opacity } = useAtRiskPulse();
+  const warning = useTheme().colors.status.warning;
   const [announcement, setAnnouncement] = useState('');
   const labelRef = useRef(hint.label);
   useEffect(() => {
@@ -33,21 +35,21 @@ export function AtRiskHint({ hint }: { hint: HintView }) {
   return (
     <View>
       <View accessibilityLiveRegion="polite" style={styles.liveRegion}>
-        <ThemedText type="small">{announcement}</ThemedText>
+        <Text variant="body-small">{announcement}</Text>
       </View>
       <Animated.View
         accessible
         accessibilityLabel={hint.label}
-        style={[styles.hint, { opacity, borderColor: reduceMotion ? WARNING_COLOR : 'transparent' }]}>
-        <MaterialIcons name="schedule" size={20} color={WARNING_COLOR} />
+        style={[styles.hint, { opacity }]}>
+        <Icon name="clock" size="sm" tint={warning.text} />
         <View style={styles.hintText}>
-          <ThemedText type="small" style={{ color: WARNING_COLOR }}>
+          <Text variant="body-small" style={{ color: warning.text }}>
             {hint.text} {hint.timeLeft}
-          </ThemedText>
+          </Text>
           {hint.shieldReady && (
-            <ThemedText type="small" themeColor="textSecondary">
+            <Text variant="body-small" themeColor="textSecondary">
               {hint.shieldReady}
-            </ThemedText>
+            </Text>
           )}
         </View>
       </Animated.View>
@@ -60,9 +62,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    borderWidth: 2,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.two,
     paddingVertical: Spacing.one,
   },
   hintText: {

@@ -1,4 +1,10 @@
 {
+  "tabs": {
+    "home": "Accueil",
+    "checkIn": "Check-in",
+    "classes": "Cours",
+    "profile": "Profil"
+  },
   "common": {
     "continue": "Continuer",
     "back": "Retour",
@@ -6,48 +12,66 @@
     "cancel": "Annuler",
     "save": "Enregistrer",
     "tryAgain": "Réessayer",
+    "gotIt": "Compris",
+    "loading": "Chargement",
+    "refresh": "Actualiser",
+    "seeAll": "Voir tout",
     "ok": "OK",
     "gymSuspended": "GymOS est temporairement indisponible pour cette salle. Veuillez réessayer plus tard.",
-    "permissionDenied": "Vous n'avez pas la permission de faire cela."
+    "permissionDenied": "Vous n'avez pas la permission de faire cela.",
+    "dateToday": "Aujourd'hui",
+    "dateYesterday": "Hier",
+    "dateTomorrow": "Demain"
+  },
+  "sheet": {
+    "dragHandle": "Poignée de déplacement"
   },
   "phoneInput": {
     "selectCountry": "Sélectionner le pays",
-    "searchCountry": "Rechercher un pays...",
-    "noCountryFound": "Aucun pays trouvé"
+    "searchCountry": "Rechercher un pays",
+    "noCountryMatches": "Aucun pays ne correspond",
+    "countryRow": "{{name}} plus {{code}}",
+    "example": "Exemple : {{example}}"
   },
   "onboarding": {
+    "stepIndicator": "Étape {{step}} sur {{total}}",
     "language": {
-      "headingEn": "Choose your language",
-      "headingFr": "Choisissez votre langue",
-      "english": "English",
-      "french": "Français"
+      "rowLabel": "{{name}}, {{position}} sur {{count}}",
+      "prompt": "Choisissez votre langue",
+      "continueIn": "Continuer en français"
     },
     "phone": {
       "title": "Entrez votre numéro de téléphone",
       "subtitle": "Nous allons vous envoyer un code de vérification à usage unique",
-      "helper": "+237 6 XX XX XX XX",
+      "helper": "Saisissez votre numéro sans l'indicatif du pays",
       "errorInvalidFormat": "Entrez un numéro de téléphone valide (ex. +237 6 XX XX XX XX)",
       "errorNotRegistered": "Ce numéro n'est pas encore enregistré dans une salle. Contactez votre salle pour obtenir une invitation.",
-      "errorNetwork": "Une erreur s'est produite. Vérifiez votre connexion et réessayez."
+      "errorNetwork": "Une erreur s'est produite. Vérifiez votre connexion et réessayez.",
+      "errorOffline": "Vous êtes hors ligne. Connectez-vous pour continuer."
     },
     "otp": {
       "title": "Entrez le code",
       "subtitleSentTo": "Envoyé au {{maskedPhone}}",
-      "resendCountdown": "Renvoyer le code ({{countdown}})",
+      "subtitleSentToSpoken": "Envoyé au numéro se terminant par {{lastDigits}}",
+      "codeLabel": "Code de vérification, {{count}} chiffres",
+      "resendIn": "Renvoyer dans {{countdown}}",
       "resendLink": "Renvoyer le code",
-      "errorIncorrect": "Code incorrect. Réessayez.",
-      "errorNetwork": "Impossible de vérifier le code. Vérifiez votre connexion."
+      "errorIncorrect": "Ce code n'est pas le bon. Réessayez.",
+      "errorNetwork": "Impossible de vérifier le code. Vérifiez votre connexion.",
+      "errorOffline": "Vous êtes hors ligne. Connectez-vous pour continuer.",
+      "verifying": "Vérification du code"
     },
     "lockout": {
       "title": "Trop de tentatives",
       "explanation": "Patientez 5 minutes, puis réessayez. Contactez votre salle si vous avez besoin d'aide plus tôt.",
-      "countdown": "Nouvelle tentative dans {{countdown}}",
+      "announceStart": "Trop de tentatives. Nouvelle tentative possible dans {{countdown}}.",
+      "announceExpired": "Vous pouvez réessayer maintenant.",
       "tryAgain": "Réessayer"
     },
     "profile": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Configurez votre profil",
-      "addPhoto": "Ajouter une photo (facultatif)",
+      "addPhoto": "Ajouter une photo",
+      "changePhoto": "Changer de photo",
       "removePhoto": "Supprimer",
       "nameLabel": "Nom complet",
       "errorNameTooLong": "Le nom doit comporter au maximum 100 caractères",
@@ -59,7 +83,6 @@
       "photoSourceChooseFromLibrary": "Choisir dans la bibliothèque"
     },
     "goal": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Quel est votre objectif ?",
       "subtitle": "Votre coach l'utilisera pour personnaliser vos séances.",
       "optionLoseWeight": "Perdre du poids",
@@ -68,40 +91,65 @@
       "optionGeneralWellness": "Bien-être général"
     },
     "experience": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Quel est votre niveau d'expérience ?",
-      "subtitle": "Votre coach l'utilisera pour personnaliser vos séances.",
+      "subtitle": "Cela aide votre coach à choisir la bonne charge de départ",
       "optionBeginner": "Débutant",
       "optionIntermediate": "Intermédiaire",
-      "optionAdvanced": "Avancé"
+      "optionAdvanced": "Avancé",
+      "descriptionBeginner": "Nouveau dans l'entraînement, ou reprise après une longue pause",
+      "descriptionIntermediate": "Vous vous entraînez régulièrement et connaissez les exercices de base",
+      "descriptionAdvanced": "Des années d'entraînement régulier, à l'aise pour planifier vos propres séances"
     },
     "plan": {
-      "stepIndicator": "Étape {{step}} sur 4",
       "title": "Votre forfait d'adhésion",
       "note": "Ce forfait a été défini par votre salle. Contactez-la pour le modifier.",
-      "perMonth": "/ mois",
-      "perYear": "/ an",
+      "perMonth": "par mois",
+      "perYear": "par an",
       "durationDays_one": "{{count}} jour",
       "durationDays_other": "{{count}} jours",
       "noFixedDuration": "Pas de durée fixe",
-      "activeFrom": "Actif depuis : {{date}}",
-      "expires": "Expire le : {{date}}",
       "noExpiry": "Pas d'expiration",
-      "errorLoadFailed": "Impossible de charger votre forfait. Vérifiez votre connexion et réessayez.",
       "errorNoPlanAssigned": "Aucun forfait assigné pour le moment. Contactez votre coach ou le gérant de la salle.",
       "errorSaveFailed": "Impossible d'enregistrer votre profil. Vérifiez votre connexion et réessayez.",
-      "confirmButton": "Confirmer et commencer"
-    }
+      "confirmButton": "Confirmer et commencer",
+      "durationLabel": "Durée",
+      "activeFromLabel": "Actif depuis",
+      "expiresLabel": "Expire",
+      "priceSpokenPerMonth": "{{amount}} par mois",
+      "priceSpokenPerYear": "{{amount}} par an"
+    },
+    "optionLabel": "{{name}}, {{position}} sur {{count}}",
+    "optionLabelDescribed": "{{name}}, {{description}}, {{position}} sur {{count}}"
   },
   "profile": {
     "title": "Profil",
+    "sections": {
+      "account": "Compte",
+      "preferences": "Préférences"
+    },
     "editProfile": "Modifier le profil",
     "bodyProfile": "Profil corporel",
     "logProgressEntry": "Enregistrer une entrée de progression",
+    "changePhoto": "Changer la photo",
     "phoneNotEditable": "Contactez votre salle pour changer votre numéro",
     "language": "Langue",
-    "languageEn": "EN",
-    "languageFr": "FR",
+    "languageEn": "English",
+    "languageFr": "Français",
+    "appearance": {
+      "title": "Apparence",
+      "system": "Système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "textSize": {
+      "title": "Taille du texte",
+      "small": "Petite",
+      "standard": "Normale",
+      "large": "Grande",
+      "xlarge": "Très grande",
+      "sampleTitle": "Cours haut du corps",
+      "sample": "Voici l'aspect du texte dans toute l'application."
+    },
     "history": "Historique",
     "logOut": "Se déconnecter",
     "logOutConfirmTitle": "Se déconnecter de GymOS ?",
@@ -114,16 +162,56 @@
       "quietGymAlertsDescription": "Soyez averti quand votre salle est assez calme pour un entraînement tranquille.",
       "classReminder": "Rappels de cours",
       "classReminderDescription": "Recevez un rappel avant le début de vos cours réservés."
+    },
+    "errorLoadTitle": "Impossible de charger votre profil",
+    "version": "Version {{version}}",
+    "privacy": "Politique de confidentialité",
+    "anonymousOffline": "Vous êtes hors ligne. Connectez-vous pour modifier ce réglage.",
+    "stats": {
+      "goalCaption_one": "jour par semaine",
+      "goalCaption_other": "jours par semaine",
+      "goalSpoken_one": "Objectif hebdomadaire, {{count}} jour par semaine",
+      "goalSpoken_other": "Objectif hebdomadaire, {{count}} jours par semaine",
+      "badgesCaption_one": "badge obtenu",
+      "badgesCaption_other": "badges obtenus",
+      "badgesSpoken_one": "{{count}} badge obtenu",
+      "badgesSpoken_other": "{{count}} badges obtenus"
     }
   },
   "notifications": {
     "title": "Notifications",
-    "empty": "Aucune notification pour le moment.",
-    "errorLoadFailed": "Impossible de charger vos notifications. Vérifiez votre connexion et réessayez."
+    "summary": {
+      "unread_one": "{{count}} non lue",
+      "unread_other": "{{count}} non lues",
+      "allRead": "Vous êtes à jour"
+    },
+    "emptyTitle": "Aucune notification pour le moment.",
+    "empty": "Les rappels de cours et les mises à jour de paiement apparaissent ici.",
+    "errorLoadTitle": "Impossible de charger vos notifications",
+    "errorLoadBody": "Vérifiez votre connexion et réessayez.",
+    "errorLoadOffline": "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
+    "errorMarkReadFailed": "Impossible de la marquer comme lue. Vérifiez votre connexion et réessayez.",
+    "capNote": "Vos {{limit}} dernières notifications sont affichées.",
+    "type": {
+      "n01": "Rappel d'abonnement",
+      "n02": "Rappel d'abonnement",
+      "n03": "Abonnement expiré",
+      "n04": "Paiement confirmé",
+      "n05": "Paiement échoué",
+      "n06": "Salle calme",
+      "n07": "Rappel de cours",
+      "n08": "Rappel de flamme",
+      "unknown": "Notification"
+    },
+    "row": {
+      "labelUnread": "Non lue, {{type}}, {{title}}, {{body}}, {{when}}",
+      "labelRead": "{{type}}, {{title}}, {{body}}, {{when}}",
+      "when": "{{day}} à {{time}}"
+    }
   },
   "checkin": {
     "title": "Enregistrement",
-    "instruction": "Visez le QR code de votre salle",
+    "instruction": "Visez le QR code de votre salle. Pas d'appareil photo ? Voyez l'accueil.",
     "scanningTrouble": "Des difficultés ? Rapprochez-vous du QR code.",
     "permissionDeniedTitle": "Accès à l'appareil photo requis",
     "permissionDeniedBody": "GymOS a besoin d'accéder à votre appareil photo pour scanner les QR codes.",
@@ -143,7 +231,24 @@
     "payNow": "Payer maintenant",
     "offlineVerifyTitle": "Entrée enregistrée — votre séance sera vérifiée",
     "offlineVerifyBody": "Nous confirmerons votre séance payante dès que vous serez de nouveau en ligne. Si aucune n'est trouvée, nous vous le dirons sur l'écran d'accueil.",
-    "sessionSeeFrontDesk": "Voir l'accueil"
+    "sessionSeeFrontDesk": "Voir l'accueil",
+    "offlineBanner": "Vous êtes hors ligne. L'enregistrement fonctionne toujours.",
+    "a11y": {
+      "cameraLabel": "Appareil photo. Visez le QR code à l'entrée de la salle avec votre téléphone.",
+      "permissionPendingLabel": "Vérification de l'accès à l'appareil photo",
+      "permissionDeniedLabel": "L'accès à l'appareil photo est désactivé",
+      "openSettingsHint": "Ouvre les réglages du téléphone pour activer l'appareil photo",
+      "dismissHint": "Appuyez deux fois pour scanner à nouveau"
+    },
+    "announce": {
+      "scanning": "Scan en cours",
+      "moveCloser": "Rapprochez-vous",
+      "wrongQr": "Code non reconnu, réessayez",
+      "checkedIn": "Enregistré, {{time}}",
+      "checkedInNoTime": "Enregistré",
+      "checkedInSyncing": "Enregistré, {{time}}, synchronisation en cours",
+      "checkedInSyncingNoTime": "Enregistré, synchronisation en cours"
+    }
   },
   "home": {
     "welcomeBack": "Content de vous revoir, {{name}}",
@@ -156,46 +261,65 @@
       "noPlan": "Aucun forfait actif"
     },
     "expiresOn": "Expire le {{date}}",
-    "gracePeriodNote": "Expire le {{date}} — vous pouvez encore vous enregistrer",
-    "expiresInDaysPrefix": "Expire dans ",
-    "expiresInDaysSuffix_one": " jour",
-    "expiresInDaysSuffix_other": " jours",
-    "gracePeriodDaysSuffix_one": " jour — vous pouvez encore vous enregistrer",
-    "gracePeriodDaysSuffix_other": " jours — vous pouvez encore vous enregistrer",
+    "expiresInDays_one": "Expire dans {{count}} jour",
+    "expiresInDays_other": "Expire dans {{count}} jours",
     "expiredNote": "Voir l'accueil pour renouveler",
     "noPlanNote": "Contactez votre salle",
+    "hero": {
+      "weeksCaption_one": "semaine d'affilée",
+      "weeksCaption_other": "semaines d'affilée",
+      "daysCaption_one": "jour restant",
+      "daysCaption_other": "jours restants",
+      "sessionsCaption_one": "séance",
+      "sessionsCaption_other": "séances",
+      "sessionsSpoken_one": "{{count}} séance payante disponible",
+      "sessionsSpoken_other": "{{count}} séances payantes disponibles",
+      "graceHeadline": "Vous pouvez encore vous enregistrer",
+      "payPerSession": "Paiement à la séance",
+      "payPerSessionHeadline": "Paiement à la séance"
+    },
+    "header": {
+      "bellUnread_one": "Notifications, {{count}} non lue",
+      "bellUnread_other": "Notifications, {{count}} non lues"
+    },
+    "frontDesk": {
+      "title": "Voir l'accueil",
+      "showThis": "À montrer à l'accueil"
+    },
     "checkIn": "Enregistrement",
     "seeFrontDesk": "Voir l'accueil",
-    "seeFrontDeskTitle": "Renouveler en espèces",
     "seeFrontDeskBody": "Le paiement mobile money de votre salle n'est pas disponible actuellement. Voir l'accueil pour renouveler en espèces.",
     "viewPlan": "Voir le forfait",
     "recentActivity": "Activité récente",
-    "recentActivityEmpty": "Aucune activité pour le moment — enregistrez-vous pour la première fois !",
+    "recentActivityEmpty": "Aucune activité récente",
     "checkedIn": "Enregistré",
-    "paymentRecorded": "Paiement : {{amount}} {{currency}}",
+    "paymentRecorded": "Paiement : {{amount}}",
     "occupancy": {
       "low": "Peu fréquenté",
       "medium": "Moyennement fréquenté",
       "busy": "Fréquenté"
     },
-    "errorLoadFailed": "Impossible de charger vos données. Vérifiez votre connexion et réessayez.",
+    "errorLoadFailed": "Impossible de charger vos données",
+    "errorLoadBody": "Réessayez dans un instant.",
+    "errorOffline": "Vous êtes hors ligne. L'enregistrement fonctionne toujours.",
     "offlineSyncPending": "Enregistrement hors ligne en attente de synchronisation…",
     "renew": "Renouveler",
     "upcomingClasses": "Cours à venir",
     "myWorkoutPlan": "Mon programme d'entraînement",
     "offlineSessionPending": "Enregistrement hors ligne en attente de vérification…",
     "sessionDenied": "Votre entrée du {{when}} n'a pas été comptée — aucune séance payante n'a été trouvée. Voyez l'accueil si c'est une erreur.",
-    "sessionDeniedMore": "+{{count}} autre(s)",
+    "sessionDeniedMore_one": "+{{count}} autre",
+    "sessionDeniedMore_other": "+{{count}} autres",
     "sessions": {
       "coveredToday": "Aujourd'hui couvert",
       "ready_one": "{{count}} séance payante · à utiliser avant le {{date}}",
       "ready_other": "{{count}} séances payantes · à utiliser avant le {{date}}",
       "none": "Aucune séance payante — payez avant de scanner.",
-      "lapseCaption": "Une séance payante non utilisée expire après {{days}} jours."
+      "lapseCaption": "Une séance payante non utilisée expire après {{days}} jours.",
+      "free": "Gratuite"
     },
     "paySession": "Payer une séance",
-    "sessionPaymentRecorded": "Paiement de séance : {{amount}} {{currency}}",
-    "sessionDeniedGotIt": "Compris",
+    "sessionPaymentRecorded": "Paiement de séance : {{amount}}",
     "rewards": {
       "title": "Récompenses",
       "headline_one": "Séance gratuite gagnée — valable {{count}} jour",
@@ -224,10 +348,22 @@
     "tabAvailable": "Disponibles",
     "tabMyBookings": "Mes réservations",
     "offlineBanner": "Vous êtes hors ligne — impossible de réserver un cours pour le moment",
+    "dayHeader": "{{day}}, {{date}}",
+    "strip": {
+      "label": "Choisir un jour",
+      "cell": "{{date}}",
+      "cellToday": "{{date}}, aujourd'hui"
+    },
     "available": {
-      "empty": "Aucun cours programmé à venir. Revenez bientôt.",
-      "errorLoadFailed": "Impossible de charger les cours. Vérifiez votre connexion et réessayez.",
-      "capacityFormat": "{{booked}}/{{capacity}}",
+      "emptyTitle": "Rien de programmé pour l'instant",
+      "empty": "Quand votre salle programme des cours, ils apparaissent ici. Revenez bientôt.",
+      "errorTitle": "Impossible de charger les cours",
+      "errorLoadFailed": "Le programme ne s'est pas chargé. Réessayez dans un instant.",
+      "spotsLeft_one": "{{count}} place restante",
+      "spotsLeft_other": "{{count}} places restantes",
+      "meta": "{{coach}} · {{spots}}",
+      "rowLabel": "{{name}}, {{time}}, {{meta}}",
+      "rowLabelExpanded": "{{name}}, {{time}}, {{meta}}. {{description}}",
       "book": "Réserver",
       "full": "Complet",
       "booked": "Réservé",
@@ -237,9 +373,11 @@
       "refreshError": "Impossible d'actualiser les cours. Affichage de la dernière liste chargée."
     },
     "bookings": {
-      "empty": "Vous n'avez encore réservé aucun cours.",
-      "browseAvailable": "Voir les cours disponibles",
-      "errorLoadFailed": "Impossible de charger vos réservations. Vérifiez votre connexion et réessayez.",
+      "emptyTitle": "Aucune réservation",
+      "empty": "Les cours que vous réservez apparaissent ici.",
+      "browseAvailable": "Voir les disponibles",
+      "errorTitle": "Impossible de charger vos réservations",
+      "errorLoadFailed": "Vos réservations ne se sont pas chargées. Réessayez dans un instant.",
       "cancel": "Annuler",
       "cancellationClosed": "Annulation fermée",
       "cancelled": "Annulé",
@@ -255,19 +393,36 @@
     "viewPlan": "Voir le forfait",
     "tabPayments": "Paiements",
     "tabCheckins": "Enregistrements",
+    "dateTime": "{{date}} à {{time}}",
+    "refreshFailed": "Impossible d'actualiser. Affichage de ce qui était chargé.",
+    "errorLoadBody": "Vérifiez votre connexion et réessayez.",
+    "errorLoadOffline": "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
+    "summary": {
+      "checkins_one": "{{count}} enregistrement ce mois-ci",
+      "checkins_other": "{{count}} enregistrements ce mois-ci",
+      "checkinsAtLeast": "{{count}}+ enregistrements ce mois-ci",
+      "lastPayment": "Dernier paiement de {{amount}} le {{date}}"
+    },
     "payments": {
       "empty": "Aucun paiement enregistré pour le moment.",
       "planUnavailable": "Forfait non disponible",
-      "loading": "Chargement de vos paiements…",
       "errorLoadFailed": "Impossible de charger vos paiements. Vérifiez votre connexion et réessayez.",
       "registrationFee": "Frais d'inscription",
-      "sessionLabel": "Séance"
+      "sessionLabel": "Séance",
+      "meta": "{{when}} · {{plan}} · {{method}}",
+      "rowLabel": "{{amount}}, {{status}}, {{meta}}",
+      "errorLoadTitle": "Impossible de charger vos paiements",
+      "emptyTitle": "Aucun paiement"
     },
     "checkins": {
       "empty": "Aucun enregistrement pour le moment. Scannez le QR code de votre salle pour commencer.",
       "checkInButton": "Enregistrement",
       "durationFormat": "{{hours}} h {{minutes}} min",
-      "errorLoadFailed": "Impossible de charger vos enregistrements. Vérifiez votre connexion et réessayez."
+      "errorLoadFailed": "Impossible de charger vos enregistrements. Vérifiez votre connexion et réessayez.",
+      "checkedIn": "Enregistrement",
+      "meta": "{{when}} · {{gym}}",
+      "errorLoadTitle": "Impossible de charger vos enregistrements",
+      "emptyTitle": "Aucun enregistrement"
     }
   },
   "plan": {
@@ -284,7 +439,11 @@
       "coachInclusive": "Formule mensuelle incluant des séances programmées avec un coach assigné",
       "classOnly": "Accès aux cours programmés uniquement ; pas d'accès général à la salle"
     },
-    "priceLabel": "Prix",
+    "pricePerMonth": "{{price}} par mois",
+    "pricePerYear": "{{price}} par an",
+    "pricePerDay": "{{price}} par jour",
+    "pricePerPeriodLabel": "Prix par période",
+    "pricePerDayLabel": "Prix par jour",
     "durationLabel": "Durée",
     "durationDays_one": "{{count}} jour",
     "durationDays_other": "{{count}} jours",
@@ -292,31 +451,29 @@
     "activeFromLabel": "Actif depuis",
     "expiryLabel": "Expire",
     "noExpiry": "Pas d'expiration",
-    "billingLabel": "Facturation",
-    "billingMonthly": "Mensuelle",
-    "billingAnnual": "Annuelle",
     "accessLabel": "Accès",
-    "errorLoadFailed": "Impossible de charger votre forfait. Vérifiez votre connexion et réessayez.",
+    "errorLoadTitle": "Impossible de charger votre forfait",
+    "errorLoadFailed": "Vérifiez votre connexion et réessayez.",
+    "errorLoadOffline": "Vous êtes hors ligne. Reconnectez-vous et réessayez.",
     "errorNoSubscription": "Aucun forfait enregistré pour le moment. Contactez votre salle."
   },
   "paymentDetail": {
     "title": "Reçu de paiement",
     "memberLabel": "Membre",
-    "gymLabel": "Salle",
     "planLabel": "Forfait",
     "planUnavailable": "Forfait non disponible",
-    "amountLabel": "Montant",
     "methodLabel": "Méthode",
-    "dateLabel": "Date",
+    "dateTimeLabel": "Date et heure",
+    "dateTime": "{{date}} à {{time}}",
     "referenceLabel": "Référence",
     "noReference": "Aucune référence",
     "actorLabel": "Enregistré par",
-    "unknownActor": "—",
-    "statusLabel": "Statut",
-    "errorLoadFailed": "Impossible de charger ce reçu. Vérifiez votre connexion et réessayez.",
+    "errorLoadTitle": "Impossible de charger ce reçu",
+    "errorLoadFailed": "Vérifiez votre connexion et réessayez.",
     "registrationFee": "Frais d'inscription",
     "forLabel": "Pour",
     "sessionFor": "Séance",
+    "sessionPlan": "Séance — {{plan}}",
     "useByLabel": "À utiliser avant le",
     "usedOnLabel": "Utilisée le"
   },
@@ -340,12 +497,14 @@
     "bodyProfile": {
       "title": "Votre profil corporel",
       "subtitle": "Facultatif — aide votre coach à personnaliser votre plan. Vous pouvez passer cette étape et la compléter plus tard.",
+      "subtitleFromProfile": "Facultatif — aide votre coach à personnaliser votre plan.",
       "heightLabel": "Taille (cm)",
       "weightLabel": "Poids de départ (kg)",
       "logFirstEntry": "Enregistrer votre première entrée de progression",
       "save": "Enregistrer",
       "skip": "Passer",
       "errorSaveFailed": "Impossible d'enregistrer. Vérifiez votre connexion et réessayez.",
+      "errorLoadFailed": "Impossible de charger vos valeurs enregistrées. Vérifiez votre connexion et réessayez.",
       "errorInvalidInput": "Entrez une valeur valide.",
       "errorRedirectTimedOut": "Cela prend plus de temps que prévu. Vérifiez votre connexion et réessayez."
     },
@@ -363,6 +522,10 @@
       "changePhoto": "Changer la photo",
       "removePhoto": "Supprimer la photo",
       "save": "Enregistrer l'entrée",
+      "saved": "Entrée enregistrée",
+      "saveHelper": "Ajoutez au moins une valeur ou une photo",
+      "photoLabel": "Photo",
+      "photoAdded": "Photo ajoutée",
       "errorSaveFailed": "Impossible d'enregistrer votre entrée. Vérifiez votre connexion et réessayez.",
       "errorInvalidInput": "Vérifiez les valeurs saisies et réessayez."
     },
@@ -370,10 +533,12 @@
       "title": "Progression",
       "currentWeightLabel": "Poids actuel",
       "noWeightYet": "Aucun poids enregistré",
-      "sinceStart": "({{delta}} depuis le début)",
-      "logAction": "+ Enregistrer",
+      "sinceStart": "{{delta}} depuis le début",
+      "logAction": "Enregistrer",
       "chartEmptyState": "Enregistrez au moins deux pesées pour voir votre courbe de progression.",
       "measurementsTitle": "Mesures",
+      "measurementRowLabel": "{{label}} {{value}}, variation {{delta}}",
+      "measurementRowLabelNoChange": "{{label}} {{value}}",
       "waistLabel": "Taille",
       "chestLabel": "Poitrine",
       "hipsLabel": "Hanches",
@@ -385,13 +550,24 @@
       "emptyState": "Enregistrez votre première entrée pour commencer à suivre votre progression.",
       "errorLoadFailed": "Impossible de charger votre progression. Vérifiez votre connexion et réessayez.",
       "offlineSyncPending": "Certaines entrées n'ont pas encore été synchronisées. Elles seront envoyées dès que vous serez à nouveau en ligne.",
-      "showingCachedData": "Affichage des dernières données synchronisées. Reconnectez-vous pour actualiser."
+      "showingCachedData": "Affichage des dernières données synchronisées. Reconnectez-vous pour actualiser.",
+      "emptyTitle": "Aucune entrée pour le moment",
+      "errorLoadTitle": "Impossible de charger votre progression",
+      "chartLabel": "Courbe de poids. De {{first}} à {{latest}}, soit une variation de {{change}}.",
+      "chartPoint": "{{date}} · {{weight}}",
+      "photoLabel": "Photo, {{date}}",
+      "photoLabelPrivate": "Photo, {{date}}, non partagée avec votre coach",
+      "photoLabelFailed": "Photo, {{date}}, impossible à charger",
+      "photoLabelPrivateFailed": "Photo, {{date}}, non partagée avec votre coach, impossible à charger"
     },
     "photoDetail": {
       "shareLabel": "Partager avec le coach",
       "shareDescription": "Votre coach assigné peut voir cette photo tant que le partage est activé.",
       "errorLoadFailed": "Impossible de charger cette photo.",
-      "errorToggleFailed": "Impossible de mettre à jour le partage. Vérifiez votre connexion et réessayez."
+      "errorToggleFailed": "Impossible de mettre à jour le partage. Vérifiez votre connexion et réessayez.",
+      "title": "Photo de progression",
+      "photoLabel": "Photo de progression, {{date}}",
+      "photoLabelUndated": "Photo de progression"
     },
     "entries": {
       "title": "Toutes les entrées",
@@ -410,52 +586,61 @@
       "deleteErrorTitle": "Suppression impossible",
       "deleteErrorBody": "Vérifiez votre connexion et réessayez.",
       "requiresConnectivity": "Vous êtes hors ligne. Reconnectez-vous pour supprimer des entrées.",
-      "errorLoadFailed": "Impossible de charger vos entrées. Vérifiez votre connexion et réessayez."
+      "errorLoadFailed": "Vérifiez votre connexion et réessayez.",
+      "summary_one": "{{count}} entrée, la plus récente d'abord",
+      "summary_other": "{{count}} entrées, les plus récentes d'abord",
+      "emptyTitle": "Rien d'enregistré pour le moment",
+      "errorLoadTitle": "Impossible de charger vos entrées",
+      "deleteLabel": "Supprimer l'entrée du {{date}}"
     }
   },
   "workoutPlan": {
     "screen": {
       "title": "Programme d'entraînement",
       "emptyState": "Aucun programme d'entraînement pour le moment.",
+      "emptyTitle": "Votre programme apparaîtra ici",
       "setsReps": "{{sets}} séries × {{reps}} répétitions",
       "noteLine": "Note : « {{note}} »",
       "markComplete": "Marquer comme terminé",
       "markAllComplete": "Tout marquer comme terminé",
       "completedCount_one": "Terminé {{count}} fois, dernière fois le {{date}}",
       "completedCount_other": "Terminé {{count}} fois, dernière fois le {{date}}",
-      "errorLoadFailed": "Impossible de charger votre programme. Vérifiez votre connexion et réessayez.",
+      "summary_one": "{{count}} exercice",
+      "summary_other": "{{count}} exercices",
+      "noExercises": "Aucun exercice dans ce programme pour le moment",
+      "markCompleteLabel": "Marquer {{name}} comme terminé",
+      "errorLoadTitle": "Impossible de charger votre programme",
+      "errorLoadFailed": "Vérifiez votre connexion et réessayez.",
       "errorMarkFailed": "Impossible de marquer cet exercice comme terminé. Réessayez.",
       "showingCachedData": "Affichage des dernières données synchronisées. Reconnectez-vous pour actualiser."
     }
   },
   "renew": {
     "title": "Renouveler l'adhésion",
-    "plan": "Forfait",
-    "price": "Prix",
     "payerPhone": "Paiement avec",
     "payerPhoneHint": "Utilise votre numéro enregistré par défaut — modifiez-le si vous payez depuis un autre téléphone.",
     "confirmButton": "Confirmer le renouvellement",
     "sendingPaymentRequest": "Envoi de la demande de paiement…",
     "pending": {
-      "title": "Demande de paiement envoyée",
-      "description": "Vérifiez votre téléphone et approuvez l'invite pour terminer votre renouvellement.",
-      "stillWaiting": "En attente de confirmation… cela peut prendre une minute.",
+      "stillWaiting": "En attente de confirmation. Cela peut prendre une minute.",
       "failed": "Ce paiement n'a pas été approuvé. Vous pouvez réessayer."
     },
     "success": {
-      "title": "Renouvellement terminé !",
+      "title": "Renouvellement terminé",
       "description": "Votre adhésion a été renouvelée.",
       "doneButton": "Terminé"
     },
     "errors": {
-      "loadFailed": "Impossible de charger votre forfait. Vérifiez votre connexion et réessayez.",
+      "loadFailed": "Vérifiez votre connexion et réessayez.",
       "noActivePlan": "Aucun forfait enregistré. Contactez votre salle.",
       "notEligible": "Votre adhésion n'a pas besoin d'être renouvelée pour le moment.",
       "paymentAlreadyPending": "Vous avez déjà une demande de paiement en cours. Vérifiez votre téléphone ou patientez un instant.",
       "initiateFailed": "Un problème est survenu. Réessayez.",
       "gymCredentialsUnavailable": "La connexion de paiement de votre salle ne fonctionne pas actuellement. Voir l'accueil pour renouveler en espèces.",
       "mobileMoneyDisabled": "Le renouvellement par mobile money n'est pas disponible actuellement. Voir l'accueil pour renouveler en espèces.",
-      "payerPhoneInvalid": "Entrez un numéro de téléphone valide"
+      "payerPhoneInvalid": "Entrez un numéro de téléphone valide",
+      "loadTitle": "Impossible de charger votre forfait",
+      "noPlanTitle": "Aucun forfait à renouveler"
     }
   },
   "suspended": {
@@ -463,17 +648,32 @@
   },
   "awaitingRegistration": {
     "title": "Inscription non terminée",
-    "message": "Votre inscription n'est pas encore terminée. Veuillez contacter votre salle pour la finaliser.",
+    "message": "Votre salle finalise votre inscription. Passez à l'accueil, puis vérifiez à nouveau.",
     "checkAgain": "Vérifier à nouveau",
     "checking": "Vérification…",
     "stillAwaiting": "Votre inscription n'est toujours pas terminée.",
-    "refreshFailed": "Vérification impossible pour le moment. Veuillez réessayer."
+    "refreshFailed": "Vérification impossible pour le moment. Veuillez réessayer.",
+    "steps": {
+      "phoneVerified": "Téléphone vérifié",
+      "registration": "Inscription auprès de votre salle",
+      "membership": "Votre abonnement",
+      "youAreHere": "Vous êtes ici"
+    },
+    "states": {
+      "done": "fait",
+      "next": "à venir"
+    },
+    "stepLabel": "{{title}}, {{state}}"
   },
   "paySession": {
     "title": "Payer une séance",
-    "confirmButton": "Payer {{amount}} {{currency}}",
+    "payerPhone": "Paiement avec",
+    "payerPhoneHint": "Utilise votre numéro enregistré par défaut — modifiez-le si vous payez depuis un autre téléphone.",
+    "confirmButton": "Payer {{amount}}",
+    "sendingPaymentRequest": "Envoi de la demande de paiement…",
     "pending": {
-      "description": "Vérifiez votre téléphone et validez la demande pour payer votre séance."
+      "stillWaiting": "En attente de confirmation. Cela peut prendre une minute.",
+      "failed": "Ce paiement n'a pas été approuvé. Vous pouvez réessayer."
     },
     "success": {
       "title": "Séance payée",
@@ -481,7 +681,7 @@
       "scanButton": "Scanner maintenant"
     },
     "errors": {
-      "loadFailed": "Impossible de charger votre abonnement. Vérifiez votre connexion et réessayez.",
+      "loadFailed": "Vérifiez votre connexion et réessayez.",
       "notAvailable": "Le paiement d'une séance dans l'application n'est pas disponible pour le moment. Rendez-vous à l'accueil.",
       "chargingDisabled": "Cette salle ne facture pas à la séance pour le moment.",
       "planNotPerSession": "Votre abonnement ne nécessite pas de séance payante.",
@@ -489,9 +689,39 @@
       "alreadyInProgress": "Vous avez déjà un paiement de séance en cours. Vérifiez votre téléphone ou patientez un instant.",
       "noProvider": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",
       "mobileMoneyDisabled": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",
-      "initiateFailed": "Une erreur s'est produite. Réessayez."
+      "initiateFailed": "Une erreur s'est produite. Réessayez.",
+      "payerPhoneInvalid": "Entrez un numéro de téléphone valide",
+      "loadTitle": "Impossible de charger votre abonnement",
+      "notAvailableTitle": "Rendez-vous à l'accueil"
     },
     "coversDay": "Couvre toute la journée."
+  },
+  "paymentTimeline": {
+    "steps": {
+      "sent": "Demande envoyée",
+      "approve": "Approuvez sur votre téléphone",
+      "confirmed": "Confirmé"
+    },
+    "lines": {
+      "sending": "Envoi vers {{phone}}",
+      "sendingNoPhone": "Envoi de votre demande",
+      "sent": "Envoyée vers {{phone}}",
+      "sentNoPhone": "Envoyée à votre numéro mobile money",
+      "approve": "Confirmez le paiement dans l'invite de votre mobile money. Vous pouvez quitter cet écran ; le paiement continue.",
+      "notApproved": "Non approuvé",
+      "received": "Paiement reçu"
+    },
+    "states": {
+      "done": "terminé",
+      "inProgress": "en cours",
+      "waiting": "en attente de vous",
+      "notYet": "pas encore",
+      "notApproved": "non approuvé"
+    },
+    "stepLabel": "{{title}}, {{state}}",
+    "announce": {
+      "sent": "Demande envoyée. Approuvez le paiement sur votre téléphone."
+    }
   },
   "engage": {
     "ring": {
@@ -511,8 +741,8 @@
         "fresh_one": "Nouvelle semaine. {{count}} visite pour fermer votre cercle.",
         "fresh_other": "Nouvelle semaine. {{count}} visites pour fermer votre cercle.",
         "met": "Objectif atteint. Belle semaine.",
-        "metStreak_one": "Objectif atteint. Votre série passera à {{count}} semaine à la fin de la semaine.",
-        "metStreak_other": "Objectif atteint. Votre série passera à {{count}} semaines à la fin de la semaine.",
+        "metStreak_one": "Objectif atteint. Votre flamme passera à {{count}} semaine à la fin de la semaine.",
+        "metStreak_other": "Objectif atteint. Votre flamme passera à {{count}} semaines à la fin de la semaine.",
         "extra_one": "{{count}} visite en plus cette semaine.",
         "extra_other": "{{count}} visites en plus cette semaine."
       },
@@ -529,18 +759,26 @@
       "weeks_one": "{{count}} semaine d'affilée",
       "weeks_other": "{{count}} semaines d'affilée",
       "first": "Première semaine réussie",
-      "firstWeek": "Fermez votre cercle pour lancer votre série.",
-      "startsMonday": "Votre série démarre lundi prochain. Les visites de cette semaine figurent déjà dans votre calendrier.",
+      "firstWeek": "Fermez votre cercle pour allumer votre flamme.",
+      "startsMonday": "Votre flamme s'allume lundi prochain. Les visites de cette semaine figurent déjà dans votre calendrier.",
       "nextShield_one": "Encore {{count}} semaine avant votre prochain bouclier",
       "nextShield_other": "Encore {{count}} semaines avant votre prochain bouclier",
       "shieldMax": "Vous détenez le maximum de {{max}} boucliers.",
       "daily_one": "{{count}} jour d'affilée",
       "daily_other": "{{count}} jours d'affilée",
-      "best_one": "Meilleure série : {{count}} semaine",
-      "best_other": "Meilleure série : {{count}} semaines",
-      "tab": "Série",
-      "off": "Votre série hebdomadaire arrive bientôt.",
-      "title": "Série"
+      "best_one": "Meilleure flamme : {{count}} semaine",
+      "best_other": "Meilleure flamme : {{count}} semaines",
+      "tab": "Flamme",
+      "off": "Votre flamme hebdomadaire arrive bientôt.",
+      "weeksCaption_one": "semaine d'affilée",
+      "weeksCaption_other": "semaines d'affilée",
+      "ringOf": "sur {{goal}}",
+      "errorTitle": "Impossible de charger votre flamme",
+      "title": "Flamme",
+      "badgesRow": {
+        "some": "{{n}} badges sur {{total}}",
+        "none": "Votre premier badge est à une visite"
+      }
     },
     "goal": {
       "title": "Objectif hebdomadaire",
@@ -559,36 +797,41 @@
       },
       "saved": "Objectif enregistré. Commence le {{date}}.",
       "error": "Impossible d'enregistrer votre objectif. Réessayez.",
-      "offline": "Vous êtes hors ligne. Connectez-vous pour changer d'objectif."
+      "offline": "Vous êtes hors ligne. Connectez-vous pour changer d'objectif.",
+      "grabber": "Fermer, poignée de déplacement",
+      "loadError": {
+        "title": "Chargement impossible"
+      }
     },
     "shield": {
       "chip_one": "{{count}} bouclier",
       "chip_other": "{{count}} boucliers",
       "saved": {
-        "week_one": "Votre bouclier a sauvé la semaine du {{date}}. Votre série reste à {{count}} semaine.",
-        "week_other": "Votre bouclier a sauvé la semaine du {{date}}. Votre série reste à {{count}} semaines.",
+        "week_one": "Votre bouclier a sauvé la semaine du {{date}}. Votre flamme reste à {{count}} semaine.",
+        "week_other": "Votre bouclier a sauvé la semaine du {{date}}. Votre flamme reste à {{count}} semaines.",
         "weekShort": "Votre bouclier a sauvé la semaine du {{date}}.",
-        "day": "Votre bouclier a sauvé le {{date}}. Votre série continue."
+        "day": "Votre bouclier a sauvé le {{date}}. Votre flamme continue."
       },
-      "earned": "Vous avez gagné un bouclier. Il évitera qu'une semaine manquée mette fin à votre série.",
+      "earned": "Vous avez gagné un bouclier. Il évitera qu'une semaine manquée mette fin à votre flamme.",
       "explainer": {
-        "title": "Bouclier de série",
-        "body_one": "Chaque tranche de {{count}} semaine d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre série tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas.",
-        "body_other": "Chaque tranche de {{count}} semaines d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre série tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas."
+        "title": "Bouclier de flamme",
+        "holding": "Vous en détenez {{held}} sur {{max}}.",
+        "body_one": "Chaque tranche de {{count}} semaine d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre flamme tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas.",
+        "body_other": "Chaque tranche de {{count}} semaines d'affilée vous rapporte un bouclier. Si vous manquez une semaine, un bouclier maintient votre flamme tout seul. Vous pouvez en détenir {{max}} au maximum. Les boucliers ne s'achètent pas et ne se donnent pas."
       },
       "gotIt": "Compris",
       "mascot": ""
     },
     "comeback": {
       "title": "On s'y remet",
-      "best_one": "Votre meilleure série : {{count}} semaine. Elle reste à votre palmarès.",
-      "best_other": "Votre meilleure série : {{count}} semaines. Elle reste à votre palmarès.",
+      "best_one": "Votre meilleure flamme : {{count}} semaine. Elle reste à votre palmarès.",
+      "best_other": "Votre meilleure flamme : {{count}} semaines. Elle reste à votre palmarès.",
       "goal": "Venez {{n}} fois en {{days}} jours pour reprendre votre élan.",
       "progress": "{{done}} visites sur {{total}}",
       "windowRestart": "Vos {{days}} jours repartent à votre prochaine visite.",
       "restored": {
         "title": "Vous voilà de retour.",
-        "body": "Votre nouvelle série démarre la première semaine où vous fermez votre cercle."
+        "body": "Votre nouvelle flamme s'allume la première semaine où vous fermez votre cercle."
       },
       "mascot": ""
     },
@@ -629,8 +872,8 @@
         "pending_other": "{{count}} jours, puis {{next}} dès le {{date}}"
       },
       "reminder": {
-        "label": "Rappel de série",
-        "helper": "Un rappel à {{time}}, seulement quand une visite aujourd'hui permet de garder votre semaine ou votre série."
+        "label": "Rappel de flamme",
+        "helper": "Un rappel à {{time}}, seulement quand une visite aujourd'hui permet de garder votre semaine ou votre flamme."
       },
       "anonymous": {
         "label": "Apparaître comme Anonyme dans le classement de la salle",
@@ -658,10 +901,10 @@
     },
     "home": {
       "error": "Impossible de charger votre semaine. Tirez pour actualiser.",
-      "settleError": "Impossible de mettre à jour votre série pour l'instant. Nous réessaierons.",
+      "settleError": "Impossible de mettre à jour votre flamme pour l'instant. Nous réessaierons.",
       "line": {
-        "streak_one": "Série de {{count}} semaine",
-        "streak_other": "Série de {{count}} semaines",
+        "streak_one": "Flamme de {{count}} semaine",
+        "streak_other": "Flamme de {{count}} semaines",
         "week": "{{done}} sur {{goal}} cette semaine"
       },
       "rank": "Rang {{n}} sur {{total}} ce mois-ci"
@@ -697,8 +940,10 @@
       },
       "offline": {
         "banner": "Vous êtes hors ligne. Dernier calendrier enregistré affiché.",
+        "noneTitle": "Ce mois n'est pas encore enregistré",
         "none": "Ce mois n'est pas encore enregistré sur votre téléphone. Connectez-vous pour le voir."
       },
+      "errorTitle": "Impossible de charger votre calendrier",
       "error": "Impossible de charger votre calendrier. Tirez pour actualiser.",
       "cell": {
         "hours_one": "{{count}} h",
@@ -744,7 +989,8 @@
       },
       "footnote": "Chaque jour de visite compte une fois. Le classement repart à zéro le 1er. Pour le plaisir : le classement ne rapporte aucun prix.",
       "toggle": {
-        "label": "Apparaître comme Anonyme dans le classement de la salle"
+        "label": "Apparaître comme Anonyme dans le classement de la salle",
+        "name": "Apparaître comme Anonyme"
       },
       "visible": {
         "self": "Les autres membres vous voient sous le nom {{label}}."
@@ -769,6 +1015,7 @@
         "banner": "Vous êtes hors ligne. Dernier classement enregistré affiché."
       },
       "error": {
+        "title": "Chargement impossible",
         "short": "Chargement impossible. Touchez pour réessayer.",
         "full": "Impossible de charger le classement. Tirez pour actualiser."
       }
@@ -799,11 +1046,16 @@
         "first": "Venez une fois pour l'obtenir",
         "visits_one": "Encore {{count}} visite",
         "visits_other": "Encore {{count}} visites",
-        "weeks": "Gardez une série pendant 4 semaines",
+        "weeks": "Gardez votre flamme pendant 4 semaines",
         "weeksProgress": "{{n}} semaines sur 4"
       },
       "grantsNothing": "Les badges sont pour vous. Ils ne débloquent rien.",
       "error": "Impossible de charger vos badges. Tirez pour actualiser.",
+      "errorTitle": "Impossible de charger vos badges",
+      "errorBody": "Vérifiez votre connexion, puis réessayez.",
+      "offline": {
+        "banner": "Vous êtes hors ligne. Les badges enregistrés sur votre téléphone s'affichent."
+      },
       "sheet": {
         "close": "Fermer"
       },
@@ -820,9 +1072,27 @@
       "body_other": "Venez aujourd'hui : encore {{count}} visites pour fermer votre cercle."
     },
     "daily": {
-      "title": "Votre série de {{n}} jours",
+      "title": "Votre flamme de {{n}} jours",
       "body": "Venez aujourd'hui pour la prolonger."
     },
     "mascot": ""
+  },
+  "controls": {
+    "positionOf": "{{index}} sur {{count}}"
+  },
+  "spoken": {
+    "weeksInARow_one": "{{count}} semaine d'affilée",
+    "weeksInARow_other": "{{count}} semaines d'affilée",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "seconds_one": "{{count}} seconde",
+    "seconds_other": "{{count}} secondes",
+    "countdown": "{{minutes}} {{seconds}}",
+    "kilograms_one": "{{value}} kilogramme",
+    "kilograms_other": "{{value}} kilogrammes",
+    "rank": "Rang {{rank}} sur {{total}}",
+    "amountFcfa_one": "{{amount}} franc CFA",
+    "amountFcfa_many": "{{amount}} francs CFA",
+    "amountFcfa_other": "{{amount}} francs CFA"
   }
 }

@@ -1,3 +1,4 @@
+import { formatWithLocale, intlLocale } from '@/lib/localeFormat';
 import type { SetWeeklyGoalOutcome, WeeklyGoal } from '@/services/weeklyGoal';
 
 /** Story 30.1 (FR-219, FR-232; MA-23 and the MA-12 Training row): the pure view model of the weekly goal sheet and the Profile row. The screens
@@ -59,9 +60,8 @@ export interface SheetInput {
   language: string;
 }
 
-export function intlLocale(language: string): string {
-  return language === 'fr' ? 'fr-FR' : 'en-GB';
-}
+// Story 33.1: `intlLocale` lives in `lib/localeFormat.ts` now; it is re-exported so existing importers keep working.
+export { intlLocale };
 
 export function parseDateOnly(value: string): Date {
   const [year, month, day] = value.split('-').map(Number);
@@ -69,7 +69,7 @@ export function parseDateOnly(value: string): Date {
 }
 
 function part(date: Date, locale: string, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(date);
+  return formatWithLocale(date, locale, { ...options, timeZone: 'UTC' });
 }
 
 /** "24 Nov" / "24 novembre" for a `YYYY-MM-DD` date. A date-only string has no time zone: it is formatted as the UTC calendar day it names. French spells

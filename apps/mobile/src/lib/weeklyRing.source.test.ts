@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { spacingTokens } from '@/constants/tokens';
 
 // Story 30.4: the mobile Vitest has no renderer (node environment), so the rules a render test would pin are pinned on the source: no literal sentence
 // in the screen or its pieces (FR-232), no date library or day arithmetic to derive a week (NFR-028), the goal hint flag written by the sheet and read
@@ -22,10 +23,33 @@ function literalSentences(code: string): string[] {
   return [...quoted, ...jsxText];
 }
 
+// Story 36.1: Profile is the screen (composition), the hook that holds its logic and the prop-only pieces under components/profile. Every scan that named profile.tsx
+// names all of them, so no piece escapes.
+// Story 36.2: ProfileBodyRows moved into the Training piece, and the redesign added the stat strip, the skeleton, the version line and the switch slot; the stats and layout
+// rules and the announce hook are Profile files too.
+const PROFILE_PIECES = [
+  'components/profile/ProfileAccountRows.tsx',
+  'components/profile/ProfileEditSection.tsx',
+  'components/profile/ProfileIdentity.tsx',
+  'components/profile/ProfileLogOutRow.tsx',
+  'components/profile/ProfileMenu.tsx',
+  'components/profile/ProfileNoticeModal.tsx',
+  'components/profile/ProfileNotifications.tsx',
+  'components/profile/ProfilePreferences.tsx',
+  'components/profile/ProfileSkeleton.tsx',
+  'components/profile/ProfileStatStrip.tsx',
+  'components/profile/ProfileSwitchBlock.tsx',
+  'components/profile/ProfileToast.tsx',
+  'components/profile/ProfileTrainingRows.tsx',
+  'components/profile/ProfileVersionLine.tsx',
+  'components/profile/profileStyles.ts',
+];
+
+const PROFILE_FILES = ['app/(tabs)/profile.tsx', 'hooks/use-profile.ts', 'hooks/use-announce-on-change.ts', 'lib/profileStats.ts', 'lib/profileLayout.ts', ...PROFILE_PIECES];
+
 const SCREEN_FILES = [
   'app/(tabs)/index.tsx',
   'components/WeeklyRingCard.tsx',
-  'components/GoalRing.tsx',
   'hooks/use-home-engagement.ts',
   'hooks/use-focus-toast.ts',
   'lib/weeklyRing.ts',
@@ -34,6 +58,9 @@ const SCREEN_FILES = [
   'components/AtRiskHint.tsx',
   'components/CalendarGrid.tsx',
   'components/CalendarDayCell.tsx',
+  // Story 35.3: the month bar and the calendar's pure layout rules. Same rules: no sentence, no date construction.
+  'components/MonthBar.tsx',
+  'lib/calendarLayout.ts',
   'hooks/use-calendar.ts',
   'hooks/use-at-risk-pulse.ts',
   'lib/calendarView.ts',
@@ -43,16 +70,32 @@ const SCREEN_FILES = [
   'components/LeaderboardRow.tsx',
   'components/LeaderboardNotice.tsx',
   'components/LeaderboardHomeCard.tsx',
+  // Story 35.7: the own-rank block and the pure rule behind it (the numeral and the sentence are the own row's fields). Same rules.
+  'components/OwnRankBlock.tsx',
+  'lib/leaderboardOwnRank.ts',
   'hooks/use-leaderboard.ts',
   'hooks/use-leaderboard-notice.ts',
   'hooks/use-home-leaderboard.ts',
   'lib/leaderboardView.ts',
+  // Story 35.8: the goal sheet's pill and its pure font-scale rule (the sheet itself, app/goal.tsx, builds no date and holds no sentence either). Same rules.
+  'app/goal.tsx',
+  'components/GoalOption.tsx',
+  'lib/goalSheetLayout.ts',
+  // Story 35.9: the generic Tile (the badge shelf is its only user) and the pure hero, grid-row and column rules. Same rules: no sentence, no date work.
+  'components/Tile.tsx',
+  'lib/badgeShelf.ts',
   // Story 30.7: the milestone celebration, its mini month, its Home hook and view model. Same rules: no sentence in a screen file, no date construction
   // (the mini month goes through lib/calendarGrid.ts).
   'app/celebration/[milestoneId].tsx',
   'components/CelebrationMiniMonth.tsx',
   'hooks/use-home-celebration.ts',
   'lib/celebrationView.ts',
+  // Story 35.10: the celebration's backdrop slot, its empty image slot and its pure layout rules. Same rules: no sentence, no date construction.
+  'components/CelebrationBackdrop.tsx',
+  'components/celebrationBackdropImage.ts',
+  'lib/celebrationLayout.ts',
+  // Story 35.11: the share image's pure dark colour set and logo rule. Same rules: no sentence, no date construction.
+  'lib/shareImageStyle.ts',
   // Story 31.1: the Shield chip, explainer sheet, notice row, comeback card and stamp segments, their view model and the device store of dismissed
   // notices. Same rules: no sentence, no date construction (the one date step goes through lib/calendarGrid.ts), and no Shield or comeback figure
   // derived on the device (the scan below).
@@ -88,6 +131,66 @@ const SCREEN_FILES = [
   'components/HomeStreakLine.tsx',
   'lib/homeStreakLine.ts',
   'lib/engagementGate.ts',
+  // Story 34.3: Home's loading hook and its eleven prop-only pieces. Same rules (no sentence, no date construction). lib/homeView.ts is not scanned: it
+  // legitimately builds dates (its three raw locale calls are in the table of localeFormat.source.test.ts).
+  'hooks/use-home-data.ts',
+  // The Ladder look: Home's bar and week strip, and the header, photo card, pill, stat ring and frames they and the other screens share. Same rules.
+  'components/ladder/AppHeader.tsx',
+  'components/ladder/AuthScreen.tsx',
+  'components/ladder/HomeBar.tsx',
+  'components/ladder/PhotoCard.tsx',
+  'components/ladder/PillButton.tsx',
+  'components/ladder/StatRing.tsx',
+  'components/ladder/StepScreen.tsx',
+  'components/ladder/WeekStrip.tsx',
+  'components/ladder/photos.ts',
+  'components/home/HomeOfflineBanner.tsx',
+  'components/home/HomeDenialNotice.tsx',
+  'components/home/HomeWorkoutSection.tsx',
+  'components/home/HomeUpcomingClasses.tsx',
+  'components/home/HomeRecentActivity.tsx',
+  'components/home/HomeLoadError.tsx',
+  'components/home/HomeToast.tsx',
+  // Story 34.4: the hero replaces the status card and the quick actions; the sessions row is the plain row that took the card's sessions line. The numeral is shared
+  // with the Streak tab (Story 35.4), and its pure rules (lib/homeHero.ts, lib/homeLayout.ts) are scanned too.
+  'components/home/HomeHero.tsx',
+  'components/home/HomeSessionsRow.tsx',
+  'components/CountUpNumeral.tsx',
+  'lib/homeHero.ts',
+  'lib/homeLayout.ts',
+  // Story 34.5: the bell badge and the front-desk sheet (the header, the two notices and the screen are listed above), and the gym branding cache and the
+  // foreground rule. Same rules: no sentence, no date construction. (lib/toastTiming.ts is not scanned: its one sentence is a developer message for the error report.)
+  'components/home/BellBadge.tsx',
+  'components/home/FrontDeskSheet.tsx',
+  // Story 34.6: the stack below the hero (the occupancy meter and row, the session chip, the loyalty progress, the skeleton) and its pure rules and looks. Same rules:
+  // no sentence, no date construction. (lib/homeView.ts is still not scanned; its one remaining raw locale call is in the table of localeFormat.source.test.ts.)
+  'components/home/HomeOccupancy.tsx',
+  'components/home/OccupancyMeter.tsx',
+  'components/home/SessionChip.tsx',
+  'components/home/LoyaltyProgress.tsx',
+  'components/home/HomeSkeleton.tsx',
+  'lib/homeStackSpec.ts',
+  'lib/gymAccentCache.ts',
+  'lib/appForeground.ts',
+  // Story 35.2: Classes. The screen, its two lists, the day strip, the day header, the skeleton, the toast, the empty-image slot and the styles. Same rules: no sentence,
+  // no date construction (every date step is in lib/classDayStrip.ts, which is not scanned here: it is the one place that builds the days).
+  'app/(tabs)/classes/index.tsx',
+  'components/ClassesAvailableList.tsx',
+  'components/ClassesBookingsList.tsx',
+  'components/ClassesDayHeader.tsx',
+  'components/ClassesSkeleton.tsx',
+  'components/ClassesToast.tsx',
+  'components/DayStrip.tsx',
+  'components/classesEmptyImage.ts',
+  'components/classesStyles.ts',
+  // Story 35.4: the Streak tab's hero block, its first-week chip and toast, and the pure rules behind the hero (words from the catalogue, no date work).
+  'components/StreakHero.tsx',
+  'components/StreakChip.tsx',
+  'components/StreakToast.tsx',
+  'lib/streakHero.ts',
+  // Story 36.1: Profile, its hook, its pieces and the pure edit rule. Same rules: no sentence, no date construction.
+  ...PROFILE_FILES,
+  'lib/profileEdit.ts',
 ];
 
 describe('no literal sentence (FR-232)', () => {
@@ -117,7 +220,8 @@ describe('no date library, no week or day arithmetic (NFR-028)', () => {
   it('the screen file does not touch the engagement dates (it hands the member and gym ids to the hook and renders its view)', () => {
     const screen = stripComments(source('app/(tabs)/index.tsx'));
     expect(screen).not.toMatch(/weekStart|weekEnd|dayStartsAt|dayEndsAt|serverNow|gymToday/);
-    expect(screen).toContain('useHomeEngagement(');
+    // Story 34.3: the one call of the hook is in Home's data hook, which the screen composes.
+    expect(stripComments(source('hooks/use-home-data.ts'))).toContain('useHomeEngagement(');
   });
 
   it('only the view model reads the instants, and only to subtract them', () => {
@@ -155,16 +259,22 @@ describe('one settle per focus (closes the 30.3 deferral)', () => {
     expect(hook.match(/loadEngagement\(/g)).toHaveLength(1);
     const screen = stripComments(source('app/(tabs)/index.tsx'));
     expect(screen).not.toMatch(/openEngagement|getMyEngagement/);
-    expect(screen.match(/loadEngagementForHome\(/g)).toHaveLength(1);
+    // Story 34.3: the one load per loadHome is in Home's data hook.
+    expect(stripComments(source('hooks/use-home-data.ts')).match(/loadEngagementForHome\(/g)).toHaveLength(1);
+    expect(screen).not.toMatch(/useHomeEngagement\(|loadEngagementForHome\(/);
   });
 });
 
 describe('one shared pending-toast hook', () => {
   it('Home and Profile both consume the toast through it, and neither calls consumePendingToast itself', () => {
-    for (const path of ['app/(tabs)/index.tsx', 'app/(tabs)/profile.tsx']) {
+    // Story 36.1 retarget: Profile's one `useFocusToast()` is in its hook; the screen and the pieces call neither it nor `consumePendingToast`.
+    for (const path of ['app/(tabs)/index.tsx', 'hooks/use-profile.ts']) {
       const code = stripComments(source(path));
       expect(code).toContain('useFocusToast()');
       expect(code).not.toContain('consumePendingToast');
+    }
+    for (const path of PROFILE_FILES.filter((file) => file !== 'hooks/use-profile.ts')) {
+      expect(stripComments(source(path)), path).not.toMatch(/useFocusToast|consumePendingToast/);
     }
     expect(stripComments(source('hooks/use-focus-toast.ts'))).toContain('consumePendingToast()');
   });
@@ -245,7 +355,7 @@ describe('the calendar reads only what the spec allows', () => {
   });
 
   it('calls the calendar functions from nothing else (no Home, no Profile)', () => {
-    for (const path of ['app/(tabs)/index.tsx', 'app/(tabs)/profile.tsx', 'hooks/use-home-engagement.ts']) {
+    for (const path of ['app/(tabs)/index.tsx', ...PROFILE_FILES, 'hooks/use-home-engagement.ts']) {
       expect(stripComments(source(path))).not.toMatch(/getMyVisitDays|getMyFirstVisitDay|services\/visitDays/);
     }
   });
@@ -264,8 +374,14 @@ describe('Streak tab ring card and Profile row open /calendar (closes the 30.4 c
   });
 
   it('Profile has a "My visits" row inside the Training card, shown only while the engagement area is on', () => {
-    const profile = stripComments(source('app/(tabs)/profile.tsx'));
-    expect(profile).toMatch(/engagementEnabled && \(\s*<Pressable[\s\S]*?router\.push\('\/calendar'\)[\s\S]*?t\('engage\.calendar\.title'\)/);
+    // Story 36.1 retarget: the row is in `components/profile/ProfileTrainingRows.tsx` (its destination is the `onOpenCalendar` callback, whose `router.push('/calendar')` is the
+    // screen's) and the reads are in `hooks/use-profile.ts`. Same gate, same row, same key, same reads.
+    const rows = stripComments(source('components/profile/ProfileTrainingRows.tsx'));
+    // Story 36.2 retarget: the row is a menu row with the same gate, key and callback; the screen's destination is the stable `openCalendar` callback.
+    expect(rows).toMatch(/engagementEnabled && <ProfileMenuRow icon="calendar-blank" title=\{t\('engage\.calendar\.title'\)\}[^>]*onPress=\{onOpenCalendar\}/);
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain("const openCalendar = useCallback(() => router.push('/calendar'), [router]);");
+    expect(stripComments(source('app/(tabs)/profile.tsx'))).toContain('onOpenCalendar={openCalendar}');
+    const profile = stripComments(source('hooks/use-profile.ts'));
     expect(profile).toContain('getMyEngagement');
     expect(profile).toMatch(/setEngagementEnabled\(\(current\) => myVisitsRowAfterRead\(current, result\)\)/);
     expect(profile).toMatch(/readEngagementCache\(sessionUserId, gymId\)/);
@@ -283,7 +399,8 @@ describe('Streak tab ring card and Profile row open /calendar (closes the 30.4 c
 
 describe('the at-risk hint is shared, not copied (Story 30.5)', () => {
   it('Home and the calendar import AtRiskHint, and the pulse and the reduce-motion check live in one hook', () => {
-    const card = stripComments(source('components/WeeklyRingCard.tsx'));
+    // Story 35.4: the import moved with the hero body from WeeklyRingCard.tsx to StreakHero.tsx.
+    const card = stripComments(source('components/StreakHero.tsx'));
     expect(card).toContain("from '@/components/AtRiskHint'");
     expect(card).not.toMatch(/function AtRiskHint|Animated\.|reduceMotion|isReduceMotionEnabled/);
     expect(stripComments(source('components/CalendarPanel.tsx'))).toContain("from '@/components/AtRiskHint'");
@@ -313,6 +430,8 @@ const BOARD_FILES = [
   'components/LeaderboardRow.tsx',
   'components/LeaderboardNotice.tsx',
   'components/LeaderboardHomeCard.tsx',
+  'components/OwnRankBlock.tsx',
+  'lib/leaderboardOwnRank.ts',
   'hooks/use-leaderboard.ts',
   'hooks/use-leaderboard-notice.ts',
   'hooks/use-home-leaderboard.ts',
@@ -377,8 +496,10 @@ describe('the leaderboard service is the only caller of the four RPCs, and touch
   });
 
   it('the Profile toggle never goes through updateMemberPreferences', () => {
-    const profile = stripped('app/(tabs)/profile.tsx');
-    const handler = profile.slice(profile.indexOf('async function handleToggleAnonymous'), profile.indexOf('function renderAnonymousRow'));
+    // Story 36.1 retarget: the handler is in `hooks/use-profile.ts`; its slice now ends at the next function (the row it used to end at is a piece).
+    const profile = stripped('hooks/use-profile.ts');
+    const handler = profile.slice(profile.indexOf('async function handleToggleAnonymous'), profile.indexOf('async function handleRetryNotifications'));
+    expect(handler.length).toBeGreaterThan(100);
     expect(handler).toContain('setLeaderboardVisibility(');
     expect(handler).not.toContain('updateMemberPreferences');
   });
@@ -387,18 +508,22 @@ describe('the leaderboard service is the only caller of the four RPCs, and touch
 describe('the notice: nothing is marked by opening or leaving, and the board waits for the choice', () => {
   it('markLeaderboardNoticeSeen is reached only from the notice hook, through runNoticeChoice', () => {
     expect(stripped('hooks/use-leaderboard-notice.ts')).toMatch(/markSeen: markLeaderboardNoticeSeen/);
-    for (const path of ['app/leaderboard.tsx', 'hooks/use-leaderboard.ts', 'hooks/use-home-leaderboard.ts', 'app/(tabs)/profile.tsx', 'app/(tabs)/index.tsx', 'components/LeaderboardNotice.tsx']) {
+    for (const path of ['app/leaderboard.tsx', 'hooks/use-leaderboard.ts', 'hooks/use-home-leaderboard.ts', ...PROFILE_FILES, 'app/(tabs)/index.tsx', 'components/LeaderboardNotice.tsx']) {
       expect(stripped(path)).not.toContain('markLeaderboardNoticeSeen');
     }
   });
 
   it('the notice component is shared: the route renders it in place and Profile in a full-screen modal that only closes', () => {
     expect(stripped('app/leaderboard.tsx')).toContain('<LeaderboardNotice');
-    const profile = stripped('app/(tabs)/profile.tsx');
+    // Story 36.1 retarget: the modal is `components/profile/ProfileNoticeModal.tsx`, which gets `visible` and `onClose` as props; the screen passes `closeNotice`, the hook's
+    // `() => setNoticeOpen(false)`, so back and Android back still only close the modal.
+    const profile = stripped('components/profile/ProfileNoticeModal.tsx');
     expect(profile).toContain('<LeaderboardNotice');
-    expect(profile).toMatch(/<Modal visible=\{noticeOpen\} animationType="slide" presentationStyle="fullScreen" onRequestClose=\{\(\) => setNoticeOpen\(false\)\}>/);
+    expect(profile).toMatch(/<Modal visible=\{visible\} animationType="slide" presentationStyle="fullScreen" onRequestClose=\{onClose\}>/);
     expect(profile).not.toMatch(/pageSheet|formSheet/);
-    expect(profile).toMatch(/onPress=\{\(\) => setNoticeOpen\(false\)\}/);
+    expect(profile).toMatch(/onPress=\{onClose\}/);
+    expect(stripped('app/(tabs)/profile.tsx')).toMatch(/<ProfileNoticeModal visible=\{profile\.noticeOpen\} onClose=\{profile\.closeNotice\}/);
+    expect(stripped('hooks/use-profile.ts')).toContain('closeNotice: () => setNoticeOpen(false),');
   });
 
   it('gym_leaderboard is called only after the settings say the notice was chosen on', () => {
@@ -414,7 +539,8 @@ describe('the notice: nothing is marked by opening or leaving, and the board wai
   });
 
   it('leaving never calls anything: the screen back button only goes back', () => {
-    expect(stripped('app/leaderboard.tsx')).toMatch(/onPress=\{\(\) => router\.back\(\)\}/);
+    expect(stripped('app/leaderboard.tsx')).toMatch(/onBack=\{\(\) => router\.back\(\)\}/);
+    expect(stripped('app/leaderboard.tsx').match(/router\.back\(\)/g)).toHaveLength(1);
   });
 });
 
@@ -441,7 +567,7 @@ describe('the leaderboard is dark while the engagement area is', () => {
   });
 
   it('Profile reads the settings only when the pure plan says read (the area is on), and clears the row for a dark area', () => {
-    const profile = stripped('app/(tabs)/profile.tsx');
+    const profile = stripped('hooks/use-profile.ts');
     expect(profile.match(/getMyLeaderboardSettings\(/g)).toHaveLength(1);
     expect(profile).toContain('gateFromResult(result)');
     expect(profile).toContain('profileSettingsPlan(gate, myVisitsRowFromCache(deviceCopy))');
@@ -449,13 +575,15 @@ describe('the leaderboard is dark while the engagement area is', () => {
     expect(planAt).toBeGreaterThan(-1);
     expect(planAt).toBeLessThan(profile.indexOf("plan === 'read'"));
     expect(profile.indexOf("plan === 'read'")).toBeLessThan(profile.indexOf('getMyLeaderboardSettings('));
-    expect(profile).toMatch(/engagementEnabled && renderAnonymousRow\(\)/);
+    // Story 36.1 retarget: the gated row is in the Training piece.
+    expect(stripped('components/profile/ProfileTrainingRows.tsx')).toMatch(/engagementEnabled && renderAnonymousRow\(\)/);
   });
 
   it('every consumer follows the same pure functions (gate, Home plan, toggle result, notice result)', () => {
     const screen = stripped('hooks/use-leaderboard.ts');
     const home = stripped('hooks/use-home-leaderboard.ts');
-    const profile = stripped('app/(tabs)/profile.tsx');
+    // Story 36.1 retarget: Profile's toggle and notice handlers are in its hook.
+    const profile = stripped('hooks/use-profile.ts');
     // The screen calls the settings read only past mayCallLeaderboard, and never in a dark area.
     expect(screen).toContain('gateFromResult(engagement)');
     expect(screen.indexOf('if (mayCallLeaderboard(gate))')).toBeGreaterThan(-1);
@@ -516,7 +644,7 @@ describe('placement and registration', () => {
     expect(panel).toBeGreaterThan(card);
     expect(badges).toBeGreaterThan(panel);
     expect(hub).toMatch(/onPress=\{\(\) => router\.push\('\/leaderboard'\)\}/);
-    // Home keeps neither section: one streak line between the quick actions and the Rewards card.
+    // Home keeps neither section: one streak line between the hero and the Rewards card.
     const home = stripped('app/(tabs)/index.tsx');
     expect(home).not.toMatch(/<WeeklyRingSection|<LeaderboardHomeCard/);
     expect(home.indexOf('<HomeStreakLine')).toBeGreaterThan(-1);
@@ -524,13 +652,16 @@ describe('placement and registration', () => {
   });
 
   it('the Profile row sits in the Training card after My visits, under the same enabled gate, and links to the board', () => {
-    const profile = stripped('app/(tabs)/profile.tsx');
-    const visits = profile.indexOf("router.push('/calendar')");
+    // Story 36.1 retarget: the rows are in the Training piece (the link is its `onOpenLeaderboard` callback, `router.push('/leaderboard')` is the screen's) and the row's
+    // view is built in the hook from the pending flag.
+    const profile = stripped('components/profile/ProfileTrainingRows.tsx');
+    const visits = profile.indexOf('onPress={onOpenCalendar}');
     const row = profile.indexOf('engagementEnabled && renderAnonymousRow()');
     expect(visits).toBeGreaterThan(-1);
     expect(row).toBeGreaterThan(visits);
-    expect(profile).toMatch(/router\.push\('\/leaderboard'\)/);
-    expect(profile).toMatch(/pending: anonymousPending/);
+    expect(profile).toMatch(/onPress=\{onOpenLeaderboard\}/);
+    expect(stripped('app/(tabs)/profile.tsx')).toMatch(/router\.push\('\/leaderboard'\)/);
+    expect(stripped('hooks/use-profile.ts')).toMatch(/pending: anonymousPending/);
   });
 
   it('no crown, medal, trophy or star glyph and no rank-based colour anywhere on the board', () => {
@@ -553,7 +684,7 @@ describe('every key the board files ask for exists in both catalogs', () => {
       return node;
     };
     const missing: string[] = [];
-    for (const path of [...BOARD_FILES, 'app/(tabs)/profile.tsx']) {
+    for (const path of [...BOARD_FILES, ...PROFILE_FILES]) {
       for (const [, key] of stripped(path).matchAll(/\bt\(\s*['"](engage\.[\w.]+)['"]/g)) {
         const plain = lookup(key);
         const plural = lookup(`${key}_one`);
@@ -587,8 +718,8 @@ describe('the celebration screen (MA-20)', () => {
 
   it('Story 31.3: has Share (primary, with a spinner), Keep going and the See your badges link, all from the view model, and no sharing library of its own', () => {
     const route = stripped(ROUTE);
-    // Three Buttons: Share, Keep going and the inline [Try again]; the badges link is a Pressable text link.
-    expect(route.match(/<Button\b/g)).toHaveLength(3);
+    // Four Buttons: Share, Keep going, the inline [Try again] and (Story 35.10) the badges link, a tertiary Button with the link role.
+    expect(route.match(/<Button\b/g)).toHaveLength(4);
     expect(route).toContain('view.shareLabel');
     expect(route).toContain('view.continueLabel');
     expect(route).toContain('view.badgesLabel');
@@ -622,11 +753,15 @@ describe('the celebration screen (MA-20)', () => {
     const route = stripped(ROUTE);
     expect(route).toMatch(/accessibilityRole="alert"/);
     expect(route).toMatch(/announceForAccessibility\(view\.a11y\)/);
-    expect(route).toContain('setAccessibilityFocus');
-    expect(route).toMatch(/accessibilityRole="none"/);
+    expect(route).toContain('focusElement(headlineRef)');
+    // Story 35.10: the route itself no longer holds a decorative numeral (it is the labelled CountUpNumeral); its decorative parts are the empty mascot slot and, in their
+    // own files, the backdrop and the mini month.
+    expect(route).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.mascotSlot}');
+    expect(stripped('components/CelebrationBackdrop.tsx')).toMatch(/accessibilityElementsHidden/);
     expect(stripped('components/CelebrationMiniMonth.tsx')).toMatch(/accessibilityRole="none"/);
-    // The numeral changes every frame of the count-up: a screen reader must not read the intermediate values (the sentence and the headline carry it).
-    expect(route).toMatch(/accessibilityRole="none" accessibilityElementsHidden importantForAccessibility="no" style=\{styles\.numeral\}/);
+    // Story 35.10: the numeral changes every frame of the count-up, so it is the CountUpNumeral: one text node with a static label holding the final value, never an
+    // intermediate number (this replaces the old pin of a numeral hidden from assistive tech).
+    expect(route).toContain('<CountUpNumeral value={view.milestone} label={view.numeral} variant="celebration-numeral" align="center" />');
   });
 
   it('the route guards come from the tested pure functions, and an unwanted Home redirect goes back or replaces, never stacks', () => {
@@ -645,7 +780,7 @@ describe('the celebration screen (MA-20)', () => {
 
   it('Story 31.3: the See your badges link calls close(\'badges\'), and the record and acknowledge start BEFORE the route is replaced with the shelf', () => {
     const route = stripped(ROUTE);
-    expect(route).toMatch(/<Pressable[^>]*accessibilityLabel=\{view\.badgesLabel\} onPress=\{\(\) => close\('badges'\)\}/);
+    expect(route).toContain(`<Button label={view.badgesLabel} variant="tertiary" accessibilityRole="link" onPress={() => close('badges')} />`);
     expect(route).toContain("onPress={() => close('continue')}");
     const body = route.slice(route.indexOf('const close = useCallback('), route.indexOf('useEffect(() => {\n    const subscription = BackHandler'));
     expect(body.indexOf('finishCelebration(CLOSE_DEPS')).toBeGreaterThan(-1);
@@ -685,16 +820,19 @@ describe('the celebration screen (MA-20)', () => {
     expect(hook).toContain('if (plan.retry) void retryAcknowledge(DEPS, userId, gymId, shown)');
     expect(hook).toMatch(/PUSH_DELAY_MS = 600/);
     expect(hook).toMatch(/return \(\) => clearTimeout\(timer\)/);
-    const home = stripped('app/(tabs)/index.tsx');
+    // Story 34.3: both hooks are mounted, and both loads started, in Home's data hook (once each); the screen file holds none of them.
+    const home = stripped('hooks/use-home-data.ts');
     expect(home.match(/loadEngagementForHome\(/g)).toHaveLength(1);
     expect(home.match(/loadCelebrationForHome\(/g)).toHaveLength(1);
     expect(home).not.toMatch(/services\/visitDays|services\/milestones|acknowledgeMilestone/);
     expect(home).toContain('homeReadyForCelebration({ loading, loadError, subscriptionStatus })');
+    expect(stripped('app/(tabs)/index.tsx')).not.toMatch(/useHomeCelebration\(|loadCelebrationForHome\(|loadEngagementForHome\(|useHomeEngagement\(/);
     expect(hook).toContain('celebrationDue({ milestone, today, ready, focused })');
   });
 
-  it('the shown-store, the badge copy and the Shield-notice store are cleared beside clearCachedProgressPayload at the three sign-out sites', () => {
-    for (const path of ['app/(tabs)/profile.tsx', 'app/suspended.tsx', 'app/awaiting-registration.tsx']) {
+  it('the shown-store, the badge copy and the Shield-notice store are cleared beside clearCachedProgressPayload at the two sign-out sites', () => {
+    // Story 36.1 retarget: Profile's sign-out sequence is `handleLogOut` in its hook. Story 37.10 retarget: the two gates call the shared `confirmLogOut`, so the second site is `lib/logOut.ts` (the gates' own pin is in epic37Screens.source.test.ts).
+    for (const path of ['hooks/use-profile.ts', 'lib/logOut.ts']) {
       expect(stripped(path), path).toMatch(/clearCachedProgressPayload\(\);\s*void clearShown\(\);\s*void clearBadgesCache\(\);\s*void clearShieldNotices\(\);/);
     }
   });
@@ -708,11 +846,12 @@ describe('the celebration screen (MA-20)', () => {
   });
 
   it('the calendar marker is the star, hidden from a screen reader, and the legend has a third entry', () => {
+    // Story 35.3: the star is a 14 pt corner glyph at the start-top, drawn by CornerGlyph (hidden from a screen reader) at the box lib/calendarLayout.ts gives it.
     const cell = stripped('components/CalendarDayCell.tsx');
     expect(cell).toMatch(/name="star"/);
-    expect(cell).toMatch(/\{cell\.milestone !== null && \(\s*<View style={styles\.star}/);
-    expect(cell).toMatch(/STAR_SIZE = 14/);
-    expect(cell).toMatch(/star: \{\s*position: 'absolute',\s*top: 1,\s*left: 1/);
+    expect(cell).toMatch(/boxes && cell\.milestone !== null && <CornerGlyph name="star" points=\{MARK_SIZE\.star\} box=\{boxes\.star\}/);
+    expect(cell).toMatch(/accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants"/);
+    expect(stripped('lib/calendarLayout.ts')).toMatch(/star: \{ start: MARK_INSET, top: MARK_INSET, width: MARK_SIZE\.star/);
     expect(stripped('components/CalendarPanel.tsx')).toMatch(/'star'/);
   });
 });
@@ -765,11 +904,13 @@ describe('the device never derives a Shield or a comeback figure (Story 31.1)', 
 });
 
 describe('the Shield pieces on Home (Story 31.1)', () => {
-  it('the chip is a 44pt Pressable BESIDE the card button, never inside it: a tap on it cannot open the calendar', () => {
+  it('the chip is a 36pt pill with a 44 hit area BESIDE the card button, never inside it: a tap on it cannot open the calendar', () => {
     const chip = stripped('components/ShieldChip.tsx');
-    expect(chip).toMatch(/<Pressable accessibilityRole="button"/);
-    expect(chip).toMatch(/minHeight: 44/);
-    expect(chip).toMatch(/minWidth: 44/);
+    expect(chip).toMatch(/<Pressable[^>]*accessibilityRole="button"/);
+    expect(chip).toContain('hitSlopFor(');
+    expect(chip).toMatch(/minHeight: spacingTokens\['chip-height'\]/);
+    expect(spacingTokens['chip-height']).toBe(36);
+    expect(chip).toMatch(/ref=\{ref\}/);
     const card = stripped('components/WeeklyRingCard.tsx');
     const start = card.indexOf('accessibilityLabel={view.cardLabel}');
     const end = card.indexOf('</Pressable>', start);
@@ -787,21 +928,25 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
     const card = stripped('components/WeeklyRingCard.tsx');
     expect(card).toMatch(/shieldRow: \{[^}]*flexWrap: 'wrap'/);
     for (const path of ['components/ShieldChip.tsx', 'components/ShieldNoticeRow.tsx']) expect(stripped(path), path).not.toMatch(/\bheight: \d/);
-    expect(stripped('components/ShieldNoticeRow.tsx')).toMatch(/text: \{\s*flex: 1/);
+    // Story 35.5: the notice is the shared Banner, whose body column takes the free width (`body: { flex: 1 }`).
+    expect(stripped('components/ShieldNoticeRow.tsx')).toContain('<Banner');
+    expect(stripped('components/ui/Banner.tsx')).toMatch(/body: \{ flex: 1 \}/);
     expect(stripped('components/ShieldChip.tsx')).toMatch(/text: \{\s*flexShrink: 1/);
   });
 
-  it('the explainer is a sliding RN Modal with a Got it button and the back-button close', () => {
+  it('the explainer is the shared BottomSheet (Story 35.5) with a Got it button; Android back, scrim, swipe and Close come from the sheet', () => {
     const sheet = stripped('components/ShieldExplainerSheet.tsx');
-    expect(sheet).toMatch(/<Modal visible=\{visible\} animationType="slide" transparent onRequestClose=\{onClose\}>/);
+    expect(sheet).toMatch(/<BottomSheet visible=\{visible\} onClose=\{onClose\} title=\{view\.title\} returnFocusRef=\{returnFocusRef\}>/);
     expect(sheet).toContain('view.gotIt');
     expect(sheet).toContain('view.body');
+    expect(sheet).toContain('onPress={onClose}');
   });
 
   it('the notice row dismisses by its own id and the chip opens the sheet', () => {
-    expect(stripped('components/ShieldNoticeRow.tsx')).toMatch(/onPress=\{\(\) => onDismiss\(notice\.id\)\}/);
+    expect(stripped('components/ShieldNoticeRow.tsx')).toMatch(/onDismiss=\{\(\) => onDismiss\(notice\.id\)\}/);
     const card = stripped('components/WeeklyRingCard.tsx');
-    expect(card).toMatch(/<ShieldChip chip=\{chip\} onPress=\{\(\) => setExplainerOpen\(true\)\} \/>/);
+    expect(card).toMatch(/<ShieldChip ref=\{chipRef\} chip=\{chip\} onPress=\{\(\) => setExplainerOpen\(true\)\} \/>/);
+    expect(card).toContain('returnFocusRef={chipRef}');
     expect(card).toMatch(/<ShieldNoticeRow notice=\{notice\} onDismiss=\{onDismissNotice\} \/>/);
   });
 
@@ -828,10 +973,13 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
     expect(stripped('lib/weeklyRing.ts')).not.toContain('engageHome.v1');
   });
 
-  it('the stamp segments are shared by the Rewards card and the comeback card', () => {
-    expect(stripped('components/RewardsCard.tsx')).toContain('<StampSegments');
+  // Story 34.6: the Rewards block draws its counter through LoyaltyProgress, which keeps the one shared segment row.
+  it('the stamp segments are shared by the Rewards block (through LoyaltyProgress) and the comeback card', () => {
+    expect(stripped('components/RewardsCard.tsx')).toContain('<LoyaltyProgress');
+    expect(stripped('components/home/LoyaltyProgress.tsx')).toContain('<StampSegments');
     expect(stripped('components/ComebackCard.tsx')).toContain('<StampSegments');
     expect(stripped('components/RewardsCard.tsx')).not.toMatch(/segment:/);
+    expect(stripped('components/home/LoyaltyProgress.tsx')).not.toMatch(/segment:/);
   });
 
   it('the comeback card never draws a "0 / 3" numeral: the numeral exists only when the view gives one', () => {
@@ -843,9 +991,11 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
 
 describe('the calendar saved-week glyph (Story 31.1, MA-18)', () => {
   it('the glyph is hidden from a screen reader, sits in the bottom-right corner (not the star, check or hours slots), and the row has a hairline', () => {
+    // Story 35.3: the Shield is a 12 pt corner glyph at the end-bottom on a `surface` fill, drawn by CornerGlyph (hidden from a screen reader); the box is calendarLayout's.
     const cell = stripped('components/CalendarDayCell.tsx');
-    expect(cell).toMatch(/\{cell\.shield && \(\s*<View style=\{styles\.shield\} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">\s*<MaterialIcons name="shield"/);
-    expect(cell).toMatch(/shield: \{\s*position: 'absolute',\s*bottom: 1,\s*right: 1/);
+    expect(cell).toMatch(/boxes && cell\.shield && \(\s*<CornerGlyph name="shield" points=\{MARK_SIZE\.shield\} box=\{boxes\.shield\} tint=\{theme\.colors\.textSecondary\} background=\{theme\.colors\.surface\}/);
+    expect(cell).toMatch(/importantForAccessibility="no-hide-descendants"/);
+    expect(stripped('lib/calendarLayout.ts')).toMatch(/shield: \{ start: end\(MARK_SIZE\.shield\), top: bottom\(MARK_SIZE\.shield\)/);
     expect(stripped('components/CalendarGrid.tsx')).toMatch(/week\.saved && \{ borderBottomWidth: StyleSheet\.hairlineWidth/);
   });
 

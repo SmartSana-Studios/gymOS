@@ -30,6 +30,14 @@ export interface ShieldExplainerView {
   title: string;
   body: string;
   gotIt: string;
+  /** Story 35.5: the Shields held, as the server's row holds them (`row.shieldsHeld`). */
+  held: number;
+  /** Story 35.5: the most that can be held, as the server's row holds it (`row.shieldCap`). */
+  cap: number;
+  /** Story 35.5: "You hold 1 of 2." from `held` and `cap`. */
+  holding: string;
+  /** Story 35.5: the same next-Shield or maximum line as `ShieldView.nextLine`; null when that is. */
+  nextLine: string | null;
 }
 
 export type ComebackPhase = 'empty' | 'progress' | 'lapsed' | 'restored';
@@ -163,14 +171,19 @@ function comebackFor(input: ShieldViewInput): ComebackView | null {
 
 export function buildShieldView(input: ShieldViewInput): ShieldView {
   const { row, seen, t, language } = input;
+  const nextLine = nextLineFor(row, t);
   return {
     chip: chipFor(row, t),
-    nextLine: nextLineFor(row, t),
+    nextLine,
     notice: noticeFor(row, seen, t, language),
     explainer: {
       title: t('engage.shield.explainer.title'),
       body: t('engage.shield.explainer.body', { count: row.shieldEveryWeeks, max: row.shieldCap }),
       gotIt: t('engage.shield.gotIt'),
+      held: row.shieldsHeld,
+      cap: row.shieldCap,
+      holding: t('engage.shield.explainer.holding', { held: row.shieldsHeld, max: row.shieldCap }),
+      nextLine,
     },
     shieldReady: !row.inReleaseWeek && row.shieldsHeld >= 1 ? t('engage.atRisk.shieldReady') : null,
     comeback: comebackFor(input),

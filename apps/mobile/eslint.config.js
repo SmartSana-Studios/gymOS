@@ -1,6 +1,8 @@
 // https://docs.expo.dev/guides/using-eslint/
 const { defineConfig } = require('eslint/config');
 const expoConfig = require("eslint-config-expo/flat");
+const hexRule = require("./eslint/hex-rule");
+const hexAllowlist = require("./eslint/hex-allowlist.json");
 
 module.exports = defineConfig([
   expoConfig,
@@ -24,7 +26,8 @@ module.exports = defineConfig([
     // they are NOT all the same thing:
     //
     //  * NINE are the plain `useEffect(() => { void loadThing(); }, [load])`
-    //    data-load idiom (history, profile, progress/entries, payment/[id],
+    //    data-load idiom (history, profile (hooks/use-profile.ts since Story
+    //    36.1), progress/entries, payment/[id],
     //    notifications, plan, onboarding/plan, renew, offline-sync-context).
     //    Every setState in those is after an `await`; the rule simply cannot
     //    prove it. There is no better pattern available without adopting a
@@ -33,7 +36,8 @@ module.exports = defineConfig([
     //    the code worse, so they are deliberately left alone.
     //
     //  * THREE are genuine synchronous setStates: the lazy-load-on-tab-
-    //    activation effects in classes/index.tsx (x2) and history/index.tsx.
+    //    activation effects in hooks/use-classes.ts (x2, moved there from
+    //    classes/index.tsx by Story 35.1) and history/index.tsx.
     //    The rule's own advice -- move it to the event handler -- is right,
     //    but the active tab can also be set by a deep-link param rather than
     //    a press, so the fix has to keep a param-driven path. That needs its
@@ -46,6 +50,53 @@ module.exports = defineConfig([
       "react-hooks/set-state-in-effect": "warn",
       "react-hooks/refs": "error",
       "react-hooks/immutability": "error",
+    },
+  },
+  {
+    // Story 32.2 (mobile lint joins the gate): `Notifications.AndroidImportance`
+    // is reported as "not found in imported namespace" because expo-notifications'
+    // compiled enum file (build/NotificationChannelManager.types.js) writes
+    // `export var` after a closing `*/` on the same line, which
+    // eslint-plugin-import's "is this an ES module" test does not see. The enum
+    // exists (it is typed in the .d.ts and tsc passes); this is a false
+    // positive in one file, so the rule is off for that file only. The first
+    // lint measured on this branch passed and later runs on the same tree
+    // failed, so the file is named here rather than left to flake the gate.
+    files: ["src/services/pushTokens.ts"],
+    rules: {
+      "import/namespace": "off",
+    },
+  },
+  {
+    // Story 32.2 (FR-252, UX-DR11), widened by Story 38.3: no hard-coded colour in
+    // a screen (a hex string, rgb()/hsl() and the other colour functions, a CSS
+    // named colour, a 0x colour number, PlatformColor). The one place for colour
+    // values is src/constants/tokens.ts. Test files are exempt (they assert on
+    // literal values). The rule is ON for every other file: the allowlist is
+    // empty (Story 38.3) and only ever shrinks, and it is applied here through
+    // `ignores`, so an empty list is the steady state and not a config error
+    // (a flat-config block with an empty `files` array is one).
+    // Expo Router file names carry brackets ([id].tsx), which a glob reads as a
+    // character class, so they are escaped.
+    files: ["src/**/*.{ts,tsx,js,jsx}"],
+    ignores: [
+      "src/**/*.test.{ts,tsx}",
+      "src/constants/tokens.ts",
+      // The ten accent test inputs are held as 0x numbers (not theme colours)
+      // and two are named "grey" and "red"; the block below holds this file to
+      // the other selectors.
+      "src/lib/accentFixtures.ts",
+      ...hexAllowlist.files.map((file) => file.replace(/[[\]]/g, "\\$&")),
+    ],
+    rules: {
+      "no-restricted-syntax": ["error", ...hexRule.selectors],
+    },
+  },
+  {
+    // The accent fixtures keep their 0x numbers and the names "grey" and "red"; hex, colour functions and PlatformColor still apply.
+    files: ["src/lib/accentFixtures.ts"],
+    rules: {
+      "no-restricted-syntax": ["error", ...hexRule.selectorsForFixtures],
     },
   },
 ]);

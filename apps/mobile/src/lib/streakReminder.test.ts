@@ -57,9 +57,9 @@ describe('buildStreakReminderRow', () => {
 
   it('shows the French label and the helper with "18 h"', () => {
     const row = buildStreakReminderRow({ optedOut: false, pending: false, hour: 18, language: 'fr', t: makeT('fr') });
-    expect(row.label).toBe('Rappel de série');
-    expect(row.helper).toBe("Un rappel à 18 h, seulement quand une visite aujourd'hui permet de garder votre semaine ou votre série.");
-    expect(row.accessibilityLabel).toBe('Rappel de série');
+    expect(row.label).toBe('Rappel de flamme');
+    expect(row.helper).toBe("Un rappel à 18 h, seulement quand une visite aujourd'hui permet de garder votre semaine ou votre flamme.");
+    expect(row.accessibilityLabel).toBe('Rappel de flamme');
   });
 
   it('is off once the member opted out, and disabled while a save is in flight', () => {

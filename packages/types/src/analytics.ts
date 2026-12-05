@@ -30,7 +30,7 @@ export interface AppOpenedEventProperties {
 // Story 10.1: closed, named payload -- booleans/counts only, never a field
 // carrying an actual weight/measurement/photo value. This is the sole
 // structural enforcement of Epic 10's "no body-measurement or photo content
-// in analytics" guardrail (docs/decisions.md ~line 29).
+// in analytics" guardrail (docs/decisions.md, the 2026-08-20 PostHog entry, item (b)).
 export interface ProgressEntryLoggedEventProperties {
   gymId: string;
   hasWeight: boolean;

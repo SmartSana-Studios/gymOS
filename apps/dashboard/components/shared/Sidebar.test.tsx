@@ -14,7 +14,7 @@
  * Rendered with `isMobileOpen={false}`: at `true`, `SidebarContent` renders
  * twice and every `getBy*` link query throws on the duplicate.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -230,5 +230,30 @@ describe("Sidebar", () => {
         expect(activeLinkLabels()).toEqual(["coach.portal.nav"]);
       },
     );
+  });
+
+  // Story 33.3 (Epic 33 review): the quiet version label sits in the sidebar footer, is plain text, and is hidden in the 64 px icon rail.
+  describe("version label", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    it("shows v1.9 in the footer as plain text, hidden in the icon rail", () => {
+      vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "1.9");
+      renderSidebar("owner");
+
+      const label = screen.getByText("v1.9");
+      expect(label.closest("a")).toBeNull();
+      expect(label.closest("button")).toBeNull();
+      expect(label.className).toContain("hidden");
+      expect(label.className).toContain("lg:block");
+    });
+
+    it("renders nothing when the build had no version", () => {
+      vi.stubEnv("NEXT_PUBLIC_APP_VERSION", "");
+      renderSidebar("owner");
+
+      expect(screen.queryByText(/^v\d/)).toBeNull();
+    });
   });
 });

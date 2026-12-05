@@ -5,9 +5,9 @@ import { admin, psql, signIn, must } from "./lib.mjs";
 import { randomUUID } from "node:crypto";
 import { PW } from "./constants.mjs";
 
-const gymId = psql(`select id from gyms where name = 'Epic19 QA Gym'`);
+const gymId = psql(`select id from gyms where upper(name) = upper('Epic19 QA Gym')`);
 if (!gymId) throw new Error("run seed.mjs first");
-const planId = psql(`select id from plans where gym_id = '${gymId}' and name = 'Pay per session'`);
+const planId = psql(`select id from plans where gym_id = '${gymId}' and upper(name) = upper('Pay per session')`);
 const rec = await signIn("receptionist@epic19qa.test");
 const mgr = await signIn("manager@epic19qa.test");
 const owner = await signIn("owner@epic19qa.test");

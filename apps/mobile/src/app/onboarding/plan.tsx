@@ -1,20 +1,44 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { StyleSheet, View, type HostInstance } from 'react-native';
 
+import { DetailRowList } from '@/components/DetailRowList';
+import { PHOTOS } from '@/components/ladder/photos';
+import { PillButton } from '@/components/ladder/PillButton';
+import { StepScreen, useSignUpTheme } from '@/components/ladder/StepScreen';
+import { OnboardingPlanSkeleton } from '@/components/plan/OnboardingPlanSkeleton';
+import { OnboardingPlanSummary } from '@/components/plan/OnboardingPlanSummary';
+import { Banner } from '@/components/ui/Banner';
 import { Button } from '@/components/ui/Button';
-import { Card } from '@/components/ui/Card';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { Icon } from '@/components/ui/Icon';
+import { LiveAlert } from '@/components/ui/LiveAlert';
 import { ProgressSteps } from '@/components/ui/ProgressSteps';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { focusElement } from '@/lib/a11y';
+import { confirmLogOut } from '@/lib/logOut';
+import { useOfflineSync } from '@/lib/offline-sync-context';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
+import { onboardingPlanErrorBody, onboardingPlanView } from '@/lib/onboardingPlanView';
+import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
 
 const TOTAL_STEPS = 4;
 const CURRENT_STEP = 4;
+const FOCUS_DELAY_MS = 120;
+
+const styles = StyleSheet.create({
+  body: { gap: spacingTokens['4'] },
+  // The detail rows inset themselves by the screen margin and the form frame's column does too: the rows bleed back out by one margin so the inset is applied once.
+  rows: { marginHorizontal: -spacingTokens['screen-margin'] },
+  noPlan: { gap: spacingTokens['3'] },
+  noPlanActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacingTokens['4'] },
+  errorLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
+  errorIcon: { paddingTop: 2 },
+  errorText: { flex: 1 },
+});
 
 interface PlanDetails {
   memberId: string;
@@ -60,16 +84,6 @@ function isSubscriptionRow(value: unknown): value is SubscriptionRowFromDb {
   );
 }
 
-// Date-only string ("YYYY-MM-DD") -- `new Date(string)` interprets that as
-// UTC midnight, which `.toLocaleDateString()` can then roll back a day for
-// a negative-UTC-offset viewer. Building the Date from local Y/M/D
-// components avoids the shift (same fix apps/dashboard's MembersPageClient
-// already applies for the identical expiry-date display problem).
-function formatDateOnly(value: string, locale: string): string {
-  const [year, month, day] = value.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString(locale);
-}
-
 /** MA-08. On mount: resolve the caller's own current `members.id` (same
  * most-recently-created, non-deactivated tie-break the JWT claims hook uses,
  * 0009_auth_hook_gym_claims.sql), then their subscription + joined plan
@@ -77,11 +91,19 @@ function formatDateOnly(value: string, locale: string): string {
  * new RLS needed). "Confirm and start" is the single point that writes
  * goal/experience_level/onboarding_completed_at (Task 3's local state) and
  * finalizes the onboarding-context language into users.preferred_language
- * (Scope Note #4). */
+ * (Scope Note #4).
+ *
+ * Story 37.7: presentation only, plus the one specified Log out in the no-plan state. The
+ * Single-question step with a summary (the Ladder sign-up frame, with "Confirm and start"
+ * pinned); what the plan reads as is the pure lib/onboardingPlanView.ts. The load and the
+ * confirm below are the same text as before. */
 export default function PlanScreen() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
-  const { goal, experienceLevel, language } = useOnboardingProgress();
+  const { colors } = useSignUpTheme();
+  const { isConnected } = useOfflineSync();
+  const { goal, experienceLevel, language, reset } = useOnboardingProgress();
+  const titleRef = useRef<HostInstance>(null);
 
   const [plan, setPlan] = useState<PlanDetails | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,6 +111,14 @@ export default function PlanScreen() {
   const [noPlanAssigned, setNoPlanAssigned] = useState(false);
   const [submitError, setSubmitError] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // A retry started from the error face keeps the face up with its spinner while it runs.
+  const [retrying, setRetrying] = useState(false);
+
+  // The title takes the screen reader focus once the navigation has settled (UX-DR158).
+  useEffect(() => {
+    const timer = setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, []);
 
   const loadPlan = useCallback(async () => {
     setLoading(true);
@@ -233,124 +263,83 @@ export default function PlanScreen() {
     }
   }
 
-  const billingSuffixKey =
-    plan?.billingInterval === 'annual' ? 'onboarding.plan.perYear' : 'onboarding.plan.perMonth';
+  async function handleRetry() {
+    setRetrying(true);
+    try {
+      await loadPlan();
+    } finally {
+      setRetrying(false);
+    }
+  }
 
-  const durationLabel =
-    plan?.planType === 'pay_per_session' || plan?.durationDays === null
-      ? t('onboarding.plan.noFixedDuration')
-      : t('onboarding.plan.durationDays', { count: plan?.durationDays ?? 0 });
+  // The one new action: Log out from the no-plan state. After a successful sign-out the member is sent to the language step and nothing of the signed-out member stays in memory.
+  function handleLogOut() {
+    confirmLogOut(t, () => {
+      router.replace('/onboarding/language');
+      reset();
+    });
+  }
 
-  const expiryLabel = plan?.expiryDate ? formatDateOnly(plan.expiryDate, i18n.language) : t('onboarding.plan.noExpiry');
+  const view = useMemo(() => (plan ? onboardingPlanView(plan, i18n.language, t) : null), [plan, i18n.language, t]);
+  const { state } = screenStateOf({ loading, hasLoadedOnce: plan !== null || noPlanAssigned, hasData: plan !== null, error: loadError, offline: !isConnected, retrying });
+  const errorBody = onboardingPlanErrorBody(isConnected, t);
+  const saveError = t('onboarding.plan.errorSaveFailed');
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          onPress={() => router.back()}
-          style={styles.backButton}>
-          <ThemedText type="default">←</ThemedText>
-        </Pressable>
+    <StepScreen
+      photo={PHOTOS.dumbbell}
+      onBack={() => router.back()}
+      progress={<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />}
+      title={t('onboarding.plan.title')}
+      titleRef={titleRef}
+      action={
+        <>
+          <PillButton flush label={t('onboarding.plan.confirmButton')} disabled={!plan || !goal || !experienceLevel || loading} loading={submitting} onPress={handleConfirm} />
+          {/* EXPERIENCE.md MA-08 error state: inline under the button; tapping "Confirm and start" again is the retry. Warning tone, glyph plus words, announced. */}
+          {submitError ? (
+            <LiveAlert message={saveError} style={styles.errorLine}>
+              <View style={styles.errorIcon}>
+                <Icon name="warning-circle" size="sm" color="status-warning-text" />
+              </View>
+              <Text variant="body-small" style={[styles.errorText, { color: colors.status.warning.text }]}>
+                {saveError}
+              </Text>
+            </LiveAlert>
+          ) : null}
+        </>
+      }>
+      <View style={styles.body}>
+        {state === 'skeleton' ? <OnboardingPlanSkeleton /> : null}
 
-        <ThemedText type="small">{t('onboarding.plan.stepIndicator', { step: CURRENT_STEP })}</ThemedText>
-        <ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />
+        {state === 'error' ? (
+          <LiveAlert message={[t('plan.errorLoadTitle'), errorBody]} role="alert">
+            <ErrorFace title={t('plan.errorLoadTitle')} body={errorBody} onRetry={() => void handleRetry()} retrying={retrying} />
+          </LiveAlert>
+        ) : null}
 
-        <ThemedText type="subtitle">{t('onboarding.plan.title')}</ThemedText>
+        {/* Distinct from `loadError` (Review finding): a member with no active subscription can never succeed by retrying the same query, so it is a neutral sentence with its own way out. */}
+        {state === 'empty' && noPlanAssigned ? (
+          <View style={styles.noPlan}>
+            <Banner tone="neutral" message={t('onboarding.plan.errorNoPlanAssigned')} />
+            <View style={styles.noPlanActions}>
+              <Button label={t('common.tryAgain')} variant="secondary" onPress={() => void loadPlan()} />
+              <Button label={t('profile.logOut')} variant="tertiary" onPress={handleLogOut} />
+            </View>
+          </View>
+        ) : null}
 
-        {loading && <ActivityIndicator style={styles.loadingIndicator} />}
-
-        {!loading && loadError && (
-          <Card style={styles.planCard}>
-            <ThemedText type="small" style={styles.error}>
-              {t('onboarding.plan.errorLoadFailed')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadPlan()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-          </Card>
-        )}
-
-        {/* Distinct from `loadError` (Review finding): a member with no
-            active subscription can never succeed by retrying the same
-            query, so it gets its own non-retryable message instead of the
-            network-failure "try again" copy. */}
-        {!loading && noPlanAssigned && (
-          <Card style={styles.planCard}>
-            <ThemedText type="small" style={styles.error}>
-              {t('onboarding.plan.errorNoPlanAssigned')}
-            </ThemedText>
-            <Pressable accessibilityRole="button" onPress={() => void loadPlan()}>
-              <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-            </Pressable>
-          </Card>
-        )}
-
-        {!loading && !loadError && !noPlanAssigned && plan && (
-          <Card style={styles.planCard}>
-            <ThemedText type="subtitle">{plan.planName}</ThemedText>
-            <ThemedText type="default">{durationLabel}</ThemedText>
-            <ThemedText type="default">
-              {plan.price} {plan.currency} {t(billingSuffixKey)}
-            </ThemedText>
-            <ThemedText type="default">
-              {t('onboarding.plan.activeFrom', { date: formatDateOnly(plan.startDate, i18n.language) })}
-            </ThemedText>
-            <ThemedText type="default">{t('onboarding.plan.expires', { date: expiryLabel })}</ThemedText>
-          </Card>
-        )}
-
-        <ThemedText type="small" themeColor="textSecondary">
-          {t('onboarding.plan.note')}
-        </ThemedText>
-
-        <View style={styles.continueButton}>
-          <Button
-            label={t('onboarding.plan.confirmButton')}
-            disabled={!plan || !goal || !experienceLevel || loading}
-            loading={submitting}
-            onPress={handleConfirm}
-          />
-        </View>
-
-        {/* EXPERIENCE.md MA-08 error state: "Inline below button" -- tapping
-            "Confirm and start" again is the retry action (AC #4), same
-            no-separate-retry-button pattern profile.tsx's errorSaveFailed
-            already uses. */}
-        {submitError && (
-          <ThemedText type="small" style={styles.error}>
-            {t('onboarding.plan.errorSaveFailed')}
-          </ThemedText>
-        )}
-      </SafeAreaView>
-    </ThemedView>
+        {state === 'content' && view ? (
+          <>
+            <OnboardingPlanSummary name={view.name} price={view.price} period={view.period} spoken={view.spoken} />
+            <View style={styles.rows}>
+              <DetailRowList rows={view.rows} />
+            </View>
+            <Text variant="body-small" themeColor="textSecondary">
+              {t('onboarding.plan.note')}
+            </Text>
+          </>
+        ) : null}
+      </View>
+    </StepScreen>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.two,
-  },
-  backButton: {
-    paddingVertical: Spacing.two,
-  },
-  loadingIndicator: {
-    marginTop: Spacing.four,
-  },
-  planCard: {
-    gap: Spacing.one,
-    marginTop: Spacing.two,
-  },
-  error: {
-    color: '#F87171',
-  },
-  continueButton: {
-    marginTop: Spacing.three,
-  },
-});

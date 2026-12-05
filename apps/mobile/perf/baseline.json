@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-11-28",
+  "commit": "7d0dc2746852def83e63d7cd1209c6695c3464a6",
+  "commitNote": "The Story 32.1 commit: the first one with the timing marks and the last with no change to a screen, so a build of it is the pre-revamp reference for the device numbers. The bundle numbers below were measured on the branch tip before it (ffe1785) plus these same uncommitted 32.1 changes (perfMarks and two call lines, a few hundred bytes of JS). The device numbers are not measured yet: the owner takes them in the epic's one real-phone pass.",
+  "appVersion": "1.8.0",
+  "referenceDevice": {
+    "model": null,
+    "androidVersion": null,
+    "ramGb": null,
+    "assumption": "the weakest phone the app supports and a member could plausibly own: Android floor is 7.0 (API 24, React Native 0.88 minSdk); target class is 2 GB RAM, entry-level quad-core, Android Go-class, Android 9 to 11. The owner names the oldest, slowest phone available.",
+    "status": "awaiting owner",
+    "rule": "Lowest phone possible: if only a faster phone is available, record it and say so; the budget is then checked again on the weakest phone before 38.6."
+  },
+  "network": {
+    "type": null,
+    "howConfirmedAs4G": null,
+    "status": "awaiting owner"
+  },
+  "coldRuns": {
+    "perScreen": 10,
+    "status": "awaiting owner"
+  },
+  "bundle": {
+    "jsBytes": 9380421,
+    "assetBytes": {
+      "total": 3529865,
+      "byExtension": {
+        "png": 365226,
+        "ttf": 3164020,
+        "xml": 619
+      }
+    },
+    "assetCount": 55,
+    "fonts": [
+      "Barlow_100Thin_Italic.ttf",
+      "Barlow_100Thin.ttf",
+      "Barlow_200ExtraLight_Italic.ttf",
+      "Barlow_200ExtraLight.ttf",
+      "Barlow_300Light_Italic.ttf",
+      "Barlow_300Light.ttf",
+      "Barlow_400Regular_Italic.ttf",
+      "Barlow_400Regular.ttf",
+      "Barlow_500Medium_Italic.ttf",
+      "Barlow_500Medium.ttf",
+      "Barlow_600SemiBold_Italic.ttf",
+      "Barlow_600SemiBold.ttf",
+      "Barlow_700Bold_Italic.ttf",
+      "Barlow_700Bold.ttf",
+      "Barlow_800ExtraBold_Italic.ttf",
+      "Barlow_800ExtraBold.ttf",
+      "Barlow_900Black_Italic.ttf",
+      "Barlow_900Black.ttf",
+      "MaterialIcons.ttf",
+      "MaterialSymbols_400Regular.ttf"
+    ]
+  },
+  "installed": {
+    "android": {
+      "package": "com.smartsana.gymos",
+      "apkFiles": [],
+      "totalBytes": null,
+      "status": "awaiting owner"
+    },
+    "ios": {
+      "appSizeBytes": null,
+      "buildNumber": null,
+      "reason": "Not read yet: App Store Connect shows the size only for an uploaded build, and none was uploaded for this baseline.",
+      "status": "awaiting owner"
+    }
+  },
+  "screens": {
+    "home": {
+      "medianMs": null,
+      "p90Ms": null,
+      "runs": null,
+      "status": "awaiting owner"
+    },
+    "checkIn": {
+      "medianMs": null,
+      "p90Ms": null,
+      "runs": null,
+      "status": "awaiting owner"
+    }
+  },
+  "budget": {
+    "installedBytesOverBaselineMax": 1500000,
+    "screenTimeRatioMax": 1.1,
+    "status": "awaiting owner confirmation",
+    "note": "Proposal carried from the spine: 1.5 MB read as decimal bytes above the installed baseline after removals; Home and Check In time to ready at most 1.10 times baseline. The owner confirms or changes both numbers."
+  },
+  "plannedDeltasRule": "Story 38.6 adds up measuredDelta over the entries with summable true (an estimate with a null measuredDelta is still to be measured). An entry with summable false is a breakdown of the entry named in breakdownOf and is never added, or the same bytes count twice.",
+  "plannedDeltasNote": "The sum of the summable entries is not the change against the 32.1 baseline: the design check page that 32-review-design-check removed was added after the baseline, and screen code is in no entry. The change against the baseline is the candidate export minus the bundle block (docs/decisions.md, Story 38.6).",
+  "plannedDeltas": [
+    {
+      "id": "32.7-swap",
+      "story": "32.7",
+      "change": "net",
+      "summable": true,
+      "item": "Material Icons removed, Phosphor subset added (JS bundle plus assets, Android export, same machine)",
+      "bytes": -388935,
+      "flag": "measured",
+      "measuredDelta": -388935,
+      "measuredNote": "Before (HEAD ef72dc3a): JS 9,441,898 + assets 3,529,865 = 12,971,763 bytes. After: JS 9,409,803 + assets 3,173,025 = 12,582,828 bytes. Bundle numbers only; the installed size on a device is still the owner's measurement. This is the one entry of the 32.7 swap that Story 38.6 adds up; the two entries below are its breakdown."
+    },
+    {
+      "id": "32.7-font",
+      "story": "32.7",
+      "change": "removal",
+      "summable": false,
+      "breakdownOf": "32.7-swap",
+      "item": "Material Icons font (MaterialIcons.ttf)",
+      "bytes": -356840,
+      "flag": "measured",
+      "measuredDelta": -356840,
+      "measuredNote": "2026-11-28, Story 32.7: MaterialIcons.ttf is absent from the fonts list of perf:bundle (assets 3,529,865 to 3,173,025 bytes, 55 to 54 files). The 32.1 baseline block above is kept as the baseline and still lists the font."
+    },
+    {
+      "id": "32.7-glyphs",
+      "story": "32.7",
+      "change": "addition",
+      "summable": false,
+      "breakdownOf": "32.7-swap",
+      "item": "Phosphor subset",
+      "bytes": 30405,
+      "flag": "measured",
+      "measuredDelta": -32095,
+      "measuredNote": "Generated SVG subset over the installed react-native-svg: 46 glyphs, Regular and Fill, iconPaths.ts is 30,405 bytes of source. bytes is the size of the generated source file; measuredDelta is the net Android JS bundle change of the whole swap (9,441,898 to 9,409,803 bytes, measured on the same machine one commit apart), which includes the removed Material Icons JS and the registry and Icon code. The phosphor-react-native route imported glyph by glyph was 9,572,036 bytes, 162,233 more, and lost."
+    },
+    {
+      "id": "32.12-starter",
+      "story": "32.12",
+      "change": "removal",
+      "summable": true,
+      "item": "starter images logo-glow.png, expo-badge.png, expo-badge-white.png, expo-logo.png",
+      "bytes": -336829,
+      "estimatedBytes": -343207,
+      "flag": "measured",
+      "measuredDelta": -336829,
+      "measuredNote": "2026-11-28, Story 32.12, Android export, same machine, HEAD d860a75a before and the working tree after: JS 9,540,447 + assets 3,226,108 = 12,766,555 bytes before; JS 9,538,559 + assets 2,891,167 = 12,429,726 bytes after. Assets fell 334,941 bytes (png 418,309 to 83,368, 55 to 53 files): logo-glow.png (331,624) and expo-logo.png (3,317) were bundled through the native AnimatedIcon; expo-badge.png and expo-badge-white.png (8,266 together) were only required by the web-only WebBadge, which no native entry imports, so Metro never bundled them and they add nothing to this delta (they do leave the repository and a web export). JS fell 1,888 bytes. Bundle numbers only; the installed size on a device is still the owner's measurement. The story estimated -343,207 (all four files on disk); only 336,829 bytes reached the bundle, so that is the figure to add up."
+    },
+    {
+      "id": "32-review-design-check",
+      "story": "32 review (613ffc18)",
+      "change": "removal",
+      "summable": true,
+      "item": "design check page and its fixtures out of the release bundle (src/dev/DesignCheck.tsx behind a __DEV__ require)",
+      "bytes": -170755,
+      "flag": "measured",
+      "measuredDelta": -170755,
+      "measuredNote": "2026-11-28, Android export, same machine, one commit apart: JS 9,538,559 to 9,420,887 bytes (117,672 fewer), assets 2,891,167 to 2,838,084 (53,083 fewer), total 12,429,726 to 12,258,971. Bundle numbers only. Nothing yet proves the page stays out: Story 38.6 adds a sentinel-string check to perf:bundle (see deferred-work.md)."
+    },
+    {
+      "id": "38.3-unused-deps",
+      "story": "38.3",
+      "change": "removal",
+      "summable": true,
+      "item": "expo-symbols, @expo/ui and react-native-gesture-handler removed from package.json (no importer, no plugin in this app), and blocked in metro.config.js so pnpm's auto-installed peers are not bundled; expo-glass-effect also removed from the app's own list (still installed and linked through expo-router, which declares it). expo-web-browser stays: an app.json plugin.",
+      "bytes": -1198957,
+      "flag": "measured",
+      "measuredDelta": -1198957,
+      "measuredNote": "2026-12-03, Story 38.3, Android export, same machine, bundle numbers only. Before (this branch with ListItem and Badge already deleted, package.json unchanged): JS 9,855,544 + assets 2,866,721 (76 files) = 12,722,265 bytes. After: JS 9,613,003 + assets 1,910,305 (75 files) = 11,523,308 bytes, so 1,198,957 fewer (JS 242,541, assets 956,416: MaterialSymbols_400Regular.ttf, which expo-symbols brought in through expo-router's optional require). Removing the four dependencies from package.json alone changed the bundle by 0 bytes (pnpm installs the router's optional peers anyway); the whole delta is the Metro block. The native side is not in this number: autolinking no longer links @expo/ui (Android and iOS) and expo-symbols (iOS); react-native-gesture-handler is still linked on both (a required peer of expo-router's react-native-drawer-layout; found by the Epic 38 review); the installed size on a device is the Story 38.6 measurement. iOS export also resolves (hbc 9.6 MB)."
+    },
+    {
+      "id": "34.1-tab-icons",
+      "story": "34.1",
+      "change": "net",
+      "summable": true,
+      "item": "ten tab-icon template pairs added and the explore and home icons removed, with the tab bar code of the story (JS bundle plus assets)",
+      "bytes": 17656,
+      "flag": "measured",
+      "measuredDelta": 17656,
+      "measuredNote": "2026-12-03, Story 38.6, Android export, same machine, one temporary worktree outside the repo with no .env file, lockfile of the commit installed with --ignore-scripts. Bundle numbers only, not installed size. Before (84f909c5~1 = f9907d52): JS 9,431,965 + assets 2,838,084 (52 files) = 12,270,049 bytes. After (84f909c5): JS 9,436,439 + assets 2,851,266 (76 files) = 12,287,705 bytes. JS +4,474, assets +13,182. The estimate of 34.1 was about 12 KB of PNG."
+    },
+    {
+      "id": "34.1-tab-icon-files",
+      "story": "34.1",
+      "change": "net",
+      "summable": false,
+      "breakdownOf": "34.1-tab-icons",
+      "item": "the tab-icon image files alone: ten template images at 1x, 2x and 3x (30 files) minus the six explore and home files",
+      "bytes": 13182,
+      "flag": "measured",
+      "measuredDelta": 13182,
+      "measuredNote": "2026-12-03: summed from the asset list of the two exports of 34.1-tab-icons: 30 new files 15,287 bytes, 6 removed files 2,105 bytes."
+    },
+    {
+      "id": "34.2-splash",
+      "story": "34.2",
+      "change": "net",
+      "summable": true,
+      "item": "branded launch: the 576 px splash mark, LaunchOverlay in, the starter animation out (JS bundle plus assets)",
+      "bytes": 18342,
+      "flag": "measured",
+      "measuredDelta": 18342,
+      "measuredNote": "2026-12-03, Story 38.6, Android export, same machine, one temporary worktree outside the repo with no .env file, lockfile of the commit installed with --ignore-scripts. Bundle numbers only, not installed size. Before (84f909c5, the same apps/mobile code as 337537ad~1): JS 9,436,439 + assets 2,851,266 = 12,287,705 bytes. After (337537ad): JS 9,439,326 + assets 2,866,721 = 12,306,047 bytes. JS +2,887, assets +15,455."
+    },
+    {
+      "id": "34.2-splash-png",
+      "story": "34.2",
+      "change": "net",
+      "summable": false,
+      "breakdownOf": "34.2-splash",
+      "item": "splash-icon.png redrawn at 576 x 336",
+      "bytes": 15455,
+      "flag": "measured",
+      "measuredDelta": 15455,
+      "measuredNote": "2026-12-03: splash-icon.png in the two exports of 34.2-splash: 6,049 then 21,504 bytes."
+    },
+    {
+      "id": "light-assets",
+      "story": "32.4 and later",
+      "change": "addition",
+      "summable": true,
+      "item": "any light-theme assets",
+      "bytes": 0,
+      "flag": "measured",
+      "measuredDelta": 0,
+      "measuredNote": "2026-12-03, Story 38.6: the asset list of the candidate export holds, from apps/mobile/assets, splash-icon.png and the 30 tab-icon files only (the other images are expo-router's own and the fonts are 18 Barlow files): no light-theme asset file was added. The light theme is token values inside the JS bundle, which are not separated and so are not in this figure."
+    }
+  ]
+}

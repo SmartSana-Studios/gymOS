@@ -13,6 +13,16 @@ Story 9.5 (PostHog), Story 14.1 (Sentry), and the Notch Pay → Tara Money
 payment-provider switch — all four materially change the answers below.
 See "What changed since the last revision" at the bottom.
 
+**Partly re-checked 2026-12-03** (mobile revamp 1.9 against the 1.8 build commit
+`4644cb52`, Story 38.5): permissions and third-party SDKs only. No permission
+changed; no SDK that collects or sends data was added, removed or re-versioned
+(five UI packages left `apps/mobile`: `@expo/ui`, `expo-symbols`,
+`expo-glass-effect`, `react-native-gesture-handler`, the Material Icons set;
+`expo-glass-effect` stays linked through `expo-router`, and `react-native-gesture-handler` stays linked as a peer of the router's drawer). No answer below changes
+because of the revamp. **The data-type tables were not re-derived** against the
+migrations added after `0084` (production was at `0195` when last recorded), so
+do not read this note as a current full derivation.
+
 ## Does your app collect or share any of the required user data types?
 
 **Yes.**
@@ -133,6 +143,16 @@ corrected below:
 - `android.permission.CAMERA` — QR check-in scanning (`expo-camera`) and taking a profile/progress photo (`expo-image-picker`)
 - Photo library access (`expo-image-picker`'s `photosPermission`) — choosing an existing profile/progress photo
 - Notifications (`expo-notifications`) — delivering the notification types in `public.notifications`
+
+**As resolved on 2026-12-03** (`expo config --type introspect`, the same for the
+1.8 commit and the 1.9 candidate): besides `CAMERA`, the resolved config and
+manifest also carry `INTERNET`, `READ_EXTERNAL_STORAGE` and
+`WRITE_EXTERNAL_STORAGE` (both `maxSdkVersion` 32), `VIBRATE` and
+`SYSTEM_ALERT_WINDOW`, with `RECORD_AUDIO` removed. The 2026-09-06 sentence above
+that says the manifest declares `CAMERA` only no longer describes it. Permissions
+that libraries merge in at Gradle time do not appear in that output; read the
+uploaded bundle in Play Console's App bundle explorer before the next submission
+of this form.
 
 ## Third parties data is shared with
 | Party | What | Why |

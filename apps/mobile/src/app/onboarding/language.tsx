@@ -1,91 +1,94 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
-import { useGymAccentColor } from '@/hooks/use-gym-accent-color';
+import { AuthBrand, AuthScreen } from '@/components/ladder/AuthScreen';
+import { PHOTOS } from '@/components/ladder/photos';
+import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { colorTokens, radiusTokens, spacingTokens } from '@/constants/tokens';
 import { detectDeviceLocale, i18n, type MobileLocale } from '@/lib/i18n';
+import { LANGUAGE_ROWS, languageRowPosition } from '@/lib/languageRows';
 import { useOnboardingProgress } from '@/lib/onboarding-context';
 
-/** MA-01. First screen of onboarding -- no back button, no Continue button
- * (card tap is the action, EXPERIENCE.md). Both language names are shown
- * simultaneously regardless of which is pre-highlighted, so a member can
- * find their option without already reading the other language. */
+const WHITE = colorTokens['scanner-text'];
+const BLACK = colorTokens['scanner-ground'];
+
+const styles = StyleSheet.create({
+  heading: { gap: spacingTokens['2'] },
+  upper: { textTransform: 'uppercase' },
+  choices: { gap: spacingTokens['3'], marginTop: spacingTokens['2'] },
+  choice: { minHeight: spacingTokens['control-height'], borderRadius: radiusTokens.full, borderWidth: 1, borderColor: WHITE, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacingTokens['2'], paddingHorizontal: spacingTokens['5'], paddingVertical: spacingTokens['3'] },
+  chosen: { backgroundColor: WHITE },
+  pressed: { opacity: 0.85 },
+  words: { textAlign: 'center', flexShrink: 1 },
+});
+
+/** MA-01. First screen of onboarding -- no back button, no separate Continue (a button tap is the choice). Both languages are offered at once, each in its own words
+ * (never translated), so a member finds theirs without already reading the other one. The device locale leads the headline and is the filled button. */
 export default function LanguageScreen() {
   const { t } = useTranslation();
   const router = useRouter();
-  const theme = useTheme();
-  const accent = useGymAccentColor();
   const { setLanguage } = useOnboardingProgress();
-  const [preHighlighted] = useState<MobileLocale>(() => detectDeviceLocale());
+  const [device] = useState<MobileLocale>(() => detectDeviceLocale());
+  const [selected, setSelected] = useState<MobileLocale>(device);
+  const other: MobileLocale = device === 'fr' ? 'en' : 'fr';
 
-  function selectLanguage(language: MobileLocale) {
-    setLanguage(language);
-    void i18n.changeLanguage(language);
-    router.push('/onboarding/phone');
-  }
+  // One handler for both buttons: the same three calls in the same order, then the push.
+  const selectLanguage = useCallback(
+    (value: string) => {
+      const language = value as MobileLocale;
+      setSelected(language);
+      setLanguage(language);
+      void i18n.changeLanguage(language);
+      router.push('/onboarding/phone');
+    },
+    [router, setLanguage],
+  );
 
   return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedText type="title" style={styles.heading}>
-          {t('onboarding.language.headingEn')}
-        </ThemedText>
-        <ThemedText type="title" style={styles.heading}>
-          {t('onboarding.language.headingFr')}
-        </ThemedText>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => selectLanguage('en')}
-          style={[
-            styles.card,
-            { borderColor: theme.border },
-            preHighlighted === 'en' && { borderColor: accent, borderWidth: 2 },
-          ]}>
-          <ThemedText type="default">🇬🇧 {t('onboarding.language.english')}</ThemedText>
-        </Pressable>
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => selectLanguage('fr')}
-          style={[
-            styles.card,
-            { borderColor: theme.border },
-            preHighlighted === 'fr' && { borderColor: accent, borderWidth: 2 },
-          ]}>
-          <ThemedText type="default">🇫🇷 {t('onboarding.language.french')}</ThemedText>
-        </Pressable>
-      </SafeAreaView>
-    </ThemedView>
+    <AuthScreen photo={PHOTOS.rack}>
+      <AuthBrand />
+      <View style={styles.heading}>
+        <Text variant="headline" accessibilityRole="header" accessibilityLanguage={device} style={styles.upper}>
+          {t('onboarding.language.prompt', { lng: device })}
+        </Text>
+        <Text variant="body" themeColor="textSecondary" accessibilityLanguage={other}>
+          {t('onboarding.language.prompt', { lng: other })}
+        </Text>
+      </View>
+      <View accessibilityRole="radiogroup" style={styles.choices}>
+        {LANGUAGE_ROWS.map((row) => (
+          <LanguageButton key={row.code} row={row} chosen={selected === row.code} onSelect={selectLanguage} />
+        ))}
+      </View>
+    </AuthScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.three,
-  },
-  heading: {
-    textAlign: 'center',
-    fontSize: 24,
-    lineHeight: 30,
-  },
-  card: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingVertical: Spacing.three,
-    paddingHorizontal: Spacing.three,
-    alignItems: 'center',
-  },
-});
+/** One language, in its own words. The spoken label starts with the words on the button (WCAG 2.5.3, so voice control finds it) and adds the position. */
+function LanguageButton({ row, chosen, onSelect }: { row: (typeof LANGUAGE_ROWS)[number]; chosen: boolean; onSelect: (code: string) => void }) {
+  const { t } = useTranslation();
+  const focus = useFocusRing();
+  const color = chosen ? BLACK : WHITE;
+  const words = t('onboarding.language.continueIn', { lng: row.code });
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: chosen }}
+      accessibilityLabel={t('onboarding.language.rowLabel', { lng: row.code, name: words, position: languageRowPosition(row.code), count: LANGUAGE_ROWS.length })}
+      accessibilityLanguage={row.code}
+      onPress={() => onSelect(row.code)}
+      onFocus={focus.onFocus}
+      onBlur={focus.onBlur}
+      style={({ pressed }) => [styles.choice, chosen && styles.chosen, pressed && styles.pressed]}>
+      <Text variant="button" style={[styles.words, { color }]}>
+        {words}
+      </Text>
+      <Icon name="caret-right" size="xs" tint={color} />
+      <FocusRing visible={focus.focused} radius={radiusTokens.full} />
+    </Pressable>
+  );
+}

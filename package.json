@@ -1,6 +1,7 @@
 {
   "name": "gymos",
   "private": true,
+  "version": "1.9.0",
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",

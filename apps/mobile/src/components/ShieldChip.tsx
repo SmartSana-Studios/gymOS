@@ -1,21 +1,33 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import type { Ref } from 'react';
+import { Platform, Pressable, StyleSheet, type HostInstance } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { IconChip } from '@/components/ui/IconChip';
-import { Spacing } from '@/constants/theme';
+import { Icon } from '@/components/ui/Icon';
+import { Text } from '@/components/ui/Text';
+import { radiusTokens, spacingTokens } from '@/constants/tokens';
+import { useTheme } from '@/hooks/use-theme';
+import { hitSlopFor, TOUCH_MIN } from '@/lib/a11y';
 import type { ShieldChipView } from '@/lib/shieldView';
 
-/** Story 31.1 / MA-09: the Shield chip (glyph `shield` and the count). A 44pt target that opens the explainer sheet. It sits BESIDE the "This week"
- * card's outer button, never inside it, so a tap on it cannot open the calendar. Layout only: `chip` (lib/shieldView.ts) holds the words. */
-export function ShieldChip({ chip, onPress }: { chip: ShieldChipView; onPress: () => void }) {
+/** Story 31.1 / MA-09, redrawn in Story 35.5 (UX-DR66 `shield-chip`, MA-24): the Shield chip. A 36 pt pill (`surface` fill, `border` outline, `full` radius) with the
+ * `shield` glyph in `text-secondary` and the count in `body-small-strong`; its hit area is brought up to 44 (48 on Android) by `hitSlopFor`. A `button` that opens the
+ * explainer sheet, and it takes a `ref` so the sheet can return the screen reader's focus to it. It sits BESIDE the hero's outer button, never inside it, so a tap on it
+ * cannot open the calendar. Layout only: `chip` (lib/shieldView.ts) holds the words. */
+const SLOP = hitSlopFor(TOUCH_MIN.android, spacingTokens['chip-height'], Platform.OS);
+
+export function ShieldChip({ chip, onPress, ref }: { chip: ShieldChipView; onPress: () => void; ref?: Ref<HostInstance> }) {
+  const theme = useTheme();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={chip.accessibilityLabel} onPress={onPress} hitSlop={Spacing.one} style={styles.chip}>
-      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <IconChip icon="shield" tint="accent" />
-      </View>
-      <ThemedText type="smallBold" style={styles.text}>
+    <Pressable
+      ref={ref}
+      accessibilityRole="button"
+      accessibilityLabel={chip.accessibilityLabel}
+      onPress={onPress}
+      hitSlop={SLOP}
+      style={[styles.chip, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+      <Icon name="shield" size="sm" color="text-secondary" />
+      <Text variant="body-small-strong" style={styles.text}>
         {chip.label}
-      </ThemedText>
+      </Text>
     </Pressable>
   );
 }
@@ -24,9 +36,13 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
-    minWidth: 44,
+    alignSelf: 'flex-start',
+    gap: spacingTokens['2'],
+    minHeight: spacingTokens['chip-height'],
+    paddingVertical: spacingTokens['1'],
+    paddingHorizontal: spacingTokens['3'],
+    borderRadius: radiusTokens.full,
+    borderWidth: 1,
   },
   text: {
     flexShrink: 1,

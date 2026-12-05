@@ -10,11 +10,13 @@ export interface StampSegmentsProps {
   dashed?: number;
   /** The fill colour (the gym accent). */
   color: string;
+  /** Segment height in points; 10 by default (the comeback card). */
+  height?: number;
 }
 
-/** The row of equal segments shared by the Rewards card (Story 20.6) and the comeback card (Story 31.1): the first `done` filled, the next `dashed`
+/** The row of equal segments of the comeback card (Story 31.1; the Rewards block drew it until Story 34.6 gave it `LoyaltyProgress`): the first `done` filled, the next `dashed`
  * outlined with a dashed border, the rest empty. Decorative: the caller's label carries the figures. */
-export function StampSegments({ total, done, dashed = 0, color }: StampSegmentsProps) {
+export function StampSegments({ total, done, dashed = 0, color, height = 10 }: StampSegmentsProps) {
   const theme = useTheme();
   return (
     <View style={styles.segments}>
@@ -26,9 +28,10 @@ export function StampSegments({ total, done, dashed = 0, color }: StampSegmentsP
             key={i}
             style={[
               styles.segment,
+              { height, borderRadius: height / 2 },
               queued
                 ? { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: color }
-                : { backgroundColor: filled ? color : theme.backgroundSelected },
+                : { backgroundColor: filled ? color : theme.colors.border },
             ]}
           />
         );
@@ -39,5 +42,5 @@ export function StampSegments({ total, done, dashed = 0, color }: StampSegmentsP
 
 const styles = StyleSheet.create({
   segments: { flexDirection: 'row', gap: 4 },
-  segment: { flex: 1, height: 10, borderRadius: 5 },
+  segment: { flex: 1 },
 });

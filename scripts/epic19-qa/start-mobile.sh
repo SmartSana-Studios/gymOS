@@ -6,8 +6,8 @@
 # is started with EXPO_PUBLIC_SUPABASE_URL pointing at the first. Sentry and PostHog are blanked so
 # QA noise never reaches the real projects. LOCAL ONLY -- throwaway data, tunnels die with the script.
 #
-#   scripts/epic19-qa/start-mobile.sh             # Expo Go on the phone (Expo Go app, same SDK 57)
-#   MODE=dev-client scripts/epic19-qa/start-mobile.sh   # if you have a GymOS development build installed
+#   MODE=dev-client scripts/epic19-qa/start-mobile.sh   # the review: a GymOS development build on the phone (eas.json profile "development")
+#   scripts/epic19-qa/start-mobile.sh             # Expo Go on the phone (Expo Go app, same SDK 58); no native assets, stubbed expo-notifications
 #
 # Prereqs: local Supabase up; `node scripts/epic19-qa/seed.mjs`; `scripts/epic19-qa/start-edge-functions.sh`
 # (+ `node scripts/epic19-qa/fake-tara.mjs`, started here if not already running).
@@ -65,7 +65,8 @@ export EXPO_PUBLIC_SUPABASE_URL="$API_URL"
 export EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON"
 export EXPO_PUBLIC_SENTRY_DSN="" EXPO_PUBLIC_POSTHOG_KEY="" EXPO_PUBLIC_APP_ENV=development
 export EXPO_PACKAGER_PROXY_URL="$METRO_URL"
-export QA_EXPO_GO=1   # stubs expo-notifications (breaks Expo Go on Android); see apps/mobile/metro.config.js
+# Expo Go only: stub expo-notifications (breaks Expo Go on Android); see apps/mobile/metro.config.js. A development build has the real module, so the stub stays off for it.
+[ "${MODE:-go}" = "dev-client" ] || export QA_EXPO_GO=1
 # On the device the app's .env.local (a stale tunnel) beat the shell variables above, so the same values
 # are also written to .env.development.local, which Expo loads with higher priority. Removed on exit.
 QA_ENV=.env.development.local

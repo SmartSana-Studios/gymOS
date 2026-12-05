@@ -1,13 +1,15 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
+import { FlatList, StyleSheet, useWindowDimensions, type HostInstance } from 'react-native';
 
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { BottomSheet } from '@/components/ui/BottomSheet';
+import { CountryRow } from '@/components/ui/CountryRow';
+import { Input } from '@/components/ui/Input';
+import { LiveAlert } from '@/components/ui/LiveAlert';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { countryRowStacks } from '@/lib/largeFontLayout';
+import { filterCountries } from '@/lib/countrySearch';
 
 export interface PickerCountry {
   code: string;
@@ -21,175 +23,83 @@ export interface CountryPickerModalProps {
   countries: PickerCountry[];
   selectedCode?: string;
   onSelect: (code: string) => void;
+  /** Story 37.2: the opener's ref (the country-code button); the screen reader's focus returns to it after the sheet closes. */
+  returnFocusRef?: RefObject<HostInstance | null>;
 }
 
-// Strips accents/diacritics and normalizes curly apostrophes to straight ones
-// so a plain-ASCII search (no accents, straight apostrophe -- what a phone
-// keyboard produces by default) still matches French country names like
-// "Côte d'Ivoire" / "Bénin" / "Sénégal".
-function foldForSearch(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[\u2018\u2019]/g, "'")
-    .toLowerCase();
-}
+/**
+ * Story 37.2 (FR-256, UX-DR33, UX-DR40, UX-DR87, UX-DR163; EXPERIENCE MA-02 "Country picker"; DESIGN.md `sheet-country-picker`): the sheet `PhoneInput` opens. The shared
+ * `BottomSheet` at full height (the grabber, the title "Select country" that takes focus on open, the visible Close, swipe-down, scrim tap and Android back, all shared), over
+ * the shared `Input` for the search and a `FlatList` of `CountryRow`s (`listBody`: the list is the sheet's own scrolling body, so it stays virtualised and does not sit in a
+ * scroll view). The search and the flag are `lib/countrySearch.ts`, moved out unchanged; the list stays in the caller's (alphabetical) order. Selecting a row selects, closes
+ * and clears the query; any other way out clears it too. An empty result is one announced line, "No country matches". The countries are local data, so the sheet has no
+ * loading or error state of its own. Used by the Phone step, Renew and Pay for session through `PhoneInput`, none of whose call sites changed.
+ *
+ * The search field takes no `autoFocus`: focus belongs on the title when the sheet opens (UX-DR87), and a keyboard raised over a full-height list would hide it.
+ */
+const styles = StyleSheet.create({
+  list: { flex: 1 },
+  empty: { paddingTop: spacingTokens['4'] },
+});
 
-// Unicode regional-indicator flag from an ISO 3166-1 alpha-2 code -- same
-// technique as Story 16.1's web PhoneInput (zero new dependency). Decorative
-// only: Android's flag-glyph rendering is device/OS-version dependent (some
-// render the raw two-letter code instead of a flag), but the calling code +
-// name text next to it stay fully legible either way.
-function flagEmoji(code: string): string {
-  return code
-    .toUpperCase()
-    .replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0)));
-}
+const keyExtractor = (item: PickerCountry) => item.code;
 
-// No popover/bottom-sheet library exists anywhere in this codebase
-// (LogEntrySheet.tsx's own comment states this explicitly) -- this mirrors
-// that component's established RN Modal (slide-up, pageSheet) precedent
-// rather than introducing one, with a FlatList (not ScrollView) since the
-// global country list can be 200+ rows.
-export function CountryPickerModal({ visible, onClose, countries, selectedCode, onSelect }: CountryPickerModalProps) {
+export function CountryPickerModal({ visible, onClose, countries, selectedCode, onSelect, returnFocusRef }: CountryPickerModalProps) {
   const { t } = useTranslation();
-  const theme = useTheme();
+  const { fontScale } = useWindowDimensions();
   const [query, setQuery] = useState('');
+  const stacked = countryRowStacks(fontScale);
 
-  const filtered = useMemo(() => {
-    const normalized = foldForSearch(query.trim());
-    if (!normalized) return countries;
-    return countries.filter(
-      (country) => foldForSearch(country.name).includes(normalized) || country.callingCode.includes(normalized),
-    );
-  }, [countries, query]);
+  const filtered = useMemo(() => filterCountries(countries, query), [countries, query]);
 
-  function handleClose() {
+  const handleClose = useCallback(() => {
     setQuery('');
     onClose();
-  }
+  }, [onClose]);
 
-  function handleSelect(code: string) {
-    setQuery('');
-    onSelect(code);
-  }
+  const handleSelect = useCallback(
+    (code: string) => {
+      setQuery('');
+      onSelect(code);
+    },
+    [onSelect],
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: PickerCountry }) => (
+      <CountryRow code={item.code} name={item.name} callingCode={item.callingCode} selected={item.code === selectedCode} stacked={stacked} onSelect={handleSelect} />
+    ),
+    [selectedCode, stacked, handleSelect],
+  );
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={handleClose}>
-      <ThemedView style={styles.container}>
-        <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right', 'bottom']}>
-          <View style={styles.header}>
-            <ThemedText type="subtitle">{t('phoneInput.selectCountry')}</ThemedText>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-              onPress={handleClose}
-              hitSlop={Spacing.two}
-              style={styles.closeButton}>
-              <MaterialIcons name="close" size={22} color={theme.textSecondary} />
-            </Pressable>
-          </View>
-
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder={t('phoneInput.searchCountry')}
-            placeholderTextColor={theme.textSecondary}
-            autoFocus
-            style={[styles.searchInput, { borderColor: theme.border, color: theme.text }]}
-          />
-
-          <FlatList
-            data={filtered}
-            keyExtractor={(item) => item.code}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.listContent}
-            ListEmptyComponent={
-              <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-                {t('phoneInput.noCountryFound')}
-              </ThemedText>
-            }
-            renderItem={({ item }) => {
-              const isSelected = item.code === selectedCode;
-              return (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`${item.name} +${item.callingCode}`}
-                  accessibilityState={{ selected: isSelected }}
-                  onPress={() => handleSelect(item.code)}
-                  style={[styles.row, { borderBottomColor: theme.border }]}>
-                  <ThemedText type="default" style={styles.flag} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                    {flagEmoji(item.code)}
-                  </ThemedText>
-                  <ThemedText type="default" style={styles.rowName} numberOfLines={1}>
-                    {item.name}
-                  </ThemedText>
-                  <ThemedText type="default" themeColor="textSecondary">
-                    +{item.callingCode}
-                  </ThemedText>
-                  {isSelected && (
-                    <MaterialIcons
-                      name="check"
-                      size={18}
-                      color={theme.text}
-                      accessibilityElementsHidden
-                      importantForAccessibility="no-hide-descendants"
-                    />
-                  )}
-                </Pressable>
-              );
-            }}
-          />
-        </SafeAreaView>
-      </ThemedView>
-    </Modal>
+    <BottomSheet visible={visible} onClose={handleClose} title={t('phoneInput.selectCountry')} returnFocusRef={returnFocusRef} fullHeight avoidKeyboard listBody>
+      <Input
+        label={t('phoneInput.searchCountry')}
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+      />
+      <FlatList
+        style={styles.list}
+        data={filtered}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        ListEmptyComponent={
+          <LiveAlert message={t('phoneInput.noCountryMatches')} style={styles.empty}>
+            <Text variant="body" themeColor="textSecondary">
+              {t('phoneInput.noCountryMatches')}
+            </Text>
+          </LiveAlert>
+        }
+      />
+    </BottomSheet>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginTop: Spacing.three,
-    marginBottom: Spacing.two,
-  },
-  closeButton: {
-    padding: Spacing.one,
-  },
-  searchInput: {
-    borderWidth: 1,
-    borderRadius: Spacing.two,
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.two,
-    fontSize: 16,
-    marginBottom: Spacing.two,
-  },
-  listContent: {
-    paddingBottom: Spacing.four,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    borderBottomWidth: 1,
-  },
-  flag: {
-    fontSize: 20,
-  },
-  rowName: {
-    flex: 1,
-  },
-  emptyText: {
-    textAlign: 'center',
-    marginTop: Spacing.four,
-  },
-});

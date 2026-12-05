@@ -2,26 +2,29 @@ import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MaterialIcons } from '@react-native-vector-icons/material-icons';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 
+import { GoalOption } from '@/components/GoalOption';
 import { Button } from '@/components/ui/Button';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Spacing } from '@/constants/theme';
-import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accent-color';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { SheetHeader } from '@/components/ui/SheetHeader';
+import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
+import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
-import { getContrastTextColor } from '@/lib/color-contrast';
+import { focusElement } from '@/lib/a11y';
+import { goalPillRows } from '@/lib/goalSheetLayout';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { setPendingToast } from '@/lib/pendingToast';
 import { supabase } from '@/lib/supabase';
 import { buildSheetViewModel, initialChoice, PILL_GAP, PILL_MIN_TARGET, savedToastMessage, SHEET_HORIZONTAL_PADDING } from '@/lib/weeklyGoalSheet';
 import { getMyWeeklyGoal, markGoalHintSeen, setWeeklyGoal, type WeeklyGoal } from '@/services/weeklyGoal';
 
-/** MA-23, the Weekly Goal sheet at `/goal` (Story 30.1, FR-219). Presented as a bottom sheet (see _layout.tsx); swipe down or Android back
- * dismisses without saving. Every string and every decision (option state, effect line, whether Save is on) comes from
- * `lib/weeklyGoalSheet.ts`, so this file holds layout only. A goal change is never queued offline: the effective Monday is the server's
- * gym-local next Monday. */
+/** MA-23, the Weekly Goal sheet at `/goal` (Story 30.1, FR-219), redrawn in Story 35.8 (UX-DR131, UX-DR157). Presented as an expo-router form sheet (see _layout.tsx, native
+ * grabber off): the shared `SheetHeader` draws the labelled grabber, the title and Close, and swipe down, the scrim and Android back dismiss without saving. Every string
+ * and every decision (option state, effect line, whether Save is on) comes from `lib/weeklyGoalSheet.ts`, so this file holds layout only. A goal change is never queued
+ * offline: the effective Monday is the server's gym-local next Monday. */
 export default function GoalSheet() {
   return (
     <GymAccentColorProvider>
@@ -32,12 +35,32 @@ export default function GoalSheet() {
 
 type LoadState = { status: 'loading' } | { status: 'error' } | { status: 'ready'; goal: WeeklyGoal };
 
+const FOCUS_DELAY_MS = 120;
+const SKELETON_PILLS = [0, 1, 2, 3, 4, 5, 6];
+
+/** The loading face: the prompt line, a row of seven pills, the effect line and the Save block, as one group with one shared pulse. */
+function GoalSkeleton() {
+  return (
+    <SkeletonGroup style={styles.skeleton}>
+      <Skeleton shape="line" width="70%" />
+      <View style={styles.skeletonPills}>
+        {SKELETON_PILLS.map((index) => (
+          <View key={index} style={styles.skeletonPill}>
+            <Skeleton shape="block" height={PILL_MIN_TARGET} />
+          </View>
+        ))}
+      </View>
+      <Skeleton shape="line" width="55%" />
+      <Skeleton shape="block" height={spacingTokens['9']} />
+    </SkeletonGroup>
+  );
+}
+
 function GoalSheetContent() {
   const { t, i18n } = useTranslation();
   const router = useRouter();
   const theme = useTheme();
-  const accent = useGymAccentColor();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const { isConnected } = useOfflineSync();
 
   const [load, setLoad] = useState<LoadState>({ status: 'loading' });
@@ -45,12 +68,19 @@ function GoalSheetContent() {
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const mountedRef = useRef(true);
+  const titleRef = useRef<HostInstance>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
     };
+  }, []);
+
+  // Focus moves to the title when the sheet opens (UX-DR158); the platform returns it to the presenting screen on close.
+  useEffect(() => {
+    const timer = setTimeout(() => focusElement(titleRef), FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
   }, []);
 
   const loadGoal = useCallback(async () => {
@@ -97,89 +127,75 @@ function GoalSheetContent() {
     setSaveFailed(true);
   }
 
+  const select = useCallback((value: number) => {
+    setChoice(value);
+    setSaveFailed(false);
+  }, []);
+
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.colors.surfaceRaised }]}>
+      <View style={styles.header}>
+        <SheetHeader
+          title={vm?.title ?? t('engage.goal.title')}
+          onClose={router.back}
+          titleRef={titleRef}
+          closeDisabled={saving}
+          grabberLabel={t('engage.goal.grabber')}
+        />
+      </View>
       {/* Scrollable: at the 0.6 detent French copy, two pill rows or large text can push Save below the sheet. */}
       <ScrollView contentContainerStyle={styles.content}>
-      {load.status === 'loading' && <ActivityIndicator style={styles.loading} />}
+        {load.status === 'loading' && <GoalSkeleton />}
 
-      {load.status === 'error' && (
-        <View style={styles.block}>
-          <ThemedText type="small" style={styles.error}>
-            {t('profile.errorLoadFailed')}
-          </ThemedText>
-          <Pressable accessibilityRole="button" onPress={() => void loadGoal()}>
-            <ThemedText type="link">{t('common.tryAgain')}</ThemedText>
-          </Pressable>
-        </View>
-      )}
-
-      {vm && (
-        <View style={styles.block}>
-          <ThemedText type="subtitle" accessibilityRole="header">
-            {vm.title}
-          </ThemedText>
-          <ThemedText type="default">{vm.prompt}</ThemedText>
-
-          {vm.hint && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {vm.hint}
-            </ThemedText>
-          )}
-
-          <View style={styles.pillRows}>
-            {vm.pillRows.map((row, rowIndex) => (
-              <View key={rowIndex} style={styles.pillRow}>
-                {row.map((pill) => {
-                  const textColor = pill.selected ? getContrastTextColor(accent) : theme.text;
-                  return (
-                    <Pressable
-                      key={pill.value}
-                      accessibilityRole="button"
-                      accessibilityLabel={pill.accessibilityLabel}
-                      accessibilityState={{ selected: pill.selected }}
-                      onPress={() => {
-                        setChoice(pill.value);
-                        setSaveFailed(false);
-                      }}
-                      style={[
-                        styles.pill,
-                        pill.selected ? { backgroundColor: accent, borderColor: accent } : { borderColor: theme.border },
-                      ]}>
-                      <ThemedText type="smallBold" style={{ color: textColor }}>
-                        {pill.value}
-                      </ThemedText>
-                      {pill.showCheck && <MaterialIcons name="check" size={14} color={textColor} />}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ))}
+        {load.status === 'error' && (
+          <View accessibilityRole="alert">
+            <ErrorFace title={t('engage.goal.loadError.title')} body={t('profile.errorLoadFailed')} onRetry={() => void loadGoal()} />
           </View>
+        )}
 
-          <ThemedText type="default" accessibilityLiveRegion="polite">
-            {vm.effectLine}
-          </ThemedText>
-          <ThemedText type="small" themeColor="textSecondary">
-            {vm.why}
-          </ThemedText>
+        {vm && (
+          <>
+            <Text variant="body">{vm.prompt}</Text>
 
-          {vm.errorLine && (
-            <ThemedText type="small" style={styles.error}>
-              {vm.errorLine}
-            </ThemedText>
-          )}
-          {vm.offlineLine && (
-            <ThemedText type="small" themeColor="textSecondary">
-              {vm.offlineLine}
-            </ThemedText>
-          )}
+            {vm.hint && (
+              <Text variant="body-small" themeColor="textSecondary">
+                {vm.hint}
+              </Text>
+            )}
 
-          <Button label={vm.saveLabel} disabled={!vm.saveEnabled} loading={saving} onPress={() => void handleSave()} />
-        </View>
-      )}
+            <View accessibilityRole="radiogroup" accessibilityLabel={vm.prompt} style={styles.pillRows}>
+              {goalPillRows(vm, fontScale).map((row, rowIndex) => (
+                <View key={rowIndex} style={styles.pillRow}>
+                  {row.map((pill) => (
+                    <GoalOption key={pill.value} pill={pill} onSelect={select} />
+                  ))}
+                </View>
+              ))}
+            </View>
+
+            <Text variant="body" accessibilityLiveRegion="polite">
+              {vm.effectLine}
+            </Text>
+            <Text variant="body-small" themeColor="textSecondary">
+              {vm.why}
+            </Text>
+
+            {vm.errorLine && (
+              <Text variant="body-small" accessibilityRole="alert" style={{ color: theme.colors.status.warning.text }}>
+                {vm.errorLine}
+              </Text>
+            )}
+            {vm.offlineLine && (
+              <Text variant="body-small" themeColor="textSecondary">
+                {vm.offlineLine}
+              </Text>
+            )}
+
+            <Button label={vm.saveLabel} disabled={!vm.saveEnabled} loading={saving} onPress={() => void handleSave()} />
+          </>
+        )}
       </ScrollView>
-    </ThemedView>
+    </View>
   );
 }
 
@@ -187,36 +203,30 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  content: {
+  header: {
     paddingHorizontal: SHEET_HORIZONTAL_PADDING,
-    paddingTop: Spacing.four,
-    paddingBottom: Spacing.three,
   },
-  loading: {
-    marginTop: Spacing.four,
-  },
-  block: {
-    gap: Spacing.three,
+  content: {
+    gap: spacingTokens['4'],
+    paddingHorizontal: SHEET_HORIZONTAL_PADDING,
+    paddingTop: spacingTokens['2'],
+    paddingBottom: spacingTokens['6'],
   },
   pillRows: {
-    gap: Spacing.two,
+    gap: spacingTokens['2'],
   },
   pillRow: {
     flexDirection: 'row',
     gap: PILL_GAP,
   },
-  pill: {
-    flex: 1,
-    minWidth: PILL_MIN_TARGET,
-    minHeight: PILL_MIN_TARGET,
-    borderWidth: 1,
-    borderRadius: PILL_MIN_TARGET / 2,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 2,
+  skeleton: {
+    gap: spacingTokens['4'],
   },
-  error: {
-    color: '#F87171',
+  skeletonPills: {
+    flexDirection: 'row',
+    gap: PILL_GAP,
+  },
+  skeletonPill: {
+    flex: 1,
   },
 });

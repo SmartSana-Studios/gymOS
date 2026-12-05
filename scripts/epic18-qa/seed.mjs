@@ -23,9 +23,12 @@ const PW = "Epic18Pass!";
 const FEE = 5000;
 const must = (r, what) => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data; };
 
-execSync(`docker exec -i supabase_db_gym_os psql -U postgres -v ON_ERROR_STOP=1 -q < ${path.join(here, "reset.sql")}`, { stdio: "inherit", shell: "/bin/bash" });
+// reset.sql removes the previous Epic 18 world; free-phone-a.sql takes +237 699000001 from whichever gym holds it (README: what this destroys).
+for (const file of ["reset.sql", "free-phone-a.sql"]) {
+  execSync(`docker exec -i supabase_db_gym_os psql -U postgres -v ON_ERROR_STOP=1 -q < ${path.join(here, file)}`, { stdio: "inherit", shell: "/bin/bash" });
+}
 
-const tier = must(await admin.from("tiers").select("id").eq("name", "Grind").single(), "tier");
+const tier = must(await admin.from("tiers").select("id").ilike("name", "grind").single(), "tier");
 const gym = must(await admin.from("gyms").insert({ name: "Epic18 QA Gym", tier_id: tier.id, status: "active", default_language: "en" }).select("id").single(), "gym");
 const monthly = must(await admin.from("plans").insert({ gym_id: gym.id, name: "Monthly Standard", plan_type: "class_only", price: 15000, billing_interval: "monthly", duration_days: 30 }).select("id").single(), "plan");
 

@@ -1,34 +1,38 @@
 import { useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, useWindowDimensions, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AppHeader } from '@/components/ladder/AppHeader';
 import { BadgeDetailSheet } from '@/components/BadgeDetailSheet';
-import { BadgeTile, BadgeTileSkeleton } from '@/components/BadgeTile';
+import { BadgeShelfSkeleton, BadgeTile } from '@/components/BadgeTile';
 import { ShareImageHost } from '@/components/ShareImageHost';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Card } from '@/components/ui/Card';
-import { Spacing } from '@/constants/theme';
+import { Banner } from '@/components/ui/Banner';
+import { ErrorFace } from '@/components/ui/ErrorFace';
+import { RefreshRow } from '@/components/ui/RefreshRow';
+import { Text } from '@/components/ui/Text';
+import { spacingTokens } from '@/constants/tokens';
 import { useBadges } from '@/hooks/use-badges';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useShareContext } from '@/hooks/use-share-context';
 import { useShareImage } from '@/hooks/use-share-image';
 import { useSession } from '@/hooks/use-session';
-import { useOfflineSync } from '@/lib/offline-sync-context';
-import { buildSheetView, type BadgeTileView } from '@/lib/badgesView';
+import { useTheme } from '@/hooks/use-theme';
+import type { BadgeCode } from '@/lib/badgeCodes';
+import { shelfColumns, shelfLayout } from '@/lib/badgeShelf';
+import { buildSheetView } from '@/lib/badgesView';
 import { showMiniCalendar } from '@/lib/celebrationView';
+import { useOfflineSync } from '@/lib/offline-sync-context';
 import { shareMessageKey, shareRetryKey } from '@/lib/shareFlow';
 import type { ShareImageInput } from '@/lib/shareImage';
 
-const MAX_WIDTH = 480;
-const SKELETON_COUNT = 5;
-
-/** Story 31.3 (MA-21, FR-230, FR-231): the Badge Shelf, pushed from the Profile "Badges" row and from the celebration's [See your badges]. Layout only:
- * the hook (hooks/use-badges.ts) loads, caches and sequences, the view model (lib/badgesView.ts) decides every tile state and every word. A two-column
- * grid of five tiles in fixed order, the footnote, pull to refresh, skeletons while loading, the error card, the device copy offline. Tapping a tile
- * opens the detail sheet; an earned badge there can be shared (the image is built on the device, from local data, and works offline). */
+/** Story 31.3 (MA-21, FR-230, FR-231), redrawn in Story 35.9 (UX-DR44, UX-DR135, UX-DR143, UX-DR144, UX-DR163): the Badge Shelf, pushed from the Streak tab's badges row, the Profile
+ * "Badges" row and the celebration's [See your badges]. Layout only: the hook (hooks/use-badges.ts) loads, caches and sequences, the view model (lib/badgesView.ts) decides every tile
+ * state and every word, and `lib/badgeShelf.ts` decides which badge is the hero and how the other four fall into rows. Top to bottom: the title row, the offline banner (tiles shown from the
+ * device copy), the hero (the latest earned badge, the first visit badge while nothing is earned), the "2 of 5 earned" sentence (only once one is earned), the grid of the other four, the
+ * footnote and the Refresh row. Tapping a tile opens the detail sheet on the shared `BottomSheet`; an earned badge there can be shared (the image is built on the device, from local data,
+ * and works offline). */
 export default function BadgesScreen() {
   return (
     <GymAccentColorProvider>
@@ -40,13 +44,32 @@ export default function BadgesScreen() {
 function BadgesScreenContent() {
   const { t } = useTranslation();
   const router = useRouter();
+  const theme = useTheme();
   const { session, gymId } = useSession();
   const { isConnected } = useOfflineSync();
-  const { view, refreshing, refresh } = useBadges(isConnected, session?.user.id ?? null, gymId);
+  const { view, rows, refreshing, refresh } = useBadges(isConnected, session?.user.id ?? null, gymId);
   const { height, fontScale } = useWindowDimensions();
+  const columns = shelfColumns(fontScale);
+  const layout = useMemo(() => shelfLayout(view.tiles, rows, columns), [view.tiles, rows, columns]);
 
-  const [openCode, setOpenCode] = useState<BadgeTileView['code'] | null>(null);
-  const openTile = useMemo(() => view.tiles.find((tile) => tile.code === openCode) ?? null, [view.tiles, openCode]);
+  // The last opened badge stays in state while the sheet plays its exit; `sheetOpen` is what the sheet and the share flow follow.
+  const [openCode, setOpenCode] = useState<BadgeCode | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const lastTile = useMemo(() => view.tiles.find((tile) => tile.code === openCode) ?? null, [view.tiles, openCode]);
+  const openTile = sheetOpen ? lastTile : null;
+
+  // The tapped tile's host node, for the screen reader's focus to return to when the sheet closes.
+  const tileNodes = useRef<Partial<Record<BadgeCode, HostInstance | null>>>({});
+  const returnFocusRef = useRef<HostInstance | null>(null);
+  const registerNode = useCallback((code: BadgeCode, node: HostInstance | null) => {
+    tileNodes.current[code] = node;
+  }, []);
+  const open = useCallback((code: BadgeCode) => {
+    returnFocusRef.current = tileNodes.current[code] ?? null;
+    setOpenCode(code);
+    setSheetOpen(true);
+  }, []);
+  const close = useCallback(() => setSheetOpen(false), []);
 
   // What the share image of the open badge needs besides the badge itself: the gym's name and logo, and (where there is room) this month's lit days.
   const roomForCalendar = showMiniCalendar(height, fontScale);
@@ -66,67 +89,67 @@ function BadgesScreenContent() {
     [openTile, branding, calendar, t],
   );
   const { buttonRef: shareButtonRef, captureViewRef: shareCaptureRef, ...share } = useShareImage(shareInput);
-  const sheetView = useMemo(() => (openTile ? buildSheetView(openTile, t, share.canShare) : null), [openTile, t, share.canShare]);
+  const sheetView = useMemo(() => (lastTile ? buildSheetView(lastTile, t, share.canShare) : null), [lastTile, t, share.canShare]);
   const messageKey = shareMessageKey(share.status);
   const retryKey = shareRetryKey(share.status);
-  const close = useCallback(() => setOpenCode(null), []);
+  const onRefresh = useCallback(() => void refresh(), [refresh]);
 
   return (
-    <ThemedView style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <SafeAreaView style={styles.safeArea}>
-        <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={() => router.back()} style={styles.backButton}>
-            <ThemedText type="default">←</ThemedText>
-          </Pressable>
-          <ThemedText type="subtitle" accessibilityRole="header" style={styles.headerTitle}>
-            {view.title}
-          </ThemedText>
-        </View>
+        <AppHeader title={view.title} onBack={() => router.back()} />
 
         <ScrollView
           contentContainerStyle={styles.content}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           showsVerticalScrollIndicator={false}>
           <View style={styles.column}>
-            {view.summary && (
-              <ThemedText type="smallBold" themeColor="textSecondary">
-                {view.summary}
-              </ThemedText>
-            )}
+            {view.face === 'tiles' && !isConnected ? <Banner tone="warning" message={t('engage.badges.offline.banner')} /> : null}
 
-            {view.face === 'loading' && (
-              <View style={styles.grid}>
-                {Array.from({ length: SKELETON_COUNT }, (_, index) => (
-                  <BadgeTileSkeleton key={index} />
-                ))}
+            {view.face === 'loading' ? <BadgeShelfSkeleton columns={columns} /> : null}
+
+            {view.face === 'error' ? (
+              <View accessibilityRole="alert" accessibilityLiveRegion="polite">
+                <ErrorFace title={t('engage.badges.errorTitle')} body={t('engage.badges.errorBody')} onRetry={onRefresh} retrying={refreshing} />
               </View>
-            )}
+            ) : null}
 
-            {view.face === 'tiles' && (
-              <View style={styles.grid}>
-                {view.tiles.map((tile) => (
-                  <BadgeTile key={tile.code} tile={tile} onPress={() => setOpenCode(tile.code)} />
-                ))}
-              </View>
-            )}
+            {view.face === 'tiles' && layout ? (
+              <>
+                <BadgeTile tile={layout.hero} hero onPress={open} onRef={registerNode} />
 
-            {view.face === 'error' && (
-              <Card variant="flat" style={styles.errorCard}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {view.errorMessage}
-                </ThemedText>
-              </Card>
-            )}
+                {layout.showSummary && view.summary ? (
+                  <Text variant="subheading" accessibilityRole="header">
+                    {view.summary}
+                  </Text>
+                ) : null}
 
-            <ThemedText type="small" themeColor="textSecondary">
+                <View style={styles.grid}>
+                  {layout.gridRows.map((row) => (
+                    <View key={row[0].code} style={styles.gridRow}>
+                      {row.map((tile) => (
+                        <View key={tile.code} style={styles.cell}>
+                          <BadgeTile tile={tile} onPress={open} onRef={registerNode} />
+                        </View>
+                      ))}
+                      {row.length < columns ? <View style={styles.cell} /> : null}
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : null}
+
+            <Text variant="body-small" themeColor="textSecondary">
               {view.footnote}
-            </ThemedText>
+            </Text>
+
+            {view.face === 'tiles' ? <RefreshRow onRefresh={onRefresh} refreshing={refreshing} /> : null}
           </View>
         </ScrollView>
       </SafeAreaView>
 
       <BadgeDetailSheet
-        visible={openTile !== null}
+        visible={sheetOpen}
         view={sheetView}
         message={messageKey ? t(messageKey) : null}
         retryLabel={retryKey ? t(retryKey) : null}
@@ -134,9 +157,10 @@ function BadgesScreenContent() {
         onShare={() => void share.share()}
         onClose={close}
         shareButtonRef={shareButtonRef}
+        returnFocusRef={returnFocusRef}
       />
       <ShareImageHost composition={share.composition} captureRef={shareCaptureRef} onLogoSettled={share.onLogoSettled} />
-    </ThemedView>
+    </View>
   );
 }
 
@@ -146,37 +170,36 @@ const styles = StyleSheet.create({
   },
   safeArea: {
     flex: 1,
-    paddingHorizontal: Spacing.three,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: Spacing.two,
-    minHeight: 44,
+    gap: spacingTokens['2'],
+    paddingHorizontal: spacingTokens['screen-margin'],
+    minHeight: spacingTokens['touch-min'],
   },
-  backButton: {
-    minWidth: 44,
-    minHeight: 44,
-    justifyContent: 'center',
-  },
-  headerTitle: {
+  headerText: {
     flex: 1,
   },
   content: {
     alignItems: 'center',
-    paddingBottom: Spacing.five,
+    paddingHorizontal: spacingTokens['screen-margin'],
+    paddingTop: spacingTokens['2'],
+    paddingBottom: spacingTokens['section-gap'],
   },
   column: {
     width: '100%',
-    maxWidth: MAX_WIDTH,
-    gap: Spacing.three,
+    maxWidth: spacingTokens['content-max-width'],
+    gap: spacingTokens['5'],
   },
   grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginHorizontal: -Spacing.three / 2,
+    gap: spacingTokens['3'],
   },
-  errorCard: {
-    gap: Spacing.three,
+  gridRow: {
+    flexDirection: 'row',
+    gap: spacingTokens['3'],
+  },
+  cell: {
+    flex: 1,
   },
 });
