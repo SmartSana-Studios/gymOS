@@ -1,23 +1,15 @@
 import type { Ref } from 'react';
 import { View, type HostInstance } from 'react-native';
 
+import { PillButton } from '@/components/ladder/PillButton';
 import { progressStyles as styles } from '@/components/progress/progressStyles';
-import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Text } from '@/components/ui/Text';
 import { useTheme } from '@/hooks/use-theme';
-import type { DeltaRole } from '@/lib/progressView';
+import type { ProgressHeroView } from '@/lib/progressView';
 
 type Props = {
-  /** "Current weight". */
-  label: string;
-  /** The current weight as written ("72.4 kg"), or null when none is logged yet. */
-  weight: string | null;
-  /** "No weight logged yet", shown in place of the numeral when `weight` is null. */
-  noWeight: string;
-  /** "+1.5 kg since start", or null with no change to show. */
-  delta: string | null;
-  /** The delta's role from `resolveDeltaColor`: success or neutral, never a danger one. */
-  deltaRole: DeltaRole;
+  hero: ProgressHeroView;
   logLabel: string;
   onLog: () => void;
   /** The native element of "Log", so the screen reader's focus returns to it when the sheet closes. */
@@ -26,27 +18,35 @@ type Props = {
   stacked: boolean;
 };
 
-/** Story 36.5 (MA-15, UX-DR137): the weight block above the chart. The current weight is the chart's caption at `hero-numeral` (one line, shrinks to fit, stops scaling at 130%:
- * `Text` does that for a numeral style), the "since start" change under it in the status text of its role (green only toward the goal, the quiet grey otherwise, never red,
- * and always with its words and its sign, so never colour alone), and "Log" the one primary button at the end edge. Props only. */
-export function ProgressWeightBlock({ label, weight, noWeight, delta, deltaRole, logLabel, onLog, logRef, stacked }: Props) {
+/** Story 36.5 (MA-15, UX-DR137), in the Ladder look (2026-12-06): the weight block above the chart is a plain `surface` card on the screen margin (money and measures stay sober,
+ * no photo). The current weight is the card's numeral at `hero-numeral` (one line, shrinks to fit, stops scaling at 130%: `Text` does that for a numeral style), the "since
+ * start" change under it in the status text of its role (green only toward the goal, the quiet grey otherwise, never red, and always with its words and its sign, so never colour
+ * alone), and "Log" the one primary action as a compact pill at the end edge of the label line (so a long weight keeps the card's full width, as in French at 360 wide). The numeral and the change are ONE accessible element that reads the label, the weight and then the change (the drawn label is hidden from a screen reader so it is not read twice); Log stays its own
+ * control. Props only: `lib/progressView.ts` (`progressHero`) decides every number and word. */
+export function ProgressWeightBlock({ hero, logLabel, onLog, logRef, stacked }: Props) {
   const { colors } = useTheme();
   return (
-    <View style={[styles.padded, styles.weightRow, stacked && styles.weightStacked]}>
-      <View style={styles.weightText}>
-        <Text variant="label" themeColor="textSecondary">
-          {label}
-        </Text>
-        {weight != null ? <Text variant="hero-numeral">{weight}</Text> : <Text variant="body">{noWeight}</Text>}
-        {delta != null ? (
-          <Text variant="body" style={{ color: colors.status[deltaRole].text }}>
-            {delta}
-          </Text>
-        ) : null}
+    <Card style={styles.heroCard}>
+      <View style={styles.weightColumn}>
+        <View style={[styles.weightHead, stacked && styles.weightStacked]}>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={stacked ? undefined : styles.weightLabel}>
+            <Text variant="label" themeColor="textSecondary">
+              {hero.label}
+            </Text>
+          </View>
+          <View style={stacked ? styles.logAction : undefined}>
+            <PillButton ref={logRef} size="compact" label={logLabel} onPress={onLog} />
+          </View>
+        </View>
+        <View accessible accessibilityLabel={hero.spoken} style={styles.weightText}>
+          {hero.weight != null ? <Text variant="hero-numeral">{hero.weight}</Text> : <Text variant="body">{hero.noWeight}</Text>}
+          {hero.delta != null ? (
+            <Text variant="body" style={{ color: colors.status[hero.deltaRole].text }}>
+              {hero.delta}
+            </Text>
+          ) : null}
+        </View>
       </View>
-      <View style={stacked ? styles.logAction : undefined}>
-        <Button ref={logRef} label={logLabel} onPress={onLog} />
-      </View>
-    </View>
+    </Card>
   );
 }

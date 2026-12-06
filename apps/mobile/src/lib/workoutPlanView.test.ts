@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import en from '@/locales/en.json';
 import fr from '@/locales/fr.json';
 
-import { completedLine, exerciseSpokenLabel, formatOrdinal, markButtonState, ORDINAL_SEPARATOR, planSummary, type WorkoutT } from './workoutPlanView';
+import { completedLine, exerciseSpokenLabel, formatOrdinal, markButtonState, ORDINAL_SEPARATOR, planSummary, workoutHero, type WorkoutT } from './workoutPlanView';
 
 // Story 36.7: the pure rules of the Workout plan screen, with the real English and French catalogues (the same way `leaderboardOwnRank.test.ts` builds its `t`).
 
@@ -110,5 +110,42 @@ describe('markButtonState (which Mark complete buttons may be pressed)', () => {
   it('is disabled on every row while marking all (the rows do not spin, the Mark all button does)', () => {
     expect(markButtonState({ markingAll: true, markingExerciseId: null, rowId: 'a' })).toBe('disabled');
     expect(markButtonState({ markingAll: true, markingExerciseId: null, rowId: 'b' })).toBe('disabled');
+  });
+});
+
+// Ladder look (2026-12-06): the hero card of the Workout plan.
+describe('workoutHero (the plan name, "done of total" and the sentence)', () => {
+  const done = { completions: ['2026-11-10T08:00:00.000Z'] };
+  const twice = { completions: ['2026-11-11T08:00:00.000Z', '2026-11-10T08:00:00.000Z'] };
+  const open = { completions: [] as string[] };
+
+  it('counts an exercise once however many times it was completed, and reads the total from the plan', () => {
+    for (const lang of LANGS) {
+      const hero = workoutHero('Leg day', [done, twice, open, open], lang, makeT(lang));
+      expect(hero.done).toBe(2);
+      expect(hero.total).toBe(4);
+      expect(hero.showNumeral).toBe(true);
+      expect(hero.numeral).toBe('2/4');
+    }
+  });
+
+  it('speaks the name and the progress in English and in French, singular for one exercise', () => {
+    expect(workoutHero('Leg day', [done, open, open], 'en', makeT('en')).spoken).toBe('Leg day. 1 of 3 exercises done');
+    expect(workoutHero('Leg day', [done], 'en', makeT('en')).spoken).toBe('Leg day. 1 of 1 exercise done');
+    expect(workoutHero('Jambes', [done, open], 'fr', makeT('fr')).spoken).toBe('Jambes. 1 sur 2 exercices terminés');
+    expect(workoutHero('Jambes', [done], 'fr', makeT('fr')).spoken).toBe('Jambes. 1 sur 1 exercice terminé');
+  });
+
+  it('puts the existing summary line in the tag', () => {
+    expect(workoutHero('Leg day', [open, open], 'en', makeT('en')).tag).toBe('2 exercises');
+    expect(workoutHero('Jambes', [open, open], 'fr', makeT('fr')).tag).toBe('2 exercices');
+  });
+
+  it('a plan with no exercise has no numeral and speaks the name and the empty line', () => {
+    const hero = workoutHero('Leg day', [], 'en', makeT('en'));
+    expect(hero.showNumeral).toBe(false);
+    expect(hero.numeral).toBe('');
+    expect(hero.tag).toBe('No exercises in this plan yet');
+    expect(hero.spoken).toBe('Leg day. No exercises in this plan yet');
   });
 });

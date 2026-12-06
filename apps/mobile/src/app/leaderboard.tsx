@@ -10,6 +10,7 @@ import { OwnRankBlock } from '@/components/OwnRankBlock';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { GroupCard } from '@/components/ui/GroupCard';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { SegmentedControl } from '@/components/ui/SegmentedControl';
 import { Skeleton, SkeletonGroup } from '@/components/ui/Skeleton';
@@ -27,8 +28,8 @@ import { useOfflineSync } from '@/lib/offline-sync-context';
  * Layout only: the hook (hooks/use-leaderboard.ts) loads and sequences, the view model (lib/leaderboardView.ts) decides every state and every word, and every label,
  * rank, tie and total on screen is the server's. While the first-open notice is unseen the list is NOT rendered and `gym_leaderboard` is not called: the screen draws
  * exactly two bodies from `view.face`. The notice (`view.face === 'notice'`) fills the screen under the title row in a plain container with no scroll and no pull to
- * refresh (choosing, the back control and Android back are its only ways on); every other face is one scrolling board: the own-rank block, the tabs, the offline or
- * stale banner, the face body, the footnote, the visibility row and the Refresh row. Rows are not tappable. No tab bar, no tab badge. */
+ * refresh (choosing, the back control and Android back are its only ways on); every other face is one scrolling board: the own-rank card, the tabs, the offline or
+ * stale banner, the face body (the board is one `GroupCard`), the footnote, the visibility row (in its own card) and the Refresh row. Rows are not tappable. No tab bar, no tab badge. */
 export default function LeaderboardScreen() {
   return (
     <GymAccentColorProvider>
@@ -38,15 +39,15 @@ export default function LeaderboardScreen() {
 }
 
 const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];
+const RANK_SKELETON_HEIGHT = 112;
 
-/** The loading face, in two parts around the real tabs so the control the member just tapped stays mounted (Epic 35 review fix): the own-rank block (a numeral and one
+/** The loading face, in two parts around the real tabs so the control the member just tapped stays mounted (Epic 35 review fix): the own-rank card (a numeral and one
  * line) above them, and six rows below them. The first is the one labelled "Loading" group, the second a hidden group, each with its own pulse. */
 function RankSkeleton() {
   return (
     <SkeletonGroup>
-      <View style={styles.skeletonBlock}>
-        <Skeleton shape="block" width={96} height={52} />
-        <Skeleton shape="line" width="60%" />
+      <View style={styles.padded}>
+        <Skeleton shape="block" height={RANK_SKELETON_HEIGHT} />
       </View>
     </SkeletonGroup>
   );
@@ -55,11 +56,13 @@ function RankSkeleton() {
 function RowsSkeleton() {
   return (
     <SkeletonGroup label="">
-      {SKELETON_ROWS.map((index) => (
-        <View key={index} style={styles.skeletonRow}>
-          <Skeleton shape="block" height={56} />
-        </View>
-      ))}
+      <View style={styles.padded}>
+        {SKELETON_ROWS.map((index) => (
+          <View key={index} style={styles.skeletonRow}>
+            <Skeleton shape="block" height={56} />
+          </View>
+        ))}
+      </View>
     </SkeletonGroup>
   );
 }
@@ -91,12 +94,14 @@ function LeaderboardScreenContent() {
             {ownRank ? <OwnRankBlock view={ownRank} /> : view.face === 'loading' ? <RankSkeleton /> : null}
 
             {/* Always mounted on the board faces: a tab that is not loaded yet only swaps the rows below for their skeleton, so the tab just tapped keeps focus. */}
-            <SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />
+            <View style={styles.padded}>
+              <SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />
+            </View>
 
             {view.face === 'loading' ? <RowsSkeleton /> : null}
 
             {view.banner ? (
-              <View style={styles.banner}>
+              <View style={[styles.banner, styles.padded]}>
                 <Banner tone="warning" message={view.banner.text} />
                 {view.banner.updated ? (
                   <Text variant="body-small" themeColor="textSecondary">
@@ -110,40 +115,51 @@ function LeaderboardScreenContent() {
             ) : null}
 
             {view.face === 'list' && (
-              <View>
-                {view.items.map((item) => (item.kind === 'gap' ? <LeaderboardGap key={item.key} gap={item} /> : <LeaderboardRow key={item.key} row={item} />))}
-              </View>
+              <GroupCard>
+                {view.items.map((item, index) => {
+                  const divider = index < view.items.length - 1;
+                  return item.kind === 'gap' ? <LeaderboardGap key={item.key} gap={item} divider={divider} /> : <LeaderboardRow key={item.key} row={item} divider={divider} />;
+                })}
+              </GroupCard>
             )}
             {view.face === 'notEnough' && view.notEnough && (
-              <View style={styles.message}>
+              <View style={[styles.message, styles.padded]}>
                 <EmptyState icon="users-three" title={view.notEnough.title} body={view.notEnough.body} />
                 {view.notEnough.support ? <Text variant="body">{view.notEnough.support}</Text> : null}
               </View>
             )}
             {view.face === 'error' && view.errorText && (
-              <View accessibilityRole="alert" accessibilityLiveRegion="polite">
+              <View accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.padded}>
                 <ErrorFace title={t('engage.leaderboard.error.title')} body={view.errorText} onRetry={() => void refresh()} retrying={refreshing} />
               </View>
             )}
 
             {view.footnote ? (
-              <Text variant="body-small" themeColor="textSecondary">
+              <Text variant="body-small" themeColor="textSecondary" style={styles.padded}>
                 {view.footnote}
               </Text>
             ) : null}
 
             {view.visibility ? (
-              <SwitchRow
-                label={t('engage.leaderboard.toggle.name')}
-                helper={view.visibility.helper}
-                value={view.visibility.checked}
-                onValueChange={toggleVisibility}
-                disabled={view.visibility.disabled}
-                disabledReason={isConnected ? undefined : t('engage.leaderboard.offline.notice')}
-              />
+              <GroupCard>
+                <View style={styles.switchSlot}>
+                  <SwitchRow
+                    label={t('engage.leaderboard.toggle.name')}
+                    helper={view.visibility.helper}
+                    value={view.visibility.checked}
+                    onValueChange={toggleVisibility}
+                    disabled={view.visibility.disabled}
+                    disabledReason={isConnected ? undefined : t('engage.leaderboard.offline.notice')}
+                  />
+                </View>
+              </GroupCard>
             ) : null}
 
-            {canRefresh ? <RefreshRow onRefresh={() => void refresh()} refreshing={refreshing} /> : null}
+            {canRefresh ? (
+              <View style={styles.padded}>
+                <RefreshRow onRefresh={() => void refresh()} refreshing={refreshing} />
+              </View>
+            ) : null}
           </ScrollView>
         )}
       </SafeAreaView>
@@ -171,20 +187,24 @@ const styles = StyleSheet.create({
   noticeBody: {
     flex: 1,
   },
+  // Ladder look (2026-12-06): the own-rank card and the cards of rows take the screen margin themselves (`Card` and `GroupCard`), so the content has none; every other block
+  // pads itself with `padded`, and no inset is added twice.
   content: {
     gap: spacingTokens['5'],
-    paddingHorizontal: spacingTokens['screen-margin'],
     paddingTop: spacingTokens['2'],
     paddingBottom: spacingTokens['section-gap'],
+  },
+  padded: {
+    paddingHorizontal: spacingTokens['screen-margin'],
+  },
+  switchSlot: {
+    paddingHorizontal: spacingTokens['4'],
   },
   banner: {
     gap: spacingTokens['1'],
   },
   message: {
     gap: spacingTokens['4'],
-  },
-  skeletonBlock: {
-    gap: spacingTokens['2'],
   },
   skeletonRow: {
     marginBottom: spacingTokens['1'],

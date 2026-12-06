@@ -3245,3 +3245,27 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
   summary: The History hero re-counts (the numeral counts up again) when the segment is switched, because the list is remounted by key.
   evidence: `app/history/index.tsx` (`key="payments"`, `key="checkins"`), `components/history/HistoryHero.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: Owed on a phone: the second-batch bodies at 200% system text and French at 360 wide (the web build does not scale system text), the Workout check control's 48 touch target on Android, and the `headphones`, `sprint` and `rack` photos under their cards. The Celebration backdrop is now a photo, not the duotone the contrast figures were computed for. Worked bounds (DESIGN.md Celebration): `text-primary` stays at 8.10 (dark, white pixel) and 8.59 (light, black pixel), but `text-secondary`, which is the gym name and the unit label, falls to 3.50 and 4.00 at those extremes, under 4.5; the photo's real pixels are not measured, so check the gym name and unit label on a phone.
+  evidence: `lib/ladderCards.source.test.ts` (batch 2 block), `components/celebrationBackdropImage.ts`, DESIGN.md Imagery row 2.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: Entries' hero count and Workout's numeral are computed from the rows the screen holds, not from a server total. Neither list pages today, so the count is complete; if either ever pages, the numeral would show the loaded count and rise as pages arrive (the same as the Progress screen's own list).
+  evidence: `lib/progressEntriesView.ts` `entriesHero`, `lib/workoutPlanView.ts` `workoutHero`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: Workout's completed rows show the check filled in the gym colour but can still be pressed (each press logs another completion, as before); a member may read the filled check as 'done, nothing to press'.
+  evidence: `components/workout/WorkoutExerciseRow.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: The Leaderboard's own row is now marked by the accent wash and the word "You" only (the 2 pt accent border was dropped when the board moved into a clipped card); the wash alone may be faint in light theme on a gym with a pale accent.
+  evidence: `components/LeaderboardRow.tsx` (`accent.muted`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: The CountUpNumeral numeral is a text input, which takes its own field width in a row on the web (it pushed a sibling out of view and stretched the card), so batch 2 draws it in a column and draws Workout's "1/4" as plain text; a row layout with that numeral should be checked on the web build.
+  evidence: `components/progress/ProgressEntriesHero.tsx`, `components/workout/WorkoutHero.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: On Progress the Log pill sits on the label line, before the weight in reading order, so a screen reader meets "Log" before the number it logs; the weight group reads after it.
+  evidence: `components/progress/ProgressWeightBlock.tsx` (`weightHead`, `weightText`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: On the two gates the gym's own logo is drawn straight on the `rack` photo and its scrim, so a logo with dark or low-contrast artwork may not stand out; no plate or backing sits behind it.
+  evidence: `components/GateHero.tsx`, `components/GateIdentity.tsx` (`onPhoto`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
+  summary: Workout's numeral counts exercises completed at least once ever, not this week or this session, so a recurring plan the member has done before stays at full ("4/4") and the numeral stops telling them what is left.
+  evidence: `lib/workoutPlanView.ts` `workoutHero`.

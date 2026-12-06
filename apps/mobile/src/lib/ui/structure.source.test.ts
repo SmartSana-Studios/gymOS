@@ -17,6 +17,8 @@ const read = (rel: string) => readFileSync(join(SRC, rel), 'utf8');
 const BACK_CONTROL_ADOPTERS = ['app/badges.tsx', 'app/calendar.tsx', 'app/leaderboard.tsx', 'app/progress/index.tsx', 'app/progress/entries.tsx', 'app/progress/photo/[id].tsx', 'app/workout-plan.tsx', 'app/plan.tsx', 'app/history/payment/[id].tsx', 'app/renew.tsx', 'app/pay-session.tsx', 'app/onboarding/phone.tsx', 'app/onboarding/otp.tsx', 'app/onboarding/profile.tsx', 'app/onboarding/goal.tsx', 'app/onboarding/experience.tsx', 'app/onboarding/plan.tsx', 'app/onboarding/body-profile.tsx'];
 // Story 35.6: the Streak tab is the first screen file to use the shared ListRow itself (its badges row); each later screen story adds its file here.
 const LIST_ROW_ADOPTERS = ['app/(tabs)/streak/index.tsx'];
+// Ladder look (2026-12-06): the entries list draws its month headers itself, as the History list does through its component.
+const SECTION_HEADER_ADOPTERS = ['app/progress/entries.tsx'];
 // Story 35.8: the goal sheet is the first screen to use the shared SheetHeader itself (inside its expo-router form sheet, not BottomSheet).
 const SHEET_HEADER_ADOPTERS = ['app/goal.tsx'];
 // Story 35.10: the milestone celebration is the first screen file to draw the shared GymLogo itself (up to 120, unclipped on surface-raised); each later screen story adds its file here.
@@ -115,6 +117,16 @@ describe('ListRow (AC 1)', () => {
     expect(row).toContain('leading: { flexShrink: 0 }');
     expect(row.indexOf('{leadingNumeral ? (')).toBeLessThan(row.indexOf('{leading ? ('));
     expect(row.indexOf('{leading ? (')).toBeLessThan(row.indexOf('{bodyPress ? ('));
+  });
+
+  it('an expandable body carries one turning caret cue after the text column: caret-right turned 90deg when folded and -90deg when open, never a second icon', () => {
+    expect(row).toContain("cueClosed: { flexShrink: 0, marginStart: spacingTokens['2'], marginTop: spacingTokens['1'], transform: [{ rotate: '90deg' }] },");
+    expect(row).toContain("cueOpen: { flexShrink: 0, marginStart: spacingTokens['2'], marginTop: spacingTokens['1'], transform: [{ rotate: '-90deg' }] },");
+    expect(row).toContain('<View style={press.expanded ? styles.cueOpen : styles.cueClosed}>');
+    const body = row.slice(row.indexOf('function BodyPressable'), row.indexOf('<FocusRing visible={focus.focused} radius={0} />'));
+    expect(body.match(/<Icon name="caret-right"/g)).toHaveLength(1);
+    expect(body.indexOf('<View style={styles.text}>{children}</View>')).toBeGreaterThan(-1);
+    expect(body.indexOf('<View style={styles.text}>{children}</View>')).toBeLessThan(body.indexOf('styles.cueOpen'));
   });
 
   it('Story 36.8: variant="detail" is one more optional prop, a static label-and-value row that wraps, and a row that omits it is unchanged', () => {
@@ -300,6 +312,7 @@ describe('BackControl (AC 4)', () => {
         // Story 35.3: Calendar is the first screen to adopt the back control (UX-DR81); each later screen story adds its file here.
         if (name === 'BackControl' && BACK_CONTROL_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'SheetHeader' && SHEET_HEADER_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
+        if (name === 'SectionHeader' && SECTION_HEADER_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'ListRow' && LIST_ROW_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'Avatar' && AVATAR_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;
         if (name === 'GymLogo' && GYM_LOGO_ADOPTERS.some((adopter) => path.endsWith(adopter))) continue;

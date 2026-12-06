@@ -31,12 +31,6 @@ export function entryRowStacks(fontScale: number): boolean {
   return fontScale > FONT_SCALE_STACK;
 }
 
-/** Workout plan (Story 36.7): above 130% the "Mark complete" button drops under the ordinal and the text column, at the start edge, so the exercise name keeps the full row
- * width instead of what is left beside a button whose label wraps. */
-export function workoutRowStacks(fontScale: number): boolean {
-  return fontScale > FONT_SCALE_STACK;
-}
-
 /** History (Story 36.9): above 130% the payment row's status chip drops under the amount and the date, plan and method line, at the start edge, so that line keeps the full row
  * width instead of what is left beside a chip. */
 export function historyRowStacks(fontScale: number): boolean {

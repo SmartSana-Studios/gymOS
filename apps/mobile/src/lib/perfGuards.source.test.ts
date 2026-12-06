@@ -169,7 +169,7 @@ describe('the count-up runs once per first appearance, on one numeral text node'
     expect(count(of('components/CountUpNumeral.tsx'), /<AnimatedCountInput\b/g)).toBe(1);
   });
 
-  it('the shipped app counts up in five places, none of which passes a key that would replay it', () => {
+  it('the shipped app counts up in six places, none of which passes a key that would replay it', () => {
     const users = filesWith(/<CountUpNumeral\b/);
     expect(users).toEqual([
       'app/celebration/[milestoneId].tsx',
@@ -177,6 +177,7 @@ describe('the count-up runs once per first appearance, on one numeral text node'
       'components/history/HistoryHero.tsx',
       'components/home/HomeHero.tsx',
       'components/notifications/NotificationsHero.tsx',
+      'components/progress/ProgressEntriesHero.tsx',
     ]);
     for (const rel of users) {
       for (const element of of(rel).match(/<CountUpNumeral\b[^>]*>/g) ?? []) expect(element, rel).not.toContain('runKey');

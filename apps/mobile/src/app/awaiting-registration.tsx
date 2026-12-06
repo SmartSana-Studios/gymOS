@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { GateIdentity } from '@/components/GateIdentity';
+import { GateHero } from '@/components/GateHero';
 import { PillButton } from '@/components/ladder/PillButton';
 import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { Text } from '@/components/ui/Text';
@@ -25,11 +26,12 @@ const TIMELINE_RUN_KEY = 0;
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1, paddingHorizontal: spacingTokens['screen-margin'], paddingBottom: spacingTokens['6'] },
-  body: { gap: spacingTokens['5'], paddingTop: spacingTokens['6'] },
+  body: { gap: spacingTokens['5'] },
+  card: { marginTop: spacingTokens['4'], padding: spacingTokens['5'] },
   note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
   noteIcon: { paddingTop: 2 },
   noteText: { flex: 1 },
-  actions: { gap: spacingTokens['2'], paddingTop: spacingTokens['6'] },
+  actions: { gap: spacingTokens['2'], paddingTop: spacingTokens['4'] },
 });
 
 /**
@@ -41,6 +43,8 @@ const styles = StyleSheet.create({
  * Story 37.10 (MA-31, archetype Gate): presentation only. Top to bottom, start-aligned: the gym's identity (37.9), the title at `headline` as the header that takes the
  * screen reader focus, the three-step "you are here" diagram (the shared `Timeline` in its neutral node, from the pure `lib/awaitingSteps.ts`), the message, the note
  * (a live alert), Check again as the primary button in the platform accent (its own spinner while checking, named "Checking") and Log out as a tertiary text button.
+ * Ladder look (2026-12-06): the identity sits on a `rack` photo card (`GateHero`), and the title, the diagram, the message and the note are in one plain `surface` card under it,
+ * Check again then Log out below the card. Platform colours only.
  * `handleCheckAgain` and the `refresh()` semantics (true still awaiting, false settled so the root guard unmounts this screen, null failed) are the same text as before.
  */
 export default function AwaitingRegistrationScreen() {
@@ -85,24 +89,26 @@ export default function AwaitingRegistrationScreen() {
       {/* The safe area takes the edges once; the scroll view lets a long gym name or a large font still reach the buttons. */}
       <SafeAreaView style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <GateIdentity name={identity.name} logoUri={identity.logoUri} />
-          <View style={styles.body}>
-            <Text ref={titleRef} variant="headline" accessibilityRole="header">
-              {t('awaitingRegistration.title')}
-            </Text>
-            <Timeline steps={steps} runKey={TIMELINE_RUN_KEY} />
-            <Text variant="body">{t('awaitingRegistration.message')}</Text>
-            {noteText ? (
-              <LiveAlert message={noteText} role="alert" style={styles.note}>
-                <View style={styles.noteIcon}>
-                  <Icon name={note === 'refreshFailed' ? 'warning-circle' : 'info'} size="sm" color={note === 'refreshFailed' ? 'status-warning-text' : 'status-neutral-text'} />
-                </View>
-                <Text variant="body-small" style={[styles.noteText, { color: noteTone }]}>
-                  {noteText}
-                </Text>
-              </LiveAlert>
-            ) : null}
-          </View>
+          <GateHero name={identity.name} logoUri={identity.logoUri} />
+          <Card style={styles.card}>
+            <View style={styles.body}>
+              <Text ref={titleRef} variant="headline" accessibilityRole="header">
+                {t('awaitingRegistration.title')}
+              </Text>
+              <Timeline steps={steps} runKey={TIMELINE_RUN_KEY} />
+              <Text variant="body">{t('awaitingRegistration.message')}</Text>
+              {noteText ? (
+                <LiveAlert message={noteText} role="alert" style={styles.note}>
+                  <View style={styles.noteIcon}>
+                    <Icon name={note === 'refreshFailed' ? 'warning-circle' : 'info'} size="sm" color={note === 'refreshFailed' ? 'status-warning-text' : 'status-neutral-text'} />
+                  </View>
+                  <Text variant="body-small" style={[styles.noteText, { color: noteTone }]}>
+                    {noteText}
+                  </Text>
+                </LiveAlert>
+              ) : null}
+            </View>
+          </Card>
           <View style={styles.actions}>
             <PillButton
               label={t('awaitingRegistration.checkAgain')}

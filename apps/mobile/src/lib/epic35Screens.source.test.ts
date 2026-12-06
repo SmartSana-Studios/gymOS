@@ -613,7 +613,8 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
 
   it('none of the five leaderboard files uses a legacy part', () => {
     for (const code of [...FILES, ownRank]) {
-      expect(code).not.toMatch(/ThemedText|ThemedView|IconChip|components\/ui\/Card|\bPressable\b|\bSwitch\b|MaterialIcons|\bAvatar\b/);
+      // Ladder look (2026-12-06): the own-rank card is the plain surface `Card` and the board is a `GroupCard`; nothing else is a legacy part.
+      expect(code).not.toMatch(/ThemedText|ThemedView|IconChip|\bPressable\b|\bSwitch\b|MaterialIcons|\bAvatar\b/);
     }
   });
 
@@ -654,7 +655,7 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(notice).not.toMatch(/@\/services\/|expo-router|markLeaderboardNoticeSeen/);
   });
 
-  it('the board body order: own-rank block, tabs, banner, face bodies, footnote, switch row, Refresh row', () => {
+  it('the board body order: own-rank card, tabs, banner, face bodies, footnote, switch row, Refresh row', () => {
     const order = ['<OwnRankBlock', '<SegmentedControl', '<Banner tone="warning"', "view.face === 'list' && (", '<EmptyState', '<ErrorFace', 'view.footnote ?', '<SwitchRow', '<RefreshRow'];
     const at = order.map((piece) => screen.indexOf(piece, screen.indexOf('<ScrollView')));
     expect(at.every((index) => index > 0)).toBe(true);
@@ -677,11 +678,12 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
 
   it('loading is the numeral block and six 56 rows around the tabs, which stay drawn (Epic 35 review: the tapped tab keeps focus)', () => {
     expect(screen.match(/<SkeletonGroup/g)).toHaveLength(2);
-    expect(screen).toContain('<Skeleton shape="block" width={96} height={52} />');
+    expect(screen).toContain('<Skeleton shape="block" height={RANK_SKELETON_HEIGHT} />');
     expect(screen).not.toContain('<Skeleton shape="block" height={48} />');
     expect(screen).toContain('<Skeleton shape="block" height={56} />');
     expect(screen).toContain('const SKELETON_ROWS = [0, 1, 2, 3, 4, 5];');
     expect(screen).toContain('<SegmentedControl options={view.tabs} value={tab} onChange={selectTab} />');
+    expect(screen).toContain('<View style={styles.padded}>\n              <SegmentedControl');
     // The control is not in a conditional: no face check sits between the own-rank line and it.
     const between = screen.slice(screen.indexOf('<RankSkeleton />'), screen.indexOf('<SegmentedControl'));
     expect(between).not.toMatch(/view\.face === 'loading' \? \(/);
@@ -689,7 +691,7 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
   });
 
   it('the error face is the shared ErrorFace inside the alert wrapper, with the existing refresh and a warning tone', () => {
-    expect(screen).toMatch(/<View accessibilityRole="alert" accessibilityLiveRegion="polite">\s*<ErrorFace title=\{t\('engage\.leaderboard\.error\.title'\)\} body=\{view\.errorText\} onRetry=\{\(\) => void refresh\(\)\} retrying=\{refreshing\} \/>\s*<\/View>/);
+    expect(screen).toMatch(/<View accessibilityRole="alert" accessibilityLiveRegion="polite" style=\{styles\.padded\}>\s*<ErrorFace title=\{t\('engage\.leaderboard\.error\.title'\)\} body=\{view\.errorText\} onRetry=\{\(\) => void refresh\(\)\} retrying=\{refreshing\} \/>\s*<\/View>/);
     expect(screen).not.toMatch(/danger|statusDanger/i);
   });
 
@@ -710,11 +712,12 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(switchRow).toContain('const hint = [helper, reason]');
   });
 
-  it('the own-rank block: the hero numeral, one body sentence, one accessible element, no card and no accent text', () => {
+  it('the own-rank card (Ladder look): the hero numeral, one body sentence, one accessible element, a plain surface card, no photo and no accent text', () => {
     expect(block).toContain('<Text variant="hero-numeral">{view.numeral}</Text>');
     expect(block).toContain('<Text variant="body">{view.sentence}</Text>');
     expect(block).toContain('accessible accessibilityLabel={view.accessibilityLabel}');
-    expect(block).not.toMatch(/accent|Card|backgroundColor/i);
+    expect(block).toContain('<Card style={styles.card}>');
+    expect(block).not.toMatch(/accent|PhotoCard|PHOTOS|backgroundColor/i);
     expect(block).not.toMatch(/@\/services\/|expo-router|@\/lib\/supabase/);
   });
 
@@ -727,7 +730,7 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(ownRank).not.toMatch(/\.(sort|toSorted|reduce|filter|indexOf|map)\(|\.length|\[\d\]|Math\./);
   });
 
-  it('the row: 56 high, a 40 wide rank column capped at 130%, a 36 round chip on status-neutral-tint, 12 corners, 2 pt border, rows 4 apart', () => {
+  it('the row (in the board card): 56 high, a 40 wide rank column capped at 130%, a 36 round chip on status-neutral-tint, the card\'s 16 at both ends, a hairline from the content edge', () => {
     expect(rowFile).toContain("minHeight: spacingTokens['row-min-height']");
     expect(rowFile).toContain("width: spacingTokens['8']");
     expect(rowFile).toContain('maxFontSizeMultiplier={MAX_FONT_SCALE}');
@@ -735,16 +738,17 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(rowFile).toContain('const CHIP_SIZE = 36;');
     expect(rowFile).toContain('theme.colors.status.neutral.tint');
     expect(rowFile).toContain('<Icon name={row.icon} size="sm" color="text-secondary" />');
-    expect(rowFile).toContain('borderRadius: radiusTokens.control');
-    expect(rowFile).toContain('const BORDER_WIDTH = 2;');
-    expect(rowFile).toContain("marginBottom: spacingTokens['1']");
+    expect(rowFile).toContain("outer: { paddingStart: spacingTokens['4'] }");
+    expect(rowFile).toContain("paddingEnd: spacingTokens['4'],");
+    expect(rowFile).toContain('divided: { borderBottomWidth: StyleSheet.hairlineWidth }');
+    expect(rowFile).toContain('borderBottomColor: theme.colors.border');
+    expect(rowFile).not.toMatch(/marginHorizontal|BORDER_WIDTH|ROW_INSET/);
     expect(rowFile).toContain('accessibilityLabel={row.accessibilityLabel}');
     expect(rowFile).not.toMatch(/numberOfLines|<Avatar|Photo/);
     expect(rowFile).not.toContain('row.below');
   });
 
-  it('the row: the own row has the accent wash and border and keeps text-primary; its name slot says You once (no second You pill); Tied is a pill', () => {
-    expect(rowFile).toContain('own ? accent.fill : \'transparent\'');
+  it('the row: the own row has the accent wash across the card and keeps text-primary; its name slot says You once (no second You pill); Tied is a pill', () => {
     expect(rowFile).toContain('own ? { backgroundColor: accent.muted } : null');
     expect(rowFile).not.toContain('selfTag');
     expect(rowFile).not.toMatch(/accent\.(text|onAccent)|accentText|themeColor="accent/);
@@ -752,7 +756,7 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
 
   it('the gap line is the glyph and the visible sentence, one element', () => {
     expect(rowFile).toContain('<Icon name="dots-three" size="xs" color="text-secondary" />');
-    expect(rowFile).toMatch(/<View accessible accessibilityLabel=\{gap\.accessibilityLabel\} style=\{styles\.gap\}>/);
+    expect(rowFile).toMatch(/<View accessible accessibilityLabel=\{gap\.accessibilityLabel\} style=\{styles\.outer\}>/);
     expect(rowFile).toContain('{gap.accessibilityLabel}');
   });
 
@@ -760,7 +764,7 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(rowFile).not.toMatch(/rankText\s*(===|!==|==|<|>|\?)|\.rankText\s*&&|rank\s*(===|!==|<|>)|position|isTied|row\.tied\s*\?\s*\{/);
     expect(rowFile).not.toMatch(/\[(row\.)?rankText\]|styles\[/);
     expect(rowFile).not.toMatch(/crown|medal|trophy|gold|silver|bronze/i);
-    expect(rowFile.match(/own \?/g)).toHaveLength(2);
+    expect(rowFile.match(/own \?/g)).toHaveLength(1);
   });
 
   it('the screen imports the hook and types only: no new view-model function, no hook, no service', () => {
@@ -1140,8 +1144,10 @@ describe('the milestone celebration keeps its structure (Story 35.10)', () => {
     expect(screen).toContain("BackHandler.addEventListener('hardwareBackPress'");
   });
 
-  it('the backdrop slot ships with no image file and draws nothing then; with one it is the image under the celebration scrim, hidden and untouchable', () => {
-    expect(slot).toContain('export const celebrationBackdropImage: ImageSource | number | null = null;');
+  it('the backdrop slot is filled with the bundled sprint photo (no new file); with no image it would draw nothing; with one it is the image under the celebration scrim, hidden and untouchable', () => {
+    // Ladder look (2026-12-06): the slot reuses a photo already in `PHOTOS`; nothing is required or imported from a file here.
+    expect(slot).toContain('export const celebrationBackdropImage: ImageSource | number | null = PHOTOS.sprint;');
+    expect(slot).toContain("import { PHOTOS } from '@/components/ladder/photos';");
     expect(slot).not.toMatch(/require\(|import .* from '.*\.(png|jpg|jpeg|webp)'/);
     expect(backdrop).toContain('backdropLayers(source !== null)');
     expect(backdrop).toContain('if (!layers.image || source === null) return null;');

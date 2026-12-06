@@ -85,6 +85,7 @@ const PROFILE_PIECES = [
 
 /** The Progress pieces (Story 36.5, and 36.6 for the entries list and the photo viewer), all prop-only. */
 const PROGRESS_PIECES = [
+  'components/progress/ProgressEntriesHero.tsx',
   'components/progress/ProgressEntriesSkeleton.tsx',
   'components/progress/ProgressEntryListRow.tsx',
   'components/progress/ProgressMeasurements.tsx',
@@ -98,7 +99,7 @@ const PROGRESS_PIECES = [
 /** The workout plan pieces (Story 36.7), all prop-only. */
 const WORKOUT_PIECES = [
   'components/workout/WorkoutExerciseRow.tsx',
-  'components/workout/WorkoutPlanHeader.tsx',
+  'components/workout/WorkoutHero.tsx',
   'components/workout/WorkoutPlanSkeleton.tsx',
   'components/workout/workoutStyles.ts',
 ] as const;
@@ -147,7 +148,13 @@ const NOTIFICATION_PIECES = [
 ] as const;
 
 /** The files that may import the shared `Card` (Ladder cards, 2026-12-06). */
-const CARD_FILES: readonly string[] = ['components/profile/ProfileMenu.tsx', 'components/receipt/ReceiptSummary.tsx', 'components/notifications/NotificationsHero.tsx'];
+const CARD_FILES: readonly string[] = [
+  'components/profile/ProfileMenu.tsx',
+  'components/receipt/ReceiptSummary.tsx',
+  'components/notifications/NotificationsHero.tsx',
+  'components/progress/ProgressWeightBlock.tsx',
+  'components/progress/ProgressEntriesHero.tsx',
+];
 
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
@@ -674,7 +681,8 @@ describe('the Progress pure view logic (Story 36.4)', () => {
 
   it('is pure: no React, react-native, expo, supabase, offline context or theme import, and a service only as a type', () => {
     const imports = [...view.matchAll(/^import\s+(?:type\s+)?[^;]*?from\s+['"]([^'"]+)['"]/gm)].map((m) => m[0]);
-    expect(imports).toEqual(["import type { ProgressEntryRow, ProgressScreenData } from '@/services/progress'"]);
+    // Ladder look (2026-12-06): the hero helper writes the weight and the change through the pure formatters of `lib/progressFormat.ts`.
+    expect(imports).toEqual(["import { formatDelta, formatMeasurement } from '@/lib/progressFormat'", "import type { ProgressEntryRow, ProgressScreenData } from '@/services/progress'"]);
     expect(view).not.toMatch(/\bfetch\s*\(|\bsupabase\b|useState|useEffect|StyleSheet|\bconsole\./);
   });
 
@@ -713,9 +721,10 @@ describe('the Progress pure view logic (Story 36.4)', () => {
   it('the screen maps the role to the same status tokens it read before: green toward the goal, the quiet grey otherwise', () => {
     // Story 36.5 retarget: the role still decides the colour, now read by `ProgressWeightBlock` as `colors.status[role].text` (success and neutral are status roles: the same two
     // tokens `STATUS_COLORS.active` and `STATUS_COLORS.no_plan` resolve to), and the screen passes the role the 36.4 rule returned.
-    expect(screen).toContain('const deltaRole = resolveDeltaColor(screenData?.goal ?? null, deltaKg);');
-    expect(screen).toContain('deltaRole={deltaRole}');
-    expect(stripComments(source('components/progress/ProgressWeightBlock.tsx'))).toContain('colors.status[deltaRole].text');
+    // Ladder look (2026-12-06): `progressHero` returns the role the 36.4 rule gives (with no change line for a single weight and no starting weight), and the hero card reads it.
+    expect(screen).toContain('const hero = progressHero(entries, screenData?.startingWeightKg, screenData?.goal ?? null, i18n.language, t);');
+    expect(view).toContain('deltaRole: resolveDeltaColor(goal, deltaKg)');
+    expect(stripComments(source('components/progress/ProgressWeightBlock.tsx'))).toContain('colors.status[hero.deltaRole].text');
     expect(STATE_ROLE.active).toBe('success');
     expect(STATE_ROLE.no_plan).toBe('neutral');
   });
@@ -815,12 +824,19 @@ describe('the Progress redesign (Story 36.5)', () => {
     expect(screen).not.toContain('image=');
   });
 
-  it('the weight block: the current weight at hero-numeral, the delta in the status text of its role (never danger), Log the one primary button with the ref', () => {
-    expect(weightBlock).toContain('<Text variant="hero-numeral">{weight}</Text>');
-    expect(weightBlock).toContain('colors.status[deltaRole].text');
-    expect(weightBlock).toContain('<Button ref={logRef} label={logLabel} onPress={onLog} />');
+  it('the weight card (Ladder look): a plain surface card, the current weight at hero-numeral, the delta in the status text of its role (never danger), Log the one compact pill with the ref', () => {
+    expect(weightBlock).toContain('<Card style={styles.heroCard}>');
+    expect(weightBlock).not.toMatch(/PhotoCard|PHOTOS/);
+    expect(weightBlock).toContain('<Text variant="hero-numeral">{hero.weight}</Text>');
+    expect(weightBlock).toContain('colors.status[hero.deltaRole].text');
+    expect(weightBlock).toContain('<PillButton ref={logRef} size="compact" label={logLabel} onPress={onLog} />');
     expect(weightBlock).not.toMatch(/danger|warning|variant="(secondary|tertiary|destructive)"/);
-    expect(weightBlock).toContain('deltaRole: DeltaRole;');
+    // The text is one accessible element that does not wrap the pill, so Log stays its own control.
+    expect(weightBlock).toContain('<View accessible accessibilityLabel={hero.spoken}');
+    expect(weightBlock.match(/\baccessible\b/g)).toHaveLength(1);
+    // The pill sits in the label line, outside the accessible group; the drawn label is hidden from assistive technology (the group's spoken label starts with it).
+    expect(weightBlock.indexOf('<PillButton')).toBeLessThan(weightBlock.indexOf('accessibilityLabel={hero.spoken}'));
+    expect(weightBlock).toContain('accessibilityElementsHidden importantForAccessibility="no-hide-descendants"');
   });
 
   it('Log drops under the weight above 130% font scale', () => {
@@ -861,11 +877,12 @@ describe('the Progress redesign (Story 36.5)', () => {
     expect(screen).toContain("t('progress.screen.chartEmptyState')");
   });
 
-  it('measurements are divided ListRows under a SectionHeader, the change never given a status colour', () => {
+  it('measurements are divided ListRows in one GroupCard under a SectionHeader, the change never given a status colour', () => {
     const measurements = stripComments(source('components/progress/ProgressMeasurements.tsx'));
     expect(measurements).toContain('<SectionHeader title={title} />');
+    expect(measurements).toContain('<GroupCard>');
     // Epic 36 review retarget: the row gains one explicit spoken label (value first, then the change); everything else on the row is the same text.
-    expect(measurements).toContain('<ListRow key={row.key} title={row.label} value={row.value} meta={row.delta ?? undefined} accessibilityLabel={row.spoken} divider={index < rows.length - 1} />');
+    expect(measurements).toContain('<ListRow key={row.key} inCard title={row.label} value={row.value} meta={row.delta ?? undefined} accessibilityLabel={row.spoken} divider={index < rows.length - 1} />');
     expect(measurements).not.toMatch(/colors\.|status|danger/);
     expect(measurements).toContain('if (rows.length === 0) return null;');
   });
@@ -935,7 +952,8 @@ describe('the Progress entries and photo viewer (Story 36.6)', () => {
   const holes = (text: string) => [...text.matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]).sort();
 
   it('the pure rules are pure: one type import, no React, theme, service, Intl or raw date call', () => {
-    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual(["import type { ProgressEntryRow } from '@/services/progress';"]);
+    // Ladder look (2026-12-06): the hero helper writes its two dates through the locale formatter.
+    expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual(["import { groupByMonth } from '@/lib/historyView';", "import { formatShortDate } from '@/lib/localeFormat';", "import type { ProgressEntryRow } from '@/services/progress';"]);
     expect(view).not.toMatch(/react|useTheme|toLocale|Intl\./);
   });
 
@@ -949,7 +967,7 @@ describe('the Progress entries and photo viewer (Story 36.6)', () => {
   });
 
   it('the entries screen composes the pieces and draws nothing itself', () => {
-    for (const name of ['ProgressEntryListRow', 'ProgressEntriesSkeleton', 'EmptyState', 'ErrorFace', 'RefreshRow', 'AppHeader', 'Banner']) {
+    for (const name of ['ProgressEntryListRow', 'ProgressEntriesHero', 'ProgressEntriesSkeleton', 'EmptyState', 'ErrorFace', 'RefreshRow', 'AppHeader', 'Banner']) {
       expect(entries.match(new RegExp(`<${name}\\b`, 'g')), name).toHaveLength(1);
     }
     expect(entries).not.toMatch(/ActivityIndicator|function summarizeEntry|function formatEntryDate/);
@@ -992,25 +1010,22 @@ describe('the Progress entries and photo viewer (Story 36.6)', () => {
     expect(entries).not.toContain('BottomTabInset');
   });
 
-  it('every row reads its Delete state from the pure rule, so offline and another delete both disable it, and Delete is the shared danger text action', () => {
+  it('every row reads its Delete state from the pure rule, so offline and another delete both disable it, and Delete is the compact destructive pill with its own spoken label', () => {
     expect(entries).toContain('state={deleteStateOf({ isConnected, deletingId, rowId: item.id })}');
     expect(entries).toContain('onDelete={handleDeletePress}');
-    expect(row).toContain('name="trash"');
-    expect(row).toContain("'status-danger-text'");
-    expect(row).toContain('colors.status.danger.text');
-    expect(row).toContain('minHeight: TOUCH_MIN.ios');
-    expect(row).toContain('hitSlopFor(TOUCH_MIN.android, TOUCH_MIN.ios, Platform.OS)');
-    expect(row).toContain('accessibilityLabel={label}');
-    expect(row).toContain('disabled={!enabled}');
-    expect(row).toContain("state === 'deleting' ? <ActivityIndicator");
-    expect(row).not.toMatch(/backgroundColor|borderWidth/);
+    // The pill's own rules (48 touch target, danger outline, busy and disabled states) are pinned in `ladderCards.source.test.ts`; the row passes the visible word and the dated spoken label.
+    expect(row).toContain('<PillButton size="compact" destructive label={deleteText} accessibilityLabel={deleteLabel}');
+    expect(row).toContain("loading={state === 'deleting'}");
+    expect(row).toContain("disabled={state === 'disabled'}");
+    expect(row).not.toMatch(/backgroundColor|borderWidth|<Pressable/);
   });
 
-  it('the row is one memoised plain ListRow with a stable handler, and it stacks Delete above 130% font scale', () => {
+  it('the row is one memoised in-card ListRow with a stable handler, and it stacks Delete above 130% font scale', () => {
     expect(row).toContain('export const ProgressEntryListRow = memo(');
-    expect(row).toContain('<ListRow');
+    expect(row).toContain('<ListRow\n      inCard');
     expect(row).toContain('stackTrailing={stacked}');
-    expect(row).not.toMatch(/ListRow[^>]*onPress=/);
+    // The row itself is not pressable: only the pill after `trailing=` has an `onPress`.
+    expect(row.slice(row.indexOf('<ListRow'), row.indexOf('trailing='))).not.toContain('onPress');
     expect(row).toContain('useCallback(() => onDelete(id), [onDelete, id])');
     expect(entries).toContain('stacked={stacked}');
     expect(entries).toContain('const stacked = entryRowStacks(fontScale);');
@@ -1033,8 +1048,13 @@ describe('the Progress entries and photo viewer (Story 36.6)', () => {
   it('the title row is the shared header bar outside the skeleton, the summary is a plural, and the connectivity line is the shared warning Banner', () => {
     expect(entries).toContain("<AppHeader title={t('progress.entries.title')} onBack=");
     expect(entries.indexOf('<AppHeader')).toBeLessThan(entries.indexOf('<ProgressEntriesSkeleton'));
-    expect(entries.indexOf('<AppHeader')).toBeLessThan(entries.indexOf('<FlatList'));
-    expect(entries).toContain("t('progress.entries.summary', { count: entries.length })");
+    expect(entries.indexOf('<AppHeader')).toBeLessThan(entries.indexOf('<SectionList'));
+    // Ladder look (2026-12-06): the summary plural is in the hero helper and the list opens on its card; a month is one card of rows.
+    expect(view).toContain("t('progress.entries.summary', { count })");
+    expect(entries).toContain("const header = state === 'content' ? <ProgressEntriesHero hero={hero} /> : undefined;");
+    expect(entries).toContain('entriesByMonth(sortedEntries, rows, i18n.language)');
+    expect(view).toContain('data: [section.data] as const');
+    expect(entries).toContain('<GroupCard>');
     expect(entries).toContain("<Banner tone=\"warning\" message={t('progress.entries.requiresConnectivity')} />");
     expect(skeleton).not.toMatch(/AppHeader|BackControl|Button|Pressable|onPress|Banner/);
     expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
@@ -1149,7 +1169,7 @@ describe('the Progress entries and photo viewer (Story 36.6)', () => {
 describe('the Workout plan (Story 36.7)', () => {
   const screen = stripComments(source('app/workout-plan.tsx'));
   const row = stripComments(source('components/workout/WorkoutExerciseRow.tsx'));
-  const header = stripComments(source('components/workout/WorkoutPlanHeader.tsx'));
+  const hero = stripComments(source('components/workout/WorkoutHero.tsx'));
   const skeleton = stripComments(source('components/workout/WorkoutPlanSkeleton.tsx'));
   const view = stripComments(source('lib/workoutPlanView.ts'));
   const en = JSON.parse(source('locales/en.json')) as { workoutPlan: { screen: Record<string, string> } };
@@ -1185,7 +1205,7 @@ describe('the Workout plan (Story 36.7)', () => {
     const open = screen.indexOf('<ScrollView');
     const close = screen.indexOf('</ScrollView>');
     expect(screen.indexOf('<AppHeader')).toBeLessThan(open);
-    for (const piece of ['<WorkoutExerciseRow', '<WorkoutPlanHeader', '<WorkoutPlanSkeleton', '<EmptyState', '<ErrorFace', '<RefreshRow']) {
+    for (const piece of ['<WorkoutExerciseRow', '<WorkoutHero', '<WorkoutPlanSkeleton', '<EmptyState', '<ErrorFace', '<RefreshRow']) {
       const at = screen.indexOf(piece);
       expect(at, piece).toBeGreaterThan(open);
       expect(at, piece).toBeLessThan(close);
@@ -1268,24 +1288,29 @@ describe('the Workout plan (Story 36.7)', () => {
     expect(skeleton.match(/<SkeletonGroup>/g)).toHaveLength(1);
   });
 
-  it('the title row is the shared header bar outside the skeleton, and the plan name is the headline header with the summary and a tertiary Mark all under it', () => {
+  // Ladder look (2026-12-06): the plan opens on the headphones photo card (name, done of total, Mark all as a compact pill) and the exercises are one card of rows.
+  it('the title row is the shared header bar outside the skeleton, and the plan opens on the hero: the plan name as the header, "done of total" ("1/4") as the numeral, Mark all as a compact pill', () => {
     expect(screen).toContain("<AppHeader title={t('workoutPlan.screen.title')} onBack={() => router.back()} />");
-    expect(screen).toContain('summary={planSummary(screenData.exercises.length, t)}');
-    expect(header).toContain('<Text variant="headline" accessibilityRole="header">');
-    expect(header).toContain('variant="tertiary"');
-    expect(header.indexOf('variant="headline"')).toBeLessThan(header.indexOf('<Button'));
-    expect(header).not.toMatch(/flexDirection|justifyContent/);
+    expect(screen).toContain('hero={workoutHero(screenData.name, screenData.exercises, i18n.language, t)}');
+    expect(hero).toContain('PHOTOS.headphones');
+    expect(hero).toContain('accessibilityRole="header"');
+    expect(hero).toContain('<Text variant="display-numeral">{hero.numeral}</Text>');
+    expect(hero).toContain('<PillButton size="compact" label={markAllLabel} loading={markAllLoading} disabled={markAllDisabled} onPress={onMarkAll} />');
+    // The numeral and the plan name are one accessible element that does not wrap the pill, so Mark all stays its own control.
+    expect(hero.indexOf('accessibilityLabel={hero.spoken}')).toBeLessThan(hero.indexOf('<PillButton'));
+    expect(hero.match(/\baccessible\b/g)).toHaveLength(1);
+    expect(screen.indexOf('<WorkoutHero')).toBeLessThan(screen.indexOf('<GroupCard>'));
   });
 
-  it('the row is one memoised plain divided row (not a card) with the typography of MA-26, the compact outline button at the end and a stable handler', () => {
+  it('the row is one memoised divided row inside the plan card with the typography of MA-26, the round check control at the end and a stable handler', () => {
     expect(row).toContain('export const WorkoutExerciseRow = memo(');
     expect(row).toContain('<Text variant="heading" style={styles.ordinal}>');
     expect(row).toContain('<Text variant="body-strong">{name}</Text>');
     expect(row).toContain('<Text variant="body-small">{setsReps}</Text>');
     expect(row).toContain('<Text variant="body-small" themeColor="textSecondary" truncate="two-lines">');
     expect(row).toContain('colors.status.success.text');
-    expect(row).toContain('variant="secondary"');
-    expect(row).toContain('size="compact"');
+    expect(row).toContain('<Icon name="check"');
+    expect(row).not.toMatch(/<Button\b|buttonLabel/);
     expect(row).toContain('useCallback(() => onMark(id), [onMark, id])');
     expect(row).toContain('borderBottomColor: colors.border');
     expect(row).not.toMatch(/<Card\b|numberOfLines|ellipsizeMode/);
@@ -1296,20 +1321,25 @@ describe('the Workout plan (Story 36.7)', () => {
   it('the text of a row is ONE accessible element and the button is its own control after it, labelled with the exercise name', () => {
     expect(row).toContain('<View accessible accessibilityLabel={spoken}');
     expect(row).toContain('accessibilityLabel={buttonSpoken}');
-    expect(row.indexOf('accessibilityLabel={spoken}')).toBeLessThan(row.indexOf('<Button'));
+    expect(row.indexOf('accessibilityLabel={spoken}')).toBeLessThan(row.indexOf('<Pressable'));
     // The row container itself is not accessible (a labelled container would hide the button from a screen reader).
     expect(row.match(/\baccessible\b/g)).toHaveLength(1);
     expect(screen).toContain("buttonSpoken: t('workoutPlan.screen.markCompleteLabel', { name: exercise.exerciseName })");
     expect(screen).toContain('spoken: exerciseSpokenLabel({ ordinal, name: exercise.exerciseName, setsReps, note, completed })');
   });
 
-  it('Mark complete stacks under the text above 130% font scale, and each row reads its state from the one pure rule', () => {
-    expect(screen).toContain('const stacked = workoutRowStacks(fontScale);');
-    expect(screen).toContain('stacked={stacked}');
+  it('the check control is a 40 round control with a 48 touch target (it never needs to stack), and each row reads its state from the one pure rule', () => {
+    expect(screen).not.toContain('workoutRowStacks');
     expect(screen).toContain('state={markButtonState({ markingAll, markingExerciseId, rowId: row.id })}');
-    expect(row).toContain('stacked && styles.rowContentStacked');
-    expect(row).toContain("loading={state === 'loading'}");
-    expect(row).toContain("disabled={state === 'disabled'}");
+    expect(view).toContain('export const CHECK_CONTROL = { size: 40, touch: 48 } as const;');
+    expect(row).toContain("hitSlopFor(CHECK_CONTROL.size, CHECK_CONTROL.size, 'android')");
+    expect(row).toContain("accessibilityState={{ disabled, busy: state === 'loading', checked: done }}");
+    expect(row).toContain('borderColor: done ? accent.fill : colors.borderStrong');
+    expect(row).not.toContain('colors.border,');
+    expect(source('lib/largeFontLayout.ts')).not.toContain('workoutRowStacks');
+    expect(row).toContain("disabled = state !== 'enabled'");
+    expect(row).toContain("state === 'loading' ? <ActivityIndicator");
+    expect(row).toContain('<FocusRing visible={focus.focused} radius={radiusTokens.pill} />');
   });
 
   it('the ordinal and the completion date go through the formatters: no hard-coded separator, no raw date', () => {
@@ -1322,7 +1352,7 @@ describe('the Workout plan (Story 36.7)', () => {
   });
 
   it('the new keys exist in English and French with the same placeholders, the plural has its two forms, and the reworded one lost its first sentence', () => {
-    for (const key of ['summary_one', 'summary_other', 'noExercises', 'emptyTitle', 'errorLoadTitle', 'errorLoadFailed', 'markCompleteLabel']) {
+    for (const key of ['summary_one', 'summary_other', 'heroSpoken_one', 'heroSpoken_other', 'noExercises', 'emptyTitle', 'errorLoadTitle', 'errorLoadFailed', 'markCompleteLabel']) {
       expect(en.workoutPlan.screen[key], `en ${key}`).toBeTruthy();
       expect(fr.workoutPlan.screen[key], `fr ${key}`).toBeTruthy();
       expect(holes(fr.workoutPlan.screen[key]), key).toEqual(holes(en.workoutPlan.screen[key]));

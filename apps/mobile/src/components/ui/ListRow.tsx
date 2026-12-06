@@ -104,6 +104,9 @@ const styles = StyleSheet.create({
   noDivider: { borderBottomWidth: 0 },
   glyph: { alignSelf: 'center' },
   text: { flex: 1 },
+  bodyLine: { flexDirection: 'row', alignItems: 'flex-start' },
+  cueClosed: { flexShrink: 0, marginStart: spacingTokens['2'], marginTop: spacingTokens['1'], transform: [{ rotate: '90deg' }] },
+  cueOpen: { flexShrink: 0, marginStart: spacingTokens['2'], marginTop: spacingTokens['1'], transform: [{ rotate: '-90deg' }] },
   leading: { flexShrink: 0 },
   end: { flexShrink: 1, maxWidth: '50%' },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
@@ -203,6 +206,7 @@ interface RowBodyProps {
 
 function BodyPressable({ press, shared, children }: { press: BodyPress; shared: RowStyles; children: ReactNode }) {
   const focus = useFocusRing();
+  const spec = listRowSpec(useTheme().colors);
   return (
     <Pressable
       accessibilityRole="button"
@@ -212,7 +216,13 @@ function BodyPressable({ press, shared, children }: { press: BodyPress; shared: 
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
       style={({ pressed }) => (pressed ? shared.bodyPressed : styles.text)}>
-      {children}
+      <View style={styles.bodyLine}>
+        <View style={styles.text}>{children}</View>
+        {/* A drawer cue: the caret points down while the text is folded and up once it is open (the glyph is turned, not a second icon). */}
+        <View style={press.expanded ? styles.cueOpen : styles.cueClosed}>
+          <Icon name="caret-right" size={spec.caret} color="text-secondary" />
+        </View>
+      </View>
       <FocusRing visible={focus.focused} radius={0} />
     </Pressable>
   );

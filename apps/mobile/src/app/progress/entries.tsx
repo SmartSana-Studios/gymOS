@@ -1,25 +1,27 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, FlatList, RefreshControl, useWindowDimensions, View } from 'react-native';
+import { Alert, RefreshControl, SectionList, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/ladder/AppHeader';
+import { ProgressEntriesHero } from '@/components/progress/ProgressEntriesHero';
 import { ProgressEntriesSkeleton } from '@/components/progress/ProgressEntriesSkeleton';
 import { ProgressEntryListRow } from '@/components/progress/ProgressEntryListRow';
 import { progressStyles as styles } from '@/components/progress/progressStyles';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { GroupCard } from '@/components/ui/GroupCard';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
-import { Text } from '@/components/ui/Text';
+import { SectionHeader } from '@/components/ui/SectionHeader';
 import { spacingTokens } from '@/constants/tokens';
 import { useTheme } from '@/hooks/use-theme';
 import { entryRowStacks } from '@/lib/largeFontLayout';
 import { formatShortDate } from '@/lib/localeFormat';
 import { useOfflineSync } from '@/lib/offline-sync-context';
-import { deleteStateOf, entriesNewestFirst, summarizeEntry } from '@/lib/progressEntriesView';
+import { deleteStateOf, entriesByMonth, entriesHero, entriesNewestFirst, summarizeEntry } from '@/lib/progressEntriesView';
 import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
 import {
@@ -196,20 +198,15 @@ export default function ProgressEntriesScreen() {
     [sortedEntries, t, i18n.language],
   );
   const stacked = entryRowStacks(fontScale);
+  const hero = useMemo(() => entriesHero(entries, i18n.language, t), [entries, t, i18n.language]);
+  // Ladder look (2026-12-06): a month is ONE list item, its rows together, because they are drawn in one card (as History does).
+  const months = useMemo(() => entriesByMonth(sortedEntries, rows, i18n.language), [sortedEntries, rows, i18n.language]);
 
   // Story 36.6: one of four faces. The first load is the skeleton; later loads keep the rows (a refocus never blanks them); a failed first load is the error face; no entry is
   // the empty state. A refresh started by the pull or the row never shows the skeleton, because the rows stay.
   const { state } = screenStateOf({ loading, hasLoadedOnce, hasData: entries.length > 0, error: loadError, offline: !isConnected, retrying });
 
-  const header = (
-    <View style={styles.entriesHeader}>
-      {state === 'content' ? (
-        <Text variant="body" themeColor="textSecondary">
-          {t('progress.entries.summary', { count: entries.length })}
-        </Text>
-      ) : null}
-    </View>
-  );
+  const header = state === 'content' ? <ProgressEntriesHero hero={hero} /> : undefined;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -232,10 +229,11 @@ export default function ProgressEntriesScreen() {
         ) : null}
 
         {state === 'content' || state === 'empty' ? (
-          <FlatList
-            data={rows}
+          <SectionList
+            sections={months}
             extraData={`${deletingId}|${isConnected}|${stacked}`}
-            keyExtractor={(item) => item.id}
+            keyExtractor={(_, index) => String(index)}
+            stickySectionHeadersEnabled={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadEntries(true)} />}
             contentContainerStyle={[styles.entriesList, { paddingBottom: insets.bottom + spacingTokens['7'] }]}
             ListHeaderComponent={header}
@@ -249,18 +247,24 @@ export default function ProgressEntriesScreen() {
                 <RefreshRow updatedAt={updatedAt} onRefresh={() => void loadEntries(true)} refreshing={refreshing} />
               </View>
             }
-            renderItem={({ item, index }) => (
-              <ProgressEntryListRow
-                id={item.id}
-                date={item.date}
-                summary={item.summary}
-                deleteLabel={item.deleteLabel}
-                deleteText={item.deleteText}
-                state={deleteStateOf({ isConnected, deletingId, rowId: item.id })}
-                stacked={stacked}
-                divider={index < rows.length - 1}
-                onDelete={handleDeletePress}
-              />
+            renderSectionHeader={({ section }) => (section.title ? <SectionHeader title={section.title} /> : null)}
+            renderItem={({ item: items }) => (
+              <GroupCard>
+                {items.map((item, index) => (
+                  <ProgressEntryListRow
+                    key={item.id}
+                    id={item.id}
+                    date={item.date}
+                    summary={item.summary}
+                    deleteLabel={item.deleteLabel}
+                    deleteText={item.deleteText}
+                    state={deleteStateOf({ isConnected, deletingId, rowId: item.id })}
+                    stacked={stacked}
+                    divider={index < items.length - 1}
+                    onDelete={handleDeletePress}
+                  />
+                ))}
+              </GroupCard>
             )}
           />
         ) : null}

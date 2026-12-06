@@ -105,6 +105,8 @@ const EPIC_37_FILES = [
   'lib/onboardingBodyProfile.ts',
   // Story 37.9: the identity block of the two gates (MA-31 and MA-32; the one read of the gym's name and logo, a prop-only block and the pure decision). The gates themselves were restyled in Story 37.10 (listed below).
   'components/GateIdentity.tsx',
+  // Ladder look (2026-12-06): the gates open on a `rack` photo card that carries the identity.
+  'components/GateHero.tsx',
   'hooks/use-gate-branding.ts',
   'lib/gateIdentity.ts',
   // Story 37.10: the two gates restyled (MA-31 and MA-32; the logic stays the same text, Log out is the shared one) and the pure steps of the awaiting-registration diagram.
@@ -129,7 +131,9 @@ describe('the Epic 37 screen files', () => {
   });
 
   it.each(EPIC_37_FILES)('%s uses none of the old building blocks (ThemedText, ThemedView, Card, IconChip, the gym accent provider)', (file) => {
-    expect(stripComments(source(file))).not.toMatch(/ThemedText|ThemedView|<Card\b|IconChip|GymAccentColorProvider|useGymAccentColor/);
+    // Ladder look (2026-12-06): the two gates put their words in one plain `surface` card under the photo hero, so only they may hold a `<Card`.
+    const cardOk = file === 'app/awaiting-registration.tsx' || file === 'app/suspended.tsx';
+    expect(stripComments(source(file))).not.toMatch(cardOk ? /ThemedText|ThemedView|IconChip|GymAccentColorProvider|useGymAccentColor/ : /ThemedText|ThemedView|<Card\b|IconChip|GymAccentColorProvider|useGymAccentColor/);
   });
 });
 
@@ -1585,6 +1589,8 @@ describe('Gate identity (Story 37.9)', () => {
     expect(block).toContain('export const GateIdentity = memo(GateIdentityBase);');
     expect(block).toContain("paddingTop: spacingTokens['hero-top']");
     expect(block).toContain("minHeight: spacingTokens['hero-top'] + GATE_LOGO_SIZE");
+    // On the gate's photo card the slot keeps the logo's height and drops the space above it (the card brings its own).
+    expect(block).toContain('slotOnPhoto: {\n    minHeight: GATE_LOGO_SIZE,\n    paddingTop: 0,\n  },');
     expect(propOnlyViolations(block)).toEqual([]);
     expect(block).not.toMatch(/ActivityIndicator|Skeleton|Animated|accessibilityLabel|Image\b|backgroundColor|useTheme/);
   });
@@ -1604,15 +1610,17 @@ describe('Gate identity (Story 37.9)', () => {
   it.each([
     ['awaiting-registration', awaiting],
     ['suspended', suspended],
-  ])('the %s gate calls the hook and draws the identity block once, above its existing content, inside a scroll view under the one safe area', (_name, code) => {
+  ])('the %s gate calls the hook and draws the identity block once (on the photo hero), above its existing content, inside a scroll view under the one safe area', (_name, code) => {
     expect(code).toContain("import { useGateBranding } from '@/hooks/use-gate-branding';");
     expect([...code.matchAll(/useGateBranding\(\)/g)]).toHaveLength(1);
-    expect([...code.matchAll(/<GateIdentity /g)]).toHaveLength(1);
-    expect(code).toContain('<GateIdentity name={identity.name} logoUri={identity.logoUri} />');
+    // Ladder look (2026-12-06): the screen draws `GateHero` once; the hero holds the one `GateIdentity`, on its photo.
+    expect([...code.matchAll(/<GateHero /g)]).toHaveLength(1);
+    expect(code).toContain('<GateHero name={identity.name} logoUri={identity.logoUri} />');
+    expect(code).not.toContain('<GateIdentity');
     // Story 37.10 retarget: the content under the block is now the styled body (the old check compared against the first ThemedText).
-    expect(code.indexOf('<GateIdentity ')).toBeLessThan(code.indexOf('<View style={styles.body}>'));
+    expect(code.indexOf('<GateHero ')).toBeLessThan(code.indexOf('<View style={styles.body}>'));
     expect(code.indexOf('<SafeAreaView')).toBeLessThan(code.indexOf('<ScrollView'));
-    expect(code.indexOf('<ScrollView')).toBeLessThan(code.indexOf('<GateIdentity '));
+    expect(code.indexOf('<ScrollView')).toBeLessThan(code.indexOf('<GateHero '));
     expect([...code.matchAll(/<SafeAreaView/g)]).toHaveLength(1);
     expect(code).not.toMatch(/\bsupabase\.from\(|getGymBranding/);
   });
@@ -1669,7 +1677,7 @@ describe('Gates (Story 37.10)', () => {
     expect(code).toContain("import { PillButton } from '@/components/ladder/PillButton';");
     expect(code).toContain("import { Text } from '@/components/ui/Text';");
     expect(code).toContain("import { confirmLogOut } from '@/lib/logOut';");
-    expect(code).toContain('<GateIdentity name={identity.name} logoUri={identity.logoUri} />');
+    expect(code).toContain('<GateHero name={identity.name} logoUri={identity.logoUri} />');
   });
 
   it.each([
@@ -1693,7 +1701,7 @@ describe('Gates (Story 37.10)', () => {
 
   it('MA-32: the pause glyph at 48 in text-secondary, the statement, one Log out pill and nothing else; no Check again, no refresh, no status colour', () => {
     expect(suspended).toContain('<Icon name="pause" size="xl" color="text-secondary" />');
-    expect(suspended.indexOf('<GateIdentity ')).toBeLessThan(suspended.indexOf('<Icon name="pause"'));
+    expect(suspended.indexOf('<GateHero ')).toBeLessThan(suspended.indexOf('<Icon name="pause"'));
     expect(suspended.indexOf('<Icon name="pause"')).toBeLessThan(suspended.indexOf("t('suspended.message')"));
     expect(suspended.indexOf("t('suspended.message')")).toBeLessThan(suspended.indexOf('<PillButton '));
     expect([...suspended.matchAll(/<PillButton\b/g)]).toHaveLength(1);
@@ -1703,7 +1711,7 @@ describe('Gates (Story 37.10)', () => {
   });
 
   it('MA-31: the title, the neutral timeline, the message, the live alert note, a primary Check again with its own spinner named Checking, and a tertiary Log out', () => {
-    const order = ['<GateIdentity ', "t('awaitingRegistration.title')", '<Timeline ', "t('awaitingRegistration.message')", '<LiveAlert ', "t('awaitingRegistration.checkAgain')", 'variant="tertiary"'].map((needle) => awaiting.indexOf(needle));
+    const order = ['<GateHero ', "t('awaitingRegistration.title')", '<Timeline ', "t('awaitingRegistration.message')", '<LiveAlert ', "t('awaitingRegistration.checkAgain')", 'variant="tertiary"'].map((needle) => awaiting.indexOf(needle));
     expect(order.every((index) => index >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(awaiting).toContain('<Timeline steps={steps} runKey={TIMELINE_RUN_KEY} />');

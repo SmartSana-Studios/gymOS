@@ -1,4 +1,8 @@
+import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
+
+import en from '@/locales/en.json';
+import fr from '@/locales/fr.json';
 
 import type { ProgressEntryRow, ProgressScreenData } from '@/services/progress';
 import {
@@ -10,6 +14,7 @@ import {
   measurementRowLabel,
   nearestPointIndex,
   photoThumbState,
+  progressHero,
   resolveDeltaColor,
   summarizeChart,
   summarizeWeight,
@@ -309,5 +314,56 @@ describe('tooltipStripHeight (Epic 36 review)', () => {
   it('treats an unusable scale as 1', () => {
     expect(tooltipStripHeight(Number.NaN)).toBe(32);
     expect(tooltipStripHeight(0)).toBe(32);
+  });
+});
+
+// Ladder look (2026-12-06): the hero card of Progress, with the real English and French catalogues.
+function heroT(lng: 'en' | 'fr') {
+  const i18n = createInstance();
+  void i18n.init({ lng, fallbackLng: 'en', resources: { en: { translation: en }, fr: { translation: fr } }, interpolation: { escapeValue: false }, initAsync: false });
+  return (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
+}
+const weightEntry = (id: string, weightKg: number | null, loggedAt: string): ProgressEntryRow => ({ id, weightKg, waistCm: null, chestCm: null, hipsCm: null, armsCm: null, thighsCm: null, note: null, loggedAt });
+
+describe('progressHero (the current weight and the change since the start)', () => {
+  const two = [weightEntry('a', 80, '2026-11-01T08:00:00.000Z'), weightEntry('b', 78.5, '2026-11-20T08:00:00.000Z')];
+
+  it('shows the current weight and the change since the first weight, in English and in French', () => {
+    const en1 = progressHero(two, null, 'lose_weight', 'en', heroT('en'));
+    expect(en1.weight).toBe('78.5 kg');
+    expect(en1.delta).toBe('-1.5 kg since start');
+    expect(en1.deltaRole).toBe('success');
+    const fr1 = progressHero(two, null, 'lose_weight', 'fr', heroT('fr'));
+    expect(fr1.weight).toBe('78,5 kg');
+    expect(fr1.delta).toContain('-1,5 kg');
+    expect(fr1.delta).toContain('depuis le début');
+  });
+
+  it('never gives the change a danger role: against the goal it is the quiet neutral', () => {
+    expect(progressHero(two, null, 'build_muscle', 'en', heroT('en')).deltaRole).toBe('neutral');
+    expect(progressHero(two, null, null, 'en', heroT('en')).deltaRole).toBe('neutral');
+  });
+
+  it('one weight and no starting weight shows the weight and no change line', () => {
+    const hero = progressHero([weightEntry('a', 80, '2026-11-01T08:00:00.000Z')], null, 'lose_weight', 'en', heroT('en'));
+    expect(hero.weight).toBe('80 kg');
+    expect(hero.delta).toBeNull();
+    expect(hero.spoken).toBe('Current weight 80 kg');
+  });
+
+  it('one weight with a starting weight still compares them', () => {
+    const hero = progressHero([weightEntry('a', 79, '2026-11-01T08:00:00.000Z')], 80, 'lose_weight', 'en', heroT('en'));
+    expect(hero.delta).toBe('-1.0 kg since start');
+  });
+
+  it('no weight at all says so and draws no numeral; an entry with only a note is not a weight', () => {
+    const hero = progressHero([weightEntry('a', null, '2026-11-01T08:00:00.000Z')], null, null, 'en', heroT('en'));
+    expect(hero.weight).toBeNull();
+    expect(hero.delta).toBeNull();
+    expect(hero.spoken).toBe('No weight logged yet');
+  });
+
+  it('speaks the weight first and the change after, as one sentence', () => {
+    expect(progressHero(two, null, 'lose_weight', 'en', heroT('en')).spoken).toBe('Current weight 78.5 kg. -1.5 kg since start');
   });
 });

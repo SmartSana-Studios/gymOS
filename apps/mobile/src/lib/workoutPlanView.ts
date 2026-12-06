@@ -57,3 +57,34 @@ export function markButtonState({ markingAll, markingExerciseId, rowId }: { mark
   if (markingAll || markingExerciseId !== null) return 'disabled';
   return 'enabled';
 }
+
+/** What the Workout hero card shows (Ladder look, 2026-12-06): the plan name as the title, the summary line as the tag, "done of total" ("1/4") as the numeral lead. */
+export interface WorkoutHeroView {
+  name: string;
+  /** The summary line ("4 exercises"), or "No exercises in this plan yet". */
+  tag: string;
+  /** Exercises with at least one completion. */
+  done: number;
+  total: number;
+  /** False for a plan with no exercise: the card draws no numeral. */
+  showNumeral: boolean;
+  /** The numeral lead, "1/4", in the language's digits (no grouping); empty with no exercise. */
+  numeral: string;
+  /** The whole card as one sentence for a screen reader ("Leg day. 2 of 4 exercises done"). */
+  spoken: string;
+}
+
+/** The hero of the Workout plan. `done` counts the exercises that have at least one completion, so a row done twice still counts once. */
+export function workoutHero(name: string, exercises: readonly Pick<WorkoutPlanExerciseRow, 'completions'>[], language: string, t: WorkoutT): WorkoutHeroView {
+  const total = exercises.length;
+  const done = exercises.filter((exercise) => exercise.completions.length > 0).length;
+  const tag = planSummary(total, t);
+  if (total === 0) return { name, tag, done: 0, total: 0, showNumeral: false, numeral: '', spoken: `${name}. ${tag}` };
+  const locale = intlLocale(language);
+  const digits = (value: number) => formatNumberWithLocale(value, locale, { useGrouping: false });
+  const numeral = `${digits(done)}/${digits(total)}`;
+  return { name, tag, done, total, showNumeral: true, numeral, spoken: `${name}. ${t('workoutPlan.screen.heroSpoken', { count: total, done })}` };
+}
+
+/** The round check control of a workout row: 40 drawn, 48 to touch (`hitSlopFor` adds the 4 around it). */
+export const CHECK_CONTROL = { size: 40, touch: 48 } as const;

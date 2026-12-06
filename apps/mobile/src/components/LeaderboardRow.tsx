@@ -12,11 +12,11 @@ import type { GapView, RowView } from '@/lib/leaderboardView';
  * `row` (lib/leaderboardView.ts) holds every word and every number, all of them the server's. Rows are not tappable (no profile exists to open, no id reaches the
  * device). A row is one accessible element with `row.accessibilityLabel`: at least 56 high and growing with the text (labels wrap, never truncate), a rank column 40
  * wide at the start, a 36 pt round person chip (a `user` glyph, an `eye-slash` for an anonymous row, never a photo), the label ("You" on the member's own row, said once) with its "Tied" tag as a bordered
- * pill, and the visit count at the end. No crown, medal, tint, size or weight differs by rank. The member's own row has the accent wash and a 2 pt accent border, and
+ * pill, and the visit count at the end. No crown, medal, tint, size or weight differs by rank. The member's own row has the accent wash across the card (Ladder look, 2026-12-06: the 2 pt border went, the card clips it), and
  * its text stays `text-primary` (no accent-coloured text); its name slot says "You", so it never rests on colour alone. `row.below` is not drawn
  * here: the own-rank block above the list shows the same sentence, and it stays inside the accessibility label. Above 130% font scale the visit count moves under the
  * label (`lib/largeFontLayout.ts`). */
-export function LeaderboardRow({ row }: { row: RowView }) {
+export function LeaderboardRow({ row, divider = false }: { row: RowView; divider?: boolean }) {
   const accent = useAccent();
   const theme = useTheme();
   const own = row.isSelf;
@@ -24,70 +24,68 @@ export function LeaderboardRow({ row }: { row: RowView }) {
   // readable width beside the rank and the chip. The row's one accessibility label is unchanged.
   const visitsBelow = leaderboardVisitsBelow(useWindowDimensions().fontScale);
   return (
-    <View
-      accessible
-      accessibilityLabel={row.accessibilityLabel}
-      style={[styles.row, { borderColor: own ? accent.fill : 'transparent' }, own ? { backgroundColor: accent.muted } : null]}>
-      <Text variant="body-strong" maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rankColumn}>
-        {row.rankText}
-      </Text>
-      <View style={[styles.chip, { backgroundColor: theme.colors.status.neutral.tint }]}>
-        <Icon name={row.icon} size="sm" color="text-secondary" />
-      </View>
-      <View style={styles.text}>
-        <View style={styles.labelLine}>
-          <Text variant="body-strong">{row.label}</Text>
-          {row.tied ? (
-            <View style={[styles.pill, { borderColor: theme.colors.borderStrong }]}>
-              <Text variant="body-small" themeColor="textSecondary">
-                {row.tied}
-              </Text>
-            </View>
-          ) : null}
+    <View accessible accessibilityLabel={row.accessibilityLabel} style={[styles.outer, own ? { backgroundColor: accent.muted } : null]}>
+      <View style={[styles.row, divider && styles.divided, { borderBottomColor: theme.colors.border }]}>
+        <Text variant="body-strong" maxFontSizeMultiplier={MAX_FONT_SCALE} style={styles.rankColumn}>
+          {row.rankText}
+        </Text>
+        <View style={[styles.chip, { backgroundColor: theme.colors.status.neutral.tint }]}>
+          <Icon name={row.icon} size="sm" color="text-secondary" />
         </View>
-        {row.hiddenSelf ? (
-          <Text variant="body-small" themeColor="textSecondary">
-            {row.hiddenSelf}
-          </Text>
-        ) : null}
-        {visitsBelow ? <Text variant="body">{row.visitsText}</Text> : null}
+        <View style={styles.text}>
+          <View style={styles.labelLine}>
+            <Text variant="body-strong">{row.label}</Text>
+            {row.tied ? (
+              <View style={[styles.pill, { borderColor: theme.colors.borderStrong }]}>
+                <Text variant="body-small" themeColor="textSecondary">
+                  {row.tied}
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          {row.hiddenSelf ? (
+            <Text variant="body-small" themeColor="textSecondary">
+              {row.hiddenSelf}
+            </Text>
+          ) : null}
+          {visitsBelow ? <Text variant="body">{row.visitsText}</Text> : null}
+        </View>
+        {visitsBelow ? null : <Text variant="body">{row.visitsText}</Text>}
       </View>
-      {visitsBelow ? null : <Text variant="body">{row.visitsText}</Text>}
     </View>
   );
 }
 
 /** The line between two rows whose positions are not consecutive: a glyph and the catalogue's "Rows between are not shown", one element. */
-export function LeaderboardGap({ gap }: { gap: GapView }) {
+export function LeaderboardGap({ gap, divider = false }: { gap: GapView; divider?: boolean }) {
+  const theme = useTheme();
   return (
-    <View accessible accessibilityLabel={gap.accessibilityLabel} style={styles.gap}>
-      <Icon name="dots-three" size="xs" color="text-secondary" />
-      <Text variant="body-small" themeColor="textSecondary">
-        {gap.accessibilityLabel}
-      </Text>
+    <View accessible accessibilityLabel={gap.accessibilityLabel} style={styles.outer}>
+      <View style={[styles.gap, divider && styles.divided, { borderBottomColor: theme.colors.border }]}>
+        <Icon name="dots-three" size="xs" color="text-secondary" />
+        <Text variant="body-small" themeColor="textSecondary">
+          {gap.accessibilityLabel}
+        </Text>
+      </View>
     </View>
   );
 }
 
 const MAX_FONT_SCALE = 1.3;
 const CHIP_SIZE = 36;
-const BORDER_WIDTH = 2;
-/** The row's own inset (border and padding): the row steps out by it, so the rank and the visit count sit on the 20 screen margin like every other screen's text and the accent wash of the own row bleeds a little past it. */
-const ROW_INSET = BORDER_WIDTH + spacingTokens['3'];
 
 const styles = StyleSheet.create({
+  // Ladder look (2026-12-06): a row lives inside the board's `GroupCard`, so it takes the card's 16 at both ends, and its hairline runs from the content edge to the card's edge.
+  outer: { paddingStart: spacingTokens['4'] },
   row: {
     minHeight: spacingTokens['row-min-height'],
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacingTokens['3'],
-    marginBottom: spacingTokens['1'],
-    marginHorizontal: -ROW_INSET,
-    paddingHorizontal: spacingTokens['3'],
+    paddingEnd: spacingTokens['4'],
     paddingVertical: spacingTokens['1'],
-    borderRadius: radiusTokens.control,
-    borderWidth: BORDER_WIDTH,
   },
+  divided: { borderBottomWidth: StyleSheet.hairlineWidth },
   rankColumn: {
     width: spacingTokens['8'],
     fontVariant: ['tabular-nums'],
@@ -119,5 +117,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacingTokens['2'],
+    paddingEnd: spacingTokens['4'],
   },
 });

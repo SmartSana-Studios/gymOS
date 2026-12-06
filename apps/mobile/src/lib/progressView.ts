@@ -1,3 +1,4 @@
+import { formatDelta, formatMeasurement } from '@/lib/progressFormat';
 import type { ProgressEntryRow, ProgressScreenData } from '@/services/progress';
 
 /**
@@ -186,4 +187,35 @@ export type PhotoThumbState = 'ready' | 'failed' | 'loading';
 export function photoThumbState(uri: string | undefined, failed: boolean): PhotoThumbState {
   if (uri) return 'ready';
   return failed ? 'failed' : 'loading';
+}
+
+export type ProgressHeroT = (key: string, options?: Record<string, unknown>) => string;
+
+/** What the Progress hero card shows (Ladder look, 2026-12-06). */
+export interface ProgressHeroView {
+  /** "Current weight". */
+  label: string;
+  /** The current weight as written ("72.4 kg"), or null when none is logged yet (the card then says `noWeight` and draws no numeral). */
+  weight: string | null;
+  noWeight: string;
+  /** "+1.5 kg since start", or null with fewer than two weights to compare (one weight shows no change line). */
+  delta: string | null;
+  /** The change's role: success only toward the goal, else neutral; never danger. */
+  deltaRole: DeltaRole;
+  /** The whole card as one sentence for a screen reader (the weight first, then the change). */
+  spoken: string;
+}
+
+/** The hero of Progress: the current weight and the change since the start, from `summarizeWeight`. The words and the colour rule are the ones the old weight block used, moved
+ * here as the same text. With one logged weight and no starting weight there is nothing to compare, so the card shows the weight and no change line (it would read "0 kg"). */
+export function progressHero(entries: ProgressEntryRow[], startingWeightKg: number | null | undefined, goal: ProgressScreenData['goal'], language: string, t: ProgressHeroT): ProgressHeroView {
+  const { currentWeight, deltaKg: rawDelta } = summarizeWeight(entries, startingWeightKg);
+  const weightCount = entries.filter((entry) => entry.weightKg != null).length;
+  const deltaKg = startingWeightKg == null && weightCount < 2 ? null : rawDelta;
+  const weight = currentWeight != null ? formatMeasurement(currentWeight, 'kg', language) : null;
+  const delta = deltaKg != null ? t('progress.screen.sinceStart', { delta: formatDelta(deltaKg, 'kg', language) }) : null;
+  const label = t('progress.screen.currentWeightLabel');
+  const noWeight = t('progress.screen.noWeightYet');
+  const spoken = [weight != null ? `${label} ${weight}` : noWeight, delta].filter((part): part is string => part !== null && part !== '').join('. ');
+  return { label, weight, noWeight, delta, deltaRole: resolveDeltaColor(goal, deltaKg), spoken };
 }

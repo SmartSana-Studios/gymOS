@@ -2,27 +2,27 @@ import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RefreshControl, ScrollView, useWindowDimensions, View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/ladder/AppHeader';
 import { WorkoutExerciseRow } from '@/components/workout/WorkoutExerciseRow';
-import { WorkoutPlanHeader } from '@/components/workout/WorkoutPlanHeader';
+import { WorkoutHero } from '@/components/workout/WorkoutHero';
 import { WorkoutPlanSkeleton } from '@/components/workout/WorkoutPlanSkeleton';
 import { workoutStyles as styles } from '@/components/workout/workoutStyles';
 import { Banner } from '@/components/ui/Banner';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { GroupCard } from '@/components/ui/GroupCard';
 import { LiveAlert } from '@/components/ui/LiveAlert';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { spacingTokens } from '@/constants/tokens';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
-import { workoutRowStacks } from '@/lib/largeFontLayout';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
-import { completedLine, exerciseSpokenLabel, formatOrdinal, markButtonState, planSummary } from '@/lib/workoutPlanView';
+import { completedLine, exerciseSpokenLabel, formatOrdinal, markButtonState, workoutHero } from '@/lib/workoutPlanView';
 import { getCurrentMember } from '@/services/progress';
 import {
   getCachedWorkoutPlan,
@@ -57,7 +57,6 @@ function WorkoutPlanScreenContent() {
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
   const { isConnected, queueOfflineWorkoutCompletion } = useOfflineSync();
 
   const [screenData, setScreenData] = useState<WorkoutPlanScreenData | null>(null);
@@ -308,7 +307,6 @@ function WorkoutPlanScreenContent() {
     }
   }
 
-  const stacked = workoutRowStacks(fontScale);
   const exercises = screenData?.exercises;
   // The strings of each row are built once per plan, language and completion, not on every render of the screen (a Mark spinner re-renders the screen, not the rows' text).
   const rows = useMemo(
@@ -378,34 +376,33 @@ function WorkoutPlanScreenContent() {
 
           {showPlan && screenData ? (
             <>
-              <WorkoutPlanHeader
-                name={screenData.name}
-                summary={planSummary(screenData.exercises.length, t)}
+              <WorkoutHero
+                hero={workoutHero(screenData.name, screenData.exercises, i18n.language, t)}
                 markAllLabel={screenData.exercises.length > 0 ? t('workoutPlan.screen.markAllComplete') : null}
                 markAllLoading={markingAll}
                 markAllDisabled={markingExerciseId !== null}
                 onMarkAll={() => void markAllComplete()}
               />
-              <View>
-                {rows.map((row, index) => (
-                  <WorkoutExerciseRow
-                    key={row.id}
-                    id={row.id}
-                    ordinal={row.ordinal}
-                    name={row.name}
-                    setsReps={row.setsReps}
-                    note={row.note}
-                    completed={row.completed}
-                    spoken={row.spoken}
-                    buttonLabel={t('workoutPlan.screen.markComplete')}
-                    buttonSpoken={row.buttonSpoken}
-                    state={markButtonState({ markingAll, markingExerciseId, rowId: row.id })}
-                    stacked={stacked}
-                    divider={index < rows.length - 1}
-                    onMark={handleMarkRow}
-                  />
-                ))}
-              </View>
+              {rows.length > 0 ? (
+                <GroupCard>
+                  {rows.map((row, index) => (
+                    <WorkoutExerciseRow
+                      key={row.id}
+                      id={row.id}
+                      ordinal={row.ordinal}
+                      name={row.name}
+                      setsReps={row.setsReps}
+                      note={row.note}
+                      completed={row.completed}
+                      spoken={row.spoken}
+                      buttonSpoken={row.buttonSpoken}
+                      state={markButtonState({ markingAll, markingExerciseId, rowId: row.id })}
+                      divider={index < rows.length - 1}
+                      onMark={handleMarkRow}
+                    />
+                  ))}
+                </GroupCard>
+              ) : null}
             </>
           ) : null}
 

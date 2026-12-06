@@ -156,3 +156,111 @@ describe('each screen opens on its decided hero', () => {
     }
   });
 });
+
+// Ladder card bodies, second batch (2026-12-06): Workout plan, Progress, Entries, Leaderboard, Celebration and the two gates.
+describe('batch 2: each screen opens on its decided hero', () => {
+  it('Workout plan: the headphones photo card with the done-of-total numeral and a compact Mark all pill; the exercises are one GroupCard of rows with a round check control', () => {
+    const hero = source('components/workout/WorkoutHero.tsx');
+    expect(hero).toContain('PHOTOS.headphones');
+    expect(hero).toContain('{hero.numeral}');
+    expect(hero).toContain('<PillButton size="compact"');
+    const screen = source('app/workout-plan.tsx');
+    expect(screen).toContain('<GroupCard>');
+    expect(screen.indexOf('<WorkoutHero')).toBeLessThan(screen.indexOf('<GroupCard>'));
+    const row = source('components/workout/WorkoutExerciseRow.tsx');
+    expect(row).toContain('<Icon name="check"');
+    expect(row).toContain('accessibilityLabel={buttonSpoken}');
+    expect(row).not.toMatch(/buttonLabel|<Button\b/);
+  });
+
+  it('Progress: a plain surface numeral card with the weight and the change, a compact Log pill that keeps the ref, measurements in a GroupCard', () => {
+    const block = source('components/progress/ProgressWeightBlock.tsx');
+    expect(block).toContain('<Card style={styles.heroCard}>');
+    expect(block).toContain('<PillButton ref={logRef} size="compact"');
+    expect(block).not.toMatch(/PhotoCard|PHOTOS/);
+    // Stacked (above 130% text) the label sits over the pill, so it must not keep the flex: 1 that shares a row.
+    expect(block).toContain('style={stacked ? undefined : styles.weightLabel}');
+    expect(source('components/progress/progressStyles.ts')).toContain('weightLabel: { flex: 1 }');
+    expect(source('components/ladder/PillButton.tsx')).toContain('ref?: Ref<HostInstance>;');
+    expect(source('components/progress/ProgressMeasurements.tsx')).toContain('<GroupCard>');
+    expect(source('app/progress/index.tsx')).toContain('returnFocusRef={logButtonRef}');
+  });
+
+  it('Entries: a small surface numeral card as the list header, a month is one GroupCard, and Delete is a compact destructive pill that keeps its confirmation', () => {
+    const hero = source('components/progress/ProgressEntriesHero.tsx');
+    expect(hero).toContain('<Card style={styles.entriesHero}>');
+    expect(hero).toContain('<CountUpNumeral value={hero.count}');
+    const screen = source('app/progress/entries.tsx');
+    expect(screen).toContain('<SectionList');
+    expect(screen).toContain('entriesByMonth(sortedEntries, rows, i18n.language)');
+    expect(screen).toContain("keyExtractor={(_, index) => String(index)}");
+    expect(screen).toContain('<GroupCard>');
+    expect(screen).toContain("Alert.alert(t('progress.entries.deleteConfirmTitle')");
+    expect(source('components/progress/ProgressEntryListRow.tsx')).toContain('<PillButton size="compact" destructive');
+  });
+
+  it('Entries: the Delete pill keeps the row-level contract (disabled offline or while another delete runs, busy while deleting, a 48 touch target, the confirmation first)', () => {
+    const row = source('components/progress/ProgressEntryListRow.tsx');
+    expect(row).toContain("loading={state === 'deleting'} disabled={state === 'disabled'}");
+    expect(row).toContain('accessibilityLabel={deleteLabel}');
+    expect(row).toContain('const press = useCallback(() => onDelete(id), [onDelete, id]);');
+    const screen = source('app/progress/entries.tsx');
+    expect(screen).toContain('state={deleteStateOf({ isConnected, deletingId, rowId: item.id })}');
+    expect(screen).toContain('if (!isConnected || deletingId) return;');
+    // The tap opens the confirmation; only its destructive button deletes.
+    expect(screen.indexOf("Alert.alert(t('progress.entries.deleteConfirmTitle')")).toBeLessThan(screen.indexOf('handleDeleteConfirmed', screen.indexOf("Alert.alert(t('progress.entries.deleteConfirmTitle')")));
+    expect(screen).toContain("style: 'destructive'");
+    const pill = source('components/ladder/PillButton.tsx');
+    expect(pill).toContain('export const COMPACT_PILL = { height: 36, touch: 48, minWidth: 64 } as const;');
+    expect(pill).toContain("hitSlopFor(COMPACT_PILL.minWidth, COMPACT_PILL.height, 'android')");
+    expect(pill).toContain('accessibilityState={{ disabled: disabled || loading, busy: loading }}');
+  });
+
+  it('Leaderboard: the own rank is a surface numeral card (list face only), the board is one GroupCard with rows in the card, the switch row has its own card, the notice is untouched', () => {
+    const rank = source('components/OwnRankBlock.tsx');
+    expect(rank).toContain('<Card style={styles.card}>');
+    const screen = source('app/leaderboard.tsx');
+    expect(screen).toContain('const ownRank = ownRankOf(view);');
+    expect(screen.match(/<GroupCard>/g)).toHaveLength(2);
+    expect(screen).toContain('<LeaderboardRow key={item.key} row={item} divider={divider} />');
+    expect(source('components/LeaderboardRow.tsx')).toContain("outer: { paddingStart: spacingTokens['4'] }");
+    expect(source('components/LeaderboardNotice.tsx')).toContain('<Button label={view.showLabel} variant="primary"');
+  });
+
+  it('Celebration: the slot is filled with the bundled sprint photo under the existing scrim, with no new asset', () => {
+    expect(source('components/celebrationBackdropImage.ts')).toContain('= PHOTOS.sprint;');
+    expect(source('components/CelebrationBackdrop.tsx')).toContain('theme.colors.celebrationScrim');
+  });
+
+  it('the two gates: a rack photo card carries the identity (reserved height, platform colours), the words are in a card below, the pill is below that', () => {
+    const hero = source('components/GateHero.tsx');
+    expect(hero).toContain('PHOTOS.rack');
+    expect(hero).toContain('<GateIdentity name={name} logoUri={logoUri} onPhoto />');
+    expect(source('components/GateIdentity.tsx')).toContain('minHeight: GATE_LOGO_SIZE');
+    for (const file of ['app/awaiting-registration.tsx', 'app/suspended.tsx']) {
+      const screen = source(file);
+      expect(screen, file).toContain('<GateHero name={identity.name} logoUri={identity.logoUri} />');
+      expect(screen.indexOf('<GateHero'), file).toBeLessThan(screen.indexOf('<Card'));
+      expect(screen.indexOf('</Card>'), file).toBeLessThan(screen.indexOf('<PillButton'));
+      expect(screen, file).not.toMatch(/useAccent|GymAccentColorProvider/);
+    }
+    expect(source('app/suspended.tsx')).toContain("{t('suspended.message')}");
+  });
+
+  it('the new pieces are prop-only, hold no hex and no physical side', () => {
+    for (const file of [
+      'components/workout/WorkoutHero.tsx',
+      'components/workout/WorkoutExerciseRow.tsx',
+      'components/progress/ProgressEntriesHero.tsx',
+      'components/progress/ProgressWeightBlock.tsx',
+      'components/progress/ProgressEntryListRow.tsx',
+      'components/GateHero.tsx',
+      'components/OwnRankBlock.tsx',
+      'components/LeaderboardRow.tsx',
+    ]) {
+      expect(propOnlyViolations(source(file)), file).toEqual([]);
+      expect(hexLiterals(source(file)), file).toEqual([]);
+      expect(physicalSides(source(file)), file).toEqual([]);
+    }
+  });
+});

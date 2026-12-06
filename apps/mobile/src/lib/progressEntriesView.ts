@@ -1,3 +1,5 @@
+import { groupByMonth } from '@/lib/historyView';
+import { formatShortDate } from '@/lib/localeFormat';
 import type { ProgressEntryRow } from '@/services/progress';
 
 /**
@@ -53,4 +55,47 @@ export function photoViewerState(loading: boolean, signedUrl: string | null): Ph
 export function validLoggedAt(value: string | undefined): string | null {
   if (!value) return null;
   return Number.isNaN(new Date(value).getTime()) ? null : value;
+}
+
+/** What the entries hero card shows (Ladder look, 2026-12-06): how many entries, the existing summary sentence, and the span of dates. */
+export interface EntriesHeroView {
+  count: number;
+  /** "3 entries, newest first" (the existing `progress.entries.summary`). */
+  line: string;
+  /** "10 Nov – 3 Dec", or the one date when every entry is on the same day; null with no entry. */
+  range: string | null;
+  /** The whole card as one sentence for a screen reader. */
+  spoken: string;
+}
+
+/** The hero of the entries list. The span is the earliest and the latest readable date, whatever the order of the entries; an unreadable date is ignored, and with none readable there is no span. */
+export function entriesHero(entries: readonly Pick<ProgressEntryRow, 'loggedAt'>[], language: string, t: (key: string, options?: Record<string, unknown>) => string): EntriesHeroView {
+  const count = entries.length;
+  const line = t('progress.entries.summary', { count });
+  const times = entries.map((entry) => new Date(entry.loggedAt).getTime()).filter((time) => Number.isFinite(time));
+  if (times.length === 0) return { count, line, range: null, spoken: line };
+  const first = formatShortDate(new Date(Math.min(...times)), language);
+  const last = formatShortDate(new Date(Math.max(...times)), language);
+  const range = first === '' || last === '' ? null : first === last ? first : `${first} – ${last}`;
+  return { count, line, range, spoken: range ? `${line}. ${range}` : line };
+}
+
+/** One month of rows, drawn as one card. `key` is the month key ("2026-11"), so a month's card keeps its identity when its first row is deleted. */
+export interface EntriesMonth<T> {
+  key: string;
+  /** "November 2026" / "novembre 2026"; empty for rows whose date cannot be read at the start of the list. */
+  title: string;
+  /** One list item: the whole month's rows together. */
+  data: readonly [readonly T[]];
+}
+
+/** The month sections of the entries list: `entries` (newest first) give each row its date, matched by id; `rows` are the row view models in the same order. A row with no matching
+ * entry, or an unreadable date, joins the month before it (or, first in the list, gets an untitled section), as History does. An empty list gives no section. */
+export function entriesByMonth<T extends { id: string }>(
+  entries: readonly Pick<ProgressEntryRow, 'id' | 'loggedAt'>[],
+  rows: readonly T[],
+  language: string,
+): EntriesMonth<T>[] {
+  const dateOf = new Map(entries.map((entry) => [entry.id, entry.loggedAt]));
+  return groupByMonth(rows, (row) => dateOf.get(row.id) ?? '', language).map((section) => ({ key: section.key, title: section.title, data: [section.data] as const }));
 }

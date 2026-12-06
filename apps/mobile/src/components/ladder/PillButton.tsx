@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import type { Ref } from 'react';
+import { ActivityIndicator, Pressable, StyleSheet, type HostInstance } from 'react-native';
 
 import { FocusRing, useFocusRing } from '@/components/ui/FocusRing';
 import { Icon } from '@/components/ui/Icon';
@@ -29,6 +30,7 @@ export function PillButton({
   destructive = false,
   accessibilityLabel,
   accessibilityHint,
+  ref,
 }: {
   label: string;
   onPress: () => void;
@@ -42,6 +44,8 @@ export function PillButton({
   /** Only where the spoken words differ from the visible ones (Awaiting registration says "Checking" while it works); absent, the visible label is spoken. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  /** The native element, for a screen that returns the screen reader's focus to the control that opened a sheet (Progress's Log). Additive. */
+  ref?: Ref<HostInstance>;
 }) {
   const accent = useAccent();
   const { colors } = useTheme();
@@ -53,6 +57,7 @@ export function PillButton({
   const focus = useFocusRing({ disabled: disabled || loading });
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}

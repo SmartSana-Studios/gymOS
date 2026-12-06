@@ -25,7 +25,7 @@ import { GymAccentColorProvider, useGymAccentColor } from '@/hooks/use-gym-accen
 import { progressHeaderStacks } from '@/lib/largeFontLayout';
 import { formatDecimal, formatShortDate } from '@/lib/localeFormat';
 import { formatDelta, formatMeasurement } from '@/lib/progressFormat';
-import { buildMeasurementRows, buildWeightChartGeometry, measurementRowLabel, photoThumbState, resolveDeltaColor, summarizeChart, summarizeWeight, type ChartPoint } from '@/lib/progressView';
+import { buildMeasurementRows, buildWeightChartGeometry, measurementRowLabel, photoThumbState, progressHero, summarizeChart, type ChartPoint } from '@/lib/progressView';
 import { getProgressPhotoSignedUrl } from '@/lib/photo-upload';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { screenStateOf } from '@/lib/screenState';
@@ -225,8 +225,7 @@ function ProgressScreenContent() {
   }
 
   const entries = screenData?.entries ?? NO_ENTRIES;
-  const { currentWeight, deltaKg } = summarizeWeight(entries, screenData?.startingWeightKg);
-  const deltaRole = resolveDeltaColor(screenData?.goal ?? null, deltaKg);
+  const hero = progressHero(entries, screenData?.startingWeightKg, screenData?.goal ?? null, i18n.language, t);
 
   // Memoised on what they read (they are pure now, Story 36.4), so a re-render for a banner or a selection does not redo the geometry on the weakest phone.
   const { path: chartPath, points: chartPoints } = useMemo(() => buildWeightChartGeometry(entries, chartWidth || 300), [entries, chartWidth]);
@@ -359,17 +358,7 @@ function ProgressScreenContent() {
 
           {state === 'content' && screenData ? (
             <>
-              <ProgressWeightBlock
-                label={t('progress.screen.currentWeightLabel')}
-                weight={currentWeight != null ? formatMeasurement(currentWeight, 'kg', i18n.language) : null}
-                noWeight={t('progress.screen.noWeightYet')}
-                delta={deltaKg != null ? t('progress.screen.sinceStart', { delta: formatDelta(deltaKg, 'kg', i18n.language) }) : null}
-                deltaRole={deltaRole}
-                logLabel={t('progress.screen.logAction')}
-                onLog={openLog}
-                logRef={logButtonRef}
-                stacked={progressHeaderStacks(fontScale)}
-              />
+              <ProgressWeightBlock hero={hero} logLabel={t('progress.screen.logAction')} onLog={openLog} logRef={logButtonRef} stacked={progressHeaderStacks(fontScale)} />
 
               {chartPoints.length > 0 && chartAxis ? (
                 <WeightChart

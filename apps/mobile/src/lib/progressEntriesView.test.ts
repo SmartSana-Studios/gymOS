@@ -1,7 +1,11 @@
+import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
 
+import en from '@/locales/en.json';
+import fr from '@/locales/fr.json';
+
 import type { ProgressEntryRow } from '@/services/progress';
-import { deleteStateOf, entriesNewestFirst, photoBoxHeight, PHOTO_BOX_MAX_RATIO, photoViewerState, summarizeEntry, validLoggedAt } from './progressEntriesView';
+import { deleteStateOf, entriesByMonth, entriesHero, entriesNewestFirst, photoBoxHeight, PHOTO_BOX_MAX_RATIO, photoViewerState, summarizeEntry, validLoggedAt } from './progressEntriesView';
 
 function entry(partial: Partial<ProgressEntryRow> & { id: string }): ProgressEntryRow {
   return { weightKg: null, waistCm: null, chestCm: null, hipsCm: null, armsCm: null, thighsCm: null, note: null, loggedAt: '2026-11-10T08:00:00.000Z', ...partial };
@@ -114,5 +118,99 @@ describe('validLoggedAt (the optional date param)', () => {
     expect(validLoggedAt(undefined)).toBeNull();
     expect(validLoggedAt('')).toBeNull();
     expect(validLoggedAt('not a date')).toBeNull();
+  });
+});
+
+// Ladder look (2026-12-06): the hero card of the entries list, with the real catalogues.
+function heroT(lng: 'en' | 'fr') {
+  const i18n = createInstance();
+  void i18n.init({ lng, fallbackLng: 'en', resources: { en: { translation: en }, fr: { translation: fr } }, interpolation: { escapeValue: false }, initAsync: false });
+  return (key: string, options?: Record<string, unknown>) => i18n.t(key, options) as string;
+}
+
+describe('entriesHero (the entry count and the span of dates)', () => {
+  // The service lists oldest first; the span reads the first and the last.
+  const rows = [{ loggedAt: '2026-11-03T08:00:00.000Z' }, { loggedAt: '2026-11-10T08:00:00.000Z' }, { loggedAt: '2026-11-24T08:00:00.000Z' }];
+
+  it('counts the entries and joins the first and the last date, in English and in French', () => {
+    const hero = entriesHero(rows, 'en', heroT('en'));
+    expect(hero.count).toBe(3);
+    expect(hero.line).toBe('3 entries, newest first');
+    expect(hero.range).toMatch(/^3 Nov.* – .*24 Nov/);
+    expect(hero.spoken).toBe(`${hero.line}. ${hero.range}`);
+    const heroFr = entriesHero(rows, 'fr', heroT('fr'));
+    expect(heroFr.line).toBe('3 entrées, les plus récentes d\'abord');
+    expect(heroFr.range).toMatch(/^3 .* – 24 /);
+  });
+
+  it('one entry, or several on the same day, shows the one date with no dash', () => {
+    const single = entriesHero([rows[0]], 'en', heroT('en'));
+    expect(single.line).toBe('1 entry, newest first');
+    expect(single.range).not.toContain('–');
+    const sameDay = entriesHero([{ loggedAt: '2026-11-03T08:00:00.000Z' }, { loggedAt: '2026-11-03T18:00:00.000Z' }], 'en', heroT('en'));
+    expect(sameDay.range).not.toContain('–');
+  });
+
+  it('no entry has no span', () => {
+    const hero = entriesHero([], 'en', heroT('en'));
+    expect(hero.count).toBe(0);
+    expect(hero.range).toBeNull();
+    expect(hero.spoken).toBe(hero.line);
+  });
+
+  it('takes the earliest and the latest date whatever the order the entries come in', () => {
+    const newestFirst = [...rows].reverse();
+    expect(entriesHero(newestFirst, 'en', heroT('en')).range).toBe(entriesHero(rows, 'en', heroT('en')).range);
+    const shuffled = [rows[1], rows[2], rows[0]];
+    expect(entriesHero(shuffled, 'fr', heroT('fr')).range).toBe(entriesHero(rows, 'fr', heroT('fr')).range);
+  });
+
+  it('ignores an unreadable date, and with none readable has no span and keeps the sentence', () => {
+    const one = entriesHero([{ loggedAt: 'not a date' }, { loggedAt: '2026-11-03T08:00:00.000Z' }], 'en', heroT('en'));
+    expect(one.range).not.toBeNull();
+    expect(one.range).not.toContain('–');
+    const none = entriesHero([{ loggedAt: 'not a date' }], 'en', heroT('en'));
+    expect(none.range).toBeNull();
+    expect(none.spoken).toBe(none.line);
+  });
+});
+
+describe('entriesByMonth (one card per month, newest first)', () => {
+  const entries = [
+    { id: 'c', loggedAt: '2026-12-03T08:00:00.000Z' },
+    { id: 'b', loggedAt: '2026-11-16T08:00:00.000Z' },
+    { id: 'a', loggedAt: '2026-11-02T08:00:00.000Z' },
+  ];
+  const rows = entries.map((entry) => ({ id: entry.id }));
+
+  it('groups two months in order, keyed by the month key, each as one list item', () => {
+    const months = entriesByMonth(entries, rows, 'en');
+    expect(months.map((month) => month.key)).toEqual(['2026-12', '2026-11']);
+    expect(months.map((month) => month.title)).toEqual(['December 2026', 'November 2026']);
+    expect(months[0].data[0].map((row) => row.id)).toEqual(['c']);
+    expect(months[1].data[0].map((row) => row.id)).toEqual(['b', 'a']);
+  });
+
+  it('keeps a month\'s key when its first row is deleted', () => {
+    const afterDelete = entriesByMonth(entries.filter((entry) => entry.id !== 'b'), rows.filter((row) => row.id !== 'b'), 'en');
+    expect(afterDelete.map((month) => month.key)).toEqual(['2026-12', '2026-11']);
+  });
+
+  it('writes the month titles in French', () => {
+    expect(entriesByMonth(entries, rows, 'fr').map((month) => month.title)).toEqual(['décembre 2026', 'novembre 2026']);
+  });
+
+  it('a row whose date cannot be read, or that has no entry, joins the month before it', () => {
+    const odd = [...entries.slice(0, 2), { id: 'x', loggedAt: 'not a date' }];
+    const withOdd = entriesByMonth(odd, [...rows.slice(0, 2), { id: 'x' }, { id: 'ghost' }], 'en');
+    expect(withOdd.map((month) => month.key)).toEqual(['2026-12', '2026-11']);
+    expect(withOdd[1].data[0].map((row) => row.id)).toEqual(['b', 'x', 'ghost']);
+  });
+
+  it('a row with no readable date at the start of the list gets an untitled section; an empty list has none', () => {
+    const first = entriesByMonth([{ id: 'x', loggedAt: 'not a date' }], [{ id: 'x' }], 'en');
+    expect(first).toHaveLength(1);
+    expect(first[0].title).toBe('');
+    expect(entriesByMonth([], [], 'en')).toEqual([]);
   });
 });

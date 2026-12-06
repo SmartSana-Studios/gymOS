@@ -13,12 +13,15 @@ import { GATE_LOGO_SIZE, gateIdentityStacks, type GateIdentityView } from '@/lib
  * so it keeps the full width. The slot keeps the logo's height from the first frame, so what is under it does not move when the read finishes; with nothing read it is
  * empty (no skeleton, no spinner, no error, no placeholder box). The screen reader reads the name once, as text. Platform colours only: a gym's accent never shows on a
  * gate. Props only, memoised.
+ *
+ * Ladder look (2026-12-06): `onPhoto` is the identity inside the gate's photo card (the card brings its own padding and the photo its own top), so the slot keeps only the
+ * logo's height (no `hero-top` above it); it still reserves that height whether or not anything was read.
  */
-function GateIdentityBase({ name, logoUri }: GateIdentityView) {
+function GateIdentityBase({ name, logoUri, onPhoto = false }: GateIdentityView & { onPhoto?: boolean }) {
   const { fontScale } = useWindowDimensions();
   const stacked = gateIdentityStacks(fontScale);
   return (
-    <View style={styles.slot}>
+    <View style={[styles.slot, onPhoto && styles.slotOnPhoto]}>
       {name !== null || logoUri !== null ? (
         <View style={stacked ? styles.stacked : styles.row}>
           <GymLogo uri={logoUri} size={GATE_LOGO_SIZE} />
@@ -40,6 +43,10 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     minHeight: spacingTokens['hero-top'] + GATE_LOGO_SIZE,
     paddingTop: spacingTokens['hero-top'],
+  },
+  slotOnPhoto: {
+    minHeight: GATE_LOGO_SIZE,
+    paddingTop: 0,
   },
   row: {
     flexDirection: 'row',

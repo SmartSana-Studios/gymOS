@@ -4,6 +4,24 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-06 — Workout plan, Progress, Entries, Leaderboard, Celebration and the two gates take the Ladder card body (second batch)
+
+**Decided by the owner** ("recommended", 2026-12-06), built as `spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates` on the batch 1 pattern: a pure hero helper in `lib`, a prop-only hero, then `GroupCard` with rows inside it. No new photo and no new asset.
+
+**Heroes.** Workout plan: the `headphones` photo card (summary line as the tag, plan name as the title, "done of total" as the numeral, e.g. "1/4", where a row done twice counts once; "Mark all complete" is a compact pill in the card), `workoutHero` in `lib/workoutPlanView.ts`. Progress: a plain surface numeral card with the current weight and the change since start (never red; a single weight with no starting weight shows no change line), `progressHero` in `lib/progressView.ts`; "Log" is a compact pill and keeps its ref so the screen reader's focus returns to it. Entries: a small surface numeral card with the entry count, the existing summary line and the span of dates, `entriesHero` in `lib/progressEntriesView.ts`. Leaderboard: the own-rank block is a surface numeral card on the list face only (`ownRankOf`, unchanged). Celebration: the empty backdrop slot is filled with the bundled `sprint` photo under the existing scrim. Gates: a `rack` photo card carries the gym identity (the slot keeps its reserved height and draws nothing when nothing was read), the words in a plain surface card under it, the pill below that; platform colours only, the Suspended statement verbatim.
+
+**Controls.** Workout's per-row "Mark complete" button is a round check control (40 drawn, 48 touch, `check` glyph, filled in the gym colour once the exercise has a completion); its words are spoken ("Mark Squat complete") and no longer drawn, which removes the three-line French label at 360 wide, so the row no longer stacks above 130% text. Entries' Delete is the compact destructive pill (the spoken "Delete entry from 10 Nov" contains the visible word; the confirmation alert, the offline and busy states are unchanged). `PillButton` gained an optional `ref`.
+
+**Cards.** Workout's exercises are one card; Progress' measurements one card; Entries one card per month under a month header (a month is one list item, as on History); the Leaderboard board is one card with gaps as in-card dividers, and its own row keeps the accent wash and its single "You" (the 2 pt border went: the card clips it); the visibility switch row has its own card. Hairlines end inside the card.
+
+**Left as they are, with the reason.** Badges (own accent tile style, coherent); My visits (already the Streak calendar look); Check In (black scanner face by design); Weekly goal sheet and the Leaderboard notice (the owner kept the shared buttons, stage 2); Progress photo detail (the photo frame is fine).
+
+**Strings.** One new plural, `workoutPlan.screen.heroSpoken_one/_other` ("2 of 4 exercises done"), in both catalogues; the spec said no new string, but the hero's spoken sentence needs one.
+
+**Kept for the owner's phone check.** The celebration contrast figures were computed for a duotone image, and the `sprint` photo (not a duotone) sits under the same 75% scrim: checked on the web build in dark and light, owed on a phone. 200% system text (the web build does not scale it) and the check control's 48 touch target on Android. The `sprint` and `headphones` photos show people (the existing model-release item).
+
+---
+
 ## 2026-12-06 — Classes, Plan details, Payment receipt, History and Notifications open on a hero and keep their rows in cards (Ladder card bodies)
 
 **Decided by the owner** after the audit (`ladder-screen-audit-2026-12-06.md`), built as `spec-ladder-card-bodies-classes-plan-receipt-history-notifications`. These five bodies were bare rows split by hairlines; the owner called the Streak screen good because its first view is catchy and easy to recall, so each now opens on a top element and puts its grouped content in the card the Profile menu uses.
