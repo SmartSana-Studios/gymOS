@@ -255,7 +255,7 @@ describe('the Calendar screen keeps its structure (Story 35.3)', () => {
 
   it('the screen: the shared back control, the title, the panel with the hero, the pull to refresh and the Refresh row with no time', () => {
     expect(screen).toContain('<AppHeader title={view.title} onBack={() => router.back()} />');
-    expect(screen).toContain('<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero />');
+    expect(screen).toContain("<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero inset={spacingTokens['screen-margin']} />");
     expect(screen).toContain('<RefreshControl');
     expect(screen).toContain('<RefreshRow onRefresh={() => void refresh()} refreshing={refreshing} />');
     expect(screen).not.toContain('updatedAt');
@@ -596,7 +596,7 @@ describe('the Streak tab standing, calendar block, badges row and section order 
     expect(row.indexOf('{leadingNumeral ? (')).toBeLessThan(row.indexOf('{leading ? ('));
     expect(panel).toContain('const margin = insetProp ?? (showHero ? CALENDAR_INSET : 0);');
     expect(panel).toContain('calendarCellSize(width, margin > 0 ? margin : CALENDAR_INSET)');
-    expect(stripComments(source('app/calendar.tsx'))).toContain('<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero />');
+    expect(stripComments(source('app/calendar.tsx'))).toContain("<CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero inset={spacingTokens['screen-margin']} />");
   });
 });
 
@@ -639,7 +639,7 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     const scrollEnd = notice.indexOf('</ScrollView>');
     expect(scrollEnd).toBeGreaterThan(0);
     expect(notice.match(/<ScrollView/g)).toHaveLength(1);
-    expect(notice.slice(0, scrollEnd)).not.toContain('<Button');
+    expect(notice.slice(0, scrollEnd)).not.toContain("<Button");
     expect(notice.slice(scrollEnd).match(/<Button /g)).toHaveLength(2);
     expect(notice).toMatch(/root: \{\s*flex: 1,/);
     expect(notice).toMatch(/scroll: \{\s*flex: 1,/);
@@ -648,7 +648,7 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(notice).toContain('<Banner tone="warning" message={view.error} />');
     expect(notice).toContain("onPress={() => onChoose('show')}");
     expect(notice).toContain("onPress={() => onChoose('hide')}");
-    expect(notice.indexOf("variant=\"primary\"")).toBeLessThan(notice.indexOf("variant=\"secondary\""));
+    expect(notice.indexOf('variant="primary"')).toBeLessThan(notice.indexOf('variant="secondary"'));
     expect(notice).not.toMatch(/@\/services\/|expo-router|markLeaderboardNoticeSeen/);
   });
 
@@ -741,11 +741,10 @@ describe('the leaderboard keeps its structure (Story 35.7)', () => {
     expect(rowFile).not.toContain('row.below');
   });
 
-  it('the row: the own row has the accent wash and border and keeps text-primary; the You pill is bordered text-primary; Tied is a pill', () => {
+  it('the row: the own row has the accent wash and border and keeps text-primary; its name slot says You once (no second You pill); Tied is a pill', () => {
     expect(rowFile).toContain('own ? accent.fill : \'transparent\'');
     expect(rowFile).toContain('own ? { backgroundColor: accent.muted } : null');
-    expect(rowFile).toContain('borderColor: theme.colors.textPrimary');
-    expect(rowFile).toContain('<Text variant="body-small-strong">{row.selfTag}</Text>');
+    expect(rowFile).not.toContain('selfTag');
     expect(rowFile).not.toMatch(/accent\.(text|onAccent)|accentText|themeColor="accent/);
   });
 
@@ -1129,8 +1128,11 @@ describe('the milestone celebration keeps its structure (Story 35.10)', () => {
 
   it('the buttons: Share primary in its anchor View, Keep going by the frozen variant rule, See your badges a tertiary link; each closes as before', () => {
     expect(screen).toContain('<View ref={shareButtonRef} collapsable={false}>');
-    expect(screen).toContain('<Button label={view.shareLabel} onPress={() => void share.share()} loading={share.status === \'sharing\'} />');
-    expect(screen).toContain("<Button label={view.continueLabel} variant={buttons.continueVariant} onPress={() => close('continue')} />");
+    // Harmonise: the one primary is the Ladder pill (Share, or Keep going when there is no Share, by the frozen variant rule); Keep going beside Share is a tertiary text action.
+    expect(screen).toContain('<PillButton label={view.shareLabel} onPress={() => void share.share()} loading={share.status === \'sharing\'} />');
+    expect(screen).toContain("buttons.continueVariant === 'primary'");
+    expect(screen).toContain("<PillButton label={view.continueLabel} onPress={() => close('continue')} />");
+    expect(screen).toContain("<Button label={view.continueLabel} variant=\"tertiary\" onPress={() => close('continue')} />");
     expect(screen).toContain(`<Button label={view.badgesLabel} variant="tertiary" accessibilityRole="link" onPress={() => close('badges')} />`);
     expect(screen).toContain('celebrationButtons(share.canShare)');
     expect(screen).toContain("BackHandler.addEventListener('hardwareBackPress'");

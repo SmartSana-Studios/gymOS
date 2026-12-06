@@ -59,6 +59,9 @@ const styles = StyleSheet.create({
   spinner: { position: 'absolute' },
 });
 
+/** The width a tertiary (text) button is measured at for its hit area: it has no padding, so its touch target reaches about 10 to 12 points beyond the text on each side. */
+const TERTIARY_NOMINAL_WIDTH = 24;
+
 const TIMING_EASING = Easing.out(Easing.quad);
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -137,7 +140,8 @@ export function Button({
     [spec],
   );
   // The hit area reaches 44 (iOS) or 48 (Android) from the visual height; the width is never the short side of a labelled button.
-  const hitSlop = hitSlopFor(TOUCH_MIN.android, spec.minHeight, Platform.OS);
+  // A tertiary has no padding, so its touch target is measured as a narrow one and keeps a little reach beside the text.
+  const hitSlop = hitSlopFor(variant === 'tertiary' ? TERTIARY_NOMINAL_WIDTH : TOUCH_MIN.android, spec.minHeight, Platform.OS);
 
   return (
     <AnimatedPressable

@@ -1665,7 +1665,8 @@ describe('Gates (Story 37.10)', () => {
     ['suspended', suspended],
   ])('the %s gate is built from the shared parts only: no Pressable, no spinner, no Alert, no supabase, no emoji glyph, no animation, no router', (_name, code) => {
     expect(code).not.toMatch(/Pressable|ActivityIndicator|\bAlert\b|supabase|signOut|clearCached|clearShown|clearBadgesCache|clearShieldNotices|Animated|useFinitePulse|useRouter|expo-router|⏸/);
-    expect(code).toContain("import { Button } from '@/components/ui/Button';");
+    // Harmonise: the one primary of each gate is the Ladder pill (Suspended's only action, Awaiting's Check again); Awaiting's Log out stays a tertiary Button.
+    expect(code).toContain("import { PillButton } from '@/components/ladder/PillButton';");
     expect(code).toContain("import { Text } from '@/components/ui/Text';");
     expect(code).toContain("import { confirmLogOut } from '@/lib/logOut';");
     expect(code).toContain('<GateIdentity name={identity.name} logoUri={identity.logoUri} />');
@@ -1677,7 +1678,7 @@ describe('Gates (Story 37.10)', () => {
   ])('the %s gate signs out through the shared confirmLogOut once, with the spinner callbacks, and holds no copy of the sequence', (_name, code) => {
     expect([...code.matchAll(/confirmLogOut\(/g)]).toHaveLength(1);
     expect(code).toContain('confirmLogOut(t, undefined, { onStart: () => setSigningOut(true), onFailed: () => setSigningOut(false) });');
-    expect(code).toContain("<Button label={t('profile.logOut')}");
+    expect(code).toMatch(/<(Pill)?Button label=\{t\('profile\.logOut'\)\}/);
     expect(code).toContain('loading={signingOut}');
   });
 
@@ -1690,13 +1691,13 @@ describe('Gates (Story 37.10)', () => {
     expect(code).toMatch(new RegExp(`<Text ref=\\{titleRef\\} variant="headline" accessibilityRole="header">\\s*\\{t\\('${key.replace('.', '\\.')}'\\)\\}`));
   });
 
-  it('MA-32: the pause glyph at 48 in text-secondary, the statement, one secondary Log out and nothing else; no Check again, no refresh, no status colour', () => {
+  it('MA-32: the pause glyph at 48 in text-secondary, the statement, one Log out pill and nothing else; no Check again, no refresh, no status colour', () => {
     expect(suspended).toContain('<Icon name="pause" size="xl" color="text-secondary" />');
     expect(suspended.indexOf('<GateIdentity ')).toBeLessThan(suspended.indexOf('<Icon name="pause"'));
     expect(suspended.indexOf('<Icon name="pause"')).toBeLessThan(suspended.indexOf("t('suspended.message')"));
-    expect(suspended.indexOf("t('suspended.message')")).toBeLessThan(suspended.indexOf('<Button '));
-    expect([...suspended.matchAll(/<Button\b/g)]).toHaveLength(1);
-    expect(suspended).toContain('variant="secondary"');
+    expect(suspended.indexOf("t('suspended.message')")).toBeLessThan(suspended.indexOf('<PillButton '));
+    expect([...suspended.matchAll(/<PillButton\b/g)]).toHaveLength(1);
+    expect(suspended).not.toMatch(/<Button\b/);
     expect(suspended).not.toMatch(/checkAgain|refresh|useSession|status\.|status-(success|warning|danger|info|action)|backgroundColor: ['"]|accentColor|BackControl|headerShown/);
     expect(suspended).not.toMatch(/justifyContent: 'center'|alignItems: 'center'|textAlign/);
   });
@@ -1711,7 +1712,8 @@ describe('Gates (Story 37.10)', () => {
     expect(awaiting).toContain('loading={checking}');
     expect(awaiting).toContain("onPress={() => void handleCheckAgain()}");
     expect(awaiting).toMatch(/<LiveAlert message=\{noteText\} role="alert"/);
-    expect([...awaiting.matchAll(/<Button\b/g)]).toHaveLength(2);
+    expect([...awaiting.matchAll(/<PillButton\b/g)]).toHaveLength(1);
+    expect([...awaiting.matchAll(/<Button\b/g)]).toHaveLength(1);
     expect(awaiting).not.toMatch(/variant="(secondary|destructive)"/);
     expect(awaiting).not.toMatch(/accentColor|useAccent|numberOfLines|textAlign|justifyContent: 'center'|status-(success|danger|info|action)|status\.(success|danger|info|action)/);
   });

@@ -38,7 +38,7 @@ const CURRENT_STEP = 1;
 const styles = StyleSheet.create({
   body: { gap: spacingTokens['4'] },
   photoBlock: { alignItems: 'center', gap: spacingTokens['2'] },
-  photoActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: spacingTokens['4'] },
+  photoActions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: spacingTokens['6'] },
   errorLine: { flexDirection: 'row', alignItems: 'flex-start', gap: spacingTokens['2'] },
   errorIcon: { paddingTop: 2 },
   errorText: { flex: 1 },

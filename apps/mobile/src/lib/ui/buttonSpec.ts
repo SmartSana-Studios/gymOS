@@ -158,7 +158,8 @@ export function buttonSpec({ variant, size, state, colors, accent, highContrast 
     minHeight,
     radius: radiusTokens.control,
     type: 'button',
-    paddingHorizontal: size === 'compact' || tertiary ? spacingTokens['4'] : spacingTokens['6'],
+    // A text action has no container to pad: its text sits where its parent puts it, so a start-aligned one lines up with the 20 screen margin and a centred one stays centred.
+    paddingHorizontal: tertiary ? 0 : size === 'compact' ? spacingTokens['4'] : spacingTokens['6'],
     underline: tertiary && highContrast,
     scale: state === 'pressed' ? PRESSED_SCALE : 1,
     ring: state === 'focused',

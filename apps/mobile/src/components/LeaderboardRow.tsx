@@ -11,9 +11,9 @@ import type { GapView, RowView } from '@/lib/leaderboardView';
 /** Story 30.6 (MA-19), redrawn in Story 35.7 (UX-DR69, UX-DR19, FR-228): one row of the board, and the separator where positions are not consecutive. Layout only:
  * `row` (lib/leaderboardView.ts) holds every word and every number, all of them the server's. Rows are not tappable (no profile exists to open, no id reaches the
  * device). A row is one accessible element with `row.accessibilityLabel`: at least 56 high and growing with the text (labels wrap, never truncate), a rank column 40
- * wide at the start, a 36 pt round person chip (a `user` glyph, an `eye-slash` for an anonymous row, never a photo), the label with its "You" or "Tied" tag as a bordered
+ * wide at the start, a 36 pt round person chip (a `user` glyph, an `eye-slash` for an anonymous row, never a photo), the label ("You" on the member's own row, said once) with its "Tied" tag as a bordered
  * pill, and the visit count at the end. No crown, medal, tint, size or weight differs by rank. The member's own row has the accent wash and a 2 pt accent border, and
- * its text stays `text-primary` (no accent-coloured text); its "You" pill carries the word and a border, so it never rests on colour alone. `row.below` is not drawn
+ * its text stays `text-primary` (no accent-coloured text); its name slot says "You", so it never rests on colour alone. `row.below` is not drawn
  * here: the own-rank block above the list shows the same sentence, and it stays inside the accessibility label. Above 130% font scale the visit count moves under the
  * label (`lib/largeFontLayout.ts`). */
 export function LeaderboardRow({ row }: { row: RowView }) {
@@ -37,11 +37,6 @@ export function LeaderboardRow({ row }: { row: RowView }) {
       <View style={styles.text}>
         <View style={styles.labelLine}>
           <Text variant="body-strong">{row.label}</Text>
-          {row.selfTag ? (
-            <View style={[styles.pill, { borderColor: theme.colors.textPrimary }]}>
-              <Text variant="body-small-strong">{row.selfTag}</Text>
-            </View>
-          ) : null}
           {row.tied ? (
             <View style={[styles.pill, { borderColor: theme.colors.borderStrong }]}>
               <Text variant="body-small" themeColor="textSecondary">
@@ -77,6 +72,8 @@ export function LeaderboardGap({ gap }: { gap: GapView }) {
 const MAX_FONT_SCALE = 1.3;
 const CHIP_SIZE = 36;
 const BORDER_WIDTH = 2;
+/** The row's own inset (border and padding): the row steps out by it, so the rank and the visit count sit on the 20 screen margin like every other screen's text and the accent wash of the own row bleeds a little past it. */
+const ROW_INSET = BORDER_WIDTH + spacingTokens['3'];
 
 const styles = StyleSheet.create({
   row: {
@@ -85,6 +82,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacingTokens['3'],
     marginBottom: spacingTokens['1'],
+    marginHorizontal: -ROW_INSET,
     paddingHorizontal: spacingTokens['3'],
     paddingVertical: spacingTokens['1'],
     borderRadius: radiusTokens.control,
@@ -121,6 +119,5 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacingTokens['2'],
-    paddingHorizontal: spacingTokens['3'],
   },
 });

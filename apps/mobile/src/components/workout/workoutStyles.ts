@@ -31,6 +31,6 @@ export const workoutStyles = StyleSheet.create({
   rowTextBeside: { flex: 1 },
   ordinal: { minWidth: spacingTokens['7'], flexShrink: 0 },
   rowLines: { flex: 1, gap: spacingTokens['1'] },
-  rowAction: { flexShrink: 1, maxWidth: '45%' },
+  rowAction: { flexShrink: 1, maxWidth: '50%' },
   rowActionStacked: { alignSelf: 'flex-start' },
 });

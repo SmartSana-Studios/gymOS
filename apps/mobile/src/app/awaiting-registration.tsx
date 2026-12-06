@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GateIdentity } from '@/components/GateIdentity';
+import { PillButton } from '@/components/ladder/PillButton';
 import { Button } from '@/components/ui/Button';
 import { Icon } from '@/components/ui/Icon';
 import { LiveAlert } from '@/components/ui/LiveAlert';
@@ -103,7 +104,7 @@ export default function AwaitingRegistrationScreen() {
             ) : null}
           </View>
           <View style={styles.actions}>
-            <Button
+            <PillButton
               label={t('awaitingRegistration.checkAgain')}
               accessibilityLabel={checking ? t('awaitingRegistration.checking') : undefined}
               loading={checking}

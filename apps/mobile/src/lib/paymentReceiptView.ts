@@ -1,5 +1,6 @@
-import { isPaymentMethod, isPaymentStatus, PAYMENT_METHOD_LABEL_KEY, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';
+import { isPaymentStatus, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';
 import { formatFcfa, formatShortDate, formatTime } from '@/lib/localeFormat';
+import { paymentMethodText } from '@/lib/paymentMethodText';
 import type { StatusRole } from '@/lib/themeResolve';
 import type { PaymentReceipt } from '@/services/payments';
 
@@ -94,7 +95,7 @@ function subjectRow(receipt: ReceiptView, t: ReceiptT): ReceiptRowData {
  */
 export function receiptRows(receipt: ReceiptView, language: string, t: ReceiptT): ReceiptRowData[] {
   const date = formatShortDate(receipt.createdAt, language);
-  const method = isPaymentMethod(receipt.method) ? t(PAYMENT_METHOD_LABEL_KEY[receipt.method]) : receipt.method;
+  const method = paymentMethodText(receipt.method, t);
   const reference = receipt.transactionRef?.trim();
   const rows: ReceiptRowData[] = [
     subjectRow(receipt, t),

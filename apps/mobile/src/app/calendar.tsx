@@ -42,7 +42,7 @@ function CalendarScreenContent() {
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} />}
           showsVerticalScrollIndicator={false}>
-          <CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero />
+          <CalendarPanel view={view} refresh={refresh} shift={shift} selectDay={selectDay} showHero inset={spacingTokens['screen-margin']} />
           <View style={styles.refresh}>
             <RefreshRow onRefresh={() => void refresh()} refreshing={refreshing} />
           </View>
@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacingTokens['7'],
   },
   refresh: {
-    paddingHorizontal: spacingTokens['calendar-grid-inset'],
+    paddingHorizontal: spacingTokens['screen-margin'],
     marginTop: spacingTokens['4'],
   },
 });

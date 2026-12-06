@@ -1,5 +1,6 @@
-import { isPaymentMethod, isPaymentStatus, PAYMENT_METHOD_LABEL_KEY, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';
+import { isPaymentStatus, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';
 import { formatFcfa, formatMonthYear, formatShortDate, formatTime } from '@/lib/localeFormat';
+import { paymentMethodText } from '@/lib/paymentMethodText';
 import type { StatusRole } from '@/lib/themeResolve';
 import type { PaymentListRow } from '@/services/payments';
 
@@ -162,7 +163,7 @@ function planText(row: PaymentListRow, t: HistoryT): string {
 export function buildPaymentItems(rows: readonly PaymentListRow[], language: string, t: HistoryT): HistoryPaymentItem[] {
   return rows.map((row) => {
     const chip = paymentChip(row, t);
-    const method = isPaymentMethod(row.method) ? t(PAYMENT_METHOD_LABEL_KEY[row.method]) : row.method;
+    const method = paymentMethodText(row.method, t);
     const meta = t('history.payments.meta', { when: whenText(row.createdAt, language, t), plan: planText(row, t), method });
     const amount = formatFcfa(row.amount, language);
     return { kind: 'payment', id: row.id, when: row.createdAt, title: amount, meta, chip, label: paymentRowLabel(amount, chip.label, meta, t) };

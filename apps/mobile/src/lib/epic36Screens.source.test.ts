@@ -1490,8 +1490,9 @@ describe('the Payment receipt (Story 36.8)', () => {
 
   it('the pure rules are pure: the status constants, the money and date formatters and two types, no React, theme, service, Intl or raw date call', () => {
     expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual([
-      "import { isPaymentMethod, isPaymentStatus, PAYMENT_METHOD_LABEL_KEY, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';",
+      "import { isPaymentStatus, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';",
       "import { formatFcfa, formatShortDate, formatTime } from '@/lib/localeFormat';",
+      "import { paymentMethodText } from '@/lib/paymentMethodText';",
       "import type { StatusRole } from '@/lib/themeResolve';",
       "import type { PaymentReceipt } from '@/services/payments';",
     ]);
@@ -1619,8 +1620,9 @@ describe('History (Story 36.9)', () => {
 
   it('the pure rules are pure: the status constants, the money and date formatters and two types, no React, theme, Intl or raw date call, and no session is ever read', () => {
     expect([...view.matchAll(/^import .*$/gm)].map((m) => m[0])).toEqual([
-      "import { isPaymentMethod, isPaymentStatus, PAYMENT_METHOD_LABEL_KEY, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';",
+      "import { isPaymentStatus, PAYMENT_STATUS_COLORS, paymentStatusLabelKey } from '@/constants/payment-status';",
       "import { formatFcfa, formatMonthYear, formatShortDate, formatTime } from '@/lib/localeFormat';",
+      "import { paymentMethodText } from '@/lib/paymentMethodText';",
       "import type { StatusRole } from '@/lib/themeResolve';",
       "import type { PaymentListRow } from '@/services/payments';",
     ]);
@@ -1844,8 +1846,9 @@ describe('Renew and Pay for session: the amount block and the timeline (Story 36
     });
 
     it('the not-approved and success phases pin their buttons: Try again, and Done or Scan now', () => {
-      expect(screen).toContain("<Button label={t('common.tryAgain')} onPress={handleTryAgain} />");
-      expect(screen).toContain(ns === 'renew' ? "<Button label={t('renew.success.doneButton')} onPress={handleDone} />" : "<Button label={t('paySession.success.scanButton')} onPress={handleScanNow} />");
+      // Harmonise: the one primary of each phase is the Ladder pill, flush in the pinned footer.
+      expect(screen).toContain("<PillButton flush label={t('common.tryAgain')} onPress={handleTryAgain} />");
+      expect(screen).toContain(ns === 'renew' ? "<PillButton flush label={t('renew.success.doneButton')} onPress={handleDone} />" : "<PillButton flush label={t('paySession.success.scanButton')} onPress={handleScanNow} />");
     });
   });
 

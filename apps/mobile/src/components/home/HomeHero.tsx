@@ -68,5 +68,5 @@ const styles = StyleSheet.create({
   notice: { borderRadius: NOTICE_RADIUS, overflow: 'hidden' },
   noticeBody: { padding: spacingTokens['4'], gap: spacingTokens['2'], alignItems: 'flex-start' },
   bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacingTokens['4'], minHeight: spacingTokens['touch-min-android'] },
-  quietRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacingTokens['2'] },
+  quietRow: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacingTokens['6'], rowGap: spacingTokens['2'] },
 });

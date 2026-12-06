@@ -4,6 +4,22 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-06 — The older member screens take the Ladder pill and the 20 margin (audit defects, no redesign)
+
+**Decided by the owner** after the screen-by-screen audit (`ladder-screen-audit-2026-12-06.md`), built as `spec-harmonise-older-screens-with-the-ladder-look`. Only the defects, the margin slips and the two kinds of primary button were taken; no screen body (card, photo, row layout) was redesigned, which stays a later stage that needs the owner's choices.
+
+**One primary button (owner, 2026-12-06: the Leaderboard notice keeps its two equal shared buttons, because a privacy choice must not push one answer, and Weekly goal keeps the shared Save button, because a disabled pill on a raised sheet reads as plain text).** The one full-width primary action of Renew, Pay for session, Celebration (Share, or Keep going when there is no Share), Awaiting registration ("Check again") and Suspended (its only action) is the Ladder `PillButton`; the payment error face's Back is a pill when it is the only action. Pinned footers copy Body profile's (a `flush` pill). A secondary button that sat beside a new pill is now a tertiary text action. `PillButton` gained one optional prop, `accessibilityLabel` (Awaiting registration says "Checking" while it works); every handler, label key, loading and disabled state stays.
+
+**Tertiary buttons have no side padding.** The text of a start-aligned link button (Refresh, Mark all complete, View all entries, Log a progress entry) was 16 points in from the 20 margin. A tertiary now has no container padding, so its text sits where its parent puts it: on the margin when start-aligned, still centred when centred (Cancel under a pill). The touch target stays 44 high and reaches about 10 points past the text on each side. Two rows of side-by-side tertiary actions (Home's quiet row) were given a wider gap to keep the spacing.
+
+**Defects fixed.** The own Leaderboard row says "You" once (the second "You" tag is gone, `selfTag` removed); the rows step out by their own inset so the rank and the visit count sit on the 20 margin. The French workout row at 360 wide: the action may take half the row (was 45%), so "Marquer comme terminé" is two lines. My visits uses the 20 margin of its header (the calendar panel takes `inset` as the Streak tab does). French "Tour de taille" for waist; "Taille" stays height.
+
+**Checked.** The receipt and History printed the raw word `mobile_money`. The audit note was right and the spec's doubt was not: `initiate_member_payment` (0055) and the in-app session and registration-fee payments (0100, 0109) write `mobile_money`, so every in-app Tara payment shows it. It now reads "Mobile money" (English and French) in `lib/paymentReceiptView.ts` and `lib/historyView.ts`; `constants/payment-status.ts` is frozen by a test and was not touched. Other operator tokens the webhook can write (for instance a snake_case operator name other than MTN or Orange) still print as they are. The "different" switch: the OFF state already meets 3:1 (track against every ground, thumb against track, both themes: `lib/ui/switchSpec.test.ts`), so nothing changed; Profile's was ON in the audit shot and Leaderboard's OFF.
+
+**Not in this pass** (recorded in `deferred-work.md`): per-row and inline actions, buttons inside sheets and the Profile edit drawer, Check In's scanner buttons, divider lines running to the right edge, Home's two ambers, the English text of server notifications. The French waist word needs the native read.
+
+---
+
 ## 2026-12-04 — The Ladder look is the recorded design of the member app (mobile revamp)
 
 **Decided by the owner.** After the phone pass in Expo Go the owner rejected the first build of the UX spine and approved the Ladder look screen by screen: photographs on sign-in, sign-up, Home, Streak and Profile, one fixed header bar, a pill button, a near-black dark theme, Poppins at smaller sizes with a four-step text size, always-dark sign-in and sign-up, French "flamme" for the streak, headlines capped at 140% on lockout and the sign-up steps (passed on the phone). Same day: the gym logo (40) returns to Home's bar beside the gym's name, and faint shapes are strengthened to the 3:1 floor.

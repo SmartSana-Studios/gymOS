@@ -10,6 +10,7 @@ import { CelebrationBackdrop } from '@/components/CelebrationBackdrop';
 import { CelebrationMiniMonth } from '@/components/CelebrationMiniMonth';
 import { CountUpNumeral } from '@/components/CountUpNumeral';
 import { ShareImageHost } from '@/components/ShareImageHost';
+import { PillButton } from '@/components/ladder/PillButton';
 import { Button } from '@/components/ui/Button';
 import { GymLogo } from '@/components/ui/GymLogo';
 import { Text } from '@/components/ui/Text';
@@ -279,16 +280,21 @@ function CelebrationContent() {
                 <Text variant="body-small" themeColor="textSecondary" accessibilityRole="alert" style={styles.centered}>
                   {t(messageKey)}
                 </Text>
-                {retryKey && <Button label={t(retryKey)} variant="secondary" onPress={() => void share.share()} disabled={share.status === 'sharing'} />}
+                {retryKey && <Button label={t(retryKey)} variant="tertiary" onPress={() => void share.share()} disabled={share.status === 'sharing'} />}
               </View>
             )}
             <View style={styles.buttons}>
               {buttons.showShare && (
                 <View ref={shareButtonRef} collapsable={false}>
-                  <Button label={view.shareLabel} onPress={() => void share.share()} loading={share.status === 'sharing'} />
+                  <PillButton label={view.shareLabel} onPress={() => void share.share()} loading={share.status === 'sharing'} />
                 </View>
               )}
-              <Button label={view.continueLabel} variant={buttons.continueVariant} onPress={() => close('continue')} />
+              {/* One primary: Continue is the pill when there is no Share, and a plain text action beside the Share pill. */}
+              {buttons.continueVariant === 'primary' ? (
+                <PillButton label={view.continueLabel} onPress={() => close('continue')} />
+              ) : (
+                <Button label={view.continueLabel} variant="tertiary" onPress={() => close('continue')} />
+              )}
               <Button label={view.badgesLabel} variant="tertiary" accessibilityRole="link" onPress={() => close('badges')} />
             </View>
           </Animated.View>

@@ -490,7 +490,8 @@
       "orangeMoney": "Orange Money",
       "cash": "Espèces",
       "bankTransfer": "Virement bancaire",
-      "manualMomo": "Mobile money (manuel)"
+      "manualMomo": "Mobile money (manuel)",
+      "mobileMoney": "Mobile money"
     }
   },
   "progress": {
@@ -539,7 +540,7 @@
       "measurementsTitle": "Mesures",
       "measurementRowLabel": "{{label}} {{value}}, variation {{delta}}",
       "measurementRowLabelNoChange": "{{label}} {{value}}",
-      "waistLabel": "Taille",
+      "waistLabel": "Tour de taille",
       "chestLabel": "Poitrine",
       "hipsLabel": "Hanches",
       "armsLabel": "Bras",
@@ -573,7 +574,7 @@
       "title": "Toutes les entrées",
       "empty": "Aucune entrée pour le moment.",
       "fieldWeight": "Poids",
-      "fieldWaist": "Taille",
+      "fieldWaist": "Tour de taille",
       "fieldChest": "Poitrine",
       "fieldHips": "Hanches",
       "fieldArms": "Bras",

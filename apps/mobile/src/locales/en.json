@@ -490,7 +490,8 @@
       "orangeMoney": "Orange Money",
       "cash": "Cash",
       "bankTransfer": "Bank transfer",
-      "manualMomo": "Mobile money (manual)"
+      "manualMomo": "Mobile money (manual)",
+      "mobileMoney": "Mobile money"
     }
   },
   "progress": {

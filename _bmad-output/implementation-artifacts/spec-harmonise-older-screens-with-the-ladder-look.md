@@ -2,9 +2,10 @@
 title: 'Harmonise the older screens with the Ladder look: audit defects, margins and the pill button'
 type: 'refactor'
 created: '2026-12-06'
-status: 'draft'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
+baseline_commit: 'e25e557f3ceea2be54a71d448dfc61d9b220a209'
 context:
   - '{project-root}/_bmad-output/implementation-artifacts/ladder-screen-audit-2026-12-06.md'
 ---
@@ -48,13 +49,13 @@ context:
 ## Tasks & Acceptance
 
 **Execution:**
-- [ ] `PillButton.tsx` and the call sites listed under Always -- primary actions become pills; neighbouring secondary actions become tertiary -- one kind of primary button on full screens.
-- [ ] `LeaderboardRow` / `OwnRankBlock` / `leaderboardView.ts` -- one "You" in the own row (label and spoken text) -- remove the duplicate.
-- [ ] `WorkoutExerciseRow.tsx` -- the smallest layout change so the French label at 360 does not wrap to three lines -- no copy change.
-- [ ] `fr.json` -- own word for waist; `deferred-work.md` entry for the native read.
-- [ ] `calendar.tsx`, Leaderboard rows, tertiary text alignment -- margin 20 -- then recheck Home, Profile, Body profile.
-- [ ] Receipt method word and switch OFF look -- verify, fix only if real; record the finding either way.
-- [ ] Tests, `DESIGN.md` and `EXPERIENCE.md` only where they would now be wrong, `docs/decisions.md` (newest first), `deferred-work.md`, `sprint-status.yaml` (`last_updated` line).
+- [x] `PillButton.tsx` and the call sites listed under Always -- primary actions become pills; neighbouring secondary actions become tertiary -- one kind of primary button on full screens.
+- [x] `LeaderboardRow` / `OwnRankBlock` / `leaderboardView.ts` -- one "You" in the own row (label and spoken text) -- remove the duplicate.
+- [x] `WorkoutExerciseRow.tsx` -- the smallest layout change so the French label at 360 does not wrap to three lines -- no copy change.
+- [x] `fr.json` -- own word for waist; `deferred-work.md` entry for the native read.
+- [x] `calendar.tsx`, Leaderboard rows, tertiary text alignment -- margin 20 -- then recheck Home, Profile, Body profile.
+- [x] Receipt method word and switch OFF look -- verify, fix only if real; record the finding either way.
+- [x] Tests, `DESIGN.md` and `EXPERIENCE.md` only where they would now be wrong, `docs/decisions.md` (newest first), `deferred-work.md`, `sprint-status.yaml` (`last_updated` line).
 
 **Acceptance Criteria:**
 - Given the Leaderboard own row, when it is drawn or read aloud, then "You" appears once.
@@ -69,6 +70,33 @@ context:
 ## Spec Change Log
 
 ## Review Triage Log
+
+Pass 1 (2026-12-06). B = blind hunter, E = edge case hunter, V = verification gap.
+
+| # | Finding | Verdict | Route | Evidence |
+|---|---|---|---|---|
+| B1 | Leaderboard consent: "Show my name" is a pill and "Appear as Anonymous" bare text, a nudge on a privacy choice | medium | owner decision | The frozen spec chose it; EXPERIENCE said equal weight before. Owner decided 2026-12-06: two equal shared buttons; the pill is reverted on the Leaderboard notice. |
+| B2, V1 | `mobile_money` label has no running test | low | patch | No test passed that token. Tests added (en, fr, unknown token raw). |
+| B3, E6 | Method-label ternary pasted in two files | low | patch | One helper, `lib/paymentMethodText.ts`. |
+| B4, E10 | `PaymentErrorFace` keeps a secondary Back when a retry shows; not documented | low | patch | Documented in DESIGN and EXPERIENCE; no pill on that face then, so the rule holds. |
+| B5, E3, E4 | Tertiary padding and hit slop changed for all 26 call sites, unaudited | medium | patch | Every site read by the builder: none touched a container edge; one gap widened (onboarding profile photo actions). |
+| B6, E8 | Leaderboard row negative margin fragile; own-row wash bleeds past the margin | low | owner decision | The row is only drawn in `leaderboard.tsx`, which pads 20. The 6 pt bleed: owner kept it, 2026-12-06. |
+| B7, E15 | Weekly goal disabled pill reads as bare text; goal is a sheet | medium | owner decision | Shown in `a-goal-1.png`. Owner decided 2026-12-06: Weekly goal keeps the shared Save button; the pill is reverted there. |
+| B8 | Sprint line lists no checks | low | patch | Line now lists them and says full ci-local not run. |
+| B9 | Source-text assertions instead of behaviour | low | false | The repo has no render harness; source pins are its convention for every screen. |
+| B10 | Doc says Destructive is for log out; Body profile listed as pill; "Tour de taille" before native read | low | false | Profile's Log out row is still destructive; Body profile already used the pill; the French read is already on the deferred list. The Celebration retry wording was added (see B4). |
+| E1 | `quietRow` gap also applies vertically | low | patch | `columnGap` 24, `rowGap` 8. |
+| E2 | Workout row action 50% unguarded at 1.15 to 1.3 font scale | medium (unverified) | defer | Not testable without a device; entry added to `deferred-work.md`. |
+| E5 | Only the exact string `mobile_money` is mapped | low | false | The values come from fixed migrations (0055, 0100, 0109); no casing variant is written. |
+| E7 | Calendar cell under 44 at 320 wide | low | false | The cell was 41 before and 40 after; both below 44 and clamped by `CELL_MIN` 24. Pre-existing, not caused here. |
+| E9 | Chip-to-name gap on the own row fell from 24 to 12 | low | false | Seen in `a-lblist-2.png`: balanced; it follows from aligning the rank to the margin. |
+| E11 | `continueVariant` other than primary renders tertiary | low | false | The type is the union `'primary' | 'secondary'`; the branch is exhaustive. |
+| E12 | `PillButton` `accessibilityLabel` may omit the visible words | low | false | Carried over unchanged from the old Button on Awaiting ("Checking"); a source pin was added. |
+| E13 | Removed "You" pill was the non-colour cue | low | false | The name slot says "You", and the border and wash stay. |
+| E14, E16 | French workout and screenshots not shown in the diff | low | false | `d-workout-1.png` shows two lines; screenshots are in the scratchpad. |
+| V2 | Tertiary hit slop pinned by source text only | low | defer | No render harness; entry added to `deferred-work.md`. |
+| V3 | `PillButton` `accessibilityLabel` fallback unpinned | low | patch | Source assertion added. |
+| V4 | "You once" test passes on old code | low | patch | Test now checks the `selfTag` key is gone. |
 
 ## Verification
 

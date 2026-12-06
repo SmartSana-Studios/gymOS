@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/ladder/AppHeader';
+import { PillButton } from '@/components/ladder/PillButton';
 import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
 import { PaymentErrorFace } from '@/components/payment/PaymentErrorFace';
 import { PaymentFailure } from '@/components/payment/PaymentFailure';
@@ -316,16 +317,17 @@ function PaySessionScreenContent() {
   // polite live region this screen used to wrap its phase cards in is gone: one way to say it, never both.
   const action =
     phase === 'verified' ? (
-      <Button label={t('paySession.success.scanButton')} onPress={handleScanNow} />
+      <PillButton flush label={t('paySession.success.scanButton')} onPress={handleScanNow} />
     ) : phase === 'flagged' ? (
       <>
-        <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
-        <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
+        <PillButton flush label={t('common.tryAgain')} onPress={handleTryAgain} />
+        <Button label={t('common.back')} variant="tertiary" onPress={() => router.back()} />
       </>
     ) : isWatching ? null : (
       <>
         {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
-        <Button
+        <PillButton
+          flush
           label={
             phase === 'sending'
               ? t('paySession.sendingPaymentRequest')
@@ -335,7 +337,7 @@ function PaySessionScreenContent() {
           onPress={() => void handleConfirm()}
         />
         {initiateError && (
-          <Button label={t('common.back')} variant="secondary" onPress={() => router.back()} />
+          <Button label={t('common.back')} variant="tertiary" onPress={() => router.back()} />
         )}
       </>
     );

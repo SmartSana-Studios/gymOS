@@ -8,7 +8,22 @@ import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
 
 /** Ladder's full-width pill, uppercase on the gym colour (the platform colour before sign-in). Disabled is a raised fill with a tertiary label; busy shows a spinner. */
-export function PillButton({ label, onPress, disabled = false, loading = false, flush = false }: { label: string; onPress: () => void; disabled?: boolean; loading?: boolean; flush?: boolean }) {
+export function PillButton({
+  label,
+  onPress,
+  disabled = false,
+  loading = false,
+  flush = false,
+  accessibilityLabel,
+}: {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  flush?: boolean;
+  /** Only where the spoken words differ from the visible ones (Awaiting registration says "Checking" while it works); absent, the visible label is spoken. */
+  accessibilityLabel?: string;
+}) {
   const accent = useAccent();
   const { colors } = useTheme();
   const background = disabled ? colors.surfaceRaised : accent.fill;
@@ -17,7 +32,7 @@ export function PillButton({ label, onPress, disabled = false, loading = false, 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ disabled: disabled || loading, busy: loading }}
       disabled={disabled || loading}
       onPress={onPress}

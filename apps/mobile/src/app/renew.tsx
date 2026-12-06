@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppHeader } from '@/components/ladder/AppHeader';
+import { PillButton } from '@/components/ladder/PillButton';
 import { PaymentAmountBlock } from '@/components/payment/PaymentAmountBlock';
 import { PaymentErrorFace } from '@/components/payment/PaymentErrorFace';
 import { PaymentFailure } from '@/components/payment/PaymentFailure';
@@ -15,7 +16,6 @@ import { PaymentPhaseMessage } from '@/components/payment/PaymentPhaseMessage';
 import { PaymentSkeleton } from '@/components/payment/PaymentSkeleton';
 import { PaymentSuccess } from '@/components/payment/PaymentSuccess';
 import { paymentStyles } from '@/components/payment/paymentStyles';
-import { Button } from '@/components/ui/Button';
 import { FormFrame } from '@/components/ui/FormFrame';
 import { Timeline } from '@/components/ui/Timeline';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
@@ -284,13 +284,14 @@ function RenewScreenContent() {
   // The primary action of the phase, pinned above the keyboard by the frame; a pending payment has none.
   const action =
     phase === 'verified' ? (
-      <Button label={t('renew.success.doneButton')} onPress={handleDone} />
+      <PillButton flush label={t('renew.success.doneButton')} onPress={handleDone} />
     ) : phase === 'flagged' ? (
-      <Button label={t('common.tryAgain')} onPress={handleTryAgain} />
+      <PillButton flush label={t('common.tryAgain')} onPress={handleTryAgain} />
     ) : isWatching ? null : (
       <>
         {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
-        <Button
+        <PillButton
+          flush
           label={phase === 'sending' ? t('renew.sendingPaymentRequest') : t('renew.confirmButton')}
           loading={phase === 'sending'}
           onPress={() => void handleConfirm()}

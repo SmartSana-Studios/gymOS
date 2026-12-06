@@ -74,6 +74,8 @@ describe('locked: the countdown shows and Try again is disabled', () => {
   it('a disabled pill cannot be pressed and says so', () => {
     expect(pill).toContain('disabled={disabled || loading}');
     expect(pill).toContain('accessibilityState={{ disabled: disabled || loading, busy: loading }}');
+    // The spoken label is the visible one unless a screen gives its own (Awaiting registration says "Checking" while it works).
+    expect(pill).toContain('accessibilityLabel={accessibilityLabel ?? label}');
   });
 });
 

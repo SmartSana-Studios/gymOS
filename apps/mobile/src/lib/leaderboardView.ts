@@ -444,8 +444,6 @@ export interface RowView {
   icon: 'user' | 'eye-slash';
   label: string;
   isSelf: boolean;
-  /** The visible "You" tag of the member's own row (shape and word, not colour alone). */
-  selfTag: string | null;
   /** `hidden.self` inside the member's own row when others see them as Anonymous. */
   hiddenSelf: string | null;
   visitsText: string;
@@ -509,7 +507,6 @@ function buildItems(rows: readonly LeaderboardRow[], tab: Tab, t: TFn): (RowView
       icon: row.isAnonymous ? 'eye-slash' : 'user',
       label,
       isSelf: row.isSelf,
-      selfTag: row.isSelf ? t('engage.leaderboard.row.you') : null,
       hiddenSelf,
       visitsText,
       below,

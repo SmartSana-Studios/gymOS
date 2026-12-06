@@ -185,6 +185,11 @@ describe('the Payment rows', () => {
     expect(f.meta.startsWith('12 octobre à 14:30 · Monthly · ')).toBe(true);
   });
 
+  it('says mobile_money (what the in-app payments are written with) in words in both languages', () => {
+    expect(buildPaymentItems([payment({ method: 'mobile_money' })], 'en', makeT('en'))[0].meta.endsWith('· Mobile money')).toBe(true);
+    expect(buildPaymentItems([payment({ method: 'mobile_money' })], 'fr', makeT('fr'))[0].meta.endsWith('· Mobile money')).toBe(true);
+  });
+
   it('names a registration fee, a paid session and a missing plan, and shows an unknown method as written', () => {
     const t = makeT('en');
     expect(buildPaymentItems([payment({ isRegistrationFee: true })], 'en', t)[0].meta).toContain('Registration fee');

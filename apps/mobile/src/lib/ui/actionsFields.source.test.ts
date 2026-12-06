@@ -60,7 +60,7 @@ describe('Button (AC 2)', () => {
   });
 
   it('takes the hit area from hitSlopFor and the press feedback from the native driver or an instant swap', () => {
-    expect(button).toContain('hitSlopFor(TOUCH_MIN.android, spec.minHeight, Platform.OS)');
+    expect(button).toContain("hitSlopFor(variant === 'tertiary' ? TERTIARY_NOMINAL_WIDTH : TOUCH_MIN.android, spec.minHeight, Platform.OS)");
     expect(button).toContain('useNativeDriver: true');
     expect(button).toContain('if (reduceMotion) press.setValue(1)');
     expect(button).toContain('pressFeedback(reduceMotion)');

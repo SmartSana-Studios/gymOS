@@ -718,13 +718,14 @@ describe('the celebration screen (MA-20)', () => {
 
   it('Story 31.3: has Share (primary, with a spinner), Keep going and the See your badges link, all from the view model, and no sharing library of its own', () => {
     const route = stripped(ROUTE);
-    // Four Buttons: Share, Keep going, the inline [Try again] and (Story 35.10) the badges link, a tertiary Button with the link role.
-    expect(route.match(/<Button\b/g)).toHaveLength(4);
+    // Harmonise: Share and Keep going are Ladder pills (the one primary), Keep going beside Share and the inline [Try again] are tertiary Buttons, and the badges link (Story 35.10) is a tertiary Button with the link role.
+    expect(route.match(/<PillButton\b/g)).toHaveLength(2);
+    expect(route.match(/<Button\b/g)).toHaveLength(3);
     expect(route).toContain('view.shareLabel');
     expect(route).toContain('view.continueLabel');
     expect(route).toContain('view.badgesLabel');
     expect(route).toContain('loading={share.status === \'sharing\'}');
-    expect(route).toContain('variant={buttons.continueVariant}');
+    expect(route).toContain('buttons.continueVariant');
     expect(route).toContain('celebrationButtons(share.canShare)');
     // Share comes first, then Keep going, then the link.
     expect(route.indexOf('view.shareLabel')).toBeLessThan(route.indexOf('view.continueLabel'));

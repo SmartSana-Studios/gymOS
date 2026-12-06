@@ -1,5 +1,17 @@
 # Deferred Work
 
+## Deferred from: build of spec-harmonise-older-screens-with-the-ladder-look (2026-12-06)
+
+- **French native read: "Tour de taille" for waist (closes with the native reader).** `progress.screen.waistLabel` and `progress.entries.fieldWaist` said "Taille", the word that also means height (`bodyProfile.heightLabel` "Taille (cm)", which stays). They now say "Tour de taille", the word `bodyProfile.waistLabel` already used. Also new: `payments.methods.mobileMoney` "Mobile money" (same as English, on the completeness list with its reason). Both are for the native reader to confirm.
+- **Per-row and inline actions keep the shared button (own pass).** Classes Book and Cancel, Workout Mark complete, Progress Log, Entries Delete. Their look (compact outline rectangles) is the audit's biggest remaining gap and needs the owner's choice (round check control, pill-shaped compact, floating plus).
+- **Buttons inside bottom sheets and the Profile edit drawer, and Check In's scanner buttons, keep the shared button.** Out of scope of the pill pass.
+- **Divider lines run to the right screen edge (own pass).** Home Recent activity, Notifications, Receipt, Plan, Entries, Workout, History and Progress measurements start at the 20 margin on the left and end at the screen edge. Shared `ListRow` and `DetailRowList`.
+- **Home's two ambers.** In the light theme the "View Plan" band is the darker amber and the Check In pill on the photo is the brighter one. Reported only (Home is a reference screen).
+- **English text of server notifications.** The database trigger writes the notification title and body in English with no thousands separator ("15000 XAF"), also for a French member. Server-side, not changed.
+- **Other payment method tokens print as written.** The webhook can write any operator token Tara reports (`mapTaraMoneyVendor`), for instance a snake_case operator name other than MTN or Orange. Only `mobile_money` (the label of every in-app Tara payment) now has a word; `constants/payment-status.ts` is held byte-identical by `paymentPhases.source.test.ts`, so a wider map needs that test retargeted.
+- **Weekly goal "Save goal" keeps the shared button (owner, 2026-12-06).** A disabled pill on a raised sheet reads as a bare label, so the sheet and the Leaderboard notice stayed on the shared button. Revisit with the sheet pass (stage 3): a sheet-specific disabled fill would be a design call.
+- **The audit's bare-body findings stay open.** Cards and photos for Plan, Receipt, History, Notifications, Entries, Workout, Progress, Classes, Celebration (the empty backdrop slot needs a licensed photo), and the gates' sign-up frame.
+
 ## Deferred from: build of spec-38-6-performance-and-install-size-gate-against-the-epic-32-baseli (2026-12-03)
 
 - **The device half of the gate is owed (closes in 38.6, the owner).** Confirm or change the budget first, then the two `preview` builds, installed size, 10 cold starts each for Home and Check In, the check-in screen recordings, the weakest-phone rows WP-01 to WP-22, and the numbers into the results table of `docs/decisions.md` 38.6 and the 1.8 ones into `apps/mobile/perf/baseline.json`. Steps: `apps/mobile/perf/README.md` section 4. A row over budget needs the owner's choice (fix, accept with the reason, or hold).
@@ -3203,3 +3215,9 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-record-the-ladder-look.md`
   summary: Phone checks owed for this pass: the dashed outline of a waiting week bar on Android; the gym logo in Home's bar with a real logo; error colours on the phone and code screens on Light; the splash (needs a build); photo cards at the largest system text; on a small Android phone, how far down Home's primary action sits (EXPERIENCE.md, MA-09 Fold rule).
   evidence: The suite has no renderer; the web build is not the device.
+- source_spec: `_bmad-output/implementation-artifacts/spec-harmonise-older-screens-with-the-ladder-look.md`
+  summary: The workout row's action may still reach three lines in French at 360 wide between 115% and 130% system text (the row only stacks above 130%).
+  evidence: `components/workout/workoutStyles.ts` `rowAction` is `maxWidth: '50%'`; only the default scale was seen on the web build. Check on the phone at the middle text sizes.
+- source_spec: `_bmad-output/implementation-artifacts/spec-harmonise-older-screens-with-the-ladder-look.md`
+  summary: Nothing runs the tertiary button's side touch reach; only a source pin holds the value 24.
+  evidence: `components/ui/Button.tsx` `TERTIARY_NOMINAL_WIDTH`, `lib/ui/actionsFields.source.test.ts`. Close it with a small pure helper in `lib/ui/buttonSpec.ts` and a test of the computed slop.

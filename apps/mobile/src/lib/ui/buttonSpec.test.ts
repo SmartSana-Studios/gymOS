@@ -104,6 +104,7 @@ describe('the variants are as DESIGN.md gives them (UX-DR47 to UX-DR49)', () => 
       expect(s.border).toBeNull();
       expect(s.label).toBe(accent.text);
       expect(s.minHeight).toBe(44);
+      expect(s.paddingHorizontal).toBe(0);
       expect(s.underline).toBe(false);
       expect(buttonSpec({ variant: 'tertiary', size: 'regular', state: 'default', colors, accent, highContrast: true }).underline).toBe(true);
     }
@@ -122,11 +123,11 @@ describe('the variants are as DESIGN.md gives them (UX-DR47 to UX-DR49)', () => 
     }
   });
 
-  it('compact: minimum 44 for every variant, padding 16; a compact primary is the filled variant, a compact secondary the default outline', () => {
+  it('compact: minimum 44 for every variant, padding 16 (a tertiary has none: its text sits on the parent edge); a compact primary is the filled variant, a compact secondary the default outline', () => {
     for (const variant of BUTTON_VARIANTS) {
       const s = spec(variant, 'default', 'dark', 'compact');
       expect(s.minHeight).toBe(44);
-      expect(s.paddingHorizontal).toBe(16);
+      expect(s.paddingHorizontal).toBe(variant === 'tertiary' ? 0 : 16);
     }
     expect(spec('primary', 'default', 'dark', 'compact').background).toBe(resolveAccent('#E0971F', 'dark').fill);
     expect(spec('secondary', 'default', 'dark', 'compact').border).toBe(resolveColors('dark').borderStrong);

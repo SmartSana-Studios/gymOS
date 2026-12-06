@@ -108,6 +108,12 @@ describe('receiptRows (each row only when the record has the field)', () => {
     expect(rows[2].value).toBe('12 mars 2020 à 14:32');
   });
 
+  it('says mobile_money (what the in-app payments are written with) in words in both languages, and prints an unknown token as written', () => {
+    expect(receiptRows(receipt({ method: 'mobile_money' }), 'en', makeT('en'))[1].value).toBe('Mobile money');
+    expect(receiptRows(receipt({ method: 'mobile_money' }), 'fr', makeT('fr'))[1].value).toBe('Mobile money');
+    expect(receiptRows(receipt({ method: 'wave' }), 'en', makeT('en'))[1].value).toBe('wave');
+  });
+
   it('joins no label to its value with a colon and builds no sentence by concatenation', () => {
     for (const lang of LANGS) {
       for (const row of receiptRows(receipt({ isSession: true, sessionUsableUntil: '2020-03-19' }), lang, makeT(lang))) {

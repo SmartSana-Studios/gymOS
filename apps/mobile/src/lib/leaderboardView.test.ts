@@ -124,7 +124,8 @@ describe.each(LANGS)('the board (%s)', (lang) => {
     expect(own.kind === 'row' && own.isSelf).toBe(true);
     if (own.kind === 'row') {
       expect(own.label).toBe(t('engage.leaderboard.row.you'));
-      expect(own.selfTag).toBe(t('engage.leaderboard.row.you'));
+      expect('selfTag' in own).toBe(false);
+      expect(own.accessibilityLabel.split(t('engage.leaderboard.row.you')).length - 1).toBe(1);
       expect(own.below).toBe(t('engage.leaderboard.behind', { count: 2 }));
       expect(own.visitsText).toBe(t('engage.leaderboard.row.visits', { count: 9 }));
       expect(own.rankText).toBe('2');
@@ -135,7 +136,6 @@ describe.each(LANGS)('the board (%s)', (lang) => {
     if (named.kind === 'row') {
       expect(named.label).toBe('PERSON 1.');
       expect(named.icon).toBe('user');
-      expect(named.selfTag).toBeNull();
       expect(named.below).toBeNull();
     }
     expect(view.unrankedLine).toBeNull();

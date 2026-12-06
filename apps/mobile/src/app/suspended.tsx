@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, View, type HostInstance } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GateIdentity } from '@/components/GateIdentity';
-import { Button } from '@/components/ui/Button';
+import { PillButton } from '@/components/ladder/PillButton';
 import { Icon } from '@/components/ui/Icon';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
@@ -66,7 +66,7 @@ export default function SuspendedScreen() {
             </Text>
           </View>
           <View style={styles.actions}>
-            <Button label={t('profile.logOut')} variant="secondary" loading={signingOut} onPress={handleLogOut} />
+            <PillButton label={t('profile.logOut')} loading={signingOut} onPress={handleLogOut} />
           </View>
         </ScrollView>
       </SafeAreaView>
