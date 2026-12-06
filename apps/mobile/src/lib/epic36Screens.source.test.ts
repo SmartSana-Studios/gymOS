@@ -116,6 +116,7 @@ const RECEIPT_PIECES = ['components/receipt/ReceiptSkeleton.tsx', 'components/re
 const HISTORY_PIECES = [
   'components/history/HistoryCheckInRow.tsx',
   'components/history/HistoryHeader.tsx',
+  'components/history/HistoryHero.tsx',
   'components/history/HistoryList.tsx',
   'components/history/HistoryPaymentRow.tsx',
   'components/history/HistorySkeleton.tsx',
@@ -139,10 +140,14 @@ const PAYMENT_PIECES = [
 const NOTIFICATION_PIECES = [
   'components/notifications/NotificationRow.tsx',
   'components/notifications/NotificationsHeader.tsx',
+  'components/notifications/NotificationsHero.tsx',
   'components/notifications/NotificationsList.tsx',
   'components/notifications/NotificationsSkeleton.tsx',
   'components/notifications/notificationsStyles.ts',
 ] as const;
+
+/** The files that may import the shared `Card` (Ladder cards, 2026-12-06). */
+const CARD_FILES: readonly string[] = ['components/profile/ProfileMenu.tsx', 'components/receipt/ReceiptSummary.tsx', 'components/notifications/NotificationsHero.tsx'];
 
 /** The Epic 36 screen files, by story. */
 const EPIC_36_FILES = [
@@ -283,7 +288,8 @@ describe('the Profile pieces are prop-only (Story 36.1)', () => {
   it('no Profile file uses the old building blocks (ThemedText, ThemedView, ListItem, IconChip), and the one card is the grouped menu', () => {
     for (const file of EPIC_36_FILES) {
       expect(stripComments(source(file)), file).not.toMatch(/\bThemedText\b|\bThemedView\b|components\/ui\/(ListItem|IconChip)['"]/);
-      if (file !== 'components/profile/ProfileMenu.tsx') expect(stripComments(source(file)), file).not.toMatch(/components\/ui\/Card['"]/);
+      // Ladder cards (2026-12-06): the Profile menu, the receipt's hero and the Notifications hero are the plain surface cards; grouped rows elsewhere use `GroupCard`.
+      if (!CARD_FILES.includes(file)) expect(stripComments(source(file)), file).not.toMatch(/components\/ui\/Card['"]/);
     }
   });
 
@@ -1393,11 +1399,11 @@ describe('the Membership plan (Story 36.8)', () => {
     expect(screen).toContain("edges={['top', 'left', 'right']}");
   });
 
-  it('the plan name is the headline header with the status chip UNDER it and the summary line after, never beside it', () => {
-    expect(summary).toContain('<Text variant="headline" accessibilityRole="header">');
-    expect(summary.indexOf('variant="headline"')).toBeLessThan(summary.indexOf('<StatusChip'));
-    expect(summary.indexOf('<StatusChip')).toBeLessThan(summary.indexOf('variant="body"'));
-    expect(summary).not.toMatch(/flexDirection/);
+  it('the plan is a photo card (Ladder cards, 2026-12-06): the status word is its tag, the plan name its title and the price line its subtitle, read as one header', () => {
+    expect(summary).toContain('<PhotoCard photo={PHOTOS.rack} height={220} tag={status.label} title={name} subtitle={summary} />');
+    expect(summary).toContain('accessible accessibilityRole="header"');
+    expect(summary).toContain('accessibilityLabel={`${name}, ${status.label}, ${summary}`}');
+    expect(summary).not.toMatch(/flexDirection|<StatusChip/);
     expect(screen).toContain('<PlanSummary name={plan.planName} status={{ role: STATUS_COLORS[plan.status], label: t(statusLabelKey[plan.status]) }} summary={priceLine(plan, i18n.language, t)} />');
   });
 
@@ -1449,8 +1455,11 @@ describe('the Membership plan (Story 36.8)', () => {
 
   it('the rows are the shared detail variant (no box, no colon) and the pay-per-session lines are the two existing keys', () => {
     const rows = stripComments(source('components/DetailRowList.tsx'));
-    expect(rows).toContain('<ListRow key={row.key} variant="detail" title={row.label} value={row.value} divider={index < rows.length - 1} />');
+    expect(rows).toContain('<ListRow key={row.key} variant="detail" title={row.label} value={row.value} divider={index < rows.length - 1} inCard={card} />');
+    // The card is opt-in (the onboarding plan keeps its bare rows) and is the shared `GroupCard`, never a `Card` of its own.
+    expect(rows).toContain('return card ? <GroupCard>{list}</GroupCard> : <View>{list}</View>;');
     expect(rows).not.toMatch(/<Card\b|: \{/);
+    expect(screen).toContain('<DetailRowList rows={rows} card />');
     expect(view).toContain("t('paySession.coversDay')");
     expect(view).toContain("t('home.sessions.lapseCaption', { days: SESSION_LAPSE_DAYS })");
     expect(view).toContain("planType === 'pay_per_session' ? [");
@@ -1567,7 +1576,10 @@ describe('the Payment receipt (Story 36.8)', () => {
     expect(summary).toContain('<AmountText value={amount.value} unit={amount.unit} label={amountSpoken} />');
     expect(summary).not.toMatch(/accessible\b|digits=|separators=/);
     expect(summary).toContain('<Text variant="body-strong"');
-    expect(summary).not.toMatch(/<Card\b|hero/i);
+    // Ladder cards (2026-12-06): one plain `surface` card, no photo.
+    expect(summary).toContain('<Card style={styles.summary}>');
+    expect(summary).not.toMatch(/PhotoCard|PHOTOS|Image/);
+    expect(screen).toContain('<DetailRowList rows={rows} card />');
     expect(screen).toContain('amountSpoken={spokenAmountFcfa(t, receipt.amount, i18n.language)}');
     expect(screen).toContain('amountParts(receipt.amount, i18n.language)');
   });
@@ -1609,6 +1621,7 @@ describe('History (Story 36.9)', () => {
   const screen = stripComments(source(file));
   const list = stripComments(source('components/history/HistoryList.tsx'));
   const header = stripComments(source('components/history/HistoryHeader.tsx'));
+  const hero = stripComments(source('components/history/HistoryHero.tsx'));
   const skeleton = stripComments(source('components/history/HistorySkeleton.tsx'));
   const paymentRow = stripComments(source('components/history/HistoryPaymentRow.tsx'));
   const checkInRow = stripComments(source('components/history/HistoryCheckInRow.tsx'));
@@ -1661,7 +1674,11 @@ describe('History (Story 36.9)', () => {
     expect(screen).toContain('onChange={setActiveTab}');
     for (const piece of ['<HistoryHeader', '<SegmentedControl', '<HistoryList']) expect(screen).toContain(piece);
     expect(header).toContain('<AppHeader title={title} onBack={onBack} />');
-    expect(header).toContain('variant="tertiary" size="compact" onPress={onViewPlan}');
+    // Ladder cards (2026-12-06): "View Plan" is a tertiary text action under the hero card, and the card is the photo card with the check-ins numeral.
+    expect(hero).toContain('variant="tertiary" size="compact" onPress={onPress}');
+    expect(hero.indexOf('<PhotoCard')).toBeLessThan(hero.indexOf('<ViewPlanLink'));
+    expect(hero).toContain('photo={PHOTOS.dumbbell}');
+    expect(screen).toContain('onViewPlan={onViewPlan}');
     expect(screen).toContain("router.push('/plan')");
   });
 
@@ -1750,8 +1767,10 @@ describe('History (Story 36.9)', () => {
     expect(view).toContain("t('history.payments.meta', { when: whenText(row.createdAt, language, t), plan: planText(row, t), method })");
     expect(view).toContain("t('history.dateTime', { date: formatShortDate(value, language), time: formatTime(value, language) })");
     expect(view).not.toMatch(/\$\{t\(|\+ ['"`]/);
-    expect(screen).toContain('checkInsSummary(checkIns, hasMore, t)');
-    expect(screen).toContain('paymentsSummary(payments, i18n.language, t)');
+    // The hero card reads both sentences through `historyHero`, which reuses the two summary rules.
+    expect(screen).toContain('historyHero(checkIns, hasMore, payments, i18n.language, t)');
+    expect(view).toContain('checkInsSummary(checkIns, hasMore, t, now)');
+    expect(view).toContain('paymentsSummary(payments, language, t)');
     expect(screen).toContain('hasData: checkIns.length > 0');
   });
 
@@ -2018,8 +2037,12 @@ describe('Notifications (Story 36.12)', () => {
     }
     expect(list.match(/<NotificationRow\b/g)).toHaveLength(1);
     expect(list).toContain('sections.map((section) => (');
-    // The skeleton, the error face and the empty state take the place of the scroll container, and none of them holds a row.
-    for (const state of ["if (state === 'skeleton') return <NotificationsSkeleton />;", "if (state === 'error') {", "if (state === 'empty') {"]) {
+    // Ladder cards (2026-12-06): the hero card first, then each day's rows in one card; an empty history is the hero and the empty state in the same scroll container.
+    expect(list.indexOf('<NotificationsHero')).toBeLessThan(list.indexOf('<SectionHeader'));
+    expect(list.indexOf('<GroupCard>')).toBeLessThan(list.indexOf('<NotificationRow'));
+    expect(list).toContain("{state === 'empty' ? (");
+    // The skeleton and the error face take the place of the scroll container, and none of them holds a row.
+    for (const state of ["if (state === 'skeleton') return <NotificationsSkeleton />;", "if (state === 'error') {"]) {
       expect(list.indexOf(state), state).toBeGreaterThan(-1);
       expect(list.indexOf(state), state).toBeLessThan(open);
     }
@@ -2087,9 +2110,10 @@ describe('Notifications (Story 36.12)', () => {
     expect(service).toContain('return !error && !!data && data.length === 1;');
   });
 
-  it('the title row has the title at the start and Close at the end calling router.back, the summary under it, and neither is in the skeleton', () => {
+  it('the title row has the title at the start and Close at the end calling router.back, the summary is the hero card at the top of the list, and neither is in the skeleton', () => {
     expect(header).toContain('<AppHeader title={title} onClose={onClose} />');
-    expect(header.indexOf('<AppHeader')).toBeLessThan(header.indexOf('{summary}'));
+    expect(screen).toContain('notificationsHero(history, t)');
+    expect(screen).toContain('hero={hero}');
     expect(screen).toContain('const onClose = useCallback(() => router.back(), [router]);');
     expect(screen).toContain("edges={['top', 'left', 'right']}");
     expect(skeleton).not.toMatch(/AppHeader|BackControl|Button|Pressable|onPress|Banner|<Text\b/);

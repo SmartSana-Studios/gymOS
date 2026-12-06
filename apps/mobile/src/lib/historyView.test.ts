@@ -14,6 +14,7 @@ import {
   durationParts,
   groupByMonth,
   historyErrorBody,
+  historyHero,
   monthKey,
   paymentChip,
   paymentRowLabel,
@@ -220,5 +221,36 @@ describe('the error body', () => {
     expect(historyErrorBody(true, makeT('en'))).toBe('Check your connection and try again.');
     expect(historyErrorBody(false, makeT('fr'))).toBe('Vous êtes hors ligne. Reconnectez-vous et réessayez.');
     expect(historyErrorBody(true, makeT('fr'))).toBe('Vérifiez votre connexion et réessayez.');
+  });
+});
+
+describe('the hero card (Ladder cards, 2026-12-06)', () => {
+  const thisMonth = [checkIn('a', iso(2026, 10, 3)), checkIn('b', iso(2026, 10, 9)), checkIn('c', iso(2026, 9, 28))];
+
+  it('counts this month\'s check-ins as the numeral, tags it with the unit and carries the last-payment line as its subtitle', () => {
+    const rows = [payment({ id: 'b', status: 'verified', amount: 25000, createdAt: iso(2026, 10, 12) })];
+    const en = historyHero(thisMonth, false, rows, 'en', makeT('en'), NOW);
+    expect(en).toMatchObject({ count: 2, atLeast: false, tag: 'Check-ins this month', line: 'Last payment 25,000\u00A0FCFA on 12 Oct' });
+    expect(en.spoken).toBe('2 check-ins this month. Last payment 25,000\u00A0FCFA on 12 Oct');
+    const fr = historyHero(thisMonth, false, rows, 'fr', makeT('fr'), NOW);
+    expect(fr.tag).toBe('Enregistrements ce mois-ci');
+    expect(fr.line).toBe('Dernier paiement de 25\u202f000\u00A0FCFA le 12 octobre');
+  });
+
+  it('says "check-in" for one and marks a lower bound as at least', () => {
+    expect(historyHero([checkIn('a', iso(2026, 10, 3))], false, [], 'en', makeT('en'), NOW).tag).toBe('Check-in this month');
+    const bound = historyHero([checkIn('a', iso(2026, 10, 3)), checkIn('b', iso(2026, 10, 2))], true, [], 'en', makeT('en'), NOW);
+    expect(bound.atLeast).toBe(true);
+    expect(bound.spoken).toBe('2+ check-ins this month');
+  });
+
+  it('still shows 0 with no check-ins and no verified payment (the list below says it is empty), with no subtitle', () => {
+    for (const lang of LANGS) {
+      const hero = historyHero([], false, [payment({ status: 'pending' })], lang, makeT(lang), NOW);
+      expect(hero.count).toBe(0);
+      expect(hero.atLeast).toBe(false);
+      expect(hero.line).toBeNull();
+      expect(hero.spoken).toBe(makeT(lang)('history.summary.checkins', { count: 0 }));
+    }
   });
 });

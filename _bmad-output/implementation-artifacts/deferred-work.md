@@ -3221,3 +3221,27 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-harmonise-older-screens-with-the-ladder-look.md`
   summary: Nothing runs the tertiary button's side touch reach; only a source pin holds the value 24.
   evidence: `components/ui/Button.tsx` `TERTIARY_NOMINAL_WIDTH`, `lib/ui/actionsFields.source.test.ts`. Close it with a small pure helper in `lib/ui/buttonSpec.ts` and a test of the computed slop.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: Owed on a phone: the five card bodies at 200% system text and French at 360 wide (the web build does not scale system text), the compact Book and Cancel pills' 48 touch target on Android, and the `rack`, `dumbbell` and `back` photos under the cards.
+  evidence: The suite has no renderer and the web build is not the device. `lib/ladderCards.source.test.ts` pins the structure; `components/ladder/PillButton.tsx` (`COMPACT_PILL`), `components/ClassesAvailableList.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: History's hero counts the loaded check-in pages ("20+" when more exist); it shows 0 until the first page has loaded and says nothing about check-ins on a Payments-only error.
+  evidence: `lib/historyView.ts` `historyHero`, `app/history/index.tsx` (`header`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: Classes' hero reads the next booked class from the loaded Available rows (and from My bookings on that tab), so a booking further out than the schedule the server lists is not named; and the day strip stays pinned above the hero while the hero scrolls away.
+  evidence: `components/ClassesAvailableList.tsx` `header`, `lib/classesHero.ts` `nextBooked`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: History's hero last-payment subtitle is empty on the default Check-ins tab until the Payments tab has been opened: payments load lazily, so the spec's "last-payment line" cannot be shown before that.
+  evidence: `app/history/index.tsx` (`paymentsLoaded`, lazy payments effect), `lib/historyView.ts` `historyHero`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: `onScrollToIndexFailed` in Classes Available still estimates with `averageItemLength * index`, while list items are now whole-day cards of uneven height, so a jump to a far day may need more retries or land short.
+  evidence: `components/ClassesAvailableList.tsx` `onScrollToIndexFailed`, `MAX_JUMP_RETRIES`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: A whole day (Classes, Notifications) or month (History) is one non-virtualised list item, and its list key is the first row's id; use the day or month key if rows can ever reorder or the first row can change.
+  evidence: `components/ClassesAvailableList.tsx`, `ClassesBookingsList.tsx`, `components/history/HistoryList.tsx` (`keyOf`).
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: The Plan hero shows the status as a word on the photo (the tag) with no colour or glyph cue, unlike the chip it replaced.
+  evidence: `components/plan/PlanSummary.tsx`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-classes-plan-receipt-history-notifications.md`
+  summary: The History hero re-counts (the numeral counts up again) when the segment is switched, because the list is remounted by key.
+  evidence: `app/history/index.tsx` (`key="payments"`, `key="checkins"`), `components/history/HistoryHero.tsx`.

@@ -5,12 +5,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { classesEmptyImage } from '@/components/classesEmptyImage';
 import { ClassesDayHeader } from '@/components/ClassesDayHeader';
+import { ClassesHero } from '@/components/ClassesHero';
 import { ClassesSkeleton } from '@/components/ClassesSkeleton';
 import { classesStyles as styles } from '@/components/classesStyles';
 import { DayStrip } from '@/components/DayStrip';
-import { Button } from '@/components/ui/Button';
+import { PillButton } from '@/components/ladder/PillButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { GroupCard } from '@/components/ui/GroupCard';
 import { ListRow } from '@/components/ui/ListRow';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { StatusChip } from '@/components/ui/StatusChip';
@@ -18,6 +20,7 @@ import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
 import { bookRowState, spotsLeft, type AvailableRow } from '@/lib/classBookings';
 import { groupByDay, jumpTarget, sectionAtTop, stripCells, todayKeyOf, weekOf } from '@/lib/classDayStrip';
+import { classesHeroFor } from '@/lib/classesHero';
 import { classRowStacks } from '@/lib/largeFontLayout';
 import { formatTime } from '@/lib/localeFormat';
 import { screenStateOf } from '@/lib/screenState';
@@ -36,16 +39,21 @@ type Props = {
   onBook: (session: AvailableRow) => void;
 };
 
-/** One day of the schedule: `index` is the section's place in the list, so a row that scrolls into view names its section without a lookup. */
+/** One day of the schedule: `index` is the section's place in the list, so a row that scrolls into view names its section without a lookup. Ladder look (2026-12-06): a day is
+ * ONE list item, its rows together, because they are drawn in one card; `rows` is the same list for the day strip and the hero. */
 interface DaySection {
+  key: string;
   dayKey: string;
   index: number;
-  data: readonly AvailableRow[];
+  rows: readonly AvailableRow[];
+  data: readonly [readonly AvailableRow[]];
 }
 
 const NO_SECTIONS: DaySection[] = [];
-const keyOf = (item: AvailableRow) => item.classSessionId;
-const VIEWABILITY = { itemVisiblePercentThreshold: 50 } as const;
+const keyOf = (item: readonly AvailableRow[]) => item[0]?.classSessionId ?? '';
+// A list item is a whole day's card, which can be taller than twice the viewport on a busy day or at large text; a 50% threshold could then never be met and the strip would stop
+// following the scroll. 1% is enough: `sectionAtTop` takes the lowest viewable index, so extra viewable days below it change nothing.
+const VIEWABILITY = { itemVisiblePercentThreshold: 1 } as const;
 const ROW_MIN_HEIGHT = 72;
 const MAX_JUMP_RETRIES = 3;
 const JUMP_RETRY_MS = 60;
@@ -99,9 +107,8 @@ const AvailableRowView = memo(function AvailableRowView({ item, divider, expande
         <StatusChip role="neutral" label={t('classes.available.full')} />
       </View>
     ) : (
-      <Button
+      <PillButton
         label={t('classes.available.book')}
-        variant="secondary"
         size="compact"
         loading={busy}
         disabled={!isConnected}
@@ -119,6 +126,7 @@ const AvailableRowView = memo(function AvailableRowView({ item, divider, expande
       truncateTitle
       stackTrailing={stacked}
       divider={divider}
+      inCard
       trailing={trailing}
       bodyPress={bodyPress}
     />
@@ -126,8 +134,8 @@ const AvailableRowView = memo(function AvailableRowView({ item, divider, expande
 });
 
 /** Story 35.1 / 35.2 (MA-16): the "Available" sub-tab of Classes. It takes rows, flags and callbacks as props: no fetching, no booking rule (`lib/classBookings.ts`), no date
- * work (`lib/classDayStrip.ts`), no service import. Top to bottom: the day strip (only when there are rows), then the sessions as divided rows under day headers, then the
- * shared Refresh row. A first load is a skeleton, a failed load with nothing to show is the error face (its Try again is the existing retry), an empty schedule is the empty
+ * work (`lib/classDayStrip.ts`), no service import. Top to bottom: the day strip (only when there are rows), then the hero card (`ClassesHero`), then each day's sessions as divided rows in one card under its day
+ * header (Ladder look, 2026-12-06; Book is the compact pill), then the shared Refresh row. A first load is a skeleton, a failed load with nothing to show is the error face (its Try again is the existing retry), an empty schedule is the empty
  * state; a failed refresh with rows keeps them and the hook raises the existing toast. The strip's selected day is local UI state: a tap scrolls the list to that day's header
  * and the section at the top of the list moves it back (scroll sync). */
 export function ClassesAvailableList({
@@ -143,11 +151,11 @@ export function ClassesAvailableList({
   onToggleExpanded,
   onBook,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
-  const listRef = useRef<SectionList<AvailableRow, DaySection>>(null);
+  const listRef = useRef<SectionList<readonly AvailableRow[], DaySection>>(null);
 
-  const sections = useMemo<DaySection[]>(() => groupByDay(rows).map((group, index) => ({ dayKey: group.dayKey, index, data: group.rows })), [rows]);
+  const sections = useMemo<DaySection[]>(() => groupByDay(rows).map((group, index) => ({ key: group.dayKey, dayKey: group.dayKey, index, rows: group.rows, data: [group.rows] as const })), [rows]);
   // The clock is read when the rows change (a load or a refresh), so a screen left open past midnight corrects itself on its next refresh.
   const todayKey = useMemo(() => todayKeyOf(), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -213,6 +221,14 @@ export function ClassesAvailableList({
     retrying: loading && loadError && rows.length === 0,
   });
 
+  // The hero card: the member's next booked class, or with none the selected day's header and its class count (today's, when the schedule is empty).
+  const language = i18n.language;
+  const header = useMemo(() => {
+    if (state !== 'content' && state !== 'empty') return undefined;
+    const hero = classesHeroFor({ rows, isBooked: (row) => bookRowState(row) === 'booked', selectedDayKey: selectedKey, todayKey, language, t });
+    return hero ? <ClassesHero hero={hero} /> : undefined;
+  }, [state, rows, selectedKey, todayKey, language, t]);
+
   // The caller's handlers go in a ref so the two below are the same functions for the list's life and a row's props never change because the screen re-rendered.
   const handlers = useRef({ onToggleExpanded, onBook });
   useEffect(() => {
@@ -224,22 +240,27 @@ export function ClassesAvailableList({
   const stacked = classRowStacks(useWindowDimensions().fontScale);
 
   const renderItem = useCallback(
-    ({ item, index, section }: SectionListRenderItemInfo<AvailableRow, DaySection>) => (
-      <AvailableRowView
-        item={item}
-        divider={index < section.data.length - 1}
-        expanded={expandedSessionId === item.classSessionId}
-        busy={bookingBusyId === item.classSessionId}
-        isConnected={isConnected}
-        stacked={stacked}
-        onToggleExpanded={toggleExpanded}
-        onBook={book}
-      />
+    ({ item }: SectionListRenderItemInfo<readonly AvailableRow[], DaySection>) => (
+      <GroupCard>
+        {item.map((row, index) => (
+          <AvailableRowView
+            key={row.classSessionId}
+            item={row}
+            divider={index < item.length - 1}
+            expanded={expandedSessionId === row.classSessionId}
+            busy={bookingBusyId === row.classSessionId}
+            isConnected={isConnected}
+            stacked={stacked}
+            onToggleExpanded={toggleExpanded}
+            onBook={book}
+          />
+        ))}
+      </GroupCard>
     ),
     [expandedSessionId, bookingBusyId, isConnected, stacked, toggleExpanded, book],
   );
   const renderSectionHeader = useCallback(
-    ({ section }: { section: SectionListData<AvailableRow, DaySection> }) => <ClassesDayHeader dayKey={section.dayKey} todayKey={todayKey} />,
+    ({ section }: { section: SectionListData<readonly AvailableRow[], DaySection> }) => <ClassesDayHeader dayKey={section.dayKey} todayKey={todayKey} />,
     [todayKey],
   );
 
@@ -293,6 +314,7 @@ export function ClassesAvailableList({
         onScrollToIndexFailed={onScrollToIndexFailed}
         renderSectionHeader={renderSectionHeader}
         renderItem={renderItem}
+        ListHeaderComponent={header}
         ListEmptyComponent={stateBlock}
         ListFooterComponent={footer}
       />

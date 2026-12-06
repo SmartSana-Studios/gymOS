@@ -27,7 +27,7 @@ type Props = {
   onOpen: (id: string) => void;
 };
 
-/** One notification (MA-25, UX-DR130, UX-DR82): a plain divided row, not a card. From the start edge an 8-pt dot gutter (the dot for an unread row, empty for a read one), the 36-pt
+/** One notification (MA-25, UX-DR130, UX-DR82): a divided row inside its day's card (Ladder look, 2026-12-06: the card's 16 of padding at both ends, the hairline from the content edge to the card's edge). From the start edge an 8-pt dot gutter (the dot for an unread row, empty for a read one), the 36-pt
  * type icon, then the text column: the title in `body-strong` and `text-primary` when unread, `body` and `text-secondary` when read; a two-line `body-small` body; the time at the
  * end edge in `body-small`. The whole row is the tap target (56 pt minimum) and ONE accessible element with the joined label, so the unread state is spoken and not only drawn.
  * A read row has no action, so it is not announced as a button. Memoised, every prop a primitive and the handler stable (weakest phone). Props only. */
@@ -43,7 +43,7 @@ function NotificationRowBase({ id, title, body, time, unread, icon, role, label,
       onPress={press}
       onFocus={focus.onFocus}
       onBlur={focus.onBlur}
-      style={({ pressed }) => [styles.rowOuter, { backgroundColor: pressed ? colors.surface : colors.background }]}>
+      style={({ pressed }) => [styles.rowOuter, pressed && { backgroundColor: colors.surfaceRaised }]}>
       <View style={[styles.rowContent, !divider && styles.rowContentLast, { borderBottomColor: colors.border }]}>
         <View style={styles.dotGutter}>{unread ? <View style={[styles.dot, { backgroundColor: colors.textPrimary }]} /> : null}</View>
         <NotificationIcon icon={icon} role={role} />

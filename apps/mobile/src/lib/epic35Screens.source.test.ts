@@ -200,10 +200,12 @@ describe('the day strip and the lists (Story 35.2)', () => {
     for (const code of [available, bookings]) expect(code).not.toMatch(/useAccent|useGymAccentColor|accent\./);
   });
 
-  it('there is no filled Book anywhere: Book is a secondary compact button and Cancel a destructive compact one', () => {
-    expect(available).toMatch(/variant="secondary"\s+size="compact"/);
+  it('Book is the compact accent pill and Cancel the compact destructive (outlined) pill, both 48 to touch (Ladder cards, 2026-12-06)', () => {
+    expect(available).toMatch(/<PillButton\s+label=\{t\('classes\.available\.book'\)\}\s+size="compact"/);
     expect(available).not.toContain('variant="primary"');
-    expect(bookings).toMatch(/variant="destructive"\s+size="compact"/);
+    expect(available).not.toContain("from '@/components/ui/Button'");
+    expect(bookings).toMatch(/<PillButton\s+label=\{t\('classes\.bookings\.cancel'\)\}\s+size="compact"\s+destructive/);
+    expect(bookings).not.toContain("from '@/components/ui/Button'");
   });
 
   it('both lists use screenStateOf, the shared faces and the Refresh row, and Book and Cancel carry the offline reason as a hint', () => {

@@ -10,7 +10,7 @@ import { notificationsStyles as styles } from '@/components/notifications/notifi
 import { ToastHost, useToast } from '@/components/ui/Toast';
 import { useTheme } from '@/hooks/use-theme';
 import { useOfflineSync } from '@/lib/offline-sync-context';
-import { buildNotificationSections, capNoteShown, NOTIFICATION_LIMIT, notificationsErrorBody, notificationsSummary } from '@/lib/notificationsView';
+import { buildNotificationSections, capNoteShown, NOTIFICATION_LIMIT, notificationsErrorBody, notificationsHero } from '@/lib/notificationsView';
 import { screenStateOf } from '@/lib/screenState';
 import { supabase } from '@/lib/supabase';
 import { getNotificationHistory, markNotificationRead, type NotificationHistoryItem } from '@/services/notificationHistory';
@@ -122,16 +122,17 @@ function NotificationsContent() {
     retrying,
   });
   const sections = useMemo(() => buildNotificationSections(history, i18n.language, t), [history, i18n.language, t]);
-  const summary = face.state === 'content' ? notificationsSummary(history, t) : null;
+  const hero = useMemo(() => notificationsHero(history, t), [history, t]);
   const capNote = face.state === 'content' && capNoteShown(history.length) ? t('notifications.capNote', { limit: NOTIFICATION_LIMIT }) : null;
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-      {/* The title row and the summary line are never inside the skeleton or the list. */}
-      <NotificationsHeader title={t('notifications.title')} summary={summary} onClose={onClose} />
+      {/* The title row is never inside the skeleton or the list. */}
+      <NotificationsHeader title={t('notifications.title')} onClose={onClose} />
       <NotificationsList
         state={face.state}
         sections={sections}
+        hero={hero}
         errorTitle={t('notifications.errorLoadTitle')}
         errorBody={notificationsErrorBody(isConnected, t)}
         retrying={retrying}

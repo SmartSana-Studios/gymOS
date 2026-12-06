@@ -4,11 +4,13 @@ import { RefreshControl, SectionList, useWindowDimensions, View, type SectionLis
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClassesDayHeader } from '@/components/ClassesDayHeader';
+import { ClassesHero } from '@/components/ClassesHero';
 import { ClassesSkeleton } from '@/components/ClassesSkeleton';
 import { classesStyles as styles } from '@/components/classesStyles';
-import { Button } from '@/components/ui/Button';
+import { PillButton } from '@/components/ladder/PillButton';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
+import { GroupCard } from '@/components/ui/GroupCard';
 import { ListRow } from '@/components/ui/ListRow';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { StatusChip } from '@/components/ui/StatusChip';
@@ -17,6 +19,7 @@ import { BottomTabInset } from '@/constants/theme';
 import { spacingTokens } from '@/constants/tokens';
 import { bookingRowState, type BookingRow } from '@/lib/classBookings';
 import { groupByDay, todayKeyOf } from '@/lib/classDayStrip';
+import { classesHeroFor } from '@/lib/classesHero';
 import { classRowStacks } from '@/lib/largeFontLayout';
 import { formatTime } from '@/lib/localeFormat';
 import { screenStateOf } from '@/lib/screenState';
@@ -34,14 +37,16 @@ type Props = {
   onBrowseAvailable: () => void;
 };
 
+/** Ladder look (2026-12-06): a day is ONE list item, its rows together, because they are drawn in one card. */
 interface DaySection {
+  key: string;
   dayKey: string;
-  data: readonly BookingRow[];
+  data: readonly [readonly BookingRow[]];
 }
 
 const ROW_MIN_HEIGHT = 72;
 const NO_SECTIONS: DaySection[] = [];
-const keyOf = (item: BookingRow) => item.bookingId;
+const keyOf = (item: readonly BookingRow[]) => item[0]?.bookingId ?? '';
 
 interface BookingRowViewProps {
   item: BookingRow;
@@ -65,10 +70,10 @@ const BookingRowView = memo(function BookingRowView({ item, divider, busy, isCon
         <StatusChip role="neutral" label={t('classes.bookings.cancelled')} />
       </View>
     ) : rowState === 'cancellable' ? (
-      <Button
+      <PillButton
         label={t('classes.bookings.cancel')}
-        variant="destructive"
         size="compact"
+        destructive
         loading={busy}
         disabled={!isConnected}
         accessibilityHint={isConnected ? undefined : t('classes.offlineBanner')}
@@ -87,12 +92,13 @@ const BookingRowView = memo(function BookingRowView({ item, divider, busy, isCon
       truncateTitle
       stackTrailing={stacked}
       divider={divider}
+      inCard
       trailing={trailing}
     />
   );
 });
 
-/** Story 35.1 / 35.2 (MA-16): the "My bookings" sub-tab of Classes. The same divided rows under the same day headers as Available, without the strip. A row ends in the state of
+/** Story 35.1 / 35.2 (MA-16): the "My bookings" sub-tab of Classes. The same day headers and one card of divided rows per day as Available, without the strip, under a hero card for the next booking that will run. A row ends in the state of
  * the booking: Cancel (destructive, compact) while the server allows it, "Cancellation closed" once it does not, and a neutral Cancelled chip for a class that was cancelled.
  * It takes rows, flags and callbacks as props: no fetching, no cancel rule (`lib/classBookings.ts`), no service import. */
 export function ClassesBookingsList({
@@ -107,10 +113,10 @@ export function ClassesBookingsList({
   onCancelPress,
   onBrowseAvailable,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const insets = useSafeAreaInsets();
 
-  const sections = useMemo<DaySection[]>(() => groupByDay(rows).map((group) => ({ dayKey: group.dayKey, data: group.rows })), [rows]);
+  const sections = useMemo<DaySection[]>(() => groupByDay(rows).map((group) => ({ key: group.dayKey, dayKey: group.dayKey, data: [group.rows] as const })), [rows]);
   const todayKey = useMemo(() => todayKeyOf(), [rows]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const { state } = screenStateOf({
@@ -122,6 +128,14 @@ export function ClassesBookingsList({
     retrying: loading && loadError && rows.length === 0,
   });
 
+  // The hero card names the next booking that will run; with none (or only cancelled ones) there is no card and the list or its empty state speaks.
+  const language = i18n.language;
+  const header = useMemo(() => {
+    if (state !== 'content') return undefined;
+    const hero = classesHeroFor({ rows, isBooked: (row) => bookingRowState(row) !== 'cancelled', selectedDayKey: undefined, todayKey, language, t });
+    return hero ? <ClassesHero hero={hero} /> : undefined;
+  }, [state, rows, todayKey, language, t]);
+
   const handler = useRef(onCancelPress);
   useEffect(() => {
     handler.current = onCancelPress;
@@ -130,20 +144,25 @@ export function ClassesBookingsList({
   const stacked = classRowStacks(useWindowDimensions().fontScale);
 
   const renderItem = useCallback(
-    ({ item, index, section }: SectionListRenderItemInfo<BookingRow, DaySection>) => (
-      <BookingRowView
-        item={item}
-        divider={index < section.data.length - 1}
-        busy={cancelBusyId === item.bookingId}
-        isConnected={isConnected}
-        stacked={stacked}
-        onCancelPress={cancelPress}
-      />
+    ({ item }: SectionListRenderItemInfo<readonly BookingRow[], DaySection>) => (
+      <GroupCard>
+        {item.map((row, index) => (
+          <BookingRowView
+            key={row.bookingId}
+            item={row}
+            divider={index < item.length - 1}
+            busy={cancelBusyId === row.bookingId}
+            isConnected={isConnected}
+            stacked={stacked}
+            onCancelPress={cancelPress}
+          />
+        ))}
+      </GroupCard>
     ),
     [cancelBusyId, isConnected, stacked, cancelPress],
   );
   const renderSectionHeader = useCallback(
-    ({ section }: { section: SectionListData<BookingRow, DaySection> }) => <ClassesDayHeader dayKey={section.dayKey} todayKey={todayKey} />,
+    ({ section }: { section: SectionListData<readonly BookingRow[], DaySection> }) => <ClassesDayHeader dayKey={section.dayKey} todayKey={todayKey} />,
     [todayKey],
   );
 
@@ -176,6 +195,7 @@ export function ClassesBookingsList({
       contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + BottomTabInset + spacingTokens['4'] }]}
       renderSectionHeader={renderSectionHeader}
       renderItem={renderItem}
+      ListHeaderComponent={header}
       ListEmptyComponent={stateBlock}
       ListFooterComponent={
         state === 'content' || state === 'empty' ? (

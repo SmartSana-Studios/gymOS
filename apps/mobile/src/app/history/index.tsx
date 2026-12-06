@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { HistoryHeader } from '@/components/history/HistoryHeader';
+import { HistoryHero, ViewPlanLink } from '@/components/history/HistoryHero';
 import { HistoryList } from '@/components/history/HistoryList';
 import { historyStyles as styles } from '@/components/history/historyStyles';
 import { Banner } from '@/components/ui/Banner';
@@ -13,10 +14,9 @@ import { useTheme } from '@/hooks/use-theme';
 import {
   buildCheckInItems,
   buildPaymentItems,
-  checkInsSummary,
   groupByMonth,
   historyErrorBody,
-  paymentsSummary,
+  historyHero,
   type HistoryItem,
 } from '@/lib/historyView';
 import { useOfflineSync } from '@/lib/offline-sync-context';
@@ -357,8 +357,7 @@ export default function HistoryScreen() {
     () => groupByMonth<HistoryItem>(buildPaymentItems(payments, i18n.language, t), (item) => item.when, i18n.language),
     [payments, i18n.language, t],
   );
-  const checkInsLine = useMemo(() => checkInsSummary(checkIns, hasMore, t), [checkIns, hasMore, t]);
-  const paymentsLine = useMemo(() => paymentsSummary(payments, i18n.language, t), [payments, i18n.language, t]);
+  const hero = useMemo(() => historyHero(checkIns, hasMore, payments, i18n.language, t), [checkIns, hasMore, payments, i18n.language, t]);
 
   const onBack = useCallback(() => (router.canGoBack() ? router.back() : router.replace('/profile')), [router]);
   const onViewPlan = useCallback(() => router.push('/plan'), [router]);
@@ -366,13 +365,21 @@ export default function HistoryScreen() {
 
   const onPayments = activeTab === 'payments';
   const face = onPayments ? paymentsFace : checkInsFace;
-  const summary = face.state === 'content' || face.state === 'empty' ? (onPayments ? paymentsLine : checkInsLine) : null;
+  // The hero card counts this month's check-ins, which load with the screen whichever segment is open; until they have, or if they failed, only "View Plan" is drawn.
+  const header =
+    checkInsFace.state === 'content' || checkInsFace.state === 'empty' ? (
+      <HistoryHero hero={hero} viewPlanLabel={t('history.viewPlan')} onViewPlan={onViewPlan} />
+    ) : (
+      <View style={styles.hero}>
+        <ViewPlanLink label={t('history.viewPlan')} onPress={onViewPlan} />
+      </View>
+    );
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
-        {/* The title row, the summary row and the segmented control are never inside the skeleton or the list. */}
-        <HistoryHeader title={t('history.title')} summary={summary} viewPlanLabel={t('history.viewPlan')} onBack={onBack} onViewPlan={onViewPlan} />
+        {/* The title row and the segmented control are never inside the skeleton or the list. */}
+        <HistoryHeader title={t('history.title')} onBack={onBack} />
 
         <View style={styles.segmented}>
           <SegmentedControl
@@ -396,6 +403,7 @@ export default function HistoryScreen() {
             key="payments"
             state={paymentsFace.state}
             sections={paymentSections}
+            header={header}
             errorTitle={t('history.payments.errorLoadTitle')}
             errorBody={historyErrorBody(isConnected, t)}
             retrying={retryingTab === 'payments'}
@@ -418,6 +426,7 @@ export default function HistoryScreen() {
             key="checkins"
             state={checkInsFace.state}
             sections={checkInSections}
+            header={header}
             errorTitle={t('history.checkins.errorLoadTitle')}
             errorBody={historyErrorBody(isConnected, t)}
             retrying={retryingTab === 'checkins'}

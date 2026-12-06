@@ -2,12 +2,14 @@ import { useMemo } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { NotificationsHero } from '@/components/notifications/NotificationsHero';
 import { NotificationRow } from '@/components/notifications/NotificationRow';
 import { NotificationsSkeleton } from '@/components/notifications/NotificationsSkeleton';
 import { notificationsStyles as styles } from '@/components/notifications/notificationsStyles';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorFace } from '@/components/ui/ErrorFace';
 import { LiveAlert } from '@/components/ui/LiveAlert';
+import { GroupCard } from '@/components/ui/GroupCard';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { Text } from '@/components/ui/Text';
 import { spacingTokens } from '@/constants/tokens';
@@ -19,6 +21,8 @@ type Props = {
   /** Which of the four faces to show (`screenStateOf`). */
   state: ScreenState;
   sections: NotificationSection[];
+  /** The hero card's values (`notificationsHero`): the unread count and the summary sentence. */
+  hero: { count: number; line: string };
   errorTitle: string;
   errorBody: string;
   /** A retry started from the error face is in flight: the face stays up and its button spins. */
@@ -33,10 +37,10 @@ type Props = {
 };
 
 /** MA-25 (UX-DR130, UX-DR140 to UX-DR145, UX-DR209): the list under the title row. A first load is the skeleton; a failed first load is the error face; an empty history is the
- * empty state with a bell; otherwise the day headers and plain divided rows inside a `ScrollView`, so every row up to the 50-row cap is reachable (the service caps the list, so
+ * hero card and the empty state with a bell; otherwise the hero card, then the day headers and each day's rows in one `GroupCard` (Ladder look, 2026-12-06) inside a `ScrollView`, so every row up to the 50-row cap is reachable (the service caps the list, so
  * nothing needs virtualising), then the cap note. Rows are memoised components and `onOpen` is the one function for the screen's life, so marking one row read re-renders that
  * row only. The bottom safe-area inset is the content's own padding: the screen's `SafeAreaView` adds none. It takes view models and callbacks only: no query, no routing. */
-export function NotificationsList({ state, sections, errorTitle, errorBody, retrying, onRetry, emptyTitle, emptyBody, capNote, onOpen }: Props) {
+export function NotificationsList({ state, sections, hero, errorTitle, errorBody, retrying, onRetry, emptyTitle, emptyBody, capNote, onOpen }: Props) {
   const insets = useSafeAreaInsets();
   const { fontScale } = useWindowDimensions();
   const stacked = notificationRowStacks(fontScale);
@@ -50,34 +54,35 @@ export function NotificationsList({ state, sections, errorTitle, errorBody, retr
       </LiveAlert>
     );
   }
-  if (state === 'empty') {
-    return (
-      <View style={styles.state}>
-        <EmptyState icon="bell" title={emptyTitle} body={emptyBody} />
-      </View>
-    );
-  }
   return (
     <ScrollView style={styles.list} contentContainerStyle={contentStyle}>
+      <NotificationsHero count={hero.count} line={hero.line} />
+      {state === 'empty' ? (
+        <View style={styles.state}>
+          <EmptyState icon="bell" title={emptyTitle} body={emptyBody} />
+        </View>
+      ) : null}
       {sections.map((section) => (
         <View key={section.key}>
           {section.title ? <SectionHeader title={section.title} /> : null}
-          {section.data.map((item, index) => (
-            <NotificationRow
-              key={item.id}
-              id={item.id}
-              title={item.title}
-              body={item.body}
-              time={item.time}
-              unread={item.unread}
-              icon={item.icon}
-              role={item.role}
-              label={item.label}
-              stacked={stacked}
-              divider={index < section.data.length - 1}
-              onOpen={onOpen}
-            />
-          ))}
+          <GroupCard>
+            {section.data.map((item, index) => (
+              <NotificationRow
+                key={item.id}
+                id={item.id}
+                title={item.title}
+                body={item.body}
+                time={item.time}
+                unread={item.unread}
+                icon={item.icon}
+                role={item.role}
+                label={item.label}
+                stacked={stacked}
+                divider={index < section.data.length - 1}
+                onOpen={onOpen}
+              />
+            ))}
+          </GroupCard>
         </View>
       ))}
       {capNote ? (

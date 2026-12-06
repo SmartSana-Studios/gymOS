@@ -4,6 +4,22 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-06 — Classes, Plan details, Payment receipt, History and Notifications open on a hero and keep their rows in cards (Ladder card bodies)
+
+**Decided by the owner** after the audit (`ladder-screen-audit-2026-12-06.md`), built as `spec-ladder-card-bodies-classes-plan-receipt-history-notifications`. These five bodies were bare rows split by hairlines; the owner called the Streak screen good because its first view is catchy and easy to recall, so each now opens on a top element and puts its grouped content in the card the Profile menu uses.
+
+**Heroes.** A photo card (`PhotoCard`, only the bundled photos, no new image) where the content is about the member's training: Plan details (`rack`: status word as the tag, plan name as the title, price line as the subtitle), History (`dumbbell`: "check-ins this month" as the tag, the count as the display numeral, the last-payment line as the subtitle, "View Plan" as a text action under it) and Classes (`back`: "Your next class" with its name, day and time, or with no booking the selected day's header and its class count). A plain `surface` card with a big numeral where the content is money or alerts, so those stay sober: the receipt (logo, name, amount, status chip) and Notifications (the unread count and the existing summary line). The words are decided by pure rules (`lib/classesHero.ts`, `historyHero` in `lib/historyView.ts`, `notificationsHero` in `lib/notificationsView.ts`), each with tests in English and French. New strings: `classes.hero.*` and `history.hero.checkins_*`, in both catalogues.
+
+**Cards.** `components/ui/GroupCard.tsx` is the Profile menu's card (flat, radius 16, no padding of its own, clipped) on the 20 margin; `ListRow` takes an additive `inCard` prop (16 of padding at both ends, no ground of its own, presses to `surface-raised`), so a row never inherits the screen margin twice and its hairline runs from the content edge to the card's right edge, never to the screen edge. One card per month on History, one per day on Notifications and Classes, one for the detail rows of Plan and Receipt (`DetailRowList card`; the onboarding plan keeps its bare rows). The Notifications unread dot sits inside the card's padding. Lists that were one virtualised row per item are one list item per month or day (a day or month holds a handful of rows; History still pages by 20).
+
+**Compact pill.** Classes' Book and Cancel are `PillButton size="compact"`: 36 high, a 48 touch target (the shared `hitSlopFor`), pill radius, uppercase label, no caret. Book is the gym colour filled, Cancel an outline in the danger colour (`destructive`). Booked, Full, Cancelled and "Cancellation closed" are unchanged. This retires the rule "never a column of accent pills" for Book: the owner chose the ClassPass, Ladder and Future Pro pattern (day heading, one card per day, divided rows, pill action at the row end) over a photo card per class, which would have been about four times longer to scroll on a busy day.
+
+**Unchanged.** Services, schemas, handlers, optimistic updates, toasts, loading, empty, error and offline states, pagination, mark-as-read, routes and spoken labels; the server's notification text; Home, Streak and Profile layout.
+
+**Kept for the owner's phone check.** Large text (200%) was not drawn on the web build; the compact pill is at least 36 high and its label may wrap, so a long French word or large text grows it instead of clipping, and while busy it keeps its label drawn but invisible under the spinner so the row does not jump (the Classes stacking rule above 130% is untouched); this is owed on a phone. The photos are three of the bundled preview set (`rack`, `dumbbell`, `back`); their licence status is unchanged (model releases are still owed before a store build, an existing item).
+
+---
+
 ## 2026-12-06 — The older member screens take the Ladder pill and the 20 margin (audit defects, no redesign)
 
 **Decided by the owner** after the screen-by-screen audit (`ladder-screen-audit-2026-12-06.md`), built as `spec-harmonise-older-screens-with-the-ladder-look`. Only the defects, the margin slips and the two kinds of primary button were taken; no screen body (card, photo, row layout) was redesigned, which stays a later stage that needs the owner's choices.

@@ -83,6 +83,12 @@ export function notificationsSummary(rows: readonly Pick<NotificationRowData, 'r
   return count === 0 ? t('notifications.summary.allRead') : t('notifications.summary.unread', { count });
 }
 
+/** The hero card's two values (Ladder look, 2026-12-06): the unread count as the numeral and the existing summary sentence under it. An empty list reads 0 and "You're all caught up"
+ * (the empty state below it speaks too), where `notificationsSummary` gives null. */
+export function notificationsHero(rows: readonly Pick<NotificationRowData, 'readAt'>[], t: NotificationsT): { count: number; line: string } {
+  return { count: unreadCount(rows), line: notificationsSummary(rows, t) ?? t('notifications.summary.allRead') };
+}
+
 /** The one-line "only the latest 50 are listed" note shows when exactly the cap is loaded. */
 export function capNoteShown(loadedRows: number): boolean {
   return loadedRows >= NOTIFICATION_LIMIT;

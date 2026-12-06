@@ -386,6 +386,12 @@
       "cancelConfirmKeep": "Keep",
       "cancelError": "Couldn't cancel this booking. Try again.",
       "refreshError": "Couldn't refresh your bookings. Showing your last loaded list."
+    },
+    "hero": {
+      "next": "Your next class",
+      "when": "{{day}} · {{time}}",
+      "count_one": "{{count}} class",
+      "count_other": "{{count}} classes"
     }
   },
   "history": {
@@ -423,6 +429,10 @@
       "meta": "{{when}} · {{gym}}",
       "errorLoadTitle": "Couldn't load your check-ins",
       "emptyTitle": "No check-ins yet"
+    },
+    "hero": {
+      "checkins_one": "Check-in this month",
+      "checkins_other": "Check-ins this month"
     }
   },
   "plan": {

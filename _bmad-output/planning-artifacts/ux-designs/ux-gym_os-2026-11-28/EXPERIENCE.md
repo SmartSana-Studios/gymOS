@@ -870,9 +870,9 @@ All of MA-01 to MA-08, and MA-27 from sign-up, are always dark. MA-01 to MA-04 u
 
 **MA-16 Classes** `/classes`
 - **Archetype.** Day strip and divided list.
-- **Dominant.** The day-grouped schedule (the day at the top of the list), with the `{components.day-strip}` above it.
-- **Sections.** Title; segmented control (Available, My bookings); offline banner; under Available, the day strip (pinned under the segmented control) then day-grouped divided rows under day headers (relative day plus short date); under My bookings the same rows without the strip. Each empty state carries an icon; Available has one of the three stock images.
-- **Class row** (a divided row, at least 72 high): the time at the start as a numeral in `{typography.heading}`; class name `{typography.body-strong}` and "coach · spots left" `{typography.body-small}` (both essential); at the end the state element: Book = `{components.button-compact}` outline; Booked = success `{components.status-chip}` "Booked"; Full = neutral chip "Full"; Cancel = destructive `{components.button-compact}`; "Cancellation closed" = `{typography.body-small}` text; Cancelled = neutral chip. Tapping the row expands its description inline.
+- **Dominant.** The hero photo card (your next booked class, or the selected day's header and class count), with the `{components.day-strip}` pinned above it and the day-grouped schedule, one card per day, under it.
+- **Sections.** Title; segmented control (Available, My bookings); offline banner; under Available, the day strip (pinned under the segmented control) then the hero photo card (your next booked class, or with none the selected day's header and its class count) and, under each day header (relative day plus short date), that day's divided rows in one card; under My bookings the same cards under a hero for the next booking, without the strip (2026-12-06). Each empty state carries an icon; Available has one of the three stock images.
+- **Class row** (a divided row, at least 72 high): the time at the start as a numeral in `{typography.heading}`; class name `{typography.body-strong}` and "coach · spots left" `{typography.body-small}` (both essential); at the end the state element: Book = the compact pill filled in the gym colour (36 high, 48 to touch); Booked = success `{components.status-chip}` "Booked"; Full = neutral chip "Full"; Cancel = the compact pill outlined in the danger colour; "Cancellation closed" = `{typography.body-small}` text; Cancelled = neutral chip. Tapping the row expands its description inline.
 - **Actions.** Unchanged: Book (optimistic), Cancel (confirm alert, destructive style), pull to refresh (and the Refresh row), Try again, "Browse available". A guest books for free: no price or payment step (old rule). Tapping a day-strip cell jumps the list.
 - **States.** Loading skeleton per sub-tab; error face (only when empty, otherwise a toast); offline (Book and Cancel disabled with an inline line); suspended (neutral toast); pending (row spinner); full; already booked; cutoff passed (refetch).
 - **RTL.** `marginStart`, not `marginLeft`; the day strip's first cell (Monday) sits at the start edge; time numerals and "coach · spots" separators isolated.
@@ -902,8 +902,9 @@ All of MA-01 to MA-08, and MA-27 from sign-up, are always dark. MA-01 to MA-04 u
 
 **MA-11 History** `/history`
 - **Archetype.** Divided list with summary line.
-- **Dominant.** The title at `{typography.headline}` with one summary line under it (`{typography.body}`: "12 check-ins this month" on Check-ins, "Last payment 25,000 FCFA on 12 Oct" on Payments), above plain divided rows.
+- **Dominant.** The photo hero card: this month's check-ins as the display numeral and, once Payments has loaded, the last-payment line as its subtitle (it is empty on the default Check-ins tab until Payments has been opened). The title is the header bar's `{typography.heading}`. Rows follow in one card per month.
 - **Sections.** Back; title and summary line; segmented control (Check-ins default, Payments); month headers (Month and year pattern); rows.
+- **Ladder cards (2026-12-06).** The list opens on a photo card (the `dumbbell` photo): "check-ins this month" as its tag, the count as the display numeral and the last-payment line as its subtitle, with "View Plan" as a text action under it; the summary line moves into the card. Each month's rows sit in one `Card` on the 20 margin.
 - **Row.** Line one: the title at the start in `{typography.body-strong}` (payments: the amount; check-ins: "Checked in"), a `{components.status-chip}` at the end (payments always; check-ins only when pending sync). Line two in `{typography.body-small}`: date and time, then "plan · method". A payment not approved or flagged shows a danger chip ("Failed" for a session payment, "Flagged" for a subscription payment).
 - **Actions.** Open a row (check-ins have no detail, payments go to MA-14); pull to refresh (and the Refresh row); pagination of 20.
 - **States.** Skeleton; empty per segment with one sentence; error face; offline. Free sessions never appear in Payments (old rule), only paid session payments do.
@@ -912,8 +913,8 @@ All of MA-01 to MA-08, and MA-27 from sign-up, are always dark. MA-01 to MA-04 u
 
 **MA-14 Payment receipt** `/history/payment/[id]`
 - **Archetype.** Amount and status timeline (a read-only receipt, no timeline shown).
-- **Dominant.** The amount at `{typography.display-numeral}` (formatted FCFA, the fit rule in `DESIGN.md.Typography`) with the status chip under it; a type-only block on `{colors.background}`, not a card.
-- **Sections.** Back; gym logo and name; the amount block; plain detail rows (Plan, or "Paid session: plan"; Method; Date and time; Reference, isolated; Recorded by; Use by or Used on; Member), each shown only when the record has the field. A scroll wrapper (restyle only).
+- **Dominant.** The amount at `{typography.display-numeral}` (formatted FCFA, the fit rule in `DESIGN.md.Typography`) with the status chip under it; one plain `surface` card (no photo) holding the logo, name, amount and chip (2026-12-06).
+- **Sections.** Back; the hero card (gym logo and name, the amount block); the detail rows in one `Card` on the margin (Plan, or "Paid session: plan"; Method; Date and time; Reference, isolated; Recorded by; Use by or Used on; Member), each shown only when the record has the field. A scroll wrapper (restyle only).
 - **Actions.** Back only. No share, copy or refund actions.
 - **States.** Skeleton; load error (one undistinguished error today); loaded.
 - **RTL.** Reference and amount isolated; labels and values mirror; no ": " joins.
@@ -921,8 +922,8 @@ All of MA-01 to MA-08, and MA-27 from sign-up, are always dark. MA-01 to MA-04 u
 
 **MA-13 Plan** `/plan` (modal)
 - **Archetype.** Summary.
-- **Dominant.** The plan name at `{typography.headline}`, the status chip on the line under it (never beside it, so a long name wraps cleanly), and one summary line (the price per period) above plain divided rows.
-- **Sections.** Close (end edge); plan name; status chip (colour, icon for grace, label); summary line; detail rows (Price per period, Duration, Active from, Expires, Access). A guest on a pay-per-session plan sees the price per day, "Covers the whole day" and the lapse caption in place of Expires and Duration. No row is labelled "billing" (Voice: no billing words to a member). A scroll wrapper (restyle only). Read-only; no actions.
+- **Dominant.** The plan name at `{typography.headline}`, the status chip on the line under it (never beside it, so a long name wraps cleanly), and one summary line (the price per period). Since 2026-12-06 these are a photo card (the `rack` photo; the status word is its tag, the name its title, the price its subtitle) above the detail rows in one `Card` on the margin.
+- **Sections.** Close (end edge); plan name; status word as the photo card's tag (words only, no colour or icon; grace and expired read as their word); summary line; detail rows (Price per period, Duration, Active from, Expires, Access). A guest on a pay-per-session plan sees the price per day, "Covers the whole day" and the lapse caption in place of Expires and Duration. No row is labelled "billing" (Voice: no billing words to a member). A scroll wrapper (restyle only). Read-only; no actions.
 - **Actions.** Close.
 - **States.** Skeleton; error face; no subscription (neutral, not red); offline falls to the error face today.
 - **RTL.** Price one isolated run; dates per the Date patterns.
@@ -950,9 +951,10 @@ All of MA-01 to MA-08, and MA-27 from sign-up, are always dark. MA-01 to MA-04 u
 
 **MA-25 Notifications** `/notifications` (modal)
 - **Archetype.** Divided list with summary line.
-- **Dominant.** The title at `{typography.headline}` with one summary line under it ("3 unread" or "You're all caught up"), above plain divided rows.
+- **Dominant.** The surface hero card: the unread count as the display numeral with the summary line ("3 unread" or "You're all caught up") under it. The title is the header bar's `{typography.heading}`. Rows follow in one card per day.
 - **Sections.** Close (end edge); title and summary; day headers (Relative day pattern); rows.
-- **Row.** From the start edge: an 8 pt unread dot gutter (empty for read rows), the 36 pt type icon, then the text column: title (`{typography.body-strong}` and `{colors.text-primary}` when unread; `{typography.body}` and `{colors.text-secondary}` when read), a two-line body (`{typography.body-small}`), and the time at the end edge (`{typography.body-small}`). Type icons follow `{components.notification-icon}` for N-01 to N-08 (status tint, never the accent): N-01 and N-02 expiry reminders warning, N-03 membership expired danger, N-04 payment confirmed success, N-05 payment failed danger, N-06 to N-08 neutral so a quiet-gym or streak reminder never pressures. Scrolls (today it does not; `needs a logic change (revamp)`: a scroll container).
+- **Ladder cards (2026-12-06).** The list opens on a plain `surface` card (no photo) with the unread count as the display numeral and the summary line; each day's rows sit in one `Card` on the 20 margin and the unread dot is inside the card's padding.
+- **Row.** From the start edge: an 8 pt unread dot gutter (empty for read rows), the 36 pt type icon, then the text column: title (`{typography.body-strong}` and `{colors.text-primary}` when unread; `{typography.body}` and `{colors.text-secondary}` when read), a two-line body (`{typography.body-small}`), and the time at the end edge (`{typography.body-small}`). Type icons follow `{components.notification-icon}` for N-01 to N-08 (status tint, never the accent): N-01 and N-02 expiry reminders warning, N-03 membership expired danger, N-04 payment confirmed success, N-05 payment failed danger, N-06 to N-08 neutral so a quiet-gym or streak reminder never pressures. Scrolls (one scroll container, built in Story 36.12).
 - **Actions.** A row tap marks it read only, optimistic with rollback (silent today; a toast on failure `[ASSUMPTION]`). Push deep link and by-type navigation are `needs a logic change (follow-up)` (no `addNotificationResponseReceivedListener` today). Close.
 - **States.** Skeleton; error face; empty ("No notifications yet. Class reminders and payment updates appear here."); 50-row cap noted. Offline: error face on first load, read rows stay.
 - **RTL.** Time at the end edge, unread dot at the start. Server text is shown as stored; Arabic requires the FR-270 templates, `needs a logic change (revamp)`.

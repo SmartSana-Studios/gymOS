@@ -143,7 +143,7 @@ export default function PaymentDetailScreen() {
                 amountSpoken={spokenAmountFcfa(t, receipt.amount, i18n.language)}
                 status={status}
               />
-              <DetailRowList rows={rows} />
+              <DetailRowList rows={rows} card />
             </>
           ) : null}
         </ScrollView>

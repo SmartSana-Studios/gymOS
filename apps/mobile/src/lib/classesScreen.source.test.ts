@@ -63,7 +63,10 @@ describe('the Classes list components are prop-only (Story 35.1)', () => {
     expect(source('components/ClassesAvailableList.tsx')).toContain("from '@/lib/classDayStrip'");
     expect(source('components/ClassesBookingsList.tsx')).toContain("from '@/lib/classDayStrip'");
     expect(source('components/DayStrip.tsx')).toContain("from '@/lib/classDayStrip'");
-    expect(source('components/ClassesDayHeader.tsx')).toContain("from '@/lib/classDayStrip'");
+    // The day header's words are built by `dayHeaderTitle` (lib/classesHero.ts), which the hero card shares and which itself reads classDayStrip.
+    expect(source('components/ClassesDayHeader.tsx')).toContain("from '@/lib/classesHero'");
+    expect(source('lib/classesHero.ts')).toContain("from '@/lib/classDayStrip'");
+    expect(source('components/ClassesAvailableList.tsx')).toContain("from '@/lib/classesHero'");
   });
 });
 

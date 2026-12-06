@@ -28,7 +28,7 @@ export interface DayStripProps {
 }
 
 const styles = StyleSheet.create({
-  strip: { flexDirection: 'row', paddingHorizontal: spacingTokens['screen-margin'] },
+  strip: { flexDirection: 'row', paddingHorizontal: spacingTokens['screen-margin'], marginTop: spacingTokens['3'] },
   // Epic 35 review fix: the strip's name is a real (accessible) element, first in the group and drawn at one point out of the layout, because a label on a plain container is
   // never announced on either platform. A screen reader reads it as a heading before the seven days.
   groupName: { position: 'absolute', width: 1, height: 1, opacity: 0 },

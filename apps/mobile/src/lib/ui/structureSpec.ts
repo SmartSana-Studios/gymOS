@@ -29,6 +29,8 @@ export interface ListRowSpec {
   readonly divider: string;
   readonly background: string;
   readonly pressedBackground: string;
+  /** A row inside a card presses to `surface-raised` (the card itself is `surface`). */
+  readonly cardPressedBackground: string;
   /** Story 36.2: the title colour of a disabled row (`text-tertiary`; the meta stays `text-secondary`, it may be the reason). */
   readonly disabledTitle: string;
   readonly icon: IconSize;
@@ -57,6 +59,7 @@ export function listRowSpec(colors: ResolvedColors): ListRowSpec {
       divider: colors.border,
       background: colors.background,
       pressedBackground: colors.surface,
+      cardPressedBackground: colors.surfaceRaised,
       disabledTitle: colors.textTertiary,
       icon: 'md',
       titleType: 'body-strong',

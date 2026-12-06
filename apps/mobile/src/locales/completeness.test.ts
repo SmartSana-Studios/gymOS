@@ -149,6 +149,7 @@ const ENDONYM = 'a language named in its own words';
 
 /** The keys whose French value is allowed to equal the English one, each with the reason. Anything else that matches is English pasted into `fr.json`. */
 const SAME_AS_ENGLISH: Record<string, string> = {
+  'classes.hero.when': FORMAT_ONLY,
   'common.ok': SAME_WORD,
   'phoneInput.countryRow': 'spoken "France plus 237": "plus" is the French word too',
   'profile.languageEn': ENDONYM,

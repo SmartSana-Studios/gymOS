@@ -1155,9 +1155,9 @@ Everything uses logical start and end, never left and right (FR-263): padding, m
 | Language choice | MA-01 | The question | The sign-in photo frame: the app mark and name, the question as an uppercase headline in the device language with the other language under it, one full-width "Continue in ..." button per language, each in its own words; the device's language is filled white |
 | Glyph grid | MA-06 Goal | The selected tile | Sign-up frame; `option-row` grid variant: two columns of large glyph tiles, one selected |
 | Levels | MA-07 Experience | The selected card | Sign-up frame; `option-row` ladder variant: three choice cards, the glyph growing with the level |
-| Summary | MA-08 Plan, MA-13 Plan details | The plan name and price (MA-08), the plan name with its status chip (MA-13) | Label and value rows with dividers, no card |
-| Amount and status timeline | MA-30 Renew, MA-17 Pay for session, MA-14 Receipt | The amount, with state beneath | Type block (amount numeral, state chip), then `timeline` (MA-30, MA-17) or label and value rows (MA-14); never Home's cards |
-| Divided list with summary line | MA-11 History, MA-25 Notifications, MA-26 Workout plan, MA-28 Entries | The title plus one summary line (count, next item, last update) | Title row, one `body` summary line, then plain divided rows; section or date headers |
+| Summary | MA-08 Plan, MA-13 Plan details | The plan name and price (MA-08), the plan name with its status chip (MA-13) | MA-13: a photo card (status as its tag, plan name as its title, the price line under it), then the label and value rows in one `Card` on the margin (2026-12-06). MA-08 keeps its bare rows |
+| Amount and status timeline | MA-30 Renew, MA-17 Pay for session, MA-14 Receipt | The amount, with state beneath | Type block (amount numeral, state chip), then `timeline` (MA-30, MA-17); MA-14 is a plain `surface` card (logo, name, amount, chip) over its label and value rows in a second card (2026-12-06); never Home's photo cards |
+| Divided list with summary line | MA-11 History, MA-25 Notifications, MA-26 Workout plan, MA-28 Entries | The title plus one summary line (count, next item, last update) | MA-26 and MA-28: title row, one `body` summary line, then plain divided rows; section or date headers. MA-11 opens on a photo card (this month's check-ins as the numeral, the last-payment line under it, "View Plan" as a text action below) and MA-25 on a plain `surface` card (the unread count as the numeral and the summary line); both then group their rows one `Card` per month or per day, the hairline running from the content edge to the card's edge (2026-12-06) |
 | Weight line | MA-15 Progress | The weight line (chart) with the current weight in `hero-numeral` as its caption | One hand-drawn line chart, a stat strip, entries and photo timeline below |
 | Badge shelf | MA-21 Badges | The latest badge, large | A featured tile on top, the rest in a two-column grid; locked tiles recede |
 | Celebration full-bleed | MA-20 Milestone | The milestone numeral | Full-bleed `background`, numeral, one line, one button |
@@ -1170,7 +1170,7 @@ Gym identity (FR-261), one placement table (EXPERIENCE per-screen blocks follow 
 |---|---|
 | Home header bar (MA-09) | The member's avatar, then logo 40 and the gym's name (`heading`, wraps), at the start. A gym with no logo, or one that fails to load, shows the name alone |
 | Profile identity block (MA-12) | Name of the member; under it the gym logo at 24 (`avatar.gym-mark-size`) beside the gym name; the plan in a chip below |
-| Payment receipt (MA-14) | Logo and name above the label and value rows |
+| Payment receipt (MA-14) | Logo, name, amount and chip on one `surface` card, then the label and value rows in a second card |
 | Gate screens (MA-31, MA-32) | Logo and name, where the gym's data is available; platform accent |
 | Celebration (MA-20) | Logo (max 120) and name above the numeral; no card |
 | Share image | Logo (max 120) and name only; no GymOS wordmark, no member name |
@@ -1238,7 +1238,7 @@ Row anatomies used by more than one screen (all divided rows, minimum 56, titles
 | Row | Anatomy |
 |---|---|
 | Label and value (MA-08, MA-13, MA-14) | `body-small` `text-secondary` label at the start, `body-strong` value at the end; a long value wraps to a second start-aligned line |
-| Class (MA-16) | Time in `heading` (Barlow, tabular) in a 64-wide start column; `body-strong` name; `body-small` coach and capacity; at the end a `button-compact` (Book, Cancel) or a `status-chip` (Booked success, Full and Cancelled neutral) |
+| Class (MA-16) | Time in `heading` (Barlow, tabular) in a 64-wide start column; `body-strong` name; `body-small` coach and capacity; at the end the compact pill (Book filled in the gym colour, Cancel outlined in the danger colour; 36 high, 48 to touch) or a `status-chip` (Booked success, Full and Cancelled neutral) |
 | History (MA-11) | Date in `body-strong` over time in `body-small` at the start; amount or label in `body-strong` and a `status-chip` at the end; `plan · method` in `body-small` under. Check-in rows have no chip |
 | Notification (MA-25) | The 8-point unread dot at the start edge, then the 36 `notification-icon`; title `body-strong` unread and `body` read (no heavier weight); body `body-small` up to two lines; time in `body-small` at the end of the title line |
 | Workout (MA-26) | Ordinal in `heading`, `body-strong` name, `body-small` sets and reps, coach note and "completed N times, last date" in `body-small` `text-secondary`; at the end a `button-compact` "Mark complete" in its default outline (the filled variant is for at most one action per screen); "Mark all complete" is a `button-tertiary` under the title that wraps below a long plan name |
@@ -1300,7 +1300,8 @@ Row anatomies used by more than one screen (all divided rows, minimum 56, titles
 | Tertiary | No container and no side padding, `accent-text` label, 44 high (its touch target reaches about 10 points past the text on each side), underlined under Increase Contrast; a start-aligned one has its text on the 20 screen margin |
 | Destructive | Transparent with `status-danger-text` outline and label, for log out and cancel booking (`[ASSUMPTION]` cancel booking is destructive; today it is a plain button) |
 | Destructive text action (Delete on MA-28) | `status-danger-text` label with a `trash` glyph, no container, 44 high |
-| Compact (`button-compact`: Book, Cancel, Mark complete, Add photo) | Minimum height 44 (hit area 48 on Android), padding 16, `button` type, default outline like Secondary. Filled variant (`accent-fill`): at most one action per screen, so a list never shows a column of accent pills. Destructive variant: the danger outline |
+| Compact pill (Book, Cancel on Classes, 2026-12-06) | At least 36 high on screen (the label may wrap), 48 to touch, pill radius, uppercase `button` type, no caret, as wide as its word and never under 64; a busy pill keeps its label drawn but invisible under the spinner, so the row does not jump. Book is the gym colour filled, Cancel an outline in the danger colour. The rule below about a column of accent pills no longer holds for Book: a day's rows sit in one card and the pill is small |
+| Compact (`button-compact`: Mark complete, Add photo) | Minimum height 44 (hit area 48 on Android), padding 16, `button` type, default outline like Secondary. Filled variant (`accent-fill`): at most one action per screen, so a list never shows a column of accent pills. Destructive variant: the danger outline |
 
 States for every variant:
 - **Loading:** a spinner inside, width locked.

@@ -318,7 +318,6 @@ describe('no screen adopts the new components in this story (AC 2, AC 4)', () =>
     // Story 37.7: the onboarding plan step's skeleton.
     'components/plan/OnboardingPlanSkeleton.tsx',
     'components/plan/PlanSkeleton.tsx',
-    'components/plan/PlanSummary.tsx',
     // Story 36.2: Profile's error face, skeleton, toast and photo-permission notice.
     'components/profile/ProfileEditSection.tsx',
     'components/profile/ProfileIdentity.tsx',

@@ -90,7 +90,13 @@ export interface ListRowProps {
   accessibilityLabel?: string;
   accessibilityRole?: AccessibilityRole;
   testID?: string;
+  /** Ladder cards (2026-12-06): the row sits inside a `Card`, so it brings the card's own 16 padding at both ends instead of the screen margin, draws no ground of its own
+   * (the card's shows) and presses to `surface-raised`. Its divider still starts at the content edge and runs to the card's edge. A row that does not pass it is unchanged. */
+  inCard?: boolean;
 }
+
+/** The padding of a row inside a card, at both ends. */
+const CARD_INSET = spacingTokens['4'];
 
 const styles = StyleSheet.create({
   outer: { minHeight: 56 },
@@ -133,18 +139,20 @@ interface RowStyleSet {
 }
 
 const rowStyleCache = new WeakMap<ListRowSpec, RowStyleSet>();
+/** The same sets for a row inside a card. */
+const cardRowStyleCache = new WeakMap<ListRowSpec, RowStyleSet>();
 
-function buildRowStyles(spec: ListRowSpec, minHeight: number): RowStyles {
+function buildRowStyles(spec: ListRowSpec, minHeight: number, inCard = false): RowStyles {
   const content: ViewStyle = {
     minHeight,
     paddingVertical: spec.paddingVertical,
-    paddingEnd: spec.insetEnd,
+    paddingEnd: inCard ? CARD_INSET : spec.insetEnd,
     gap: spec.gap,
     borderBottomColor: spec.divider,
   };
   return Object.freeze({
-    rest: [styles.outer, { paddingStart: spec.insetStart, backgroundColor: spec.background }] as const,
-    pressed: [styles.outer, { paddingStart: spec.insetStart, backgroundColor: spec.pressedBackground }] as const,
+    rest: [styles.outer, { paddingStart: inCard ? CARD_INSET : spec.insetStart, backgroundColor: inCard ? 'transparent' : spec.background }] as const,
+    pressed: [styles.outer, { paddingStart: inCard ? CARD_INSET : spec.insetStart, backgroundColor: inCard ? spec.cardPressedBackground : spec.pressedBackground }] as const,
     content: [styles.content, content] as const,
     contentLast: [styles.content, content, styles.noDivider] as const,
     contentStacked: [styles.content, content, styles.stacked] as const,
@@ -152,21 +160,22 @@ function buildRowStyles(spec: ListRowSpec, minHeight: number): RowStyles {
     detail: [styles.content, content, styles.detailWrap] as const,
     detailLast: [styles.content, content, styles.noDivider, styles.detailWrap] as const,
     stackTop: [styles.stackTop, { gap: spec.gap }] as const,
-    bodyPressed: [styles.text, { backgroundColor: spec.pressedBackground }] as const,
+    bodyPressed: [styles.text, { backgroundColor: inCard ? spec.cardPressedBackground : spec.pressedBackground }] as const,
   });
 }
 
 /** Built once per colour set (and once per extra minimum height) and shared by every row, so a long list allocates no style per row. */
-function rowStyles(spec: ListRowSpec, minHeight?: number): RowStyles {
-  let cached = rowStyleCache.get(spec);
+function rowStyles(spec: ListRowSpec, minHeight?: number, inCard = false): RowStyles {
+  const caches = inCard ? cardRowStyleCache : rowStyleCache;
+  let cached = caches.get(spec);
   if (!cached) {
-    cached = Object.freeze({ standard: buildRowStyles(spec, spec.minHeight), taller: new Map<number, RowStyles>() });
-    rowStyleCache.set(spec, cached);
+    cached = Object.freeze({ standard: buildRowStyles(spec, spec.minHeight, inCard), taller: new Map<number, RowStyles>() });
+    caches.set(spec, cached);
   }
   if (minHeight === undefined || !(minHeight > spec.minHeight)) return cached.standard;
   let taller = cached.taller.get(minHeight);
   if (!taller) {
-    taller = buildRowStyles(spec, minHeight);
+    taller = buildRowStyles(spec, minHeight, inCard);
     cached.taller.set(minHeight, taller);
   }
   return taller;
@@ -189,6 +198,7 @@ interface RowBodyProps {
   truncateTitle: boolean;
   stackTrailing: boolean;
   disabled: boolean;
+  inCard: boolean;
 }
 
 function BodyPressable({ press, shared, children }: { press: BodyPress; shared: RowStyles; children: ReactNode }) {
@@ -208,9 +218,9 @@ function BodyPressable({ press, shared, children }: { press: BodyPress; shared: 
   );
 }
 
-function RowBody({ detailRow, title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle, stackTrailing, disabled }: RowBodyProps) {
+function RowBody({ detailRow, title, meta, leading, leadingNumeral, detail, minHeight, bodyPress, icon, value, trailing, showCaret, divider, truncateTitle, stackTrailing, disabled, inCard }: RowBodyProps) {
   const spec = listRowSpec(useTheme().colors);
-  const shared = rowStyles(spec, minHeight);
+  const shared = rowStyles(spec, minHeight, inCard);
   if (detailRow) {
     return (
       <View style={divider ? shared.detail : shared.detailLast}>
@@ -295,7 +305,7 @@ function RowBody({ detailRow, title, meta, leading, leadingNumeral, detail, minH
 type OuterProps = Pick<ListRowProps, 'onPress' | 'accessibilityLabel' | 'accessibilityRole' | 'testID'>;
 
 function PressableRow({ onPress, accessibilityLabel, accessibilityRole, testID, ...body }: RowBodyProps & OuterProps) {
-  const shared = rowStyles(listRowSpec(useTheme().colors));
+  const shared = rowStyles(listRowSpec(useTheme().colors), undefined, body.inCard);
   const focus = useFocusRing({ disabled: body.disabled });
   return (
     <Pressable
@@ -316,7 +326,7 @@ function PressableRow({ onPress, accessibilityLabel, accessibilityRole, testID, 
 }
 
 function StaticRow({ accessibilityLabel, accessibilityRole, testID, ...body }: RowBodyProps & OuterProps) {
-  const shared = rowStyles(listRowSpec(useTheme().colors));
+  const shared = rowStyles(listRowSpec(useTheme().colors), undefined, body.inCard);
   // A row with no control of its own is read as one element (title, meta, value); one that holds a control keeps its parts separate.
   // A row whose text is its own button (Story 35.2) keeps its parts separate too.
   const grouped = (body.trailing === undefined || body.trailing === null) && !body.bodyPress;
@@ -348,6 +358,7 @@ function ListRowBase({
   accessibilityLabel,
   accessibilityRole,
   testID,
+  inCard = false,
 }: ListRowProps) {
   const detailRow = variant === 'detail';
   // A detail row is never pressable: it ignores `onPress`.
@@ -370,6 +381,7 @@ function ListRowBase({
     truncateTitle,
     stackTrailing,
     disabled,
+    inCard,
   };
   return onPress && !bodyPress ? (
     <PressableRow {...body} onPress={onPress} accessibilityLabel={accessibilityLabel} accessibilityRole={accessibilityRole} testID={testID} />

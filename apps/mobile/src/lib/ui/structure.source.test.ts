@@ -103,7 +103,7 @@ describe('ListRow (AC 1)', () => {
     expect(row).toContain('<Text variant="heading" style={styles.leading}>');
     expect(row).toContain('truncate="two-lines"');
     // The default minimum is still the spec's 56, and a taller one comes from a cached set, never a per-row object.
-    expect(row).toContain('buildRowStyles(spec, spec.minHeight)');
+    expect(row).toContain('buildRowStyles(spec, spec.minHeight, inCard)');
     expect(row).toContain('if (minHeight === undefined || !(minHeight > spec.minHeight)) return cached.standard;');
     expect(row).toContain('cached.taller.set(minHeight, taller)');
   });

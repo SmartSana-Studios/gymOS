@@ -23,7 +23,7 @@ type Props = {
   onOpen: (id: string) => void;
 };
 
-/** One payment row (MA-11, UX-DR125): a plain divided `ListRow` that opens the receipt, the amount in `body-strong` and the status chip at the end, the date and time then
+/** One payment row (MA-11, UX-DR125): a divided `ListRow` inside its month's card that opens the receipt, the amount in `body-strong` and the status chip at the end, the date and time then
  * "plan · method" on line two. Memoised, every prop a primitive. A chip sits at the start of its own box, so it goes in a plain box that the row centres. Props only. */
 function HistoryPaymentRowBase({ id, title, meta, chipRole, chipLabel, label, stacked, divider, onOpen }: Props) {
   const open = useCallback(() => onOpen(id), [onOpen, id]);
@@ -32,6 +32,7 @@ function HistoryPaymentRowBase({ id, title, meta, chipRole, chipLabel, label, st
       title={title}
       meta={meta}
       divider={divider}
+      inCard
       stackTrailing={stacked}
       trailing={
         <View style={styles.chip}>

@@ -386,6 +386,12 @@
       "cancelConfirmKeep": "Garder",
       "cancelError": "Impossible d'annuler cette réservation. Réessayez.",
       "refreshError": "Impossible d'actualiser vos réservations. Affichage de la dernière liste chargée."
+    },
+    "hero": {
+      "next": "Votre prochain cours",
+      "when": "{{day}} · {{time}}",
+      "count_one": "{{count}} cours",
+      "count_other": "{{count}} cours"
     }
   },
   "history": {
@@ -423,6 +429,10 @@
       "meta": "{{when}} · {{gym}}",
       "errorLoadTitle": "Impossible de charger vos enregistrements",
       "emptyTitle": "Aucun enregistrement"
+    },
+    "hero": {
+      "checkins_one": "Enregistrement ce mois-ci",
+      "checkins_other": "Enregistrements ce mois-ci"
     }
   },
   "plan": {

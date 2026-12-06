@@ -15,6 +15,7 @@ import {
   notificationIconOf,
   notificationRowLabel,
   notificationsErrorBody,
+  notificationsHero,
   notificationsSummary,
   notificationTypeName,
   unreadCount,
@@ -209,5 +210,21 @@ describe('dayKey and buildNotificationSections', () => {
     const [item] = buildNotificationSections([row('a', iso(2026, 10, 20), { title: '  Votre abonnement expire  ', body: 'Line one\nline two' })], 'fr', t, NOW)[0].data;
     expect(item.title).toBe('  Votre abonnement expire  ');
     expect(item.body).toBe('Line one\nline two');
+  });
+});
+
+describe('the hero card (Ladder cards, 2026-12-06)', () => {
+  const unread = { readAt: null };
+  const read = { readAt: '2026-10-01T00:00:00Z' };
+
+  it('is the unread count with the existing summary sentence', () => {
+    expect(notificationsHero([unread, unread, read], makeT('en'))).toEqual({ count: 2, line: '2 unread' });
+    expect(notificationsHero([unread, read], makeT('fr'))).toEqual({ count: 1, line: '1 non lue' });
+  });
+
+  it('reads 0 and "all caught up" when everything is read, and for an empty list (where the summary alone is null)', () => {
+    expect(notificationsHero([read, read], makeT('en'))).toEqual({ count: 0, line: "You're all caught up" });
+    expect(notificationsHero([], makeT('en'))).toEqual({ count: 0, line: "You're all caught up" });
+    expect(notificationsHero([], makeT('fr'))).toEqual({ count: 0, line: 'Vous êtes à jour' });
   });
 });

@@ -235,7 +235,7 @@ function PlanScreenContent() {
           {state === 'content' && plan ? (
             <>
               <PlanSummary name={plan.planName} status={{ role: STATUS_COLORS[plan.status], label: t(statusLabelKey[plan.status]) }} summary={priceLine(plan, i18n.language, t)} />
-              <DetailRowList rows={rows} />
+              <DetailRowList rows={rows} card />
               {notes.length > 0 ? (
                 <View style={styles.notes}>
                   {notes.map((note) => (

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 
 import { receiptStyles as styles } from '@/components/receipt/receiptStyles';
+import { Card } from '@/components/ui/Card';
 import { AmountText } from '@/components/ui/AmountText';
 import { GymLogo } from '@/components/ui/GymLogo';
 import { StatusChip } from '@/components/ui/StatusChip';
@@ -19,12 +20,12 @@ type Props = {
   status: { role: StatusRole; label: string };
 };
 
-/** MA-14 (UX-DR126, UX-DR184): the gym's logo (unclipped, `surface-raised`, `sm` radius, never recoloured) and name above a type-only amount block on `background` (not the
- * hero module): the amount in `display-numeral` with its unit in `heading` on one line (the 32.3 fit rule, the numeral capped at 130% font scale), and the status chip UNDER
+/** MA-14 (UX-DR126, UX-DR184), in the Ladder look (2026-12-06): one plain `surface` card on the screen margin, no photo (money stays sober): the gym's logo (unclipped,
+ * `surface-raised`, `sm` radius, never recoloured) and name above the amount block: the amount in `display-numeral` with its unit in `heading` on one line (the 32.3 fit rule, the numeral capped at 130% font scale), and the status chip UNDER
  * it. The amount is one accessible element read as a sentence (the label `AmountText` carries since Story 36.11), the chip its own element after it. Props only. */
 export function ReceiptSummary({ gymName, gymLogoUrl, amount, amountSpoken, status }: Props) {
   return (
-    <View style={styles.summary}>
+    <Card style={styles.summary}>
       <View style={styles.identity}>
         <GymLogo uri={gymLogoUrl} size={40} />
         <Text variant="body-strong" style={styles.identityName}>
@@ -37,6 +38,6 @@ export function ReceiptSummary({ gymName, gymLogoUrl, amount, amountSpoken, stat
         ) : null}
         <StatusChip role={status.role} label={status.label} />
       </View>
-    </View>
+    </Card>
   );
 }

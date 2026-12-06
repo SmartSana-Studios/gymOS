@@ -179,3 +179,29 @@ export function paymentRowLabel(amount: string, status: string, meta: string, t:
 export function historyErrorBody(isConnected: boolean, t: HistoryT): string {
   return isConnected ? t('history.errorLoadBody') : t('history.errorLoadOffline');
 }
+
+export interface HistoryHeroView {
+  /** The check-ins loaded for the current calendar month (0 for none). */
+  count: number;
+  /** More pages exist and the oldest loaded row is still this month: draw "20+". */
+  atLeast: boolean;
+  /** The small tag over the numeral: "check-ins this month" (singular for one). */
+  tag: string;
+  /** The last verified payment ("Last payment 25,000 FCFA on 12 Oct"), or null when none is loaded. */
+  line: string | null;
+  /** The whole card as one sentence for a screen reader. */
+  spoken: string;
+}
+
+/**
+ * The hero card of History (Ladder look, 2026-12-06): this month's check-ins as the numeral and the existing last-payment line as its subtitle. An empty check-in list is 0, not
+ * "no summary" (the card always shows, the list below says it is empty). The spoken form reuses the two summary sentences, so a screen reader never reads the numeral alone.
+ */
+export function historyHero(checkIns: readonly HistoryCheckIn[], hasMore: boolean, payments: readonly PaymentListRow[], language: string, t: HistoryT, now: Date = new Date()): HistoryHeroView {
+  const summary = checkInsThisMonth(checkIns, hasMore, now);
+  const count = summary?.count ?? 0;
+  const atLeast = summary?.atLeast ?? false;
+  const line = paymentsSummary(payments, language, t);
+  const spoken = [checkInsSummary(checkIns, hasMore, t, now) ?? t('history.summary.checkins', { count: 0 }), line].filter((part): part is string => part !== null).join('. ');
+  return { count, atLeast, tag: t('history.hero.checkins', { count }), line, spoken };
+}
