@@ -755,6 +755,7 @@ components:
     foreground: '{colors.text-primary-dark}'
     lit-day: '{colors.accent-fill-dark}'
     logo-max: 120px
+    brand-icon: 20px # the GymOS app icon in the footer (fix pass 2026-12-15)
     numeral-type: '{typography.celebration-numeral}'
   banner:
     background: '{colors.status-warning-tint}'
@@ -1172,7 +1173,7 @@ Gym identity (FR-261), one placement table (EXPERIENCE per-screen blocks follow 
 | Payment receipt (MA-14) | Logo, name, amount and chip on one `surface` card, then the label and value rows in a second card |
 | Gate screens (MA-31, MA-32) | Logo and name, where the gym's data is available; platform accent |
 | Celebration (MA-20) | Logo (max 120) and name above the numeral; no card |
-| Share image | Logo (max 120) and name only; no GymOS wordmark, no member name |
+| Share image | The gym's logo (max 120) and name at the top; the GymOS mark (the app icon at 20 and the word "GymOS") once, in a footer; no member name (owner, 2026-12-15: "its our brand, people have to see it") |
 | Everything else | None. The platform shell (MA-01 to MA-08, auth, launch) never shows gym identity because it runs before a gym is known; MA-01 shows the app's own mark and name |
 
 Offline, loading, empty and error states are part of every screen's spec (FR-256). No screen renders blank: loading uses skeletons shaped like the final layout (see Skeleton); errors use a heading, one sentence and a retry button (see Error face).
@@ -1404,7 +1405,7 @@ The bar mirrors with the system layout direction. `[NOTE FOR UX]` Whether the ic
 
 **Celebration.** Full-bleed `background`, no card. Gym logo (max 120) and name, then `celebration-numeral` in `text-primary` counting up over `duration-count-up`, one line, one primary button. The backdrop (Imagery 2; since 2026-12-06 the bundled `sprint` photo, not a duotone) sits under a 75% `celebration-scrim` (`background` at 75%), so the image reads as a faint texture. The scrim values are the tokens (`rgba(250,250,247,0.75)` light, `rgba(10,15,23,0.75)` dark), not exactly `background`. Worst case for the `sprint` photo, whose pixels are not measured, is a pixel at the far end of its range under the scrim: composite = 0.75 x scrim + 0.25 x pixel. Dark over a pure white pixel: (71.25, 75, 81), luminance 0.0698; `text-primary` (0.9204) gives (0.9204 + 0.05) / (0.0698 + 0.05) = 8.10, `text-secondary` and the gym name (0.3695) give 0.4195 / 0.1198 = 3.50. Light over a pure black pixel: (187.5, 187.5, 185.25), luminance 0.4989; `text-primary` (0.0139) gives 0.5489 / 0.0639 = 8.59, `text-secondary` and the gym name (0.0872) give 0.5489 / 0.1372 = 4.00. So `text-primary` (numeral, headline, sub line, button label) holds 4.5 at the extremes, while `text-secondary` (the gym name and the unit label) holds it only when the photo's pixels under it are not at the extreme: the 3.50 and 4.00 are bounds, not measurements, and a check on a phone with the real photo is still owed. Enter fades over `duration-base`. No confetti, no sound. Reserved mascot slots stay zero-height. The primary is the `pill-button` (Share, or Keep going when sharing is unavailable); Keep going beside Share, the share error's Try again and See your badges are tertiary text actions (the share Try again was a secondary button before 2026-12-06).
 
-**Share image.** 1080 by 1920, built on the device, fixed dark (`background-dark`, `text-primary-dark`) in both themes, gym logo (max 120) and name, the milestone numeral in `celebration-numeral`, lit days in the gym's accent as adjusted for the dark theme (the platform value `accent-fill-dark` when no gym colour exists), regardless of the device theme. In Arabic the milestone line reads right to left and aligns to the start; the logo and numeral stay centred. No GymOS wordmark, no member name, no other member data.
+**Share image.** 1080 by 1920, built on the device, fixed dark (`background-dark`, `text-primary-dark`) in both themes, gym logo (max 120) and name, the milestone numeral in `celebration-numeral`, lit days in the gym's accent as adjusted for the dark theme (the platform value `accent-fill-dark` when no gym colour exists), regardless of the device theme. In Arabic the milestone line reads right to left and aligns to the start; the logo and numeral stay centred. A footer closes the image with the GymOS mark: the app icon at 20 pt beside the word "GymOS" in `label` and `text-primary-dark`, centred, once, with 12 pt above it; the word is a brand name and is not translated, and its 32 pt is taken off the logo's room. No member name, no other member data.
 
 **Banner.** Inline under the title row, never over content, never a toast: `status-warning-tint` background with `status-warning-text` for offline and pending, `status-info-tint` and `status-info-text` for notices, `md` radius, padding 12 by 16, a 20-point glyph, `body-small` text. Persistent until the condition ends or the member taps "Got it" (tertiary button).
 

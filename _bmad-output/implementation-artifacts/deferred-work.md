@@ -3269,3 +3269,12 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-ladder-card-bodies-workout-progress-leaderboard-celebration-gates.md`
   summary: Workout's numeral counts exercises completed at least once ever, not this week or this session, so a recurring plan the member has done before stays at full ("4/4") and the numeral stops telling them what is left.
   evidence: `lib/workoutPlanView.ts` `workoutHero`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`
+  summary: Entries (`app/progress/entries.tsx`) showed no Delete pill on any row on the owner's phone (Expo Go, 2026-12-15); the code gives every row a compact outlined danger `PillButton`, so something hides or restyles it on the device. Needs the owner's photo or whether an offline banner showed, then a fix.
+  evidence: `components/progress/ProgressEntryListRow.tsx`, `components/ladder/PillButton.tsx` (disabled state drops to the raised fill and tertiary text), `lib/progressEntriesView.ts` `deleteStateOf`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`
+  summary: Owner rule (2026-12-15): every photo with a person must show Black Americans. The five bundled preview photos with people (press, back, ropes, sprint, headphones) do not; replacements are needed with a model release (CC0 alone gives none), and `photos.ts`, `CREDITS.md` and the Celebration backdrop (`sprint`) move together. Before any store build.
+  evidence: `apps/mobile/assets/photos-preview/CREDITS.md`, `components/ladder/photos.ts`, `components/celebrationBackdropImage.ts`.
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`
+  summary: Still open for the owner from the phone QA: what "done" means in the Workout numeral (it counts exercises completed at least once ever, so a recurring plan stays full) and the one-weight since-start line on Progress; also the 200% text-size check on Workout, Progress, Entries and the receipt.
+  evidence: `lib/workoutPlanView.ts` `workoutHero`, `lib/progressView.ts`.
