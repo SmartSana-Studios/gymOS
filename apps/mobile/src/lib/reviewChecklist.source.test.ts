@@ -393,7 +393,7 @@ describe('review checklist: deferred and verified in code', () => {
     }
   });
 
-  it('lists the four unverified existing behaviours with a recorded status and a way to review each', () => {
+  it('lists the unverified existing behaviours (seven rows) with a recorded status and a way to review each', () => {
     for (const name of ['Session-expired redirect', 'Offline cold launch', 'Neutral suspended wording on MA-10', 'Neutral suspended wording on MA-16', 'Neutral suspended wording on MA-26', 'Neutral suspended wording on MA-17 and MA-30', 'MA-29 offline banner']) {
       const row = rows.find((candidate) => candidate[0].startsWith(name));
       expect(row, name).toBeDefined();
