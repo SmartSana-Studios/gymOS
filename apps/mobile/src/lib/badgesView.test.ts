@@ -31,6 +31,7 @@ import {
   buildSheetView,
   clearBadgesCache,
   badgesRowTitle,
+  badgeStripGlyphs,
   earnedCount,
   lockedLine,
   parseStoredBadges,
@@ -40,6 +41,11 @@ import {
   resolveShelfLoad,
   rowsForMember,
   shouldResetShelf,
+  STRIP_GAP,
+  stripContentWidth,
+  STRIP_MEDAL_MAX,
+  STRIP_MEDAL_MIN,
+  stripMedalSize,
   writeBadgesCache,
   type ShelfLoad,
   type ShelfResult,
@@ -441,5 +447,34 @@ describe('the screen files', () => {
     expect(hook).toContain('writeBadgesCache(userId, gymId, result.badges)');
     expect(hook).not.toMatch(/react-query|useQuery/);
     expect(read('app/badges.tsx')).toContain('<RefreshControl');
+  });
+});
+
+describe('the Streak tab badge strip', () => {
+  it('shows nothing while the rows are unknown, else the five badges in shelf order with their earned flag', () => {
+    expect(badgeStripGlyphs(null)).toEqual([]);
+    expect(badgeStripGlyphs(SHELF).map((m) => [m.code, m.earned])).toEqual([
+      ['first_visit', true],
+      ['visits_7', true],
+      ['visits_30', false],
+      ['visits_100', false],
+      ['four_weeks', false],
+    ]);
+    expect(badgeStripGlyphs(NEW_MEMBER).every((m) => !m.earned)).toBe(true);
+    expect(badgeStripGlyphs(SHELF).map((m) => m.glyph)).toEqual(['flag', 'star', 'medal', 'trophy', 'shield']);
+  });
+
+  it('is in shelf order whatever order the rows arrive in', () => {
+    expect(badgeStripGlyphs([...SHELF].reverse()).map((m) => m.code)).toEqual(['first_visit', 'visits_7', 'visits_30', 'visits_100', 'four_weeks']);
+  });
+
+  it('a medal is 44 from 360 wide, 41 at 320, 35 at 290, and five medals with their gaps always fit the content width above the floor', () => {
+    const content = stripContentWidth;
+    expect(content(360)).toBe(360 - 2 * 20 - 2 * 16);
+    expect(stripMedalSize(content(360))).toBe(STRIP_MEDAL_MAX);
+    expect(stripMedalSize(content(320))).toBe(41);
+    expect(stripMedalSize(content(290))).toBe(35);
+    expect(stripMedalSize(10)).toBe(STRIP_MEDAL_MIN);
+    for (const width of [290, 320, 360, 430]) expect(5 * stripMedalSize(content(width)) + 4 * STRIP_GAP).toBeLessThanOrEqual(content(width));
   });
 });

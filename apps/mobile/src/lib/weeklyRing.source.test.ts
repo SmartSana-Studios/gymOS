@@ -633,16 +633,17 @@ describe('placement and registration', () => {
     expect(group).toContain('<Stack.Screen name="leaderboard" />');
   });
 
-  it('the Streak tab (Story 31.4) orders ring section, Leaderboard card, calendar panel, Badges row, and the card opens /leaderboard', () => {
+  it('the Streak tab (Story 31.4) orders ring section, badge strip, calendar panel, Leaderboard card, and the card opens /leaderboard', () => {
     const hub = stripped('app/(tabs)/streak/index.tsx');
     const ring = hub.indexOf('<WeeklyRingSection');
     const card = hub.indexOf('<LeaderboardHomeCard');
     const panel = hub.indexOf('<CalendarPanel');
     const badges = hub.indexOf("router.push('/badges')");
     expect(ring).toBeGreaterThan(-1);
-    expect(card).toBeGreaterThan(ring);
-    expect(panel).toBeGreaterThan(card);
-    expect(badges).toBeGreaterThan(panel);
+    // 2026-12-15 (owner): the badges and the calendar are among the first things, the standing row follows them.
+    expect(badges).toBeGreaterThan(ring);
+    expect(panel).toBeGreaterThan(badges);
+    expect(card).toBeGreaterThan(panel);
     expect(hub).toMatch(/onPress=\{\(\) => router\.push\('\/leaderboard'\)\}/);
     // Home keeps neither section: one streak line between the hero and the Rewards card.
     const home = stripped('app/(tabs)/index.tsx');

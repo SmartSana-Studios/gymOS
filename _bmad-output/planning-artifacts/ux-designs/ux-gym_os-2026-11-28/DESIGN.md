@@ -661,6 +661,17 @@ components:
     silhouette-color: '{colors.text-secondary}'
     gym-mark-size: 24px, beside the gym name on Profile
     gym-mark-radius: '{rounded.sm}'
+  badge-strip:
+    background: '{colors.surface}'
+    border: '{colors.border}'
+    radius: '{rounded.lg}'
+    padding: 16px
+    medal-size-max: 44px
+    medal-size-min: 32px
+    medal-gap-min: 10px
+    earned-medal: '{colors.accent-fill}'
+    earned-glyph: '{colors.on-accent}'
+    locked-medal-border: '{colors.border}'
   calendar-day-cell:
     hit-width: 44px
     hit-height: 44px
@@ -1396,6 +1407,8 @@ The bar mirrors with the system layout direction. `[NOTE FOR UX]` Whether the ic
 | pending | Today, 2-point dashed `border-strong` ring: a queued offline visit |
 | selected | The tapped day: a `border` circle behind the numeral; on a visit day a 2-point `on-accent` ring 3 points inside the circle |
 | future | Numeral `text-tertiary`, no ring, no fill, not tappable |
+
+**Badge strip** (`badge-strip`; MA-24, 2026-12-15). One card in place of the plain "5 of 5 badges" list row: `surface`, 1 `border`, `lg` radius, 16 inside, pressed fill `surface-raised`, side margins `screen-margin` (20). First line: the count sentence in `body-strong` and a `caret-right` in `text-secondary` at the end. Under it five round medals in shelf order (first visit, 7, 30, 100, four weeks), `space-between` across the card. A medal is as large as fits five with at least 10 between them: 44 from 360 wide, 41 at 320, 35 at 290, never below 32. An earned medal is a solid `accent-fill` circle with its glyph (24) in `on-accent`; a badge still to earn is a 1 `border` circle with the glyph in `text-secondary`, never a padlock. The medals are decoration, hidden from assistive technology; the card is one button with the count as its label and opens the shelf (MA-21). While the badges are not known only the first line shows.
 
 **Streak chip and Shield chip.** 36 minimum-height pills on `surface` with a `border` hairline, `body-small-strong` text. The streak chip carries a `flame` glyph in `accent-fill` (progress). The Shield chip carries a `shield` glyph in `text-secondary`, has a 44 hit area and opens `sheet-shield`. Neither is drawn at zero.
 

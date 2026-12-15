@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { IconName } from '@/constants/icons';
+import { spacingTokens } from '@/constants/tokens';
 
 import { formatDayMonth, type TFn } from '@/lib/weeklyGoalSheet';
 import { BADGE_CODES, isBadgeCode, type BadgeCode, type BadgeRow } from '@/lib/badgeCodes';
@@ -193,6 +194,33 @@ export function badgesRowTitle(rows: readonly BadgeRow[] | null, t: TFn): string
   if (!rows) return t('engage.profile.badges.row');
   const earned = earnedCount(rows);
   return earned > 0 ? t('engage.streak.badgesRow.some', { n: earned, count: earned, total: rows.length }) : t('engage.streak.badgesRow.none');
+}
+
+/** Streak tab badge strip (2026-12-15): the five badges as medals in one row, in shelf order, earned or not. Rows unknown (loading, or none): no medals, the title only. */
+export interface BadgeStripGlyph {
+  code: BadgeCode;
+  glyph: IconName;
+  earned: boolean;
+}
+export function badgeStripGlyphs(rows: readonly BadgeRow[] | null): BadgeStripGlyph[] {
+  if (!rows) return [];
+  return BADGE_CODES.map((code) => ({ code, glyph: badgeGlyph(code), earned: rows.some((row) => row.code === code && row.earned) }));
+}
+
+/** The medal's diameter: as large as fits five in the card's content width with a 10 pt minimum gap, 44 at most (the hit area is the whole card), never below 32.
+ * 44 from 360 wide, 41 at 320, 35 at 290. */
+export const STRIP_GAP = 10;
+export const STRIP_MEDAL_MAX = 44;
+export const STRIP_MEDAL_MIN = 32;
+/** The card's content width on a window of `windowWidth`: minus the screen margin on each side and the card's 16 pt inset on each side. The component and the tests both read it. */
+export const STRIP_MARGIN = spacingTokens['screen-margin'];
+export const STRIP_CARD_INSET = spacingTokens['4'];
+export function stripContentWidth(windowWidth: number): number {
+  return windowWidth - 2 * STRIP_MARGIN - 2 * STRIP_CARD_INSET;
+}
+export function stripMedalSize(contentWidth: number): number {
+  const fit = Math.floor((contentWidth - (BADGE_CODES.length - 1) * STRIP_GAP) / BADGE_CODES.length);
+  return Math.max(STRIP_MEDAL_MIN, Math.min(STRIP_MEDAL_MAX, fit));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------

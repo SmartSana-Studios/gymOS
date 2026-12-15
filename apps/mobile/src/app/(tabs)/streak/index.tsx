@@ -6,10 +6,10 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AppHeader } from '@/components/ladder/AppHeader';
 import { CalendarPanel } from '@/components/CalendarPanel';
+import { BadgeStrip } from '@/components/BadgeStrip';
 import { LeaderboardHomeCard } from '@/components/LeaderboardHomeCard';
 import { StreakToast } from '@/components/StreakToast';
 import { ThemedView } from '@/components/themed-view';
-import { ListRow } from '@/components/ui/ListRow';
 import { RefreshRow } from '@/components/ui/RefreshRow';
 import { Text } from '@/components/ui/Text';
 import { WeeklyRingSection } from '@/components/WeeklyRingCard';
@@ -21,7 +21,7 @@ import { useFocusToast } from '@/hooks/use-focus-toast';
 import { useHomeEngagement } from '@/hooks/use-home-engagement';
 import { useHomeLeaderboard } from '@/hooks/use-home-leaderboard';
 import { useSession } from '@/hooks/use-session';
-import { badgesRowTitle, profileBadgesValue } from '@/lib/badgesView';
+import { badgesRowTitle, badgeStripGlyphs, profileBadgesValue } from '@/lib/badgesView';
 import { useEngagementGate } from '@/lib/engagementGate';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { buildStreakHero } from '@/lib/streakHero';
@@ -113,11 +113,13 @@ export default function StreakScreen() {
             )}
           </View>
 
-          {gate === 'on' && <LeaderboardHomeCard view={leaderboardView} onPress={() => router.push('/leaderboard')} onRetry={retryLeaderboard} />}
+          {gate === 'on' && (
+            <BadgeStrip title={badgesRowTitle(badgeRows, t)} glyphs={badgeStripGlyphs(badgeRows)} accessibilityLabel={badgesLabel} onPress={() => router.push('/badges')} />
+          )}
 
           {gate === 'on' && <CalendarPanel view={calendar.view} refresh={calendar.refresh} shift={calendar.shift} selectDay={calendar.selectDay} hideAtRiskHint={ringShowsHint} inset={spacingTokens['screen-margin']} />}
 
-          {gate === 'on' && <ListRow title={badgesRowTitle(badgeRows, t)} caret onPress={() => router.push('/badges')} accessibilityLabel={badgesLabel} />}
+          {gate === 'on' && <LeaderboardHomeCard view={leaderboardView} onPress={() => router.push('/leaderboard')} onRetry={retryLeaderboard} />}
 
           {gate === 'on' && (
             <View style={styles.margin}>

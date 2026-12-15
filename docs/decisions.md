@@ -4,6 +4,14 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-15 — The Streak tab: a badge strip and the calendar come first
+
+The owner, at the phone QA: the badges section was "down there, just odd, meanwhile it is something important", and the calendar must be "equally seen amongst the first things". Cause, read from the code: the tab ended with the streak card, the one-line leaderboard row, the calendar, and then the badges as a plain list row ("5 of 5 badges ›") just above Refresh, so the reward looked like a settings line and the calendar sat below a row nobody needs first.
+
+**Decision (owner chose the strip; the order is mine).** The plain row is now a card, `BadgeStrip`: the count sentence and a caret, and under it the five badges as round medals (earned: solid accent circle with its glyph; to earn: a 1 pt border circle, never a padlock). One button, the count is its label, it opens the shelf; the medals are decoration. Order on the tab: the streak and week block, the badge strip, the calendar, the leaderboard row, Refresh. The leaderboard row moved from first below the hero to below the calendar: it is one line of text, the other two are what a member looks at. Pure helpers `badgeStripGlyphs` and `stripMedalSize` (44 from 360 wide, 41 at 320, 35 at 290, floor 32) are unit-tested; the section order is pinned in two source tests. Only the Streak tab changed: the Badges screen (MA-21), the Profile row and Home are untouched, and `badgesRowTitle` and every word are as before.
+
+**Not seen on a device by me** (web render only); the owner was testing on the phone. The hero block above is still tall, so on a small phone the strip starts at the bottom of the first screen and the calendar one scroll below; moving the calendar above the strip, or shortening the hero, are the next options if that is not enough.
+
 ## 2026-12-15 — The month grid is redrawn: circles and bands, no boxes
 
 The owner called the calendar "bizarre" at the phone QA. Cause, read from the code: every day was a 40 pt outlined rounded square, and a cell could carry a check, a clock, a star or a shield in its corners, a solid, a dashed or a pulsing outline, and a ring 3 pt outside when tapped: up to forty boxes with marks at once. Redrawn from Mobbin examples (Liven, Future Pro: plain numerals and a solid circle only on a workout day; Duolingo: consecutive days joined as a band; Pliability: a soft selected day; Centr: a mark under the numeral) after the owner said "decide what is best and beautiful". Scope: the month grid on the Calendar screen and the Streak tab (`CalendarDayCell`, `CalendarGrid`, `CalendarPanel`, `lib/calendarLayout.ts`); the Classes day strip and `lib/calendarView.ts` (every state and word) are untouched.

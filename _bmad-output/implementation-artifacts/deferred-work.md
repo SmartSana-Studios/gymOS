@@ -3291,3 +3291,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-calendar-month-grid-redesign.md`
   summary: `lib/calendarView.ts` still emits `glyph: 'check'` and `'clock'` on calendar cells, and the cell no longer draws either.
   evidence: the month-grid redesign (2026-12-15) left the view model untouched by design; the field and its doc comments are dead data until a story retires them (and the tests that read it).
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-streak-badge-strip-and-section-order.md`
+  summary: The Streak tab badge strip's caret (`caret-right`) does not mirror in right-to-left, and its earned/locked medal style is pinned only by source text (the repo has no component render harness).
+  evidence: the old plain ListRow had the same fixed caret and no caret in the app mirrors; a render harness would settle the second point.

@@ -560,13 +560,26 @@ describe('the Streak tab standing, calendar block, badges row and section order 
   const panel = stripComments(source('components/CalendarPanel.tsx'));
   const row = stripComments(source('components/ui/ListRow.tsx'));
 
-  it('the sections come in order: hero block, standing row, calendar block, badges row, Refresh row', () => {
-    const order = ['<WeeklyRingSection', '<LeaderboardHomeCard', '<CalendarPanel', '<ListRow title={badgesRowTitle(badgeRows, t)}', '<RefreshRow'];
+  it('the badge strip is one card button with round medals: accent fill when earned, a 1 pt border when not, decoration hidden from assistive technology', () => {
+    const strip = stripComments(source('components/BadgeStrip.tsx'));
+    expect(strip).toContain("accessibilityRole=\"button\"");
+    expect(strip).toContain('accessibilityLabel={accessibilityLabel}');
+    expect(strip).toContain('borderRadius: radiusTokens.full');
+    expect(strip).toContain('medal.earned ? { backgroundColor: accent.fill } : { borderWidth: 1, borderColor: theme.colors.border }');
+    expect(strip).toContain('tint={accent.onAccent}');
+    expect((strip.match(/importantForAccessibility="no-hide-descendants"/g) ?? []).length).toBe(2);
+    expect(strip).toContain('stripMedalSize(stripContentWidth(width))');
+    expect(strip).not.toMatch(/\b(marginLeft|marginRight|paddingLeft|paddingRight|left|right):/);
+  });
+
+  it('the sections come in order: hero block, badge strip, calendar block, standing row, Refresh row', () => {
+    const order = ['<WeeklyRingSection', '<BadgeStrip', '<CalendarPanel', '<LeaderboardHomeCard', '<RefreshRow'];
     const at = order.map((piece) => screen.indexOf(piece));
     expect(at.every((index) => index > 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     // Each section sits behind the gate (the Refresh row inside a wrapper).
-    for (const piece of order.slice(1, 4)) expect(screen).toContain(`{gate === 'on' && ${piece}`);
+    for (const piece of [order[2], order[3]]) expect(screen).toContain(`{gate === 'on' && ${piece}`);
+    expect(screen).toMatch(/\{gate === 'on' && \(\s*<BadgeStrip /);
     expect(screen).toMatch(/\{gate === 'on' && \(\s*<View style=\{styles\.margin\}>\s*<RefreshRow/);
   });
 
@@ -594,8 +607,8 @@ describe('the Streak tab standing, calendar block, badges row and section order 
     expect(screen).toContain('gap: Spacing.three');
   });
 
-  it('the badges row is a ListRow with a caret that opens /badges and keeps today\'s "Badges, 2 of 5" label', () => {
-    expect(screen).toContain('caret onPress={() => router.push(\'/badges\')} accessibilityLabel={badgesLabel}');
+  it('the badge strip opens /badges and keeps today\'s "Badges, 2 of 5" label', () => {
+    expect(screen).toContain('accessibilityLabel={badgesLabel} onPress={() => router.push(\'/badges\')}');
     expect(screen).toContain("`${t('engage.profile.badges.row')}, ${badgesValue}`");
   });
 
