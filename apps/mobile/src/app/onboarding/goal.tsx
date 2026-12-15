@@ -65,7 +65,7 @@ export default function GoalScreen() {
   return (
     <StepScreen
       photo={PHOTOS.sprint}
-      onBack={() => router.back()}
+      onBack={router.canGoBack() ? () => router.back() : undefined}
       progress={<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />}
       title={question}
       titleRef={titleRef}

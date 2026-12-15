@@ -370,7 +370,9 @@ describe('Language and phone (Story 37.1)', () => {
     expect(layout).toContain("router.replace(language === null ? '/onboarding/language' : '/onboarding/phone');");
     expect(layout).toContain("pathname.startsWith('/onboarding/experience') && goal === null");
     expect(layout).toContain("pathname.startsWith('/onboarding/plan') && experienceLevel === null");
-    expect(layout).toContain('}, [pathname, language, phone, otpVerified, goal, experienceLevel, router]);');
+    // Fix pass 2026-12-15: the guard reads `verified` (the progress flag or a live session), so a signed-in member is not bounced for a flag that has not landed yet.
+    expect(layout).toContain('}, [pathname, language, phone, verified, goal, experienceLevel, router]);');
+    expect(layout).toContain('const verified = otpVerified || userId !== null;');
     expect(layout).toContain('const reduceMotion = useReduceMotion();');
     expect(layout).toContain("<Stack screenOptions={{ headerShown: false, animation: reduceMotion ? 'fade' : 'default' }}>");
     expect(layout).toContain('<Stack.Screen name="lockout" options={{ gestureEnabled: false }} />');
@@ -892,7 +894,7 @@ describe('Profile step and step progress (Story 37.5)', () => {
 
   it('the write goes to users and never to members, and the only navigation is the replace to goal and the back control', () => {
     expect(screen).not.toMatch(/from\('members'\)/);
-    expect([...screen.matchAll(/router\.(\w+)\(/g)].map((m) => m[1]).sort()).toEqual(['back', 'replace']);
+    expect([...screen.matchAll(/router\.(\w+)\(/g)].map((m) => m[1]).sort()).toEqual(['back', 'canGoBack', 'replace']);
     expect(screen).toContain('const canContinue = name.trim().length > 0 && !submitting;');
   });
 
@@ -942,7 +944,8 @@ describe('Profile step and step progress (Story 37.5)', () => {
   it('the screen is a sign-up step with the back control, the step progress, its title and Continue pinned, and applies no inset or scroll of its own', () => {
     expect(screen).toContain('<StepScreen');
     expect(screen).toContain('photo={PHOTOS.press}');
-    expect(screen).toContain('onBack={() => router.back()}');
+    // Fix pass 2026-12-15: drawn only where there is a step behind it (a member who entered from the gate has none).
+    expect(screen).toContain('onBack={router.canGoBack() ? () => router.back() : undefined}');
     expect(screen).toContain('progress={<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />}');
     expect(screen).toContain("title={t('onboarding.profile.title')}");
     expect(screen).toContain("action={<PillButton flush label={t('common.continue')} disabled={!canContinue} loading={submitting} onPress={handleContinue} />}>");
@@ -1053,7 +1056,7 @@ describe('Goal and experience steps (Story 37.6)', () => {
     expect(goal).toContain("router.push('/onboarding/experience');");
     expect(goal).toContain("<PillButton flush label={t('common.continue')} disabled={goal === null} onPress={handleContinue} />");
     expect(goal).not.toMatch(/router\.replace/);
-    expect([...goal.matchAll(/router\.(\w+)\(/g)].map((m) => m[1]).sort()).toEqual(['back', 'push']);
+    expect([...goal.matchAll(/router\.(\w+)\(/g)].map((m) => m[1]).sort()).toEqual(['back', 'canGoBack', 'push']);
   });
 
   it('experience keeps its constants, its context, its push (never a replace) and Continue disabled until a level is set, as the same text', () => {
@@ -1082,7 +1085,8 @@ describe('Goal and experience steps (Story 37.6)', () => {
   it('both screens are sign-up steps with the back control, the step progress, a title that takes focus and Continue pinned, and apply no inset or scroll of their own', () => {
     for (const [name, code] of [['goal', goal], ['experience', experience]] as const) {
       expect(code, name).toContain('<StepScreen');
-      expect(code, name).toContain('onBack={() => router.back()}');
+      // Goal can be a member's first visible step after the gate (fix pass 2026-12-15), so its arrow is drawn only where there is a step behind it; experience is always pushed from goal.
+      expect(code, name).toContain(name === 'goal' ? 'onBack={router.canGoBack() ? () => router.back() : undefined}' : 'onBack={() => router.back()}');
       expect(code, name).toContain('progress={<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />}');
       expect(code, name).toContain("const question = t('onboarding." + name + ".title');");
       expect(code, name).toContain('title={question}');

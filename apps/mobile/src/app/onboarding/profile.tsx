@@ -165,7 +165,8 @@ export default function ProfileScreen() {
   return (
     <StepScreen
       photo={PHOTOS.press}
-      onBack={() => router.back()}
+      // A member who entered here from the gate has nothing behind this step (fix pass 2026-12-15), so the arrow is drawn only where it can go back.
+      onBack={router.canGoBack() ? () => router.back() : undefined}
       progress={<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />}
       title={t('onboarding.profile.title')}
       action={<PillButton flush label={t('common.continue')} disabled={!canContinue} loading={submitting} onPress={handleContinue} />}>

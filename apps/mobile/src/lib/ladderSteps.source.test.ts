@@ -253,7 +253,9 @@ describe('the four steps: progress, back, logic and what each may not hold', () 
     for (const screen of [profile, goal, experience, plan]) {
       const tag = openingTag(screen, 'StepScreen');
       expect(propValue(tag, 'progress')).toBe('<ProgressSteps totalSteps={TOTAL_STEPS} currentStep={CURRENT_STEP} />');
-      expect(propValue(tag, 'onBack')).toBe('() => router.back()');
+      // Fix pass 2026-12-15: profile and goal can be a member's first visible step after the gate, so their arrow is drawn only where there is a step behind it.
+      const firstVisible = screen === profile || screen === goal;
+      expect(propValue(tag, 'onBack')).toBe(firstVisible ? 'router.canGoBack() ? () => router.back() : undefined' : '() => router.back()');
       expect(screen).not.toMatch(/ScrollView|KeyboardAvoidingView|useSafeAreaInsets|accessibilityLiveRegion|stepIndicator/);
     }
     for (const screen of [goal, experience]) expect(screen).not.toContain('opacity');
@@ -272,7 +274,7 @@ describe('the four steps: progress, back, logic and what each may not hold', () 
       expect(screen).toContain(context);
       expect(screen).toContain(`router.push('${next}');`);
       expect(screen).toContain(`<PillButton flush label={t('common.continue')} disabled={${value} === null} onPress={handleContinue} />`);
-      expect(routerCalls(screen)).toEqual(['back', 'push']);
+      expect(routerCalls(screen)).toEqual(screen === goal ? ['back', 'canGoBack', 'push'] : ['back', 'push']);
     }
   });
 

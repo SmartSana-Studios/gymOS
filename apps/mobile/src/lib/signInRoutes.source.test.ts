@@ -232,8 +232,9 @@ describe('the onboarding group is closed to a member whose sign-up is finished',
     expect(all).toContain('app/(tabs)/profile.tsx');
     const found = all
       .filter((rel) => !rel.startsWith('app/onboarding/'))
-      // lib/otpView.ts names the two steps the code screen, inside onboarding, opens.
-      .filter((rel) => rel !== 'lib/otpView.ts')
+      // lib/otpView.ts names the two steps the code screen, inside onboarding, opens; lib/signedInEntry.ts (fix pass 2026-12-15) names the same two steps, and the group root and the
+      // language and phone steps it moves a signed-in member away from, for the onboarding layout. Both are read only by app/onboarding.
+      .filter((rel) => rel !== 'lib/otpView.ts' && rel !== 'lib/signedInEntry.ts')
       .flatMap((rel) => [...source(rel).matchAll(/['"`]\/onboarding\/[^'"`]*['"`]/g)].map((match) => `${rel} ${match[0]}`))
       .filter((line) => !line.endsWith("'/onboarding/language'"));
     expect(found).toEqual([]);
