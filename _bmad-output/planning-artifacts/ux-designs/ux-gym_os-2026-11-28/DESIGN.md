@@ -666,9 +666,13 @@ components:
     hit-height: 44px
     visual-size: 40px
     column-gap: 3px
-    radius: '{rounded.sm}'
+    radius: '{rounded.full}'
+    row-gap: 6px
     numeral-type: '{typography.body-small-strong}'
     lit-background: '{colors.accent-fill}'
+    selected-background: '{colors.border}'
+    selected-ring-on-lit: '{colors.on-accent}'
+    mark-size: 10px, one mark under the numeral, drawn from a 36px cell
     lit-foreground: '{colors.on-accent}'
     today-outline: '{colors.text-primary}'
     at-risk-outline: '{colors.status-warning-fill}'
@@ -676,9 +680,6 @@ components:
     pending-outline: '{colors.border-strong}'
     pending-outline-width: 2px dashed
     future-foreground: '{colors.text-tertiary}'
-    glyph-star: 14px
-    glyph-shield: 12px
-    glyph-clock: 12px
     mini-size: 28px
     pulse: '{motion.duration-pulse}'
   streak-chip:
@@ -933,7 +934,7 @@ Every colour role has a dark and a light value in the frontmatter. Components re
 | Tab bar (selected icon, label, Android indicator) | `accent-fill`, `accent-text`, `on-accent` | Selection |
 | Input focus border, filled OTP box | `accent-fill` | Selection (the focus ring is `text-primary`, see Components) |
 | Leaderboard own row | `accent-fill` border plus `accent-muted` wash, content `text-primary` | Selection ("this is you") |
-| Step-progress, loyalty segments, Streak week bars, lit week-strip day and today's border, Profile stat rings, lit calendar cell, milestone cell, streak flame glyph, earned badge border and check, weight line and dots | `accent-fill` | Progress |
+| Step-progress, loyalty segments, Streak week bars, lit week-strip day and today's border, Profile stat rings, lit calendar day and band, milestone day, streak flame glyph, earned badge border and check, weight line and dots | `accent-fill` | Progress |
 | Notification icons, session chips, leaderboard person chip, status chips, occupancy meter | none: neutral or status tokens only | not accent `[NOTE FOR UX]` (the old spine tinted notification icons `primary` and the paid-session chip accent; both are decorative, so they leave the accent) |
 | Home header avatar ring; Profile plan chip and the icon tiles of its menu rows (`accent-text` on `accent-muted`); the photo-source glyphs of the edit drawer | `accent-fill`, `accent-text`, `accent-muted` | Gym identity (Ladder look; outside FR-260) |
 
@@ -999,12 +1000,12 @@ A test fixture of these colours (very pale, very dark, near-black, pure white, m
 | Check-in overlay `#4ADE80`, `#B8860B`, `#B3261E` (drifted from the palette) | Fixed status | `status-success-fill`, `status-warning-fill`, `status-danger-fill` with `status-*-on-fill`; session-required uses `status-action-fill`; offline-guest "will be verified" uses `status-info-fill`; gym-suspended uses `status-neutral-fill` |
 | Check-in overlay buttons (white pressable, `Brand.primary` label, no style) | Fixed status | `overlay-button`: the overlay's `on-fill` as background, its `fill` as label (both themes, at least 4.56:1) |
 | Notification chips `primary` tint `#2E4568` and the other four chip tints (IconChip) | Fixed status or neutral | see `notification-icon` map: N-01 to N-05 status tints, N-06 to N-08 `status-neutral-tint` (not accent) |
-| Calendar star 14, shield 12 glyph sizes; hours text 10/12; bell badge font 10/12; chart height 160; photo thumb 72 | Literals | `calendar-day-cell.glyph-star`, `.glyph-shield`, `.at-risk-hours-type` (`caption`), `bell-badge.type` (`caption`), `weight-chart.height`, `.thumb-size` |
+| Calendar mark 10 (star, shield) under the numeral; hours text 10/12; bell badge font 10/12; chart height 160; photo thumb 72 | Literals | `calendar-day-cell.mark-size`, `.at-risk-hours-type` (`caption`), `bell-badge.type` (`caption`), `weight-chart.height`, `.thumb-size` |
 | Share image palette, background `#0A0F17` (the dark background of the day) | Fixed dark by design | `share-image`: `background-dark` (deliberately not theme-following), `text-primary-dark`, `accent-fill-dark` for lit days only |
 | `keyboardAppearance`, `userInterfaceStyle` (follow the system today) | Platform | follow the app theme, not the system, once the preference exists (FR-259) `[ASSUMPTION]` |
 | Check-in camera ground `#000000`, frame/text/icons `#FFFFFF` | Fixed, theme-invariant | `scanner-ground`, `scanner-frame`, `scanner-text` |
 | Home bell badge `#F87171` with `#0A0F17` text | Neutral (not red, not accent) | `inverse-surface` with `inverse-text` (`bell-badge`) |
-| `WARNING_COLOR` at-risk calendar outline | Fixed status | `status-warning-fill` (outline and glyph only; words in `text-primary`) |
+| `WARNING_COLOR` at-risk calendar ring | Fixed status | `status-warning-fill` (ring only; the hours in `status-warning-text`, the words in `text-primary`) |
 | IconChip primary tint `#2E4568` / `#3F587F` / `#FFFFFF` | Decorative | `surface-raised` with `text-primary` glyph (chip border `border`) |
 | Toast `#1F2937` / `#F9FAFB` (4 copies) | Decorative | `inverse-surface` / `inverse-text` |
 | Scrim `rgba(0,0,0,0.5)` (2 sheets) | Decorative | `scrim` (theme-specific) |
@@ -1189,7 +1190,7 @@ No drop shadow in dark and no glass. Gradients are used only over photographs: t
 
 ## Shapes
 
-`[ASSUMPTION]` Radius scale, with the role names a screen spec cites: `sm` or `chip` 8 (small icon containers, calendar cells), `md` or `control` 12 (buttons, inputs, toast, banner), `lg` 16 (tiles, flat grouped surfaces, scanner brackets), `xl` or `sheet` 24 (photo cards, sheets), 20 on the Home notice card, the week card and the week strip (a value of the Ladder look with no token yet), `full` or `pill` (pill buttons, language buttons, status chips, segmented control, goal options, streak and session chips, count pills, the day-strip's selected date, the step-progress segments). The shared button (`button-primary` and its variants) has `{rounded.control}`. The Ladder screens (sign-in, lockout, sign-up, body profile and the Home photo card) use the full-width `pill-button` instead. The notched hero corner (`hero-notch`) is no longer drawn.
+`[ASSUMPTION]` Radius scale, with the role names a screen spec cites: `sm` or `chip` 8 (small icon containers), `md` or `control` 12 (buttons, inputs, toast, banner), `lg` 16 (tiles, flat grouped surfaces, scanner brackets), `xl` or `sheet` 24 (photo cards, sheets), 20 on the Home notice card, the week card and the week strip (a value of the Ladder look with no token yet), `full` or `pill` (pill buttons, language buttons, status chips, segmented control, goal options, streak and session chips, count pills, the day-strip's selected date, the step-progress segments). The shared button (`button-primary` and its variants) has `{rounded.control}`. The Ladder screens (sign-in, lockout, sign-up, body profile and the Home photo card) use the full-width `pill-button` instead. The notched hero corner (`hero-notch`) is no longer drawn.
 
 Icons sit in no container by default; where a container is needed (chip, tile) it is `sm` or full circle. Progress rings and segmented progress use round caps. Gym logos are shown unclipped on `surface-raised` with `sm` radius; a logo is never recoloured.
 
@@ -1382,18 +1383,19 @@ The bar mirrors with the system layout direction. `[NOTE FOR UX]` Whether the ic
 
 **Avatar.** 96 on the Profile identity block, in the edit drawer and on the onboarding profile step (MA-05), 36 in a 40 ring of `accent-fill` in the Home header, circle on `surface-raised` with a `border` hairline. With a photo: the photo, cover. With a name and no photo: the first letter of the first name in `heading` in `text-primary`. With no name yet (MA-05): a `user` silhouette in `text-secondary`. The gym mark (24, `sm` radius, on `surface-raised` with a hairline) sits beside the gym name under the Profile avatar, not on it.
 
-**Calendar day cell.** The month grid is inset by `calendar-grid-inset` (16). Each cell has a 44 by 44 hit area and a 40 by 40 visual in `sm` radius, column gap 3, so seven cells need 7 x 44 + 6 x 3 = 326 and fit the 328 available at 360 wide. Below 360 wide the cells shrink and fall under 44 (about 38 at 320, about 36 at 290), and the Android hit area is also 44, not 48: both are recorded exceptions to the hit-area rule on both platforms `[NOTE FOR UX]`, and the day detail row (below the grid, opened from the cell) carries the same information. The day numeral is `body-small-strong`. Corner glyphs use start and end. The 28-point mini variant (celebration) has the numeral hidden. States, each distinguished by shape as well as colour:
+**Calendar day cell** (redrawn 2026-12-15 after the owner called the boxed grid "bizarre"; Mobbin references: Liven and Future Pro for plain numerals with a solid circle only on a workout day, Duolingo for consecutive days joined as one band, Pliability for the soft selected day, Centr for a small mark under the numeral). The month grid is inset by `calendar-grid-inset` (16). Nothing is drawn round an ordinary day: no border, no fill. Each cell has a 44 by 44 hit area and a 40 by 40 circle (`full` radius), column gap 3, rows 6 apart, so seven cells need 7 x 44 + 6 x 3 = 326 and fit the 328 available at 360 wide. Below 360 wide the cells shrink and fall under 44 (about 38 at 320, about 34 at 290), and the Android hit area is also 44, not 48: both are recorded exceptions to the hit-area rule on both platforms `[NOTE FOR UX]`, and the day detail row (below the grid, opened from the cell) carries the same information. The day numeral is `body-small-strong`. A cell holds the numeral and at most one mark under it (10-point glyph or the hours in `caption`; the order is hours, then star, then shield, so a milestone Sunday in a Shield-saved week shows the star and its label still says both). A mark is drawn only from a 36-point cell up and only while numeral plus mark, at the phone's text scale (capped 1.3), fit the cell; otherwise none. **Declared exception:** on a 290 to 310 wide phone (cells 34 to 35) and at large text no mark is drawn, so at-risk today and plain today differ by colour and pulse only and a milestone day looks like any visit day there: the cell label, the day detail row and the at-risk hint line carry the words (the old corner marks showed from 32). Visit days side by side in one week row join into one rounded `accent-fill` band, rounded at its start and end only (logical start and end, so right-to-left needs no case); a run never crosses a row. The 28-point mini variant (celebration) has the numeral hidden. States, each distinguished by shape as well as colour:
 
 | State | Spec |
 |---|---|
-| empty | `border` outline, numeral `text-primary` |
-| lit | `accent-fill` fill, `on-accent` numeral |
-| today | 2-point `text-primary` outline |
-| at-risk | Today, 2-point `status-warning-fill` outline plus a 12-point `clock` glyph at the start-top corner and the hours in `caption` (the same fact is a sentence in the hint line, so caption is allowed); pulse per Motion |
-| milestone | Lit plus a 14-point `star` in `on-accent` |
-| shield-saved | 12-point `shield` glyph in `text-secondary`, `surface` fill |
-| pending | 2-point dashed `border-strong` outline: a queued offline visit |
-| future | Numeral `text-tertiary`, no outline |
+| empty | Plain numeral `text-secondary`, no border and no fill |
+| lit | `accent-fill` circle (a band when side by side), `on-accent` numeral, no check |
+| today | 2-point `text-primary` ring on the circle edge (numeral `text-primary`) |
+| at-risk | Today, 2-point `status-warning-fill` ring and the hours in `caption` under the numeral (the same fact is a sentence in the hint line, so caption is allowed); pulse per Motion |
+| milestone | Lit plus a 10-point `star` in `on-accent` under the numeral |
+| shield-saved | The Sunday: a 10-point `shield` glyph in `text-secondary` under the numeral, and the week keeps its hairline |
+| pending | Today, 2-point dashed `border-strong` ring: a queued offline visit |
+| selected | The tapped day: a `border` circle behind the numeral; on a visit day a 2-point `on-accent` ring 3 points inside the circle |
+| future | Numeral `text-tertiary`, no ring, no fill, not tappable |
 
 **Streak chip and Shield chip.** 36 minimum-height pills on `surface` with a `border` hairline, `body-small-strong` text. The streak chip carries a `flame` glyph in `accent-fill` (progress). The Shield chip carries a `shield` glyph in `text-secondary`, has a 44 hit area and opens `sheet-shield`. Neither is drawn at zero.
 

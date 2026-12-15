@@ -847,13 +847,12 @@ describe('the celebration screen (MA-20)', () => {
   });
 
   it('the calendar marker is the star, hidden from a screen reader, and the legend has a third entry', () => {
-    // Story 35.3: the star is a 14 pt corner glyph at the start-top, drawn by CornerGlyph (hidden from a screen reader) at the box lib/calendarLayout.ts gives it.
+    // Story 35.3, redrawn 2026-12-15: the star is the one 10 pt mark under the numeral of a milestone day, drawn by Mark (hidden from a screen reader).
     const cell = stripped('components/CalendarDayCell.tsx');
-    expect(cell).toMatch(/name="star"/);
-    expect(cell).toMatch(/boxes && cell\.milestone !== null && <CornerGlyph name="star" points=\{MARK_SIZE\.star\} box=\{boxes\.star\}/);
+    expect(cell).toMatch(/mark === 'star' \? \(\s*<Mark name="star" tint=\{accent\.onAccent\} \/>/);
     expect(cell).toMatch(/accessibilityElementsHidden\s+importantForAccessibility="no-hide-descendants"/);
-    expect(stripped('lib/calendarLayout.ts')).toMatch(/star: \{ start: MARK_INSET, top: MARK_INSET, width: MARK_SIZE\.star/);
-    expect(stripped('components/CalendarPanel.tsx')).toMatch(/'star'/);
+    expect(stripped('lib/calendarLayout.ts')).toMatch(/export const MARK_GLYPH = 10;/);
+    expect(stripped('components/CalendarPanel.tsx')).toMatch(/'star'|"star"/);
   });
 });
 
@@ -991,12 +990,13 @@ describe('the Shield pieces on Home (Story 31.1)', () => {
 });
 
 describe('the calendar saved-week glyph (Story 31.1, MA-18)', () => {
-  it('the glyph is hidden from a screen reader, sits in the bottom-right corner (not the star, check or hours slots), and the row has a hairline', () => {
-    // Story 35.3: the Shield is a 12 pt corner glyph at the end-bottom on a `surface` fill, drawn by CornerGlyph (hidden from a screen reader); the box is calendarLayout's.
+  it('the glyph is hidden from a screen reader, is the one mark under the numeral (after the hours and the star), and the row has a hairline', () => {
+    // Story 35.3, redrawn 2026-12-15: the Shield is the 10 pt mark under the numeral of the Sunday, drawn by Mark (hidden from a screen reader); the hours and the star take the slot first.
     const cell = stripped('components/CalendarDayCell.tsx');
-    expect(cell).toMatch(/boxes && cell\.shield && \(\s*<CornerGlyph name="shield" points=\{MARK_SIZE\.shield\} box=\{boxes\.shield\} tint=\{theme\.colors\.textSecondary\} background=\{theme\.colors\.surface\}/);
+    expect(cell).toMatch(/mark === 'shield' \? \(\s*<Mark name="shield" tint=\{cell\.lit \? accent\.onAccent : theme\.colors\.textSecondary\} \/>/);
+    expect(cell.indexOf("mark === 'hours'")).toBeLessThan(cell.indexOf("mark === 'star'"));
+    expect(cell.indexOf("mark === 'star'")).toBeLessThan(cell.indexOf("mark === 'shield'"));
     expect(cell).toMatch(/importantForAccessibility="no-hide-descendants"/);
-    expect(stripped('lib/calendarLayout.ts')).toMatch(/shield: \{ start: end\(MARK_SIZE\.shield\), top: bottom\(MARK_SIZE\.shield\)/);
     expect(stripped('components/CalendarGrid.tsx')).toMatch(/week\.saved && \{ borderBottomWidth: StyleSheet\.hairlineWidth/);
   });
 

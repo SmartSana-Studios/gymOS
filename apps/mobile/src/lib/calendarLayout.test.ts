@@ -7,14 +7,22 @@ import type { Engagement } from '@/services/engagement';
 import {
   CALENDAR_INSET,
   calendarCellSize,
+  calendarColumnWidth,
   calendarShowsList,
-  cornerMarkBoxes,
-  cornerMarksVisible,
+  bandBox,
+  HOURS_LINE,
+  markKind,
+  NUMERAL_LINE,
+  selectedLook,
+  MARKS_MIN_CELL,
+  MARK_GLYPH,
+  marksVisible,
+  ROW_GAP,
+  runPositions,
   swipeToShift,
   visitDayList,
-  type CornerMark,
-  type CornerMarkBox,
 } from '@/lib/calendarLayout';
+import { typographyTokens } from '@/constants/typography';
 import { buildCalendarView, type DayCellView, type WeekView } from '@/lib/calendarView';
 import type { EngagementSnapshot } from '@/lib/weeklyRing';
 
@@ -81,62 +89,110 @@ describe('swipeToShift', () => {
   });
 });
 
-describe('cornerMarksVisible', () => {
-  it('hides every corner mark below 32 and shows them from 32', () => {
-    expect(cornerMarksVisible(24)).toBe(false);
-    expect(cornerMarksVisible(31)).toBe(false);
-    expect(cornerMarksVisible(32)).toBe(true);
-    expect(cornerMarksVisible(40)).toBe(true);
+describe('marksVisible (the mark under the numeral)', () => {
+  it('hides every mark below 36 and shows them from 36, the height of a numeral line and the tallest mark', () => {
+    expect(marksVisible(24)).toBe(false);
+    expect(marksVisible(35)).toBe(false);
+    expect(marksVisible(36)).toBe(true);
+    expect(marksVisible(40)).toBe(true);
+  });
+
+  it('the tallest stack is derived from the real line heights and fits the smallest cell that draws a mark at scale 1', () => {
+    expect(NUMERAL_LINE).toBe(typographyTokens['body-small-strong'].lineHeight);
+    expect(HOURS_LINE).toBe(typographyTokens.caption.lineHeight);
+    expect(NUMERAL_LINE + HOURS_LINE).toBeLessThanOrEqual(MARKS_MIN_CELL);
+    expect(MARK_GLYPH).toBeLessThan(HOURS_LINE);
+  });
+
+  it('text scale: at 1.3 the 36 to 40 pt stack no longer fits, so no mark; a scale below 1 never loosens the 36 floor', () => {
+    expect(marksVisible(40, 1.3)).toBe(false);
+    expect(marksVisible(40, 1.1)).toBe(true);
+    expect(marksVisible(40, 1.2)).toBe(false);
+    expect(marksVisible(40, 1)).toBe(true);
+    expect(marksVisible(36, 1)).toBe(true);
+    expect(marksVisible(35, 1)).toBe(false);
+    expect(marksVisible(40, 0.8)).toBe(true);
+    expect(marksVisible(34, 0.8)).toBe(false);
+    expect(marksVisible(40, 2)).toBe(marksVisible(40, 1.3));
   });
 });
 
-function overlaps(a: CornerMarkBox, b: CornerMarkBox): boolean {
-  return a.start < b.start + b.width && b.start < a.start + a.width && a.top < b.top + b.height && b.top < a.top + a.height;
-}
+describe('markKind: one mark, hours then star then shield', () => {
+  const base = { hoursText: null, milestone: null, shield: false };
+  it('picks by precedence', () => {
+    expect(markKind({ ...base, hoursText: '5 h left', milestone: 7, shield: true }, true)).toBe('hours');
+    expect(markKind({ ...base, milestone: 7, shield: true }, true)).toBe('star');
+    expect(markKind({ ...base, shield: true }, true)).toBe('shield');
+    expect(markKind(base, true)).toBe(null);
+  });
+  it('draws nothing when marks are not visible', () => {
+    expect(markKind({ ...base, hoursText: '5 h left', milestone: 7, shield: true }, false)).toBe(null);
+  });
+});
 
-describe('cornerMarkBoxes', () => {
-  const MARKS: CornerMark[] = ['check', 'clock', 'star', 'shield', 'hours'];
+describe('selectedLook: the tapped day', () => {
+  it('an unlit tapped day is a filled circle, a lit one a ring inside its accent fill, an untapped one nothing', () => {
+    expect(selectedLook({ selected: true, lit: false })).toBe('fill');
+    expect(selectedLook({ selected: true, lit: true })).toBe('ring');
+    expect(selectedLook({ selected: false, lit: true })).toBe('none');
+    expect(selectedLook({ selected: false, lit: false })).toBe('none');
+  });
+});
 
-  it.each([32, 33, 34, 36, 38, 40])('at %i no two marks overlap, except the clock and the star, which are never in one cell', (size) => {
-    const boxes = cornerMarkBoxes(size);
-    const clashes: string[] = [];
-    for (let i = 0; i < MARKS.length; i += 1) {
-      for (let j = i + 1; j < MARKS.length; j += 1) {
-        if (overlaps(boxes[MARKS[i]], boxes[MARKS[j]])) clashes.push(`${MARKS[i]}+${MARKS[j]}`);
-      }
-    }
-    expect(clashes).toEqual(['clock+star']);
+describe('calendarColumnWidth and ROW_GAP', () => {
+  it('is the grid width over seven: 328 / 7 at 360 wide with a 16 inset, and a cell always fits its column', () => {
+    expect(calendarColumnWidth(360)).toBeCloseTo(328 / 7, 5);
+    expect(calendarColumnWidth(360, 20)).toBeCloseTo(320 / 7, 5);
+    for (const width of [290, 320, 360, 430]) expect(calendarColumnWidth(width)).toBeGreaterThanOrEqual(calendarCellSize(width));
   });
 
-  it('every box lies inside the cell', () => {
-    for (const size of [32, 34, 38, 40]) {
-      for (const mark of MARKS) {
-        const box = cornerMarkBoxes(size)[mark];
-        expect(box.start).toBeGreaterThanOrEqual(0);
-        expect(box.top).toBeGreaterThanOrEqual(0);
-        expect(box.start + box.width).toBeLessThanOrEqual(size);
-        expect(box.top + box.height).toBeLessThanOrEqual(size);
-      }
-    }
+  it('rows sit 6 apart, more than a horizontal gap, so bands of two rows never touch', () => {
+    expect(ROW_GAP).toBe(6);
+  });
+});
+
+const day = (lit: boolean, faded = false) => ({ kind: 'day' as const, lit, faded });
+const blank = { kind: 'blank' as const };
+
+describe('runPositions (visit days side by side in one row)', () => {
+  it('a visit day alone is single; Tuesday to Thursday is start, middle, end; the days beside the run are null', () => {
+    const row = [day(false), day(true), day(true), day(true), day(false), day(false), day(false)];
+    expect(runPositions(row)).toEqual([null, 'start', 'middle', 'end', null, null, null]);
+    expect(runPositions([day(false), day(true), day(false), day(false), day(false), day(true), day(false)])).toEqual([null, 'single', null, null, null, 'single', null]);
   });
 
-  it('puts the check at the end-top, the clock and the star at the start-top and the Shield at the end-bottom', () => {
-    const boxes = cornerMarkBoxes(40);
-    expect(boxes.check.start).toBeGreaterThan(20);
-    expect(boxes.check.top).toBeLessThan(5);
-    expect(boxes.clock.start).toBeLessThan(5);
-    expect(boxes.clock.top).toBeLessThan(5);
-    expect(boxes.star.start).toBeLessThan(5);
-    expect(boxes.star.width).toBe(14);
-    expect(boxes.clock.width).toBe(12);
-    expect(boxes.shield.start).toBeGreaterThan(20);
-    expect(boxes.shield.top).toBeGreaterThan(20);
+  it('two runs in one row are two bands, and a whole row of seven is start, five middles, end', () => {
+    expect(runPositions([day(true), day(true), day(false), day(true), day(true), day(true), day(false)])).toEqual(['start', 'end', null, 'start', 'middle', 'end', null]);
+    expect(runPositions(Array.from({ length: 7 }, () => day(true)))).toEqual(['start', 'middle', 'middle', 'middle', 'middle', 'middle', 'end']);
   });
 
-  it('the control: the overlap check can see an overlap (two boxes in one place)', () => {
-    const boxes = cornerMarkBoxes(32);
-    expect(overlaps(boxes.clock, boxes.star)).toBe(true);
-    expect(overlaps(boxes.check, boxes.clock)).toBe(false);
+  it('a blank cell and a future day end a run; a run never reaches into the next row (the row is the unit)', () => {
+    expect(runPositions([blank, blank, day(true), day(true), day(false, true), day(false), day(false)])).toEqual([null, null, 'start', 'end', null, null, null]);
+    expect(runPositions([day(true), day(true), day(true), day(true), day(true), day(true), day(true)])[6]).toBe('end');
+    expect(runPositions([day(true), day(false), day(false), day(false), day(false), day(false), day(false)])[0]).toBe('single');
+  });
+
+  it('the control: a lit day that is in the future is no visit and joins nothing', () => {
+    expect(runPositions([day(true, true), day(true), day(false), day(false), day(false), day(false), day(false)])).toEqual([null, 'single', null, null, null, null, null]);
+  });
+});
+
+describe('bandBox (the shape of one visit day inside its column)', () => {
+  const column = 328 / 7;
+  const gutter = (column - 40) / 2;
+
+  it('a single day is a circle: the gutter on both sides, both ends rounded', () => {
+    expect(bandBox('single', 40, column)).toEqual({ startInset: gutter, endInset: gutter, roundStart: true, roundEnd: true });
+  });
+
+  it('the first of a run starts at its circle and runs flat to the column edge; the last mirrors it; a middle fills the column and is flat', () => {
+    expect(bandBox('start', 40, column)).toEqual({ startInset: gutter, endInset: 0, roundStart: true, roundEnd: false });
+    expect(bandBox('end', 40, column)).toEqual({ startInset: 0, endInset: gutter, roundStart: false, roundEnd: true });
+    expect(bandBox('middle', 40, column)).toEqual({ startInset: 0, endInset: 0, roundStart: false, roundEnd: false });
+  });
+
+  it('never a negative inset, even when a column is narrower than a cell', () => {
+    expect(bandBox('single', 40, 30).startInset).toBe(0);
   });
 });
 

@@ -313,17 +313,27 @@ describe('the Calendar screen keeps its structure (Story 35.3)', () => {
     expect(panel).toContain('name="shield"');
   });
 
-  it('the grid is plain: seven flex columns shared with the header, rows 3 apart, a hit slop from hitSlopFor, no card', () => {
+  it('the grid is plain: seven flex columns shared with the header, rows ROW_GAP apart, a hit slop from hitSlopFor, a run position per cell, no card', () => {
     expect(grid).toContain('hitSlopFor(size, size, Platform.OS)');
-    expect(grid).toContain('gap: CELL_GAP');
+    expect(grid).toContain('gap: ROW_GAP');
+    expect(grid).toContain('const runs = runPositions(week.cells);');
+    expect(grid).toContain('run={runs[index]}');
+    expect(grid).toContain('columnWidth={columnWidth}');
     expect(grid).toMatch(/column: \{\s*flex: 1/);
     expect(grid).toContain('maxFontSizeMultiplier={MAX_FONT_SCALE}');
     expect(grid).toContain('const MAX_FONT_SCALE = 1.3;');
     expect(grid).not.toMatch(/Card|CELL_SIZE/);
   });
 
-  it('the cell: a fixed square, states by shape, the numeral in body-small-strong capped at 130%, no opacity dim and no legacy colour', () => {
+  it('the cell (redrawn 2026-12-15): a fixed circle with no border of its own, states by shape, the numeral in body-small-strong capped at 130%, no opacity dim and no legacy colour', () => {
     expect(cell).toContain('{ width: size, height: size }');
+    expect(cell).toContain('borderRadius: radiusTokens.full');
+    // an ordinary day draws nothing round it: the cell style has no border width, only the ring, the inner ring and (not here) a fill when selected
+    expect(cell).toMatch(/cell: \{ borderRadius: radiusTokens\.full, alignItems: 'center', justifyContent: 'center' \}/);
+    expect(cell).not.toMatch(/cell: \{[^}]*borderWidth/);
+    expect(cell).toContain('bandBox(run, size, columnWidth)');
+    expect(cell).toContain('backgroundColor: theme.colors.border');
+    expect(cell).toContain('borderColor: accent.onAccent');
     expect(cell).toContain('<Text variant="body-small-strong" maxFontSizeMultiplier={MAX_FONT_SCALE}');
     expect(cell).toContain('const MAX_FONT_SCALE = 1.3;');
     expect(cell).toContain('hitSlop={hitSlop}');
@@ -332,16 +342,26 @@ describe('the Calendar screen keeps its structure (Story 35.3)', () => {
     expect(cell).toContain("borderStyle: 'dashed'");
     expect(cell).toContain('theme.colors.borderStrong');
     expect(cell).toContain('theme.colors.textTertiary');
-    expect(cell).toContain('const RING_GAP = 3;');
-    expect(cell).toContain('const OUTLINE = 2;');
-    expect(cell).not.toMatch(/opacity: 0\.|faded &&|CELL_SIZE|useGymAccentColor|getContrastTextColor|text-secondary|themeColor="text"/);
+    expect(cell).toContain('const INNER_RING_GAP = 3;');
+    expect(cell).toContain('const RING = 2;');
+    expect(cell).not.toMatch(/opacity: 0\.|faded &&|CELL_SIZE|useGymAccentColor|getContrastTextColor|text-secondary|themeColor="text"|CornerGlyph|cornerMark/);
   });
 
-  it('every corner mark and the hours text is gated on cornerMarksVisible, and the at-risk hours are the caption', () => {
-    expect(cell).toContain('const marks = cornerMarksVisible(size);');
-    expect(cell).toContain('const boxes = marks ? cornerMarkBoxes(size) : null;');
-    expect((cell.match(/\{boxes && /g) ?? []).length).toBe(5);
-    expect(cell).toContain('<Text\n          variant="caption"');
+  it('the one mark under the numeral is gated on marksVisible, comes in the order hours, star, shield, and the at-risk hours are the caption', () => {
+    const flat = cell.replace(/\s+/g, ' ');
+    expect(flat).toContain('const mark = markKind(cell, marksVisible(size, fontScale));');
+    expect(flat).toContain('const look = selectedLook(cell);');
+    expect(flat).toContain("look === 'fill' ? { backgroundColor: theme.colors.border } : null");
+    expect(flat).toContain("look === 'ring' && <View");
+    expect(flat).toContain('start: band.startInset');
+    expect(flat).toContain('end: band.endInset');
+    expect(flat).toContain('borderTopStartRadius');
+    expect(flat).toContain('borderBottomEndRadius');
+    expect(flat).toContain('const markView = mark === \'hours\' ? ( <Text variant="caption"');
+    expect(flat).toMatch(/mark === 'star' \? \( <Mark name="star"/);
+    expect(flat).toMatch(/mark === 'shield' \? \( <Mark name="shield"/);
+    expect((flat.match(/<Mark /g) ?? []).length).toBe(2);
+    expect((flat.match(/\{markView\}/g) ?? []).length).toBe(1);
   });
 
   it('the month bar: two carets with a 44 (48 Android) hit, a disabled caret in text-tertiary with no opacity, the month in subheading with the heading label', () => {

@@ -14,7 +14,7 @@ import { Text } from '@/components/ui/Text';
 import { radiusTokens, spacingTokens } from '@/constants/tokens';
 import { useAccent } from '@/hooks/use-gym-accent-color';
 import { useTheme } from '@/hooks/use-theme';
-import { calendarCellSize, calendarShowsList, CALENDAR_INSET, swipeToShift, visitDayList } from '@/lib/calendarLayout';
+import { calendarCellSize, calendarColumnWidth, calendarShowsList, CALENDAR_INSET, swipeToShift, visitDayList } from '@/lib/calendarLayout';
 import type { CalendarView, LegendItem } from '@/lib/calendarView';
 
 export interface CalendarPanelProps {
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
   hidden: { display: 'none' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: spacingTokens['3'] },
   legendEntry: { flexDirection: 'row', alignItems: 'center', gap: spacingTokens['2'] },
-  swatch: { width: SWATCH, height: SWATCH, borderRadius: radiusTokens.chip, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  swatch: { width: SWATCH, height: SWATCH, borderRadius: radiusTokens.full, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   todaySwatch: { borderWidth: 2 },
   legendText: { flexShrink: 1 },
 });
@@ -61,6 +61,7 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
   const { width, fontScale } = useWindowDimensions();
   const margin = insetProp ?? (showHero ? CALENDAR_INSET : 0);
   const size = calendarCellSize(width, margin > 0 ? margin : CALENDAR_INSET);
+  const columnWidth = calendarColumnWidth(width, margin > 0 ? margin : CALENDAR_INSET);
   const asList = calendarShowsList(fontScale);
 
   // Swiping the grid moves a month; it is a convenience, so it is switched off while a screen reader is running (the carets are the control).
@@ -146,7 +147,7 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
         </View>
       ) : (
         <View style={inset}>
-          <CalendarGrid weekdays={view.weekdays} weeks={view.weeks} size={size} onPressDay={selectDay} />
+          <CalendarGrid weekdays={view.weekdays} weeks={view.weeks} size={size} columnWidth={columnWidth} onPressDay={selectDay} />
         </View>
       )}
     </View>
@@ -207,8 +208,8 @@ export function CalendarPanel({ view, refresh, shift, selectDay, hideAtRiskHint 
   );
 }
 
-/** A legend sample: the cell's own shape beside its word, never colour alone (lit and milestone are the accent fill with the check and the star, today the 2 pt
- * outline, the Shield a `surface` fill with the shield). */
+/** A legend sample: the cell's own shape beside its word, never colour alone (a visit is the solid accent circle, a milestone the same circle with the star, today the 2 pt
+ * ring, the Shield a `surface` circle with the shield). */
 function LegendEntry({ item }: { item: LegendItem }) {
   const accent = useAccent();
   const theme = useTheme();
@@ -225,7 +226,7 @@ function LegendEntry({ item }: { item: LegendItem }) {
   return (
     <View accessible accessibilityLabel={item.label} style={styles.legendEntry}>
       <View style={swatchStyle}>
-        {lit && <Icon name={item.kind === 'milestone' ? 'star' : 'check'} size="xs" tint={accent.onAccent} />}
+        {item.kind === 'milestone' && <Icon name="star" size="xs" tint={accent.onAccent} />}
         {shield && <Icon name="shield" size="xs" tint={theme.colors.textSecondary} />}
       </View>
       <Text variant="body-small" themeColor="textSecondary" style={styles.legendText}>

@@ -1,5 +1,6 @@
 import { FONT_SCALE_STACK } from '@/lib/a11y';
-import type { WeekView } from '@/lib/calendarView';
+import { typographyTokens } from '@/constants/typography';
+import type { DayCellView, WeekView } from '@/lib/calendarView';
 
 /** Story 35.3 (UX-DR65, UX-DR155; MA-18): the calendar's layout rules, pure. No I/O, no date work: every date, label and state arrives already built in the
  * `weeks` of `lib/calendarView.ts`. The screen files only draw what these functions say. */
@@ -12,8 +13,6 @@ export const CELL_GAP = 3;
 export const CELL_MAX = 40;
 export const CELL_MIN = 24;
 const DAYS = 7;
-/** Below this cell size no corner mark and no hours text is drawn (the closed Epic 32 deferral: the corner glyphs in the narrowest cell). */
-export const CORNER_MARKS_MIN_CELL = 32;
 /** The swipe distance that moves a month, in points. */
 export const SWIPE_DISTANCE = 50;
 
@@ -60,39 +59,80 @@ export function swipeToShift(dx: number): -1 | 0 | 1 {
   return 0;
 }
 
-/** Whether the corner marks and the hours text are drawn: not in a cell narrower than 32 pt (the fill, the outline and the dash still tell the state, and the
- * cell label and the detail row carry the words). */
-export function cornerMarksVisible(cellSize: number): boolean {
-  return cellSize >= CORNER_MARKS_MIN_CELL;
+/** The gap between two rows of the grid (redesign 2026-12-15): airy enough that two bands in neighbouring rows never touch. */
+export const ROW_GAP = 6;
+
+/** The width of one of the seven equal columns: the grid's width (the window less the inset on each side) over seven. The cell is centred in it, so (column - cell) / 2
+ * is the gutter a joined band bridges. */
+export function calendarColumnWidth(windowWidth: number, inset: number = CALENDAR_INSET): number {
+  return (windowWidth - 2 * inset) / DAYS;
 }
 
-export type CornerMark = 'check' | 'clock' | 'star' | 'shield' | 'hours';
+/** Where a visit day sits in a run of visit days side by side in one row: alone (a circle), the first of the run (rounded at the start), inside it (flat both sides) or
+ * the last (rounded at the end). Null for every cell that is not a visit day. A run never crosses a row: the week row is the unit, so the rule needs no right-to-left case
+ * (start and end are the row's own). */
+export type RunPosition = 'single' | 'start' | 'middle' | 'end';
 
-/** A mark's box in the cell: `start` is the distance from the start edge, `top` from the top edge, in points. */
-export interface CornerMarkBox {
-  start: number;
-  top: number;
-  width: number;
-  height: number;
+type CellLike = { kind: 'day'; lit: boolean; faded: boolean } | { kind: 'blank' };
+
+const isVisit = (cell: CellLike | undefined): boolean => cell !== undefined && cell.kind === 'day' && cell.lit && !cell.faded;
+
+export function runPositions(cells: readonly CellLike[]): (RunPosition | null)[] {
+  return cells.map((cell, index) => {
+    if (!isVisit(cell)) return null;
+    const before = isVisit(cells[index - 1]);
+    const after = isVisit(cells[index + 1]);
+    if (before && after) return 'middle';
+    if (before) return 'end';
+    if (after) return 'start';
+    return 'single';
+  });
 }
 
-/** The glyph sizes: the check and the clock and the Shield 12 pt, the milestone star 14 pt. */
-export const MARK_SIZE = { check: 12, clock: 12, star: 14, shield: 12 } as const;
-const MARK_INSET = 1;
-/** The hours text is `caption`: a 16 pt line. */
-export const HOURS_LINE = 16;
+/** The band's box inside its column, in points, from the start edge of the column: a run position and the gutter give the inset on each side (the gutter where the cell's
+ * own circle ends, nothing where the band joins its neighbour) and which of the four corners are rounded (half the cell size). */
+export interface BandBox {
+  startInset: number;
+  endInset: number;
+  roundStart: boolean;
+  roundEnd: boolean;
+}
 
-/** Where each mark sits: the check at the end-top corner, the clock and the star at the start-top, the Shield at the end-bottom, the hours along the bottom from the
- * start to the Shield's edge. The clock and the star never share a cell (the clock is the at-risk cell, which is not lit, the star a lit milestone day), and
- * no other two marks overlap at 32 pt and above (a test pins it). The hours are the only text mark. */
-export function cornerMarkBoxes(cellSize: number): Readonly<Record<CornerMark, CornerMarkBox>> {
-  const end = (width: number) => cellSize - MARK_INSET - width;
-  const bottom = (height: number) => cellSize - MARK_INSET - height;
-  return {
-    check: { start: end(MARK_SIZE.check), top: MARK_INSET, width: MARK_SIZE.check, height: MARK_SIZE.check },
-    clock: { start: MARK_INSET, top: MARK_INSET, width: MARK_SIZE.clock, height: MARK_SIZE.clock },
-    star: { start: MARK_INSET, top: MARK_INSET, width: MARK_SIZE.star, height: MARK_SIZE.star },
-    shield: { start: end(MARK_SIZE.shield), top: bottom(MARK_SIZE.shield), width: MARK_SIZE.shield, height: MARK_SIZE.shield },
-    hours: { start: MARK_INSET, top: bottom(HOURS_LINE), width: end(MARK_SIZE.shield) - MARK_INSET, height: HOURS_LINE },
-  };
+export function bandBox(position: RunPosition, cellSize: number, columnWidth: number): BandBox {
+  const gutter = Math.max(0, (columnWidth - cellSize) / 2);
+  const roundStart = position === 'single' || position === 'start';
+  const roundEnd = position === 'single' || position === 'end';
+  return { startInset: roundStart ? gutter : 0, endInset: roundEnd ? gutter : 0, roundStart, roundEnd };
+}
+
+/** The mark under the numeral (a star, a shield or the at-risk hours): the glyph is 10 pt, the hours text is `caption`. The numeral line is `body-small-strong`'s and
+ * both texts scale to 1.3, so the stack must fit the cell at the phone's font scale: a mark is drawn only from a 36 pt cell and only while numeral plus mark line, at
+ * the scale (capped at 1.3), still fit it. Otherwise no mark: the shape still tells the state, and the cell label, the detail row and the at-risk line carry the words. */
+export const MARK_GLYPH = 10;
+export const HOURS_LINE = typographyTokens.caption.lineHeight;
+export const NUMERAL_LINE = typographyTokens['body-small-strong'].lineHeight;
+export const MARKS_MIN_CELL = 36;
+const MAX_CELL_FONT_SCALE = 1.3;
+
+export function marksVisible(cellSize: number, fontScale: number = 1): boolean {
+  const scale = Math.min(Math.max(fontScale, 1), MAX_CELL_FONT_SCALE);
+  return cellSize >= MARKS_MIN_CELL && (NUMERAL_LINE + HOURS_LINE) * scale <= cellSize;
+}
+
+export type MarkKind = 'hours' | 'star' | 'shield' | null;
+/** Which single mark a cell draws: the at-risk hours first, then the milestone star, then the Shield. A milestone day that is also the Shield Sunday shows the star
+ * (its label still says both). */
+export function markKind(cell: Pick<DayCellView, 'hoursText' | 'milestone' | 'shield'>, visible: boolean): MarkKind {
+  if (!visible) return null;
+  if (cell.hoursText) return 'hours';
+  if (cell.milestone !== null) return 'star';
+  if (cell.shield) return 'shield';
+  return null;
+}
+
+export type SelectedLook = 'none' | 'fill' | 'ring';
+/** The tapped day: an unlit day gets a soft filled circle, a lit day keeps its accent fill and gets a ring inside it, an untapped day nothing. */
+export function selectedLook(cell: Pick<DayCellView, 'selected' | 'lit'>): SelectedLook {
+  if (!cell.selected) return 'none';
+  return cell.lit ? 'ring' : 'fill';
 }
