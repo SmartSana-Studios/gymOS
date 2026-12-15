@@ -4,6 +4,14 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-15 — The five photos of people are replaced with photos of Black athletes
+
+The owner's rule (phone QA, 2026-12-15): every photo with a person shows Black people; the five bundled StockSnap photos (press, back, ropes, sprint, headphones) did not. Asked "Black Americans, Black African or any origin", the owner answered "Black people, any origin", and asked me to choose and swap myself.
+
+**Done.** Five Pexels photos (Pexels licence, no attribution required), chosen from the ten candidates recorded in `deferred-work.md` by composition (dark, no brand logos or text: the first press choice with "Elite Gym" and "Trojan" in view, and a headphones photo with a visible "JBL", were dropped) and by the photographers' own descriptions, cropped and re-encoded to WebP 960 wide: press 13197535, back 8874376, ropes 6455787, sprint 18970355 (also the Celebration backdrop and the Streak card), headphones 6455973. The file names, `photos.ts` and every caller are unchanged. `CREDITS.md` lists photographer and page. `rack` and `dumbbell` (equipment) stay.
+
+**Not done, still the owner's.** No Pexels page states a model release, so the old open item (a release for every person shown) is unchanged: accept the unstated release, or commission a shoot with signed releases, before a store build. The photos were chosen without the owner's eye; the owner reviews them on the phone, and a replacement of any one is a file swap. The sprint photo is a smaller figure on a brick wall than the old sprinter, so check the Streak card and the Celebration backdrop first.
+
 ## 2026-12-15 — The Streak tab: a badge strip and the calendar come first
 
 The owner, at the phone QA: the badges section was "down there, just odd, meanwhile it is something important", and the calendar must be "equally seen amongst the first things". Cause, read from the code: the tab ended with the streak card, the one-line leaderboard row, the calendar, and then the badges as a plain list row ("5 of 5 badges ›") just above Refresh, so the reward looked like a settings line and the calendar sat below a row nobody needs first.

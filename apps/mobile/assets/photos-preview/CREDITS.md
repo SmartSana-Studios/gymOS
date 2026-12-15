@@ -1,14 +1,14 @@
-# Preview photos (temporary, 2026-12-04)
+# Preview photos (2026-12-15 replacements for the five photos with people)
 
-From StockSnap, found through Openverse, listed there as CC0 (public domain). No model release is recorded for the people shown.
+From Pexels, under the Pexels licence ("Free": no attribution required, commercial use allowed). **No model release is stated on any of these pages**, so before a store build the owner must either accept that or commission a shoot with signed releases. Cropped and re-encoded to WebP at 960 wide; no other change. Chosen 2026-12-15 by composition (dark, no brand logos or text) and the photographers' own descriptions; the owner's rule is Black people in every photo of a person.
 
 | File | Photographer | Source page |
 |---|---|---|
-| press.webp | Scott Webb | https://stocksnap.io/photo/girl-woman-37CB0NNMNC |
-| back.webp | Scott Webb | https://stocksnap.io/photo/girl-woman-ZFIQC5CZRP |
-| ropes.webp | Scott Webb | https://stocksnap.io/photo/girl-woman-MRTPJW5I7U |
-| sprint.webp | The Lazy Artist Gallery | https://stocksnap.io/photo/man-running-APW0W8GBMM |
-| headphones.webp | Leeroy | https://stocksnap.io/photo/bodybuilder-muscles-O8HQW8Q465 |
+| press.webp | Joshua Brown | https://www.pexels.com/photo/13197535/ |
+| back.webp | Mike Jones | https://www.pexels.com/photo/8874376/ |
+| ropes.webp | Julia Larson | https://www.pexels.com/photo/6455787/ |
+| sprint.webp | James | https://www.pexels.com/photo/18970355/ |
+| headphones.webp | Julia Larson | https://www.pexels.com/photo/6455973/ |
 
 From rawpixel, found through Openverse, listed there as CC0 (public domain). Equipment only, no people.
 

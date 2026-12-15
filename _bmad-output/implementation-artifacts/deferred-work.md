@@ -3295,3 +3295,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-streak-badge-strip-and-section-order.md`
   summary: The Streak tab badge strip's caret (`caret-right`) does not mirror in right-to-left, and its earned/locked medal style is pinned only by source text (the repo has no component render harness).
   evidence: the old plain ListRow had the same fixed caret and no caret in the app mirrors; a render harness would settle the second point.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`
+  summary: Update to the photo item above (2026-12-15, later): the five photos of people were replaced by Pexels photos of Black athletes (press 13197535, back 8874376, ropes 6455787, sprint 18970355, headphones 6455973); the rule is satisfied, the model-release item is not.
+  evidence: `apps/mobile/assets/photos-preview/CREDITS.md`, docs/decisions.md 2026-12-15. Still open: the owner's eye on the five, and a release (or a shoot) before a store build.
