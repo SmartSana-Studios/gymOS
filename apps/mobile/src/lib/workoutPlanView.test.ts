@@ -115,13 +115,17 @@ describe('markButtonState (which Mark complete buttons may be pressed)', () => {
 
 // Ladder look (2026-12-06): the hero card of the Workout plan.
 describe('workoutHero (the plan name, "done of total" and the sentence)', () => {
-  const done = { completions: ['2026-11-10T08:00:00.000Z'] };
-  const twice = { completions: ['2026-11-11T08:00:00.000Z', '2026-11-10T08:00:00.000Z'] };
+  // Owner decision 2026-12-15: `done` is today's, on the phone's own calendar day. Built from local date parts, so the suite gives the same answer in every time zone.
+  const now = new Date(2026, 10, 11, 12, 0, 0);
+  const at = (day: number, hour: number) => new Date(2026, 10, day, hour, 0, 0).toISOString();
+  const done = { completions: [at(11, 8)] };
+  const twice = { completions: [at(11, 9), at(11, 8), at(10, 20)] };
+  const yesterday = { completions: [at(10, 20), at(9, 8)] };
   const open = { completions: [] as string[] };
 
-  it('counts an exercise once however many times it was completed, and reads the total from the plan', () => {
+  it('counts an exercise once however many times it was completed today, and reads the total from the plan', () => {
     for (const lang of LANGS) {
-      const hero = workoutHero('Leg day', [done, twice, open, open], lang, makeT(lang));
+      const hero = workoutHero('Leg day', [done, twice, open, open], lang, makeT(lang), now);
       expect(hero.done).toBe(2);
       expect(hero.total).toBe(4);
       expect(hero.showNumeral).toBe(true);
@@ -130,10 +134,21 @@ describe('workoutHero (the plan name, "done of total" and the sentence)', () => 
   });
 
   it('speaks the name and the progress in English and in French, singular for one exercise', () => {
-    expect(workoutHero('Leg day', [done, open, open], 'en', makeT('en')).spoken).toBe('Leg day. 1 of 3 exercises done');
-    expect(workoutHero('Leg day', [done], 'en', makeT('en')).spoken).toBe('Leg day. 1 of 1 exercise done');
-    expect(workoutHero('Jambes', [done, open], 'fr', makeT('fr')).spoken).toBe('Jambes. 1 sur 2 exercices terminés');
-    expect(workoutHero('Jambes', [done], 'fr', makeT('fr')).spoken).toBe('Jambes. 1 sur 1 exercice terminé');
+    expect(workoutHero('Leg day', [done, open, open], 'en', makeT('en'), now).spoken).toBe('Leg day. 1 of 3 exercises done');
+    expect(workoutHero('Leg day', [done], 'en', makeT('en'), now).spoken).toBe('Leg day. 1 of 1 exercise done');
+    expect(workoutHero('Jambes', [done, open], 'fr', makeT('fr'), now).spoken).toBe('Jambes. 1 sur 2 exercices terminés');
+    expect(workoutHero('Jambes', [done], 'fr', makeT('fr'), now).spoken).toBe('Jambes. 1 sur 1 exercice terminé');
+  });
+
+  it('a plan the member did yesterday is open again today: the numeral goes back to 0 and the all-time count stays on the row', () => {
+    const hero = workoutHero('Leg day', [yesterday, yesterday, open], 'en', makeT('en'), now);
+    expect(hero.done).toBe(0);
+    expect(hero.numeral).toBe('0/3');
+    expect(completedLine(yesterday, 'en', makeT('en'))).toContain('2');
+  });
+
+  it('a completion that is not a date is not today', () => {
+    expect(workoutHero('Leg day', [{ completions: ['not a date'] }, done], 'en', makeT('en'), now).done).toBe(1);
   });
 
   it('puts the existing summary line in the tag', () => {

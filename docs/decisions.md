@@ -4,6 +4,10 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-15 — The Workout numeral counts today's completions
+
+The hero numeral on the Workout plan ("2/4") counted exercises completed at least once ever, so a plan the member repeats stayed full for ever. It now counts exercises completed today on the phone's own calendar day (`workoutHero` takes `now`, default the current time; a row done twice today counts once). The row's own line keeps the all-time count ("Completed 3×, last 12 Oct"). Chosen by me under the owner's "decide for the rest" of 2026-12-15 because a numeral that never goes back down stops saying what is left; reversible by deleting the day filter. The Progress line is unchanged: with one logged weight and no starting weight it shows no change line, with a starting weight it shows the change since it, and no stored decision says otherwise.
+
 ## 2026-12-15 — Fix pass after the owner's phone QA: the GymOS mark on the share image, the Epic 18 seed phone, and the signed-in entry to onboarding (ad hoc, no story)
 
 **Decision (apps/mobile and one QA script; no schema, service, request, route, hook, store key or catalogue key; `lib/shareImage.ts`, `hooks/use-share-image.ts`, `components/ShareImageHost.tsx` and `app/onboarding/otp.tsx` are byte-identical to `HEAD`):** the owner tested the Ladder branch on a phone in Expo Go (2026-12-15) and accepted every screen, the Celebration and both gates; three things changed. The spec is `spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`.
