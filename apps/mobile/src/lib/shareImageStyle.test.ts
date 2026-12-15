@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { colorTokens } from '@/constants/tokens';
+import { typographyTokens } from '@/constants/typography';
 import { contrastRatio } from '@/lib/color-contrast';
 import type { ShareComposition, ShareNode } from '@/lib/shareImage';
 
 import {
+  SHARE_BRAND_NAME,
+  SHARE_FOOTER_HEIGHT,
+  SHARE_FOOTER_RESERVE,
   SHARE_LOGO_MAX_SIZE,
   SHARE_LOGO_MIN_SIZE,
   shareBudgetedHeight,
@@ -98,7 +102,8 @@ describe('shareLogoSize', () => {
 
   it('gives room back as the month grows: 4 rows, 5 rows, 6 rows', () => {
     const sizes = [4, 5, 6].map((rows) => shareLogoSize(composition(milestone(rows))));
-    expect(sizes).toEqual([120, 112, 80]);
+    // Fix pass 2026-12-15: the GymOS footer takes 32 pt (SHARE_FOOTER_RESERVE) off every logo; it was [120, 112, 80].
+    expect(sizes).toEqual([112, 80, 48]);
     expect([...sizes].sort((a, b) => b - a)).toEqual(sizes);
   });
 
@@ -119,8 +124,8 @@ describe('shareLogoSize', () => {
     }
   });
 
-  it('a badge has no numeral, so a six-week month leaves it 112', () => {
-    expect(shareLogoSize(composition(badge(6)))).toBe(112);
+  it('a badge has no numeral, so a six-week month leaves it 80 (112 before the GymOS footer)', () => {
+    expect(shareLogoSize(composition(badge(6)))).toBe(80);
     expect(shareLogoSize(composition(badge(0)))).toBe(120);
   });
 
@@ -131,5 +136,28 @@ describe('shareLogoSize', () => {
   it('a composition with no logo node needs no room for one', () => {
     const without = milestone(6).slice(1);
     expect(shareBudgetedHeight(composition(without))).toBeLessThan(shareBudgetedHeight(composition(milestone(6))));
+  });
+});
+
+describe('the GymOS footer (fix pass 2026-12-15)', () => {
+  it('is the brand word, one line as high as the taller of the icon and the label line, and its room is the footer plus the gap above it', () => {
+    expect(SHARE_BRAND_NAME).toBe('GymOS');
+    expect(SHARE_FOOTER_HEIGHT).toBe(Math.max(20, typographyTokens.label.lineHeight));
+    expect(SHARE_FOOTER_HEIGHT).toBeGreaterThanOrEqual(typographyTokens.label.lineHeight);
+    expect(SHARE_FOOTER_RESERVE).toBe(SHARE_FOOTER_HEIGHT + 12);
+  });
+
+  it('is budgeted for every composition: with the logo at its size the budget fills 640 exactly where the room binds, so the footer is inside it', () => {
+    // A logo between 48 and 120 means the room bound it: the whole budget, footer included, is then within a point of 640. Without the reserve in shareBudgetedHeight it would
+    // be 32 points short, and with the reserve only in the logo rule the sum would overshoot.
+    for (const rows of [0, 4, 5, 6]) {
+      for (const make of [milestone, badge]) {
+        const c = composition(make(rows));
+        const size = shareLogoSize(c);
+        const total = shareBudgetedHeight(c);
+        expect(total, `${make.name}(${rows})`).toBeLessThanOrEqual(640);
+        if (size > 48 && size < 120) expect(total, `${make.name}(${rows})`).toBeGreaterThanOrEqual(640 - 1);
+      }
+    }
   });
 });

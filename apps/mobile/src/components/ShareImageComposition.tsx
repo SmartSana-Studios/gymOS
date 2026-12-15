@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react';
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 
 import { CelebrationMiniMonth } from '@/components/CelebrationMiniMonth';
@@ -6,7 +6,24 @@ import { Icon } from '@/components/ui/Icon';
 import { useGymBranding } from '@/hooks/use-gym-accent-color';
 import { resolveTypography } from '@/lib/typography';
 import type { ShareComposition, ShareNode } from '@/lib/shareImage';
-import { SHARE_GAP, SHARE_GLYPH_BOX, SHARE_GLYPH_RADIUS, SHARE_LOGO_RADIUS, SHARE_PADDING, shareColors, shareLogoSize, type ShareColors } from '@/lib/shareImageStyle';
+import {
+  SHARE_BRAND_ICON_RADIUS,
+  SHARE_BRAND_ICON_SIZE,
+  SHARE_BRAND_NAME,
+  SHARE_FOOTER_GAP,
+  SHARE_FOOTER_HEIGHT,
+  SHARE_GAP,
+  SHARE_GLYPH_BOX,
+  SHARE_GLYPH_RADIUS,
+  SHARE_LOGO_RADIUS,
+  SHARE_PADDING,
+  shareColors,
+  shareLogoSize,
+  type ShareColors,
+} from '@/lib/shareImageStyle';
+
+// Fix pass 2026-12-15: the GymOS app icon, bundled with the app. Static, so the capture never waits for it (unlike the gym's logo, which is fetched).
+const BRAND_ICON = require('../../assets/images/icon.png') as number;
 
 export interface ShareImageCompositionProps {
   composition: ShareComposition;
@@ -88,7 +105,18 @@ export const ShareImageComposition = forwardRef<ViewInstance, ShareImageComposit
   const currentLogo = logoUri && logoUri.kind === 'logo' ? logoUri.uri : null;
   const [failedUri, setFailedUri] = useState<string | null>(null);
   const dropped = currentLogo !== null && failedUri === currentLogo;
-  const settle = useCallback(() => onLogoSettled(), [onLogoSettled]);
+  // The capture waits for two things: the gym logo (or its absence) and, since the fix pass of 2026-12-15, the bundled GymOS icon, so a capture never has a blank footer icon.
+  // `onLogoSettled` is called when both are done, once per settle.
+  const logoDone = useRef(false);
+  const iconDone = useRef(false);
+  const settle = useCallback(() => {
+    logoDone.current = true;
+    if (iconDone.current) onLogoSettled();
+  }, [onLogoSettled]);
+  const iconSettled = useCallback(() => {
+    iconDone.current = true;
+    if (logoDone.current) onLogoSettled();
+  }, [onLogoSettled]);
   // With no logo there is nothing to wait for.
   useEffect(() => {
     if (!hasLogo) settle();
@@ -111,7 +139,16 @@ export const ShareImageComposition = forwardRef<ViewInstance, ShareImageComposit
       style={[styles.canvas, { width: composition.width, height: composition.height, backgroundColor: composition.background }]}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
-      <View style={styles.column}>{composition.nodes.map((node, index) => renderNode(node, index, colors, onLogo))}</View>
+      <View style={styles.content}>
+        <View style={styles.column}>{composition.nodes.map((node, index) => renderNode(node, index, colors, onLogo))}</View>
+      </View>
+      {/* The GymOS mark (fix pass 2026-12-15): once, at the foot of every share image, in the dark set; its room is taken off the logo's budget (shareImageStyle.ts). */}
+      <View style={styles.footer}>
+        <Image source={BRAND_ICON} style={styles.brandIcon} resizeMode="contain" onLoad={iconSettled} onError={iconSettled} />
+        <Text allowFontScaling={false} numberOfLines={1} style={[TEXT.label, { color: colors.text }]}>
+          {SHARE_BRAND_NAME}
+        </Text>
+      </View>
     </View>
   );
 });
@@ -127,9 +164,29 @@ const TEXT = {
 
 const styles = StyleSheet.create({
   canvas: {
+    padding: SHARE_PADDING,
+  },
+  // The content sits centred in what the footer leaves; the footer is a row of its own under it.
+  content: {
+    flex: 1,
+    width: '100%',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: SHARE_PADDING,
+  },
+  footer: {
+    height: SHARE_FOOTER_HEIGHT,
+    marginTop: SHARE_FOOTER_GAP,
+    flexDirection: 'row',
+    // The icon stays before the word in every layout direction: the picture is the same whoever shares it.
+    direction: 'ltr',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SHARE_GAP,
+  },
+  brandIcon: {
+    width: SHARE_BRAND_ICON_SIZE,
+    height: SHARE_BRAND_ICON_SIZE,
+    borderRadius: SHARE_BRAND_ICON_RADIUS,
   },
   column: {
     width: '100%',

@@ -23,6 +23,18 @@ export const SHARE_GLYPH_RADIUS = radiusTokens.lg;
 /** The logo's corner: the shared unclipped look (`gymLogoSpec`: `surface-raised`, radius `sm`). */
 export const SHARE_LOGO_RADIUS = radiusTokens.sm;
 
+/** Fix pass 2026-12-15 (owner phone QA: "its our brand, people have to see it"): the GymOS mark closes every share image, a fixed footer under the content, clear of the
+ * gym's own logo and name at the top. The app icon at 20 pt (the label line's height) beside the word, drawn in the dark set. The word is a brand name, not a sentence, so it is a constant and not a
+ * translation key; it reads the same in English and French. The footer's height and the gap above it are taken off the room the logo may use, so the composition still fits. */
+export const SHARE_BRAND_NAME = 'GymOS';
+export const SHARE_BRAND_ICON_SIZE = 20;
+export const SHARE_BRAND_ICON_RADIUS = radiusTokens.sm;
+/** The footer is one line: as high as the icon or the word's line, whichever is taller, so the word is never clipped by a footer sized to the icon alone. */
+export const SHARE_FOOTER_HEIGHT = Math.max(SHARE_BRAND_ICON_SIZE, typographyTokens.label.lineHeight);
+export const SHARE_FOOTER_GAP = spacingTokens['3'];
+/** The vertical room the footer takes inside the padding: its own height and the gap above it. */
+export const SHARE_FOOTER_RESERVE = SHARE_FOOTER_HEIGHT + SHARE_FOOTER_GAP;
+
 export interface ShareColors {
   /** `background-dark`. */
   readonly background: string;
@@ -90,14 +102,14 @@ function nodeHeight(node: ShareNode): number {
   }
 }
 
-/** The logo's side: the room left in the 640 high composition once every other node is budgeted at its worst case, rounded down, at most 120 and at least 48.
+/** The logo's side: the room left in the 640 high composition once every other node and the GymOS footer are budgeted at their worst case, rounded down, at most 120 and at least 48.
  * A milestone with no month gets 120; a six-week month takes room from the logo, never from the words. */
 export function shareLogoSize(composition: Pick<ShareComposition, 'height' | 'nodes'>): number {
   const others = composition.nodes.filter((node) => node.kind !== 'logo');
   const hasLogo = others.length !== composition.nodes.length;
   const used = others.reduce((sum, node) => sum + nodeHeight(node), 0);
   const gaps = (others.length + (hasLogo ? 1 : 0) - 1) * SHARE_GAP;
-  const room = composition.height - 2 * SHARE_PADDING - used - Math.max(0, gaps);
+  const room = composition.height - 2 * SHARE_PADDING - SHARE_FOOTER_RESERVE - used - Math.max(0, gaps);
   return Math.max(SHARE_LOGO_MIN_SIZE, Math.min(SHARE_LOGO_MAX_SIZE, Math.floor(room)));
 }
 
@@ -105,5 +117,5 @@ export function shareLogoSize(composition: Pick<ShareComposition, 'height' | 'no
 export function shareBudgetedHeight(composition: Pick<ShareComposition, 'height' | 'nodes'>): number {
   const hasLogo = composition.nodes.some((node) => node.kind === 'logo');
   const used = composition.nodes.reduce((sum, node) => sum + nodeHeight(node), 0) + (hasLogo ? shareLogoSize(composition) : 0);
-  return used + (composition.nodes.length - 1) * SHARE_GAP + 2 * SHARE_PADDING;
+  return used + (composition.nodes.length - 1) * SHARE_GAP + 2 * SHARE_PADDING + SHARE_FOOTER_RESERVE;
 }

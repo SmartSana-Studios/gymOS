@@ -1196,7 +1196,7 @@ describe('the share image is fixed dark (Story 35.11)', () => {
 
   it('the one context read is the gym colour (not a theme), and every colour is the dark set from shareColors', () => {
     expect(composition).toContain("import { useGymBranding } from '@/hooks/use-gym-accent-color';");
-    expect(composition.match(/use[A-Z]\w*\(/g)?.filter((hook) => !['useCallback(', 'useEffect(', 'useMemo(', 'useState(', 'useGymBranding('].includes(hook))).toEqual([]);
+    expect(composition.match(/use[A-Z]\w*\(/g)?.filter((hook) => !['useCallback(', 'useEffect(', 'useMemo(', 'useRef(', 'useState(', 'useGymBranding('].includes(hook))).toEqual([]);
     expect(composition).toContain('const colors = shareColors(useGymBranding().hex);');
     expect(composition).toContain('colors={{ lit: colors.lit, empty: colors.border }}');
     expect(composition).toContain('tint={colors.onLit}');
@@ -1223,7 +1223,8 @@ describe('the share image is fixed dark (Story 35.11)', () => {
 
   it('every text ignores the device font scale and is drawn from the scale with Bold Text off; the numeral is celebration-numeral on one line', () => {
     const texts = composition.match(/<Text\b/g) ?? [];
-    expect(texts).toHaveLength(5);
+    // Five from the nodes and, from the fix pass of 2026-12-15, the GymOS word in the footer.
+    expect(texts).toHaveLength(6);
     expect(composition.match(/allowFontScaling=\{false\}/g)).toHaveLength(texts.length);
     expect(composition).toContain("'celebration-numeral': resolveTypography('celebration-numeral')");
     expect(composition).not.toMatch(/useBoldText|resolveTypography\([^)]*,/);
@@ -1247,8 +1248,14 @@ describe('the share image is fixed dark (Story 35.11)', () => {
     expect(style).toContain('export const SHARE_GLYPH_BOX = 72;');
   });
 
-  it('the image carries no GymOS mark, member name, phone, email or payment data, and no literal sentence', () => {
-    expect(composition).not.toMatch(/gymos|wordmark|watermark|memberName|displayName|\bphone\b|\bemail\b|payment|\bamount\b|\bprice\b/i);
+  it('the image carries the GymOS mark once (the owner\'s rule of 2026-12-15, reversing this story\'s "no mark"), and no member name, phone, email or payment data, and no literal sentence', () => {
+    // The mark: the bundled app icon and the brand word from the style file, both once, in a footer under the content.
+    expect(composition.match(/require\('\.\.\/\.\.\/assets\/images\/icon\.png'\)/g)).toHaveLength(1);
+    expect(composition.match(/\{SHARE_BRAND_NAME\}/g)).toHaveLength(1);
+    expect(style).toContain("export const SHARE_BRAND_NAME = 'GymOS';");
+    expect(composition).toContain('<View style={styles.footer}>');
+    // Nothing else of the brand or the member: no wordmark or watermark file, no member data.
+    expect(composition).not.toMatch(/wordmark|watermark|memberName|displayName|\bphone\b|\bemail\b|payment|\bamount\b|\bprice\b/i);
     expect(literalSentences(source('components/ShareImageComposition.tsx'))).toEqual([]);
     expect(literalSentences(source('lib/shareImageStyle.ts'))).toEqual([]);
   });
