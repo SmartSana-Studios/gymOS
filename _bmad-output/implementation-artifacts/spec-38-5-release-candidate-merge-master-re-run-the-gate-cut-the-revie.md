@@ -99,3 +99,7 @@ Owner-independent pass, 2026-12-03. The story stays `in-progress`.
 - `node scripts/epic30-31-qa/teardown.mjs` then `E2E_LANDING_PORT=3240 bash scripts/ci-local.sh` -- expected: all six stages PASS, stamp written
 - `uv run .claude/skills/bmad-sprint-planning/scripts/sprint_plan.py validate --status-file _bmad-output/implementation-artifacts/sprint-status.yaml` -- expected: valid
 </content>
+
+## Implementation Notes, 2026-12-15 update
+
+The runbook was read against the repository as it is now. `feat/mobile-revamp` was merged to master by PR #148 on 2026-12-05 (merge commit `3eb58415`) and deleted, so the story's "merge master into the branch" premise is satisfied by history and Step 2 of the runbook is done. A section 0 at the head of `docs/runbooks/release-mobile-revamp.md` now says so and lists what stays open. The story remains `in-progress`: every item of "Owner-dependent, not done here" above is unchanged and is still the owner's. No push, no build, no store action, no version edit.

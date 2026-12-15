@@ -6,6 +6,17 @@ Story 38.5 (NFR-035, UX-DR191). This is the plan for building, submitting, rolli
 Marks used: `[ASSUMPTION]` a default the owner may change; `[unverified]` not checked from this repository or a read-only call; `____` a field only the owner fills.
 Precedents: `docs/deploy-runbook.md` sections 5 and 6, `docs/runbooks/deploy-epic-24.md`.
 
+## 0. Status on 2026-12-15 (read this before the rest)
+
+The rest of this document was written on 2026-12-03, before the revamp reached master. What has changed:
+
+- **The revamp is already on master.** Pull request #148 (`feat/mobile-revamp`) was merged on 2026-12-05, merge commit `3eb58415a8aba04ca5218d7a97b98151201183dc`, and the branch was deleted. So Step 2 (the pull request) is done, the `gh pr view feat/mobile-revamp` line in Step 3 no longer applies, and section 1's "Branch" row is history. The web apps (dashboard, super-admin, landing, the quiet `v1.9` label) deployed with that merge. No mobile build was made from it: `eas build:list` still shows the 1.8 pairs of section 5.1 as the latest finished builds that were read.
+- **Build from master, not from a branch.** Step 3 starts from `git checkout master` and a clean tree; master's head on this date is `efba35b2` (documents only above the merge), and it holds the revamp. `git fetch` first and write the commit down.
+- **Work not on master yet.** The branch `fix/ladder-stage3b-more-screens` is 16 commits ahead of master: the Ladder card bodies, the 2026-12-15 phone-QA fix pass, the Epic 38 review fixes and the review of 38.1 to 38.4. It is local, unpushed, and goes to master in one pull request at the end of the epic. A build cut from master before that does not contain it.
+- **Dependencies since section 8.** Story 38.3 removed `@expo/ui`, `expo-symbols`, `expo-glass-effect` and `react-native-gesture-handler` from `package.json`. The last one stays natively linked as a peer of `react-native-drawer-layout` (its JavaScript is blocked in Metro); the decisions entry of 2026-12-04 has the correction. Re-read section 8 against `package.json` at the build commit.
+- **The gate.** The last full `ci-local` on the Ladder branch (2026-12-15, `5c7be780`) passed `static`, `deno`, `unit`, `layout` and `e2e`; `pgtap` failed on two timing-dependent tests (`class_slot_editor` 115 after 18:00 gym-local on a Tuesday, `support_payment_connection` 105 once). Precondition P6 is therefore still open.
+- **What only the owner can do, unchanged:** confirm the version (`package.json` still says `1.9.0`), read the live 1.8 build numbers in App Store Connect and Play Console and run the matching tag line of section 5.1, the `development` build and its id (11.2), the Apple duplicate-app decision (section 6), the rollout percentage and thresholds (section 4), confirm the review login on production (P5), and every store click. Claude never runs `eas build`, `eas submit`, a push or a store action on its own.
+
 ## 1. What ships
 
 | Item | State on 2026-12-03 |
