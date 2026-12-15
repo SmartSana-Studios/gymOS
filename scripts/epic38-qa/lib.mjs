@@ -90,7 +90,7 @@ export function rows(sql) {
 
 /**
  * The phone member's home membership: the row with the phone number whose gym is not the suspended gym this kit creates.
- * The Epic 18 seed stores the number without a plus sign, the Epic 19 and Epic 30-31 seeds with one: both are matched.
+ * Every seed now stores the number with a plus sign (the Epic 18 seed did not until 2026-12-15); both forms are still matched, so a row from an older run is found too.
  */
 export function phoneMember(letter) {
   const p = phoneOf(letter);

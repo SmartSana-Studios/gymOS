@@ -32,6 +32,9 @@ const tier = must(await admin.from("tiers").select("id").ilike("name", "grind").
 const gym = must(await admin.from("gyms").insert({ name: "Epic18 QA Gym", tier_id: tier.id, status: "active", default_language: "en" }).select("id").single(), "gym");
 const monthly = must(await admin.from("plans").insert({ gym_id: gym.id, name: "Monthly Standard", plan_type: "class_only", price: 15000, billing_interval: "monthly", duration_days: 30 }).select("id").single(), "plan");
 
+// GoTrue stores a phone without the plus, but the member app looks a number up as +237... (public.phone_has_membership compares members.phone as typed),
+// so members.phone carries the plus, as every other seed writes it. Without it the app answers "number not registered" for a seeded member (found 2026-12-15).
+const memberPhone = (phone) => (phone.startsWith("+") ? phone : `+${phone}`);
 async function user(phone, email) {
   const r = await admin.auth.admin.createUser({ phone, email, password: PW, phone_confirm: true, email_confirm: !!email });
   if (r.error) throw new Error(`createUser ${phone}: ${r.error.message}`);
@@ -41,7 +44,7 @@ async function user(phone, email) {
 async function staff(role, n) {
   const email = `${role}@epic18qa.test`, phone = `23767180000${n}`;
   const uid = await user(phone, email);
-  const m = must(await admin.from("members").insert({ gym_id: gym.id, user_id: uid, role, name: `QA ${role[0].toUpperCase()}${role.slice(1)}`, phone }).select("id").single(), role);
+  const m = must(await admin.from("members").insert({ gym_id: gym.id, user_id: uid, role, name: `QA ${role[0].toUpperCase()}${role.slice(1)}`, phone: memberPhone(phone) }).select("id").single(), role);
   return { email, memberId: m.id };
 }
 const owner = await staff("owner", 1);
@@ -59,7 +62,7 @@ const ownerC = await signIn(owner.email), mgrC = await signIn(mgr.email), recC =
 
 async function member(name, phone) {
   const uid = await user(phone);
-  return must(await admin.from("members").insert({ gym_id: gym.id, user_id: uid, role: "member", name, phone }).select("id").single(), name).id;
+  return must(await admin.from("members").insert({ gym_id: gym.id, user_id: uid, role: "member", name, phone: memberPhone(phone) }).select("id").single(), name).id;
 }
 const today = new Date(), iso = (d) => d.toISOString().slice(0, 10);
 const plus = (n) => iso(new Date(today.getTime() + n * 86400000));
