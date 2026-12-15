@@ -17,6 +17,16 @@ The rest of this document was written on 2026-12-03, before the revamp reached m
 - **The gate.** The last full `ci-local` on the Ladder branch (2026-12-15, `5c7be780`) passed `static`, `deno`, `unit`, `layout` and `e2e`; `pgtap` failed on two timing-dependent tests (`class_slot_editor` 115 after 18:00 gym-local on a Tuesday, `support_payment_connection` 105 once). Precondition P6 is therefore still open.
 - **What only the owner can do, unchanged:** confirm the version (`package.json` still says `1.9.0`), read the live 1.8 build numbers in App Store Connect and Play Console and run the matching tag line of section 5.1, the `development` build and its id (11.2), the Apple duplicate-app decision (section 6), the rollout percentage and thresholds (section 4), confirm the review login on production (P5), and every store click. Claude never runs `eas build`, `eas submit`, a push or a store action on its own.
 
+### 0.1 Owner decision, 2026-12-15: 1.8 is never released to the public; the next public release is 1.9
+
+The owner: "we shall not release 1.8 to the public, but directly 1.9." What that changes in the rest of this document (read the tables below with these overrides):
+
+- **P1 is replaced.** The precondition "1.8 is public in both stores" no longer exists. The reason it existed still does: the engagement start in production is Monday 2026-12-21, and members only count from the day their app can record it, so **1.9 is now the build that has to be public before that date** or the first week is lost for the members who update later. That is a date for the owner to weigh against store review time (days); it is not a gate of this runbook.
+- **The 1.8 builds in the stores are never released.** The two 1.8 production builds listed in section 5.1 (iOS 23, Android 24, submitted 2026-11-25) stay unreleased. EAS build numbers keep counting from them: the 1.9 production build takes the next numbers (24 on iOS, 25 on Android) because `appVersionSource` is remote.
+- **The rollback target changes (section 5, P7).** "A rollback is a new build of the 1.8 code" was written for a public 1.8. With no public 1.8, the rollback target is **the last build members actually have**, which this document does not record (the `v1.7.0` tag is the last release tag in the repository; whether that is what the stores hold is `[unverified]`). The owner names it (build number and commit) in the first row of 5.1 instead of the 1.8 pair, and the rollback lines of 5.2 then use that tag. The unreleased 1.8 commit (`4644cb52`) is not a rollback target unless the owner says it was tested on a phone.
+- **Comparisons "against 1.8" (section 4 thresholds, 38.6, section 8, 5.3) become comparisons against the last public build.** The reference numbers were never captured either way (section 4, last paragraph).
+- **Unchanged:** the version (`1.9.0`, store string 1.9), the build order of section 3, the TestFlight and Play-internal step, and every owner-only click.
+
 ## 1. What ships
 
 | Item | State on 2026-12-03 |
@@ -37,7 +47,7 @@ Nothing from the revamp is released before all of these.
 
 | # | Precondition | State on 2026-12-03 | Done (date) |
 |---|---|---|---|
-| P1 | 1.8 is public in both stores (PRD section 5) | Not recorded as public. On 2026-11-28 it was not. The engagement start in production is Monday 2026-12-21; 1.8 must be public before it or the first week is lost for later updaters. | ____ |
+| P1 | ~~1.8 is public in both stores~~ **Replaced 2026-12-15 (section 0.1):** 1.8 is never released; the owner names the build members hold today, for the rollback (P7) | Was: not recorded as public. On 2026-11-28 it was not. The engagement start in production is Monday 2026-12-21; 1.8 must be public before it or the first week is lost for later updaters. | ____ |
 | P2 | Story 38.6 comparison done; every over-budget item decided by the owner | bundle bytes measured (1,386,825 B below the 32.1 bundle: `docs/decisions.md` 38.6); no device number, no Sentry reference | ____ |
 | P3 | Story 38.7: the owner's written acceptance in the review checklist | not started | ____ |
 | P4 | Section 6 (Apple duplicate-app risk): all four fields filled | empty | ____ |

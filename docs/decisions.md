@@ -4,6 +4,10 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-15 — Version 1.8 is never released; the next public release is 1.9
+
+The owner, while the build was being prepared: "we shall not release 1.8 to the public, but directly 1.9." 1.8 had been built and submitted on 2026-11-25 (iOS build 23, Android build 24) and was never public. Effects, all written into `docs/runbooks/release-mobile-revamp.md` section 0.1: precondition P1 ("1.8 is public") is replaced; 1.9 is the build that has to be public before the engagement start of Monday 2026-12-21 for the first week to count; the 1.8 builds stay unreleased and EAS keeps numbering from them (the 1.9 production build takes iOS 24, Android 25); the rollback target is the last build members hold, named by the owner (`v1.7.0` is the last release tag, `[unverified]` that the stores hold it), not the 1.8 commit; every "against 1.8" comparison reads "against the last public build". The version stays `1.9.0`.
+
 ## 2026-12-15 — The five photos of people are replaced with photos of Black athletes
 
 The owner's rule (phone QA, 2026-12-15): every photo with a person shows Black people; the five bundled StockSnap photos (press, back, ropes, sprint, headphones) did not. Asked "Black Americans, Black African or any origin", the owner answered "Black people, any origin", and asked me to choose and swap myself.
