@@ -788,7 +788,8 @@
       "errorTitle": "Impossible de charger votre flamme",
       "title": "Flamme",
       "badgesRow": {
-        "some": "{{n}} badges sur {{total}}",
+        "some_one": "{{n}} badge sur {{total}}",
+        "some_other": "{{n}} badges sur {{total}}",
         "none": "Votre premier badge est à une visite"
       }
     },
@@ -1059,7 +1060,8 @@
         "visits_one": "Encore {{count}} visite",
         "visits_other": "Encore {{count}} visites",
         "weeks": "Gardez votre flamme pendant 4 semaines",
-        "weeksProgress": "{{n}} semaines sur 4"
+        "weeksProgress_one": "{{count}} semaine sur 4",
+        "weeksProgress_other": "{{count}} semaines sur 4"
       },
       "grantsNothing": "Les badges sont pour vous. Ils ne débloquent rien.",
       "error": "Impossible de charger vos badges. Tirez pour actualiser.",

@@ -71,6 +71,11 @@ describe('Active', () => {
     expect(view.sentence).toContain('home.expiresOn');
   });
 
+  it('the expiry date reaches the sentence as the short date in the member\'s language (38 review, 2026-12-15)', () => {
+    expect(hero({ locale: 'en' }).sentence).toContain('1 Jan 2099');
+    expect(hero({ locale: 'fr' }).sentence).toContain('1 janvier 2099');
+  });
+
   it('no expiry: the plan name is the headline and is not repeated above it', () => {
     const view = hero({ expiryDate: null, dayCount: null });
     expect(view.largest).toEqual({ kind: 'headline', text: 'Monthly' });

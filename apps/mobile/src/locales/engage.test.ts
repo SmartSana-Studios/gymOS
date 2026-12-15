@@ -177,7 +177,7 @@ const REQUIRED: readonly (readonly [string, boolean])[] = [
   ["engage.badges.locked.first", false],
   ["engage.badges.locked.visits", true],
   ["engage.badges.locked.weeks", false],
-  ["engage.badges.locked.weeksProgress", false],
+  ["engage.badges.locked.weeksProgress", true],
   ["engage.badges.grantsNothing", false],
   ["engage.badges.error", false],
   ["engage.badges.sheet.close", false],
@@ -329,7 +329,7 @@ describe('engagement catalog: operator-tunable values', () => {
 
   it.each(['en', 'fr'] as const)('no engage.* value in %s carries a literal day or week count', (lang) => {
     const flat = lang === 'en' ? EN : FR;
-    const offenders = engageKeys(flat).filter((k) => !BADGE_NAMED_FOR_FOUR_WEEKS.has(k) && LITERAL_CONFIG.test(flat[k]));
+    const offenders = engageKeys(flat).filter((k) => !BADGE_NAMED_FOR_FOUR_WEEKS.has(k.replace(/_(?:one|other)$/, '')) && LITERAL_CONFIG.test(flat[k]));
     expect(offenders).toEqual([]);
   });
 

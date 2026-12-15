@@ -66,7 +66,7 @@ export EXPO_PUBLIC_SUPABASE_ANON_KEY="$ANON"
 export EXPO_PUBLIC_SENTRY_DSN="" EXPO_PUBLIC_POSTHOG_KEY="" EXPO_PUBLIC_APP_ENV=development
 export EXPO_PACKAGER_PROXY_URL="$METRO_URL"
 # Expo Go only: stub expo-notifications (breaks Expo Go on Android); see apps/mobile/metro.config.js. A development build has the real module, so the stub stays off for it.
-[ "${MODE:-go}" = "dev-client" ] || export QA_EXPO_GO=1
+if [ "${MODE:-go}" = "dev-client" ]; then unset QA_EXPO_GO; else export QA_EXPO_GO=1; fi
 # On the device the app's .env.local (a stale tunnel) beat the shell variables above, so the same values
 # are also written to .env.development.local, which Expo loads with higher priority. Removed on exit.
 QA_ENV=.env.development.local

@@ -5,7 +5,7 @@ import { Linter } from 'eslint';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { COMPOSITE_KEY_PATTERN, HEX_NUMBER_PATTERN, HEX_PATTERN, NAMED_PATTERN, NAMED_WORD_PATTERN, PLATFORM_COLOR_PATTERN, RGB_PATTERN, selectors, selectorsForFixtures } from '../../eslint/hex-rule.js';
+import { COMPOSITE_KEY_PATTERN, NAMED_COLOURS, HEX_NUMBER_PATTERN, HEX_PATTERN, NAMED_PATTERN, NAMED_WORD_PATTERN, PLATFORM_COLOR_PATTERN, RGB_PATTERN, selectors, selectorsForFixtures } from '../../eslint/hex-rule.js';
 
 // Story 32.2 (FR-252, UX-DR11): no hard-coded colour outside
 // src/constants/tokens.ts. `eslint/hex-rule.js` fails the lint on a literal;
@@ -254,5 +254,15 @@ describe('eslint.config.js wiring', () => {
     expect(source).toContain('hex-allowlist.json');
     expect(source).toContain('src/**/*.test.{ts,tsx}');
     expect(source).toContain('src/constants/tokens.ts');
+  });
+});
+
+describe('the named-colour list is the whole CSS keyword set (38 review, 2026-12-15)', () => {
+  it('holds 148 distinct lower-case names, the CSS colour keywords, and not transparent', () => {
+    expect(NAMED_COLOURS).toHaveLength(148);
+    expect(new Set(NAMED_COLOURS).size).toBe(148);
+    for (const name of NAMED_COLOURS) expect(name).toMatch(/^[a-z]+$/);
+    expect(NAMED_COLOURS).not.toContain('transparent');
+    for (const sample of ['black', 'white', 'rebeccapurple', 'mediumvioletred', 'darkslategrey', 'lightgoldenrodyellow', 'whitesmoke', 'yellowgreen']) expect(NAMED_COLOURS).toContain(sample);
   });
 });

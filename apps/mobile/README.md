@@ -23,7 +23,7 @@ pnpm --filter @gymos/mobile start        # Metro; open it in a development build
 ```bash
 pnpm --filter @gymos/mobile test         # vitest, node environment, no component renderer
 pnpm --filter @gymos/mobile typecheck
-pnpm --filter @gymos/mobile lint         # warnings must stay at or below 73
+pnpm --filter @gymos/mobile lint         # errors fail CI; warnings do not (73 at the last count, not enforced)
 pnpm run check:i18n                      # en.json and fr.json have the same keys
 bash scripts/ci-local.sh                 # everything CI runs, from the repository root
 ```

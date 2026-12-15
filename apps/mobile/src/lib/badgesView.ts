@@ -57,7 +57,7 @@ export function lockedLine(row: BadgeRow, t: TFn): string {
   if (row.code === 'first_visit') return t('engage.badges.locked.first');
   if (row.code === 'four_weeks') {
     const progress = row.weeksProgress ?? 0;
-    return progress > 0 ? t('engage.badges.locked.weeksProgress', { n: progress }) : t('engage.badges.locked.weeks');
+    return progress > 0 ? t('engage.badges.locked.weeksProgress', { count: progress }) : t('engage.badges.locked.weeks');
   }
   if (row.visitsRemaining === null) return '';
   return t('engage.badges.locked.visits', { count: Math.max(1, row.visitsRemaining) });
@@ -192,7 +192,7 @@ export function profileBadgesValue(rows: readonly BadgeRow[] | null, t: TFn): st
 export function badgesRowTitle(rows: readonly BadgeRow[] | null, t: TFn): string {
   if (!rows) return t('engage.profile.badges.row');
   const earned = earnedCount(rows);
-  return earned > 0 ? t('engage.streak.badgesRow.some', { n: earned, total: rows.length }) : t('engage.streak.badgesRow.none');
+  return earned > 0 ? t('engage.streak.badgesRow.some', { n: earned, count: earned, total: rows.length }) : t('engage.streak.badgesRow.none');
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------

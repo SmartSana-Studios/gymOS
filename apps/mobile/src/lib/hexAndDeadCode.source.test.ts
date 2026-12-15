@@ -42,7 +42,7 @@ const SOURCE_FILES = walk(SRC)
 // Patterns of this test, written out here on purpose (not imported from the rule).
 const HEX = /(?:^|[^&])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![0-9a-zA-Z_])/;
 const COLOUR_FUNCTION = /\b(?:rgb|rgba|hsl|hsla|hwb|lab|lch|oklab|oklch)\(/i;
-/** The names a developer is likely to type; the rule itself knows all 147 (the lint run below proves it on a sample). */
+/** The names a developer is likely to type; the rule itself knows the whole CSS list (hexLiterals.test.ts pins it) (the lint run below proves it on a sample). */
 const NAMED = /^(?:black|white|red|green|blue|yellow|orange|purple|pink|gray|grey|gold|navy|teal|tan|silver|maroon|lime|aqua|cyan|magenta|brown|indigo|violet|coral|salmon|crimson)$/;
 const COLOUR_NUMBER = /^0[xX][0-9a-fA-F_]{6,}$/;
 const NATIVE_COLOUR_API = /^(?:PlatformColor|DynamicColorIOS)$/;

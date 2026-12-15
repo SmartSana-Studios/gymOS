@@ -312,9 +312,17 @@ describe('the Profile row value', () => {
 describe('the Streak badges row title (Story 35.6)', () => {
   it.each(['en', 'fr'] as const)('2 of 5 earned, none earned and nothing known (%s)', (lng) => {
     const t = makeT(lng);
-    expect(badgesRowTitle(SHELF, t)).toBe(t('engage.streak.badgesRow.some', { n: 2, total: 5 }));
+    expect(badgesRowTitle(SHELF, t)).toBe(t('engage.streak.badgesRow.some', { n: 2, count: 2, total: 5 }));
     expect(badgesRowTitle(NEW_MEMBER, t)).toBe(t('engage.streak.badgesRow.none'));
     expect(badgesRowTitle(null, t)).toBe(t('engage.profile.badges.row'));
+  });
+
+  it('French agrees the noun with one: "1 badge sur 5" and "1 semaine sur 4", plural from two (38 review, 2026-12-15)', () => {
+    const t = makeT('fr');
+    expect(t('engage.streak.badgesRow.some', { n: 1, count: 1, total: 5 })).toBe('1 badge sur 5');
+    expect(t('engage.streak.badgesRow.some', { n: 2, count: 2, total: 5 })).toBe('2 badges sur 5');
+    expect(t('engage.badges.locked.weeksProgress', { count: 1 })).toBe('1 semaine sur 4');
+    expect(t('engage.badges.locked.weeksProgress', { count: 3 })).toBe('3 semaines sur 4');
   });
 
   it('reads as the story words in English and keeps the earned count and total of profileBadgesValue', () => {
