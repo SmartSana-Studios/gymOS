@@ -51,7 +51,7 @@ Nothing from the revamp is released before all of these.
 | P2 | Story 38.6 comparison done; every over-budget item decided by the owner | bundle bytes measured (1,386,825 B below the 32.1 bundle: `docs/decisions.md` 38.6); no device number, no Sentry reference | ____ |
 | P3 | Story 38.7: the owner's written acceptance in the review checklist | done: the owner accepted in writing in the session, recorded in the review checklist, "Acceptance" | 2026-12-16 |
 | P4 | Section 6 (Apple duplicate-app risk): all four fields filled | done: all four fields filled | 2026-12-16 |
-| P5 | The review login confirmed on production (section 7 table; signing in with the 1.9 build itself is checked at step 4, when that build exists) | not checked | ____ |
+| P5 | The review login confirmed on production (section 7 table; signing in with the 1.9 build itself is checked at step 4, when that build exists) | done on the owner's word: the owner states the review account is already present on production. A read-only check by Claude (2026-12-16) confirmed the secret name, the deployed hook and the Auth test OTP, but found no user for the first test-OTP phone, so the account probably uses another number; not verified by Claude | 2026-12-16 |
 | P6 | A full green `scripts/ci-local.sh` on the exact HEAD that will be merged | not met: see "Local gate" in section 1; owed on `feat/mobile-revamp` and run again by Story 38.7 | ____ |
 | P7 | The rollback tag, or the two per-platform tags, exist (section 5.1) and `perf-baseline-32-1` is ready to push | `perf-baseline-32-1` is a local tag; no 1.8 tag exists yet | ____ |
 
