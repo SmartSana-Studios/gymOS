@@ -109,6 +109,9 @@ export const AUDIT_ACTION_TYPE_LABEL_KEY: Record<string, string> = {
   // purpose-generic expiry helper, target = the member, metadata { payment_id }.
   session_payment_recorded: "audit.actionTypes.sessionPaymentRecorded",
   session_attempt_expired: "audit.actionTypes.sessionAttemptExpired",
+  session_attempt_cancelled: "audit.actionTypes.sessionAttemptCancelled",
+  subscription_attempt_expired: "audit.actionTypes.subscriptionAttemptExpired",
+  subscription_attempt_cancelled: "audit.actionTypes.subscriptionAttemptCancelled",
   // Story 19.5. Both are written by complete_verified_payment() (0109) with the
   // payment-webhook system label, target = the member, metadata { payment_id,
   // guest_session_id, amount, currency, method, fee_amount }.
