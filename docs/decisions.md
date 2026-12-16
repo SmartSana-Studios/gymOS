@@ -4,6 +4,10 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-16 — 1.9 is accepted for release without device numbers (P2, Story 38.6)
+
+The owner: "yes, accept without device numbers and mark P2 done". What 38.6 holds: the bundle bytes were measured (1,386,825 B below the Epic 32.1 bundle), within budget; no device number was taken and there is no Sentry reference for the last public build, because the read-only Sentry token file was missing and the reference numbers were never captured. So the section 4 pause or halt thresholds rest on no measured baseline (the runbook says so). Over-budget items: none known; the owner accepts the release with that gap. This does not remove the gap: after release, 1.9 itself becomes the reference, read from Sentry by release at the start, after each rollout step and at 100%. Recorded by me from the owner's words; the owner may change it.
+
 ## 2026-12-16 — GymOS is one app and never has a per-gym store listing (Apple duplicate-app, P4)
 
 The owner, asked to fill the four fields of release-mobile-revamp.md section 6: the store listing, the app name and the sign-in screen all say GymOS and no gym shows there; "we shall never have a per gym listing". Decision: GymOS stays one shared app, listed once under the GymOS account (FR-011), and the platform marketplace (V3.0) lives inside it. This is stronger than the 2026-06-20 PRD, which only deferred per-gym listings to V4+ (FR-013, roadmap row "Per-gym App Store listings"); that deferral is replaced by never. Open question 3 of the 2026-11-28 PRD (shared app or per-gym builds) is answered: shared. The Apple risk itself stays an unverified assumption from a Trainerize notice (NFR-035); if Apple rejects the app as near-identical, the response is deeper gym identity inside the same app (FR-261), never separate listings and never a revert. Recorded by me from the owner's words; the owner may change it.
