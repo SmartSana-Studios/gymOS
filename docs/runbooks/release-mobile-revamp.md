@@ -53,7 +53,7 @@ Nothing from the revamp is released before all of these.
 | P4 | Section 6 (Apple duplicate-app risk): all four fields filled | done: all four fields filled | 2026-12-16 |
 | P5 | The review login confirmed on production (section 7 table; signing in with the 1.9 build itself is checked at step 4, when that build exists) | done on the owner's word: the owner states the review account is already present on production. A read-only check by Claude (2026-12-16) confirmed the secret name, the deployed hook and the Auth test OTP, but found no user for the first test-OTP phone, so the account probably uses another number; not verified by Claude | 2026-12-16 |
 | P6 | A full green `scripts/ci-local.sh` on the exact HEAD that will be merged | not met: see "Local gate" in section 1; owed on `feat/mobile-revamp` and run again by Story 38.7 | ____ |
-| P7 | The rollback tag, or the two per-platform tags, exist (section 5.1) and `perf-baseline-32-1` is ready to push | `perf-baseline-32-1` is a local tag; no 1.8 tag exists yet | ____ |
+| P7 | The rollback tag, or the two per-platform tags, exist (section 5.1) and `perf-baseline-32-1` is ready to push | done 2026-12-16: the rollback target is mobile 1.7 (section 5.1a), tag `mobile-v1.7.0` created and pushed; `perf-baseline-32-1` was already on origin | 2026-12-16 |
 
 ## 3. Order of release steps
 
@@ -206,6 +206,10 @@ git tag -a mobile-v1.8.0-android 4644cb52552908cc1e548cee7f768193cf618852 -m "Me
 ```
 
 Live iOS build: ____  Live Android version code: ____
+
+### 5.1a The rollback target for 1.9 (2026-12-16)
+
+1.8 is never released (section 0.1), so the rollback target is the last mobile build promoted to production: **mobile 1.7, iOS build 21 and Android build 22**, built from `0ba453c4d6b51a3c38c4714682982761274f6e27` (EAS ids iOS `c0af4be8-9930-49dc-b8b0-cef691500028`, Android `08c855a5-050d-44ab-9afd-e3ed3e7faea5`). Source: sprint-status 2026-10-14, "owner reports V1.7 done ... mobile 1.7 (iOS build 21, Android build 22) promoted"; no later mobile build was ever released. Claude did not see the store consoles, so this rests on that record; the owner may change it. Tag: `mobile-v1.7.0` (annotated, on that commit, pushed to origin). The existing `v1.7.0` tag is a web release of 2026-11-13 (the epic 25 merge), not this build. In 5.2 use `TAG=mobile-v1.7.0 PLATFORM=all` and the branch name `rollback/mobile-1.7-$PLATFORM`. **5.3 below was read for the 1.8 code, not for 1.7**: a 1.7 rollback over 1.9 has not been compared (storage keys, the onboarding state, migrations 0193 to 0195 and later web changes) and is `[unverified]`.
 
 `4644cb52` and the fork `b133dc0` hold the same `apps/mobile`, `packages/types` and `supabase`. `19adb39a` lacks the later phone-code lists, the language sync (PR #147) and migrations 0193 to 0195 in the tree (those are already on production).
 
