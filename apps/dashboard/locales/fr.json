@@ -2157,6 +2157,7 @@
       "subscriptionAttemptCancelled": "Tentative de paiement de renouvellement annulée",
       "sessionPaymentPaid": "Paiement de séance reçu",
       "sessionLatePayment": "Paiement de séance tardif appliqué",
+      "subscriptionLatePayment": "Paiement de renouvellement tardif appliqué",
       "sessionRefundApplied": "Remboursement de séance appliqué",
       "sessionConsumed": "Séance utilisée",
       "sessionAttemptBlocked": "Séance requise : entrée refusée",

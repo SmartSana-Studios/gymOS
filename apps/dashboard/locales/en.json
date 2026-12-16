@@ -2157,6 +2157,7 @@
       "subscriptionAttemptCancelled": "Renewal payment attempt cancelled",
       "sessionPaymentPaid": "Paid session payment received",
       "sessionLatePayment": "Late paid session payment applied",
+      "subscriptionLatePayment": "Late renewal payment applied",
       "sessionRefundApplied": "Paid session refund applied",
       "sessionConsumed": "Session used",
       "sessionAttemptBlocked": "Entry blocked: session required",
