@@ -49,7 +49,7 @@ Nothing from the revamp is released before all of these.
 |---|---|---|---|
 | P1 | ~~1.8 is public in both stores~~ **Replaced 2026-12-15 (section 0.1):** 1.8 is never released; the owner names the build members hold today, for the rollback (P7) | Was: not recorded as public. On 2026-11-28 it was not. The engagement start in production is Monday 2026-12-21; 1.8 must be public before it or the first week is lost for later updaters. | ____ |
 | P2 | Story 38.6 comparison done; every over-budget item decided by the owner | bundle bytes measured (1,386,825 B below the 32.1 bundle: `docs/decisions.md` 38.6); no device number, no Sentry reference | ____ |
-| P3 | Story 38.7: the owner's written acceptance in the review checklist | not started | ____ |
+| P3 | Story 38.7: the owner's written acceptance in the review checklist | done: the owner accepted in writing in the session, recorded in the review checklist, "Acceptance" | 2026-12-16 |
 | P4 | Section 6 (Apple duplicate-app risk): all four fields filled | empty | ____ |
 | P5 | The review login confirmed on production (section 7 table; signing in with the 1.9 build itself is checked at step 4, when that build exists) | not checked | ____ |
 | P6 | A full green `scripts/ci-local.sh` on the exact HEAD that will be merged | not met: see "Local gate" in section 1; owed on `feat/mobile-revamp` and run again by Story 38.7 | ____ |

@@ -592,6 +592,14 @@ The decision column ships empty. These are yours; nothing here is decided by Cla
 | B24 | Camera and photo permission strings are English only in app.json; unexpected-logout signal for 38.6; the version label on the landing app | release | epics flags 19, 21, 29 |  |  |
 | B25 | The check-in success overlay with a screen reader stays at least 5 s or until tapped (a narrow behaviour change the accessibility rules require, shipped in 34.9) | MA-10 | epics flag 8; DD-09 |  |  |
 
+## Acceptance (Story 38.7, precondition P3)
+
+Recorded 2026-12-16 from the owner's own message in the session: "I accept this for release for P3". Context at that moment: iOS 1.9 build 24 was installed from TestFlight and the owner reported the runbook step 4 checks passed; the stage 3b screens and the five photos were verified on the phone the same day ("verified and all is good"). The owner did not state which of the four walks were done, so this entry claims none: the Result cells above are as the owner left them, and the Failing routes table is as the owner left it. The owner's word is the acceptance; this note only records it.
+
+- **Accepted by:** the owner
+- **Date:** 2026-12-16
+- **Scope accepted:** the member app, v1.9.0 (store string 1.9), for release
+
 ## Failing routes
 
 Copy each failed row from the walks here. The review is accepted when this table is empty or every row is reworked and passes (a route that fails round 3 returns to design and blocks acceptance).
@@ -604,3 +612,4 @@ Copy each failed row from the walks here. The review is accepted when this table
 |  |  |  |  |  |
 |  |  |  |  |  |
 |  |  |  |  |  |
+
