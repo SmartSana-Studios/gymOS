@@ -291,12 +291,14 @@ Apple may reject apps it judges near-identical, and one shared white-label app s
 | That member belongs to an active gym with a logo, a name and a colour, and has an active plan | ____ |
 | How a reviewer tries check-in without being at a gym (for example the gym's check-in QR as an attachment) | ____ |
 
-### Draft text to paste (English; fill the brackets in the console, not here)
+### Draft text to paste (English; rewritten 2026-12-16 for the build as it ships; fill the brackets in the console, not here)
 
-> GymOS is the member app for gyms that use GymOS. Members belong to a gym; the app shows that gym's name, logo and colour.
-> Sign in: enter the phone number [review phone], then the code [review code]. No SMS is sent for this test number.
-> The camera is used to scan the gym's check-in QR code and, if the member chooses, to take a profile or progress photo. To try check-in, scan the attached QR code.
-> This version redesigns every screen, adds a light theme and a theme setting, and shows the gym's logo and name in more places.
+> GymOS is the member app for gyms that use the GymOS platform. It is one app, published once by GymOS. After sign-in, each member sees their own gym's name, logo and colour.
+> Sign in: enter the phone number [review phone], then the code [review code]. No SMS is sent for this test number. The account belongs to a gym with a logo, a name and an active plan.
+> The camera is used to scan the gym's check-in QR code and, if the member chooses, to take a profile or progress photo. To try check-in without being at a gym, scan the attached QR code. [attach the gym's check-in QR]
+> What changed in this version: every screen is redesigned, a light theme and a theme setting are added, and the gym's logo and name appear in more places. The permissions are the same as the previous version: camera only.
+
+Brackets still open: the review phone and code (enter them in the console only), and the check-in QR to attach (the fourth row of the table above is not decided yet). Compared with `app.json` of the 1.7 commit `0ba453c4`: the permissions list is unchanged (CAMERA); only the version and the splash image size differ.
 
 ## 8. Dependencies and permissions since the 1.8 build
 
@@ -317,32 +319,32 @@ Every other direct dependency resolves to the same version in `pnpm-lock.yaml`. 
 
 **SDKs:** UI libraries were removed; no SDK that collects or sends data was added, removed or re-versioned (Sentry, PostHog, Supabase, the Expo push client). `docs/play-store-data-safety.md` was re-checked for its permission and third-party sections (note dated 2026-12-03 there). Its data-type tables date from migrations 0001 to 0084 and were not re-derived here.
 
-## 9. "What's new" (drafts; French needs the native read)
+## 9. "What's new" (rewritten 2026-12-16 against 1.7, what members hold; French needs the native read)
 
-Both are under 500 characters, the Play release-notes limit `[unverified]`.
+Both are under 500 characters (EN 396, FR 461), the Play release-notes limit `[unverified]`. Apple allows far more.
 
 **English**
 
 ```
 A new look for GymOS.
-- Every screen redesigned, with clearer layouts and bigger numbers
-- A new light theme: follow your phone, or choose Light or Dark in Profile
-- Your gym's name and logo in more places, with its colour kept readable
-- A new tab bar and launch screen
+- Every screen redesigned: bold numbers, clear cards, your streak first
+- Light theme added: follow your phone, or pick Light or Dark in Profile
+- New sign-in screens, and a cleaner month calendar of your visits
+- Your gym's name and logo shown more, its colour kept readable
 - Weight and measurements accept a decimal comma
-- Long workout plans and notification lists now scroll
+- Long workout plans and notifications now scroll
 ```
 
 **Français**
 
 ```
 GymOS fait peau neuve.
-- Tous les écrans repensés, plus lisibles, avec de grands chiffres
-- Nouveau thème clair : suivez votre téléphone ou choisissez Clair ou Sombre dans Profil
+- Tous les écrans repensés : grands chiffres, cartes claires, votre série en premier
+- Thème clair ajouté : suivez votre téléphone ou choisissez Clair ou Sombre dans Profil
+- Nouveaux écrans de connexion et calendrier mensuel de vos visites plus lisible
 - Le nom et le logo de votre salle plus présents, sa couleur toujours lisible
-- Nouvelle barre d'onglets et nouvel écran de lancement
 - Poids et mensurations acceptent la virgule décimale
-- Les longs programmes et la liste des notifications défilent
+- Les longs programmes et les notifications défilent
 ```
 
 ## 10. Arabic and right-to-left
