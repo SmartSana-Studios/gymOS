@@ -393,6 +393,8 @@ select is((select count(*)::int from staff_notices where notice_type = 'zz_new')
 select is((select count(*)::int from job_runs where job_name = 'payment_connection_cleanup' and error like '%2 mails and 1 notices purged%'), 1, 'cleanup: the purge is recorded in the same job_runs row');
 
 -- a worker row stuck sending after its last attempt is given up on, never claimed again
+-- (claim_email_outbox takes the oldest 50 rows, so older pending mail left by earlier e2e runs on a dev DB would starve the new rows; this file rolls back)
+delete from email_outbox where status = 'pending';
 insert into email_outbox (id, recipient_email, subject, body, status, attempts, claimed_at) values
   ('00000000-0000-0000-0000-000000239f01', 'stuck@x.example', 's', 'b', 'sending', 5, now() - interval '11 minutes'),
   ('00000000-0000-0000-0000-000000239f02', 'stuck2@x.example', 's', 'b', 'sending', 2, now() - interval '11 minutes');
