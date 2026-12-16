@@ -139,7 +139,7 @@ Step 5 does not start before this row is filled:
 
 | Confirm after the upload | Done |
 |---|---|
-| The 1.9 TestFlight build signs in with the review login (section 7) and lands on Home | ____ |
+| The 1.9 TestFlight build signs in with the review login (section 7) and lands on Home | 2026-12-16, on the owner's word ("TestFlight build is installed, runbook checks passed"); Android build 25 also passed ("android is ok") |
 
 ### Step 5: the owner's store clicks (Story 38.8)
 
