@@ -212,6 +212,11 @@ declare
   v_created_at timestamptz;
   v_voided_at timestamptz;
 begin
+  -- The caller must be a live user of a gym before anything about this payment is read.
+  if (select private.current_member_role()) is null then
+    raise exception 'permission denied';
+  end if;
+
   select p.gym_id, p.member_id, p.purpose, p.status::text, p.method, p.created_at, p.voided_at
     into v_gym_id, v_member_id, v_purpose, v_status, v_method, v_created_at, v_voided_at
   from payments p
