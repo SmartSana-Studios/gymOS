@@ -50,7 +50,7 @@ Nothing from the revamp is released before all of these.
 | P1 | ~~1.8 is public in both stores~~ **Replaced 2026-12-15 (section 0.1):** 1.8 is never released; the owner names the build members hold today, for the rollback (P7) | Was: not recorded as public. On 2026-11-28 it was not. The engagement start in production is Monday 2026-12-21; 1.8 must be public before it or the first week is lost for later updaters. | ____ |
 | P2 | Story 38.6 comparison done; every over-budget item decided by the owner | bundle bytes measured (1,386,825 B below the 32.1 bundle: `docs/decisions.md` 38.6); no device number, no Sentry reference | ____ |
 | P3 | Story 38.7: the owner's written acceptance in the review checklist | done: the owner accepted in writing in the session, recorded in the review checklist, "Acceptance" | 2026-12-16 |
-| P4 | Section 6 (Apple duplicate-app risk): all four fields filled | empty | ____ |
+| P4 | Section 6 (Apple duplicate-app risk): all four fields filled | done: all four fields filled | 2026-12-16 |
 | P5 | The review login confirmed on production (section 7 table; signing in with the 1.9 build itself is checked at step 4, when that build exists) | not checked | ____ |
 | P6 | A full green `scripts/ci-local.sh` on the exact HEAD that will be merged | not met: see "Local gate" in section 1; owed on `feat/mobile-revamp` and run again by Story 38.7 | ____ |
 | P7 | The rollback tag, or the two per-platform tags, exist (section 5.1) and `perf-baseline-32-1` is ready to push | `perf-baseline-32-1` is a local tag; no 1.8 tag exists yet | ____ |
@@ -257,10 +257,10 @@ Apple may reject apps it judges near-identical, and one shared white-label app s
 
 | Field | Owner's entry |
 |---|---|
-| Decision | |
-| Rationale | |
-| Date | |
-| Decided by | |
+| Decision | One shared GymOS app, listed once under the GymOS account (FR-011). There is never a per-gym store listing; the marketplace (V3.0) lives inside this same app. If Apple rejects it as near-identical, the response is deeper gym identity inside the same app (FR-261, PRD open question 3), never separate listings and never a revert. |
+| Rationale | The store listing, the app name and the sign-in screen are all GymOS; a gym appears only after sign-in. The Apple risk is an unverified assumption from a Trainerize notice (NFR-035). One app is the standing design (FR-011) and the marketplace depends on it. |
+| Date | 2026-12-16 |
+| Decided by | the owner (in the session; recorded in docs/decisions.md 2026-12-16) |
 
 **Story 38.8 submission is blocked until all four fields are filled.**
 
