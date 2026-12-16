@@ -1,6 +1,6 @@
 # Preview photos (2026-12-15 replacements for the five photos with people)
 
-From Pexels, under the Pexels licence ("Free": no attribution required, commercial use allowed). **No model release is stated on any of these pages**, so before a store build the owner must either accept that or commission a shoot with signed releases. Cropped and re-encoded to WebP at 960 wide; no other change. Chosen 2026-12-15 by composition (dark, no brand logos or text) and the photographers' own descriptions; the owner's rule is Black people in every photo of a person. press and ropes were swapped a second time the same day after the owner said the first press photo "does not look African": the new two are described by the photographer as shot in Accra, Ghana.
+From Pexels, under the Pexels licence ("Free": no attribution required, commercial use allowed). **No model release is stated on any of these pages.** The owner accepted this for now on 2026-12-15 ("accept the Pexels photos for now"); revisit it before the public store release, or commission a shoot with signed releases. Cropped and re-encoded to WebP at 960 wide; no other change. Chosen 2026-12-15 by composition (dark, no brand logos or text) and the photographers' own descriptions; the owner's rule is Black people in every photo of a person. press and ropes were swapped a second time the same day after the owner said the first press photo "does not look African": the new two are described by the photographer as shot in Accra, Ghana.
 
 | File | Photographer | Source page |
 |---|---|---|

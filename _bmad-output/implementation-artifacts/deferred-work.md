@@ -3299,3 +3299,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`
   summary: Update to the photo item above (2026-12-15, later): the five photos of people were replaced by Pexels photos of Black athletes (press 13197535, back 8874376, ropes 6455787, sprint 18970355, headphones 6455973); the rule is satisfied, the model-release item is not.
   evidence: `apps/mobile/assets/photos-preview/CREDITS.md`, docs/decisions.md 2026-12-15. Still open: the owner's eye on the five, and a release (or a shoot) before a store build.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`
+  summary: Model release for the Pexels photos of people: the owner accepted the unstated release for now (2026-12-15); the item is not closed.
+  evidence: owner message "accept the Pexels photos for now"; `apps/mobile/assets/photos-preview/CREDITS.md`. Revisit before the public store release.
