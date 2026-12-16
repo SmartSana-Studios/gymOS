@@ -16,9 +16,12 @@
 --                                      Renew dialog, mobile renew / pay-session)
 --                                      and for the staff path, which has no
 --                                      server guard at all.
---   cancel_pending_payment(id)         the member or gym staff gives up on an
---                                      attempt that has waited at least five
---                                      minutes, to pay from another number.
+--   cancel_pending_payment(id)         the member, gym staff or a live support session
+--                                      gives up on an attempt that has waited at
+--                                      least five minutes, to pay from another number.
+--                                      Support gets both functions (owner decision
+--                                      2026-12-16), registered in
+--                                      private.support_capabilities below.
 --
 -- Both paths set status 'flagged' / flagged_reason 'expired_attempt' (0106's
 -- closed set, no new reason), so a late Tara success is already handled by
@@ -141,35 +144,11 @@ $function$
 revoke execute on function public.initiate_member_payment() from public, anon;
 
 -- ----------------------------------------------------------------------------
--- Who may act on a member's payment: staff of that gym, or the member themself.
--- ----------------------------------------------------------------------------
-create or replace function private.can_manage_member_payment(p_member_id uuid, p_gym_id uuid)
-returns boolean
-language plpgsql
-stable
-security definer
-set search_path = public
-as $$
-declare
-  v_role text;
-begin
-  if p_gym_id is distinct from private.gym_id() then
-    return false;
-  end if;
-  v_role := (select private.current_member_role())::text;
-  if v_role in ('owner', 'manager', 'supervisor', 'receptionist') then
-    return true;
-  end if;
-  return v_role is not distinct from 'member'
-    and exists (select 1 from members m where m.id = p_member_id and m.gym_id = p_gym_id and m.user_id = auth.uid());
-end;
-$$;
-
-revoke execute on function private.can_manage_member_payment(uuid, uuid) from public, anon;
-grant execute on function private.can_manage_member_payment(uuid, uuid) to authenticated, service_role;
-
--- ----------------------------------------------------------------------------
 -- expire_stale_member_payments(): ten-minute expiry, on demand.
+--
+-- Callable by staff of the member's gym, by the member themself, and by a live
+-- support session on an assigned gym (listed in private.support_capabilities
+-- below; support resolves to the Supervisor ceiling, like the other listed RPCs).
 -- ----------------------------------------------------------------------------
 create or replace function public.expire_stale_member_payments(p_member_id uuid)
 returns void
@@ -178,11 +157,24 @@ security definer
 set search_path = public
 as $$
 declare
+  v_role text;
   v_gym_id uuid;
 begin
+  v_role := (select private.support_rpc_role('expire_stale_member_payments'))::text;
+  if v_role is null then
+    raise exception 'permission denied';
+  end if;
+
   select m.gym_id into v_gym_id from members m where m.id = p_member_id;
 
-  if v_gym_id is null or not private.can_manage_member_payment(p_member_id, v_gym_id) then
+  if v_gym_id is null or v_gym_id is distinct from private.support_rpc_gym_id('expire_stale_member_payments') then
+    raise exception 'permission denied';
+  end if;
+
+  if not (
+    v_role in ('owner', 'manager', 'supervisor', 'receptionist')
+    or (v_role = 'member' and exists (select 1 from members m where m.id = p_member_id and m.user_id = auth.uid()))
+  ) then
     raise exception 'permission denied';
   end if;
 
@@ -196,6 +188,9 @@ grant execute on function public.expire_stale_member_payments(uuid) to authentic
 
 -- ----------------------------------------------------------------------------
 -- cancel_pending_payment(): give up on an attempt, from the fifth minute.
+-- Same callers as above. The role is resolved before anything about the payment
+-- is read, and the suspension gate comes after the role check (a wrong role never
+-- learns the gym state).
 -- ----------------------------------------------------------------------------
 create or replace function public.cancel_pending_payment(p_payment_id uuid)
 returns void
@@ -204,6 +199,7 @@ security definer
 set search_path = public
 as $$
 declare
+  v_role text;
   v_gym_id uuid;
   v_member_id uuid;
   v_purpose text;
@@ -212,8 +208,8 @@ declare
   v_created_at timestamptz;
   v_voided_at timestamptz;
 begin
-  -- The caller must be a live user of a gym before anything about this payment is read.
-  if (select private.current_member_role()) is null then
+  v_role := (select private.support_rpc_role('cancel_pending_payment'))::text;
+  if v_role is null then
     raise exception 'permission denied';
   end if;
 
@@ -223,7 +219,14 @@ begin
   where p.id = p_payment_id
   for update;
 
-  if not found or not private.can_manage_member_payment(v_member_id, v_gym_id) then
+  if not found or v_gym_id is distinct from private.support_rpc_gym_id('cancel_pending_payment') then
+    raise exception 'permission denied';
+  end if;
+
+  if not (
+    v_role in ('owner', 'manager', 'supervisor', 'receptionist')
+    or (v_role = 'member' and exists (select 1 from members m where m.id = v_member_id and m.user_id = auth.uid()))
+  ) then
     raise exception 'permission denied';
   end if;
 
@@ -256,3 +259,19 @@ $$;
 
 revoke execute on function public.cancel_pending_payment(uuid) from public, anon;
 grant execute on function public.cancel_pending_payment(uuid) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- Support (owner decision 2026-12-16): a live support session can expire and
+-- cancel a stale request for an assigned gym. The registry is data (AD-35), and
+-- the audit actions a support caller can now cause are registered with it.
+-- ----------------------------------------------------------------------------
+insert into private.support_capabilities (capability, kind, object_name) values
+  ('stale_payment', 'rpc', 'expire_stale_member_payments'),
+  ('stale_payment', 'rpc', 'cancel_pending_payment');
+
+insert into private.support_audit_actions (action_type) values
+  ('subscription_attempt_expired'),
+  ('session_attempt_expired'),
+  ('subscription_attempt_cancelled'),
+  ('session_attempt_cancelled')
+on conflict do nothing;

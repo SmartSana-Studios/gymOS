@@ -119,13 +119,13 @@ select throws_ok($$insert into members (gym_id, user_id, role, name) values ('00
 -- A new match fails this test until it is added to the right list.
 create temp table cat_fn (name text primary key, includes_support boolean not null);
 insert into cat_fn (name, includes_support) values
-  ('private.capability_roles', false), ('private.can_manage_member_payment', false), ('private.staff_roles', false), ('private.guest_sessions_period', false), ('private.support_rpc_role', false),
+  ('private.capability_roles', false), ('private.staff_roles', false), ('private.guest_sessions_period', false), ('private.support_rpc_role', false),
   ('public.assign_coach', false), ('public.cancel_class', false), ('public.check_out_member', false), ('public.list_attendance_log', false), ('public.staff_check_in', false), ('public.void_staff_check_in', false), ('public.confirm_renewal', false), ('public.correct_plan_eligibility', false), ('public.correct_subscription_plan', false), ('public.create_class', false),
   ('public.create_staff_member', false), ('public.deactivate_staff_member', false), ('public.effective_loyalty', false),
   ('public.guest_charging_impact', false), ('public.initiate_registration_fee_payment', false), ('public.list_guest_sessions_paid', false),
   ('public.mark_class_attendance', false), ('public.materialize_class_sessions', false), ('public.record_registration_fee', false),
   ('public.record_session_payment', false), ('public.renew_subscription', false), ('public.set_guest_charging', false),
-  ('public.delete_page_media', false), ('public.get_gym_page_name', false), ('public.get_gym_page_status', false), ('public.publish_gym_page', false), ('public.register_page_media', false), ('public.set_gym_category', false), ('public.set_session_validity', false), ('public.get_session_validity_settings', false), ('public.set_gym_location', false), ('public.set_gym_page_content', false), ('public.set_loyalty_program', false), ('public.set_registration_fee', false),
+  ('public.delete_page_media', false), ('public.get_gym_page_name', false), ('public.get_gym_page_status', false), ('public.publish_gym_page', false), ('public.register_page_media', false), ('public.set_gym_category', false), ('public.set_session_validity', false), ('public.get_session_validity_settings', false), ('public.expire_stale_member_payments', false), ('public.cancel_pending_payment', false), ('public.set_gym_location', false), ('public.set_gym_page_content', false), ('public.set_loyalty_program', false), ('public.set_registration_fee', false),
   ('public.staff_account_for_reset', false), ('public.unpublish_gym_page', false), ('public.update_class', false), ('public.update_plan_pricing', false),
   ('public.update_staff_role', false), ('public.void_registration_fee_payment', false), ('public.waive_registration_fee', false),
   -- 0183 (Story 29.4): the coach picker reads, an explicit Owner, Supervisor, Manager list (private.gym_id() is null for a support row)
