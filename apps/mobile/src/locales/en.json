@@ -634,6 +634,8 @@
     "confirmButton": "Confirm Renewal",
     "sendingPaymentRequest": "Sending payment request…",
     "pending": {
+      "cancelHint": "No approval yet? You can cancel this request and try again, for example from another number.",
+      "cancelButton": "Cancel and use another number",
       "stillWaiting": "Still waiting for confirmation. This can take a minute.",
       "failed": "This payment wasn't approved. You can try again."
     },
@@ -646,6 +648,8 @@
       "loadFailed": "Check your connection and try again.",
       "noActivePlan": "No plan on record yet. Contact your gym.",
       "notEligible": "Your membership doesn't need renewal right now.",
+      "cancelFailed": "We could not cancel the request. Check your connection and try again.",
+      "cancelTooRecent": "This request is still recent. Wait a little before cancelling it.",
       "paymentAlreadyPending": "You already have a payment request in progress. Check your phone or wait a moment.",
       "initiateFailed": "Something went wrong. Try again.",
       "gymCredentialsUnavailable": "Your gym's payment connection isn't working right now. See front desk to renew with cash.",
@@ -684,6 +688,8 @@
     "confirmButton": "Pay {{amount}}",
     "sendingPaymentRequest": "Sending payment request…",
     "pending": {
+      "cancelHint": "No approval yet? You can cancel this request and try again, for example from another number.",
+      "cancelButton": "Cancel and use another number",
       "stillWaiting": "Still waiting for confirmation. This can take a minute.",
       "failed": "This payment wasn't approved. You can try again."
     },
@@ -698,6 +704,8 @@
       "chargingDisabled": "This gym doesn't charge per session right now.",
       "planNotPerSession": "Your plan doesn't need a paid session.",
       "priceNotSet": "Your plan's paid session price isn't set yet. See the front desk.",
+      "cancelFailed": "We could not cancel the request. Check your connection and try again.",
+      "cancelTooRecent": "This request is still recent. Wait a little before cancelling it.",
       "alreadyInProgress": "You already have a paid session payment in progress. Check your phone or wait a moment.",
       "noProvider": "Mobile Money payment isn't available right now. See the front desk to pay with cash.",
       "mobileMoneyDisabled": "Mobile Money payment isn't available right now. See the front desk to pay with cash.",

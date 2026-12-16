@@ -290,3 +290,42 @@ describe('the payment logic is untouched (Story 36.10)', () => {
     expect(result.status).toBe(0);
   });
 });
+
+// 0196: a request nobody approves no longer traps the member on the waiting screen. Both screens offer "Cancel and use another number" from the fifth minute; the pins above
+// are untouched because the change only adds to the phase machine (the resume block, handleTryAgain and the six phases keep their exact text).
+describe.each([
+  { file: 'app/renew.tsx', ns: 'renew' },
+  { file: 'app/pay-session.tsx', ns: 'paySession' },
+] as const)('$file lets the member cancel a request nobody approved (0196)', ({ file, ns }) => {
+  const code = stripComments(source(file));
+
+  it('knows when the watched request was created, and when it is five minutes old', () => {
+    expect(code).toContain('const [pendingSince, setPendingSince] = useState<number | null>(null);');
+    expect(code).toContain('const cancelReady = usePaymentCancelReady(initiatedPaymentId ? pendingSince : null);');
+    expect(code).toMatch(/setPendingSince\(pending \? Date\.parse\(pending\.createdAt\) : null\);\s*if \(pending\) \{/);
+    expect(code).toMatch(/setPendingSince\(Date\.now\(\)\);\s*setInitiatedPaymentId\(result\.paymentId\);\s*setPhase\('pending'\);/);
+  });
+
+  it('cancels through the service, returns to the form on success and leaves a not-pending request to the watch', () => {
+    expect(code).toContain('const outcome = await cancelMemberPayment(initiatedPaymentId);');
+    expect(code).toMatch(/if \(outcome === 'success'\) \{\s*handleTryAgain\(\);\s*return;\s*\}/);
+    expect(code).toContain("if (outcome === 'not_pending') return;");
+  });
+
+  it('offers the cancel button only while watching and once the request is old enough', () => {
+    expect(code).toMatch(/isWatching \? \(\s*cancelReady \? \(/);
+    expect(code).toContain(`t('${ns}.pending.cancelButton')`);
+    expect(code).toContain('{isWatching && cancelReady ?');
+    expect(code).toContain(`t('${ns}.pending.cancelHint')`);
+  });
+
+  it.each(['pending.cancelHint', 'pending.cancelButton', 'errors.cancelFailed', 'errors.cancelTooRecent'])(`${'$'}{'%s'} exists in English and French`, (key) => {
+    type Node = { [key: string]: string | Node };
+    const read = (tree: Node, path: string): unknown => path.split('.').reduce<unknown>((node, part) => (node as Node | undefined)?.[part], tree);
+    const en = JSON.parse(source('locales/en.json')) as Record<string, Node>;
+    const fr = JSON.parse(source('locales/fr.json')) as Record<string, Node>;
+    expect(typeof read(en[ns], key)).toBe('string');
+    expect(typeof read(fr[ns], key)).toBe('string');
+    expect(read(fr[ns], key)).not.toBe(read(en[ns], key));
+  });
+});
