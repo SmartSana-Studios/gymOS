@@ -7,7 +7,7 @@ chain.eq = (...a: unknown[]) => {
   eq(...a);
   return chain;
 };
-chain.maybeSingle = vi.fn(async () => ({ data: { id: 'pay-1' }, error: null }));
+chain.maybeSingle = vi.fn(async () => ({ data: { id: 'pay-1', created_at: '2026-12-16T04:49:16+00:00' }, error: null }));
 
 let invokeError: unknown = null;
 const rpc = vi.fn();
@@ -24,14 +24,29 @@ vi.mock('@/lib/supabase', () => ({
 
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
-import { getPendingMemberPayment, initiateMemberPayment, initiateSessionPayment } from './payments';
+import { cancelMemberPayment, getPendingMemberPayment, initiateMemberPayment, initiateSessionPayment } from './payments';
 
 beforeEach(() => eq.mockClear());
 
 describe('getPendingMemberPayment', () => {
   it("defaults to the 'subscription' purpose", async () => {
-    expect(await getPendingMemberPayment('m1')).toEqual({ paymentId: 'pay-1' });
+    expect(await getPendingMemberPayment('m1')).toEqual({ paymentId: 'pay-1', createdAt: '2026-12-16T04:49:16+00:00' });
     expect(eq).toHaveBeenCalledWith('purpose', 'subscription');
+  });
+
+  it('asks the database to expire stale requests before it reads what is pending (0196)', async () => {
+    rpc.mockReset();
+    rpc.mockResolvedValue({ data: null, error: null });
+    await getPendingMemberPayment('m1');
+    expect(rpc).toHaveBeenCalledWith('expire_stale_member_payments', { p_member_id: 'm1' });
+  });
+
+  it('a failed expiry never hides the pending read (0196)', async () => {
+    rpc.mockReset();
+    rpc.mockImplementation(async () => {
+      throw new Error('offline');
+    });
+    expect(await getPendingMemberPayment('m1')).toEqual({ paymentId: 'pay-1', createdAt: '2026-12-16T04:49:16+00:00' });
   });
 
   it("filters by 'session' when passed", async () => {
@@ -57,5 +72,30 @@ describe('Story 22.4: a 403 permission_denied from the edge initiate route', () 
   it('initiateSessionPayment returns the permission_denied code, not the generic error', async () => {
     rpc.mockResolvedValue({ data: [{ payment_id: 'pay-2', provider_key: 'taramoney' }], error: null });
     expect(await initiateSessionPayment('+237680811041')).toEqual({ paymentId: null, code: 'permission_denied' });
+  });
+});
+
+describe('cancelMemberPayment (0196)', () => {
+  beforeEach(() => {
+    rpc.mockReset();
+  });
+
+  it('calls the database with the payment id and reports success', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    expect(await cancelMemberPayment('pay-1')).toBe('success');
+    expect(rpc).toHaveBeenCalledWith('cancel_pending_payment', { p_payment_id: 'pay-1' });
+  });
+
+  it('maps the two named refusals and any other failure', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'cancel_pending_payment: payment_too_recent for payment x' } });
+    expect(await cancelMemberPayment('pay-1')).toBe('too_recent');
+    rpc.mockResolvedValue({ data: null, error: { message: 'cancel_pending_payment: payment_not_pending for payment x' } });
+    expect(await cancelMemberPayment('pay-1')).toBe('not_pending');
+    rpc.mockResolvedValue({ data: null, error: { message: 'permission denied' } });
+    expect(await cancelMemberPayment('pay-1')).toBe('error');
+    rpc.mockImplementation(async () => {
+      throw new Error('offline');
+    });
+    expect(await cancelMemberPayment('pay-1')).toBe('error');
   });
 });

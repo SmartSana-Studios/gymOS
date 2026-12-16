@@ -13,6 +13,7 @@ import {
   type AppError,
 } from "@gymos/types";
 import {
+  cancelPendingPayment,
   flagPayment,
   getPendingMobileMoneyPayment,
   getPendingRegistrationFeePayment,
@@ -264,8 +265,36 @@ export async function initiatePaymentAction(
  */
 export async function getPendingMobileMoneyPaymentAction(
   memberId: string,
-): Promise<{ data: { paymentId: string } | null; error: AppError | null }> {
+): Promise<{ data: { paymentId: string; createdAt: string } | null; error: AppError | null }> {
   return getPendingMobileMoneyPayment(memberId);
+}
+
+/**
+ * 0196: the waiting screen's "Cancel this request and use another number".
+ * Not kill-switch-gated: it ends an attempt, it never starts one. The database
+ * refuses it before the fifth minute and for anyone who may not manage the
+ * payment; the two named refusals get their own wording.
+ */
+export async function cancelPendingPaymentAction(paymentId: string): Promise<{ error: AppError | null }> {
+  const { t } = await getServerTranslation(await getRequestLocale());
+
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(paymentId)) {
+    return { error: { code: "validation_error", message: t("common.invalidInput") } };
+  }
+
+  const { error } = await cancelPendingPayment(paymentId);
+  if (!error) {
+    return { error: null };
+  }
+  if (error.code === "payment_too_recent") {
+    return { error: { code: "payment_too_recent", message: t("renewalPanel.pending.cancelTooRecent") } };
+  }
+  if (error.code === "payment_not_pending") {
+    // The attempt already left `processing` (approved, declined or expired): the
+    // dialog re-reads the real state instead of showing a cancel error.
+    return { error };
+  }
+  return { error: { ...error, message: error.message || t("renewalPanel.pending.cancelFailed") } };
 }
 
 /**

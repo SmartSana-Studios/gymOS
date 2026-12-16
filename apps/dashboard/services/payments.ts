@@ -198,16 +198,24 @@ export async function initiatePayment(
  */
 export async function getPendingMobileMoneyPayment(
   memberId: string,
-): Promise<{ data: { paymentId: string } | null; error: AppError | null }> {
+): Promise<{ data: { paymentId: string; createdAt: string } | null; error: AppError | null }> {
   const supabase = await createClient();
   const { gymId, error: gymIdError } = await getCallerGymId(supabase);
   if (gymIdError || !gymId) {
     return { data: null, error: gymIdError };
   }
 
+  // 0196: an attempt nobody approved for ten minutes is expired here, so it stops
+  // hiding the payer-phone form. A failed expiry is logged, never surfaced: the
+  // read below still tells the truth about what is pending.
+  const { error: expireError } = await supabase.rpc("expire_stale_member_payments", { p_member_id: memberId });
+  if (expireError) {
+    console.error(`[payments] getPendingMobileMoneyPayment: expiring stale payments for member ${memberId} failed`, expireError);
+  }
+
   const { data, error } = await supabase
     .from("payments")
-    .select("id")
+    .select("id, created_at")
     .eq("gym_id", gymId)
     .eq("member_id", memberId)
     .eq("method", "mobile_money")
@@ -220,7 +228,28 @@ export async function getPendingMobileMoneyPayment(
     return { data: null, error: await mapAndLog(error) };
   }
 
-  return { data: data ? { paymentId: data.id } : null, error: null };
+  return { data: data ? { paymentId: data.id, createdAt: data.created_at } : null, error: null };
+}
+
+/**
+ * 0196: gives up on a Tara attempt that has waited at least five minutes, so the
+ * member can be asked to pay from another number. The database enforces the five
+ * minutes and who may cancel; the two refusals it can give are mapped to their
+ * own codes so the dialog can word them.
+ */
+export async function cancelPendingPayment(paymentId: string): Promise<{ error: AppError | null }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("cancel_pending_payment", { p_payment_id: paymentId });
+  if (!error) {
+    return { error: null };
+  }
+  if (error.message.includes("payment_too_recent")) {
+    return { error: { code: "payment_too_recent", message: "payment_too_recent" } };
+  }
+  if (error.message.includes("payment_not_pending")) {
+    return { error: { code: "payment_not_pending", message: "payment_not_pending" } };
+  }
+  return { error: await mapAndLog(error) };
 }
 
 // ============================================================================

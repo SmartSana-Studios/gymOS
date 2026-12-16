@@ -25,6 +25,7 @@ import * as Haptics from 'expo-haptics';
 import { resolveRefusal, SESSION_LAPSE_DAYS } from '@/lib/sessionState';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
+import { usePaymentCancelReady } from '@/hooks/use-payment-cancel-ready';
 import { useTheme } from '@/hooks/use-theme';
 import { formatFcfa } from '@/lib/localeFormat';
 import { paymentAnnouncementKey, paymentPulseKey, paymentTimelineSteps } from '@/lib/paymentTimeline';
@@ -34,6 +35,7 @@ import { spokenAmountFcfa } from '@/lib/spoken';
 import { supabase } from '@/lib/supabase';
 import { isSubscriptionStatus } from '@/constants/subscription-status';
 import {
+  cancelMemberPayment,
   getGymTaraMoneyConnectionStatus,
   getPendingMemberPayment,
   initiateSessionPayment,
@@ -103,6 +105,10 @@ function PaySessionScreenContent() {
 
   const [phase, setPhase] = useState<SessionPhase>('idle');
   const [initiatedPaymentId, setInitiatedPaymentId] = useState<string | null>(null);
+  // 0196: when the request being watched was created (epoch ms), so cancelling it is offered once it is five minutes old.
+  const [pendingSince, setPendingSince] = useState<number | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const cancelReady = usePaymentCancelReady(initiatedPaymentId ? pendingSince : null);
   const [initiateError, setInitiateError] = useState<string | null>(null);
 
   const loadPaySession = useCallback(async () => {
@@ -171,6 +177,7 @@ function PaySessionScreenContent() {
       // payment instead of letting a re-opened screen offer a second
       // "Confirm" that would fire a duplicate real USSD prompt.
       const pending = await getPendingMemberPayment(memberRow.id, 'session');
+      setPendingSince(pending ? Date.parse(pending.createdAt) : null);
       if (pending) {
         setInitiatedPaymentId(pending.paymentId);
         setPhase('pending');
@@ -285,6 +292,7 @@ function PaySessionScreenContent() {
       return;
     }
 
+    setPendingSince(Date.now());
     setInitiatedPaymentId(result.paymentId);
     setPhase('pending');
   }
@@ -293,6 +301,22 @@ function PaySessionScreenContent() {
     setInitiatedPaymentId(null);
     setInitiateError(null);
     setPhase('idle');
+  }
+
+  // 0196: gives up on a request nobody approved and returns to the form, where the payer number can be changed. A request that already left `processing` (approved, declined or
+  // expired meanwhile) is reported by the watch above, so 'not_pending' is not an error here.
+  async function handleCancelPending() {
+    if (!initiatedPaymentId || cancelling) return;
+    setInitiateError(null);
+    setCancelling(true);
+    const outcome = await cancelMemberPayment(initiatedPaymentId);
+    setCancelling(false);
+    if (outcome === 'success') {
+      handleTryAgain();
+      return;
+    }
+    if (outcome === 'not_pending') return;
+    setInitiateError(t(outcome === 'too_recent' ? 'paySession.errors.cancelTooRecent' : 'paySession.errors.cancelFailed'));
   }
 
   function handleScanNow() {
@@ -323,7 +347,14 @@ function PaySessionScreenContent() {
         <PillButton flush label={t('common.tryAgain')} onPress={handleTryAgain} />
         <Button label={t('common.back')} variant="tertiary" onPress={() => router.back()} />
       </>
-    ) : isWatching ? null : (
+    ) : isWatching ? (
+      cancelReady ? (
+        <>
+          {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
+          <PillButton flush label={t('paySession.pending.cancelButton')} loading={cancelling} onPress={() => void handleCancelPending()} />
+        </>
+      ) : null
+    ) : (
       <>
         {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
         <PillButton
@@ -401,6 +432,7 @@ function PaySessionScreenContent() {
               {timelineSteps ? <Timeline steps={timelineSteps} runKey={paymentPulseKey(phase)} /> : null}
 
               {phase === 'stillWaiting' ? <PaymentPhaseMessage message={t('paySession.pending.stillWaiting')} /> : null}
+              {isWatching && cancelReady ? <PaymentPhaseMessage message={t('paySession.pending.cancelHint')} /> : null}
               {phase === 'verified' ? <PaymentSuccess title={t('paySession.success.title')} description={t('paySession.success.description')} /> : null}
               {phase === 'flagged' ? <PaymentFailure message={t('paySession.pending.failed')} /> : null}
             </View>

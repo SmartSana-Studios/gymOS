@@ -16,7 +16,11 @@ import {
 } from "@/lib/realtime/paymentStatus";
 import { PAYMENT_METHOD_LABEL_KEY } from "@/app/(dashboard)/payments/paymentLabels";
 import { confirmRenewalAction, getRenewalPreviewAction } from "@/app/(dashboard)/subscriptions/actions";
-import { getPendingMobileMoneyPaymentAction, initiatePaymentAction } from "@/app/(dashboard)/payments/actions";
+import {
+  cancelPendingPaymentAction,
+  getPendingMobileMoneyPaymentAction,
+  initiatePaymentAction,
+} from "@/app/(dashboard)/payments/actions";
 import { createClient } from "@/lib/supabase/client";
 import type { RenewalPreview } from "@/services/subscriptions";
 import { planNameWithSummary } from "@/lib/planSummary";
@@ -68,6 +72,9 @@ const MANUAL_METHOD_OPTIONS: { value: ConfirmRenewalInput["method"] }[] = [
 // non-blocking "still waiting" state well before that, not a 10-minute
 // silent spinner.
 const STILL_WAITING_MS = 45_000;
+// 0196: from the fifth minute the waiting screen offers to cancel the request and ask for another number;
+// the database refuses a cancel earlier than that, and expires the request itself after ten minutes.
+const CANCEL_AFTER_MS = 5 * 60_000;
 const POLL_INTERVAL_MS = 5000;
 
 const selectClassName =
@@ -194,6 +201,10 @@ export function RenewalPanel({
     "idle" | "sending" | "pending" | "stillWaiting" | "failed"
   >("idle");
   const [initiatedPaymentId, setInitiatedPaymentId] = useState<string | null>(null);
+  // 0196: when the request being watched was created (ms), so the cancel option can appear at five minutes.
+  const [pendingSinceMs, setPendingSinceMs] = useState<number | null>(null);
+  const [cancelReady, setCancelReady] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -240,6 +251,7 @@ export function RenewalPanel({
     getPendingMobileMoneyPaymentAction(memberId).then(({ data }) => {
       if (!active || !data) return;
       setInitiatedPaymentId(data.paymentId);
+      setPendingSinceMs(Date.parse(data.createdAt));
       setMobileMoneyPhase("pending");
     });
     return () => {
@@ -333,6 +345,47 @@ export function RenewalPanel({
     };
   }, [initiatedPaymentId, alertId, memberId]);
 
+  // 0196: the cancel option appears once the request being watched is five minutes old.
+  useEffect(() => {
+    if (!initiatedPaymentId || pendingSinceMs === null || Number.isNaN(pendingSinceMs)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setCancelReady(false);
+      return;
+    }
+    const remaining = pendingSinceMs + CANCEL_AFTER_MS - Date.now();
+    if (remaining <= 0) {
+      setCancelReady(true);
+      return;
+    }
+    setCancelReady(false);
+    const timer = setTimeout(() => setCancelReady(true), remaining);
+    return () => clearTimeout(timer);
+  }, [initiatedPaymentId, pendingSinceMs]);
+
+  // 0196: gives up on the request being watched and returns to the form, so the
+  // payer's number can be changed. If the request already left `processing` (approved,
+  // declined or expired meanwhile) the realtime watch above reports that, not an error.
+  async function handleCancelPending() {
+    if (!initiatedPaymentId || cancelling) return;
+    setFormError(null);
+    setCancelling(true);
+    try {
+      const { error } = await cancelPendingPaymentAction(initiatedPaymentId);
+      if (error && error.code !== "payment_not_pending") {
+        setFormError(error.message || t("renewalPanel.pending.cancelFailed"));
+        return;
+      }
+      if (error) return;
+      setInitiatedPaymentId(null);
+      setPendingSinceMs(null);
+      setMobileMoneyPhase("idle");
+    } catch {
+      setFormError(t("renewalPanel.pending.cancelFailed"));
+    } finally {
+      setCancelling(false);
+    }
+  }
+
   // UX: "pre-filled 'Paid at desk' for Cash; cleared when method changes".
   // `mobile_money` (Story 4.12) has no note/reason field at all (
   // initiatePaymentSchema carries none) -- cleared the same as any
@@ -390,6 +443,7 @@ export function RenewalPanel({
         return;
       }
       setInitiatedPaymentId(data.paymentId);
+      setPendingSinceMs(Date.now());
       setMobileMoneyPhase("pending");
     } catch {
       setFormError(t("renewalPanel.errors.initiateFailed"));
@@ -564,6 +618,14 @@ export function RenewalPanel({
                 <p className="text-muted-foreground">{t("renewalPanel.pending.description")}</p>
                 {mobileMoneyPhase === "stillWaiting" && (
                   <p className="text-muted-foreground">{t("renewalPanel.pending.stillWaiting")}</p>
+                )}
+                {cancelReady && (
+                  <div className="space-y-2 border-t pt-3">
+                    <p className="text-muted-foreground">{t("renewalPanel.pending.cancelHint")}</p>
+                    <Button type="button" variant="outline" onClick={() => void handleCancelPending()} disabled={cancelling}>
+                      {cancelling ? t("renewalPanel.pending.cancelling") : t("renewalPanel.pending.cancelButton")}
+                    </Button>
+                  </div>
                 )}
               </>
             )}

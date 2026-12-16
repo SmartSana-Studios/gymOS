@@ -17,6 +17,7 @@ const getRenewalPreviewAction = vi.fn();
 const confirmRenewalAction = vi.fn();
 const initiatePaymentAction = vi.fn();
 const getPendingMobileMoneyPaymentAction = vi.fn();
+const cancelPendingPaymentAction = vi.fn();
 const dismissFrontDeskAlert = vi.fn();
 const removeChannel = vi.fn();
 
@@ -59,6 +60,7 @@ vi.mock("@/app/(dashboard)/subscriptions/actions", () => ({
 vi.mock("@/app/(dashboard)/payments/actions", () => ({
   initiatePaymentAction: (...args: unknown[]) => initiatePaymentAction(...args),
   getPendingMobileMoneyPaymentAction: (...args: unknown[]) => getPendingMobileMoneyPaymentAction(...args),
+  cancelPendingPaymentAction: (...args: unknown[]) => cancelPendingPaymentAction(...args),
 }));
 
 const TRANSLATIONS: Record<string, string> = {
@@ -68,6 +70,10 @@ const TRANSLATIONS: Record<string, string> = {
   "renewalPanel.confirmButton": "Confirm Renewal",
   "renewalPanel.pending.failed": "The payment was not approved or was declined.",
   "renewalPanel.pending.closeButton": "Close",
+  "renewalPanel.pending.cancelHint": "No approval yet?",
+  "renewalPanel.pending.cancelButton": "Cancel this request and use another number",
+  "renewalPanel.pending.cancelling": "Cancelling…",
+  "renewalPanel.pending.cancelFailed": "Couldn't cancel the request.",
   "renewalPanel.payerPhone": "Payer's phone number",
   "renewalPanel.payerPhoneHint": "Defaults to the member's number on file — edit it if they're paying from a different phone.",
   "renewalPanel.errors.payerPhoneInvalid": "Enter a valid phone number",
@@ -114,6 +120,7 @@ describe("RenewalModal - mobile_money (Story 4.12)", () => {
     confirmRenewalAction.mockReset();
     initiatePaymentAction.mockReset();
     getPendingMobileMoneyPaymentAction.mockReset();
+    cancelPendingPaymentAction.mockReset();
     getPendingMobileMoneyPaymentAction.mockResolvedValue({ data: null, error: null });
     dismissFrontDeskAlert.mockReset();
     removeChannel.mockReset();
@@ -363,5 +370,63 @@ describe("RenewalModal - mobile_money (Story 4.12)", () => {
     expect(closeButton).toBeEnabled();
     await user.click(closeButton);
     expect(onClose).toHaveBeenCalled();
+  });
+
+  // 0196: a request nobody approved no longer traps the front desk on the waiting screen.
+  describe("cancelling a request nobody approved (0196)", () => {
+    const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+    it("does not offer to cancel a request that is under five minutes old", async () => {
+      getPendingMobileMoneyPaymentAction.mockResolvedValue({
+        data: { paymentId: "payment-existing", createdAt: minutesAgo(2) },
+        error: null,
+      });
+      await renderModal();
+
+      await screen.findByText(/waiting for alice to approve/i);
+      expect(screen.queryByRole("button", { name: /cancel this request/i })).not.toBeInTheDocument();
+    });
+
+    it("offers to cancel a request that is five minutes old or more", async () => {
+      getPendingMobileMoneyPaymentAction.mockResolvedValue({
+        data: { paymentId: "payment-existing", createdAt: minutesAgo(6) },
+        error: null,
+      });
+      await renderModal();
+
+      expect(await screen.findByRole("button", { name: /cancel this request and use another number/i })).toBeEnabled();
+    });
+
+    it("cancelling returns to the form with the payer phone editable, and starts no new request by itself", async () => {
+      getPendingMobileMoneyPaymentAction.mockResolvedValue({
+        data: { paymentId: "payment-existing", createdAt: minutesAgo(9) },
+        error: null,
+      });
+      cancelPendingPaymentAction.mockResolvedValue({ error: null });
+      const user = userEvent.setup();
+      await renderModal();
+
+      await user.click(await screen.findByRole("button", { name: /cancel this request and use another number/i }));
+
+      expect(cancelPendingPaymentAction).toHaveBeenCalledWith("payment-existing");
+      expect(await screen.findByRole("combobox", { name: "Payment method" })).toBeInTheDocument();
+      expect(screen.queryByText(/waiting for alice to approve/i)).not.toBeInTheDocument();
+      expect(initiatePaymentAction).not.toHaveBeenCalled();
+    });
+
+    it("a refused cancel keeps the waiting screen and shows the reason", async () => {
+      getPendingMobileMoneyPaymentAction.mockResolvedValue({
+        data: { paymentId: "payment-existing", createdAt: minutesAgo(6) },
+        error: null,
+      });
+      cancelPendingPaymentAction.mockResolvedValue({ error: { code: "payment_too_recent", message: "Wait a little." } });
+      const user = userEvent.setup();
+      await renderModal();
+
+      await user.click(await screen.findByRole("button", { name: /cancel this request and use another number/i }));
+
+      expect(await screen.findByText("Wait a little.")).toBeInTheDocument();
+      expect(screen.getByText(/waiting for alice to approve/i)).toBeInTheDocument();
+    });
   });
 });

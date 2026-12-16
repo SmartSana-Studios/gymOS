@@ -20,6 +20,7 @@ import { FormFrame } from '@/components/ui/FormFrame';
 import { Timeline } from '@/components/ui/Timeline';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
+import { usePaymentCancelReady } from '@/hooks/use-payment-cancel-ready';
 import { useTheme } from '@/hooks/use-theme';
 import { paymentAnnouncementKey, paymentPulseKey, paymentTimelineSteps } from '@/lib/paymentTimeline';
 import { amountParts } from '@/lib/paymentReceiptView';
@@ -27,6 +28,7 @@ import { subscribeToPaymentStatus, fetchPaymentStatus, type WatchedPaymentStatus
 import { spokenAmountFcfa } from '@/lib/spoken';
 import { supabase } from '@/lib/supabase';
 import {
+  cancelMemberPayment,
   getGymTaraMoneyConnectionStatus,
   getPendingMemberPayment,
   initiateMemberPayment,
@@ -89,6 +91,10 @@ function RenewScreenContent() {
 
   const [phase, setPhase] = useState<RenewPhase>('idle');
   const [initiatedPaymentId, setInitiatedPaymentId] = useState<string | null>(null);
+  // 0196: when the request being watched was created (epoch ms), so cancelling it is offered once it is five minutes old.
+  const [pendingSince, setPendingSince] = useState<number | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const cancelReady = usePaymentCancelReady(initiatedPaymentId ? pendingSince : null);
   const [initiateError, setInitiateError] = useState<string | null>(null);
 
   const loadRenew = useCallback(async () => {
@@ -136,6 +142,7 @@ function RenewScreenContent() {
       // payment instead of letting a re-opened screen offer a second
       // "Confirm" that would fire a duplicate real USSD prompt.
       const pending = await getPendingMemberPayment(memberRow.id);
+      setPendingSince(pending ? Date.parse(pending.createdAt) : null);
       if (pending) {
         setInitiatedPaymentId(pending.paymentId);
         setPhase('pending');
@@ -252,6 +259,7 @@ function RenewScreenContent() {
       return;
     }
 
+    setPendingSince(Date.now());
     setInitiatedPaymentId(result.paymentId);
     setPhase('pending');
   }
@@ -260,6 +268,22 @@ function RenewScreenContent() {
     setInitiatedPaymentId(null);
     setInitiateError(null);
     setPhase('idle');
+  }
+
+  // 0196: gives up on a request nobody approved and returns to the form, where the payer number can be changed. A request that already left `processing` (approved, declined or
+  // expired meanwhile) is reported by the watch above, so 'not_pending' is not an error here.
+  async function handleCancelPending() {
+    if (!initiatedPaymentId || cancelling) return;
+    setInitiateError(null);
+    setCancelling(true);
+    const outcome = await cancelMemberPayment(initiatedPaymentId);
+    setCancelling(false);
+    if (outcome === 'success') {
+      handleTryAgain();
+      return;
+    }
+    if (outcome === 'not_pending') return;
+    setInitiateError(t(outcome === 'too_recent' ? 'renew.errors.cancelTooRecent' : 'renew.errors.cancelFailed'));
   }
 
   function handleDone() {
@@ -287,7 +311,14 @@ function RenewScreenContent() {
       <PillButton flush label={t('renew.success.doneButton')} onPress={handleDone} />
     ) : phase === 'flagged' ? (
       <PillButton flush label={t('common.tryAgain')} onPress={handleTryAgain} />
-    ) : isWatching ? null : (
+    ) : isWatching ? (
+      cancelReady ? (
+        <>
+          {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
+          <PillButton flush label={t('renew.pending.cancelButton')} loading={cancelling} onPress={() => void handleCancelPending()} />
+        </>
+      ) : null
+    ) : (
       <>
         {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
         <PillButton
@@ -351,6 +382,7 @@ function RenewScreenContent() {
               {timelineSteps ? <Timeline steps={timelineSteps} runKey={paymentPulseKey(phase)} /> : null}
 
               {phase === 'stillWaiting' ? <PaymentPhaseMessage message={t('renew.pending.stillWaiting')} /> : null}
+              {isWatching && cancelReady ? <PaymentPhaseMessage message={t('renew.pending.cancelHint')} /> : null}
               {phase === 'verified' ? <PaymentSuccess title={t('renew.success.title')} description={t('renew.success.description')} /> : null}
               {phase === 'flagged' ? <PaymentFailure message={t('renew.pending.failed')} /> : null}
             </View>

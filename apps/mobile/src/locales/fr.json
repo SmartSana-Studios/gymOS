@@ -634,6 +634,8 @@
     "confirmButton": "Confirmer le renouvellement",
     "sendingPaymentRequest": "Envoi de la demande de paiement…",
     "pending": {
+      "cancelHint": "Pas encore d'approbation ? Vous pouvez annuler cette demande et réessayer, par exemple depuis un autre numéro.",
+      "cancelButton": "Annuler et utiliser un autre numéro",
       "stillWaiting": "En attente de confirmation. Cela peut prendre une minute.",
       "failed": "Ce paiement n'a pas été approuvé. Vous pouvez réessayer."
     },
@@ -646,6 +648,8 @@
       "loadFailed": "Vérifiez votre connexion et réessayez.",
       "noActivePlan": "Aucun forfait enregistré. Contactez votre salle.",
       "notEligible": "Votre adhésion n'a pas besoin d'être renouvelée pour le moment.",
+      "cancelFailed": "Impossible d'annuler la demande. Vérifiez votre connexion et réessayez.",
+      "cancelTooRecent": "Cette demande est encore récente. Patientez un peu avant de l'annuler.",
       "paymentAlreadyPending": "Vous avez déjà une demande de paiement en cours. Vérifiez votre téléphone ou patientez un instant.",
       "initiateFailed": "Un problème est survenu. Réessayez.",
       "gymCredentialsUnavailable": "La connexion de paiement de votre salle ne fonctionne pas actuellement. Voir l'accueil pour renouveler en espèces.",
@@ -684,6 +688,8 @@
     "confirmButton": "Payer {{amount}}",
     "sendingPaymentRequest": "Envoi de la demande de paiement…",
     "pending": {
+      "cancelHint": "Pas encore d'approbation ? Vous pouvez annuler cette demande et réessayer, par exemple depuis un autre numéro.",
+      "cancelButton": "Annuler et utiliser un autre numéro",
       "stillWaiting": "En attente de confirmation. Cela peut prendre une minute.",
       "failed": "Ce paiement n'a pas été approuvé. Vous pouvez réessayer."
     },
@@ -698,6 +704,8 @@
       "chargingDisabled": "Cette salle ne facture pas à la séance pour le moment.",
       "planNotPerSession": "Votre abonnement ne nécessite pas de séance payante.",
       "priceNotSet": "Le prix de la séance de votre abonnement n'est pas encore défini. Rendez-vous à l'accueil.",
+      "cancelFailed": "Impossible d'annuler la demande. Vérifiez votre connexion et réessayez.",
+      "cancelTooRecent": "Cette demande est encore récente. Patientez un peu avant de l'annuler.",
       "alreadyInProgress": "Vous avez déjà un paiement de séance en cours. Vérifiez votre téléphone ou patientez un instant.",
       "noProvider": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",
       "mobileMoneyDisabled": "Le paiement par Mobile Money n'est pas disponible pour le moment. Voyez l'accueil pour payer en espèces.",

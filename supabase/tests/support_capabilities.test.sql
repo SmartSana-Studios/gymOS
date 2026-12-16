@@ -6,7 +6,7 @@
 --   E. step-up (refund, waiver, staff creation) and the staff ceiling
 --   F. revocation leaves support-created staff active and tagged
 begin;
-select plan(157);
+select plan(167);
 
 create or replace function pg_temp.claims(uid text, app_role text, aal text, gym text default null, sid text default null) returns void language plpgsql as $f$
 begin
@@ -90,7 +90,7 @@ select private.support_set_membership('00000000-0000-0000-0000-000000236401', tr
 -- ============================================================================================================
 -- A. catalog
 -- ============================================================================================================
-select is((select count(*)::int from private.support_capabilities), 50, 'the allow-list holds 50 objects (21 policies, 29 RPCs): a change is deliberate (24.8 added publish_gym_page and unpublish_gym_page, 24.9 get_gym_page_status, 25.1 set_gym_location, 27.3 staff_check_in, void_staff_check_in and list_attendance_log, 27.4 correct_plan_eligibility and correct_subscription_plan, 28.1 set_session_validity and get_session_validity_settings)');
+select is((select count(*)::int from private.support_capabilities), 52, 'the allow-list holds 52 objects (21 policies, 31 RPCs): a change is deliberate (0196 added expire_stale_member_payments and cancel_pending_payment, 24.8 added publish_gym_page and unpublish_gym_page, 24.9 get_gym_page_status, 25.1 set_gym_location, 27.3 staff_check_in, void_staff_check_in and list_attendance_log, 27.4 correct_plan_eligibility and correct_subscription_plan, 28.1 set_session_validity and get_session_validity_settings)');
 select is(has_table_privilege('authenticated', 'private.support_capabilities', 'select') or has_table_privilege('anon', 'private.support_capabilities', 'select'),
           false, 'support_capabilities is not readable by clients');
 select is((select count(*)::int from private.support_capabilities c
@@ -209,7 +209,9 @@ insert into cls (kind, name, support) values
   ('function', 'correct_plan_eligibility', 'includes'),
   ('function', 'correct_subscription_plan', 'includes'),
   ('function', 'set_session_validity', 'includes'),
-  ('function', 'get_session_validity_settings', 'includes');
+  ('function', 'get_session_validity_settings', 'includes'),
+  ('function', 'expire_stale_member_payments', 'includes'),
+  ('function', 'cancel_pending_payment', 'includes');
 create temp table found_sup as
   select 'policy'::text as kind, p.tablename || '.' || p.policyname as name from pg_policies p
    where coalesce(p.qual, '') || coalesce(p.with_check, '') like '%''supervisor''%'
@@ -511,6 +513,30 @@ update private.support_accounts set deactivated_at = null where user_id = '00000
 select is((select count(*)::int from private.support_stepup where subject_id = 'fence'), 0, 'step-up fence: no grant row was written');
 update private.platform_flags set enabled = true where flag = 'super_admin_aal2';
 select is((select private.stepup_issue('00000000-0000-0000-0000-000000236109', 'create_super_admin', 'a@b.example') is not null), true, 'the Super Admin step-up path is unchanged');
+
+-- ============================================================================================================
+-- G. stale Tara requests (0196): a live support session expires and cancels them for the assigned gym only
+-- ============================================================================================================
+reset role;
+select set_config('request.jwt.claims', '{}', true);
+insert into payments (id, gym_id, member_id, amount, currency, method, status, provider, created_at) values
+  ('00000000-0000-0000-0000-000000236901', '00000000-0000-0000-0000-000000236001', '00000000-0000-0000-0000-000000236204', 15000, 'XAF', 'mobile_money', 'processing', 'taramoney', now() - interval '20 minutes'),
+  ('00000000-0000-0000-0000-000000236902', '00000000-0000-0000-0000-000000236001', '00000000-0000-0000-0000-000000236205', 15000, 'XAF', 'mobile_money', 'processing', 'taramoney', now() - interval '6 minutes'),
+  ('00000000-0000-0000-0000-000000236903', '00000000-0000-0000-0000-000000236002', '00000000-0000-0000-0000-000000236209', 15000, 'XAF', 'mobile_money', 'processing', 'taramoney', now() - interval '20 minutes');
+set local role authenticated;
+select pg_temp.claims('00000000-0000-0000-0000-000000236101', 'support', 'aal1', '00000000-0000-0000-0000-000000236001', '00000000-0000-0000-0000-0000000236a1');
+select is(pg_temp.err($$select expire_stale_member_payments('00000000-0000-0000-0000-000000236204')$$), 'P0001:permission denied', 'aal1: expire_stale_member_payments refused');
+select pg_temp.live_support();
+select is(pg_temp.err($$select expire_stale_member_payments('00000000-0000-0000-0000-000000236204')$$), 'ok', 'allow-list: expire a stale payment request');
+select is(pg_temp.err($$select expire_stale_member_payments('00000000-0000-0000-0000-000000236209')$$), 'P0001:permission denied', 'expiring a request of another gym is refused');
+select is(pg_temp.err($$select cancel_pending_payment('00000000-0000-0000-0000-000000236902')$$), 'ok', 'allow-list: cancel a payment request');
+select is(pg_temp.err($$select cancel_pending_payment('00000000-0000-0000-0000-000000236903')$$), 'P0001:permission denied', 'cancelling a request of another gym is refused');
+reset role;
+select is((select status::text || '/' || flagged_reason from payments where id = '00000000-0000-0000-0000-000000236901'), 'flagged/expired_attempt', 'the stale request support expired is flagged');
+select is((select status::text || '/' || flagged_reason from payments where id = '00000000-0000-0000-0000-000000236902'), 'flagged/expired_attempt', 'the request support cancelled is flagged');
+select is((select status::text from payments where id = '00000000-0000-0000-0000-000000236903'), 'processing', 'the other gym''s request is untouched');
+select is((select count(*)::int from audit_log where gym_id = '00000000-0000-0000-0000-000000236001' and action_type = 'subscription_attempt_expired' and actor_id = (select id from users where support_proxy_gym_id = '00000000-0000-0000-0000-000000236001')), 1, 'the expiry is audited under the support proxy');
+select is((select count(*)::int from audit_log where gym_id = '00000000-0000-0000-0000-000000236001' and action_type = 'subscription_attempt_cancelled' and actor_id = (select id from users where support_proxy_gym_id = '00000000-0000-0000-0000-000000236001')), 1, 'the cancel is audited under the support proxy');
 
 -- ============================================================================================================
 -- F. tag and revocation

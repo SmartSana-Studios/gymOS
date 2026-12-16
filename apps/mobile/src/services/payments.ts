@@ -289,11 +289,18 @@ export type PaymentPurpose = 'subscription' | 'session';
 export async function getPendingMemberPayment(
   memberId: string,
   purpose: PaymentPurpose = 'subscription',
-): Promise<{ paymentId: string } | null> {
+): Promise<{ paymentId: string; createdAt: string } | null> {
   try {
+    // 0196: a request nobody approved for ten minutes is expired first, so it stops hiding the
+    // payer-phone form. A failed expiry never hides the real read below.
+    try {
+      await supabase.rpc('expire_stale_member_payments', { p_member_id: memberId });
+    } catch {
+      // the read below still tells the truth about what is pending
+    }
     const { data, error } = await supabase
       .from('payments')
-      .select('id')
+      .select('id, created_at')
       .eq('member_id', memberId)
       .eq('method', 'mobile_money')
       .eq('status', 'processing')
@@ -304,9 +311,26 @@ export async function getPendingMemberPayment(
       .maybeSingle();
 
     if (error || !data) return null;
-    return { paymentId: data.id };
+    return { paymentId: data.id, createdAt: data.created_at };
   } catch {
     return null;
+  }
+}
+
+export type CancelPaymentOutcome = 'success' | 'too_recent' | 'not_pending' | 'error';
+
+/** 0196: gives up on a Tara request that has waited at least five minutes, so the member can pay from another number. The database enforces the five minutes and that the
+ * payment is the caller's own. */
+export async function cancelMemberPayment(paymentId: string): Promise<CancelPaymentOutcome> {
+  try {
+    const { error } = await supabase.rpc('cancel_pending_payment', { p_payment_id: paymentId });
+    if (!error) return 'success';
+    const message = error.message ?? '';
+    if (message.includes('payment_too_recent')) return 'too_recent';
+    if (message.includes('payment_not_pending')) return 'not_pending';
+    return 'error';
+  } catch {
+    return 'error';
   }
 }
 

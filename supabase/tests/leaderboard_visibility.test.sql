@@ -188,7 +188,7 @@ select is((select count(*)::int from pg_proc p where p.oid in ('public.set_leade
             and (p.prosrc ~* 'supervisor' or p.prosrc ~* 'support_rpc_')), 0, 'no body names supervisor or support_rpc_');
 select is((select count(*)::int from pg_proc p where p.oid in ('public.set_leaderboard_visibility(boolean)'::regprocedure, 'public.mark_leaderboard_notice_seen()'::regprocedure, 'public.my_leaderboard_settings()'::regprocedure, 'public.gym_leaderboard(date)'::regprocedure) and p.prosecdef and p.proconfig = array['search_path=public']), 4, 'all four are SECURITY DEFINER with a pinned search_path');
 select is((select count(*)::int from private.support_capabilities where object_name ~ 'leaderboard'), 0, 'nothing is registered in private.support_capabilities');
-select is((select count(*)::int from private.support_capabilities), 50, 'and the allow-list still holds its 50 objects');
+select is((select count(*)::int from private.support_capabilities), 52, 'and the allow-list still holds its 52 objects');
 select is((select count(*)::int from pg_proc p where p.oid = 'private.protect_self_managed_member_preferences_columns()'::regprocedure and p.prosrc like '%leaderboard_columns_write_protected%' and p.prosrc like '%app.leaderboard_write%' and p.prosrc like '%new.gym_id := old.gym_id%'), 1, 'the trigger function keeps its pins and holds the new refusal');
 
 select * from finish();
