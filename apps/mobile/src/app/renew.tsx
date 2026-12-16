@@ -314,7 +314,7 @@ function RenewScreenContent() {
     ) : isWatching ? (
       cancelReady ? (
         <>
-          {initiateError && <PaymentInitiateError message={initiateError} tone="warning" />}
+          {initiateError && <PaymentInitiateError message={initiateError} tone={initiateError === t('common.gymSuspended') ? 'neutral' : 'warning'} />}
           <PillButton flush label={t('renew.pending.cancelButton')} loading={cancelling} onPress={() => void handleCancelPending()} />
         </>
       ) : null
