@@ -248,7 +248,7 @@ select is(
   0,
   'nothing new is registered in private.support_capabilities'
 );
-select is((select count(*)::int from private.support_capabilities), 50, 'and the allow-list still holds its 50 objects');
+select is((select count(*)::int from private.support_capabilities), 52, 'and the allow-list still holds its 52 objects');
 
 select * from finish();
 rollback;
