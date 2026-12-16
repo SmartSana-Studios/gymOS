@@ -168,6 +168,7 @@ insert into cls (kind, name, support) values
   ('function', 'guest_charging_impact', 'excludes'),
   ('function', 'guest_sessions_period', 'excludes'),
   ('function', 'initiate_registration_fee_payment', 'excludes'),
+  ('function', 'can_manage_member_payment', 'excludes'),
   ('function', 'list_guest_sessions_paid', 'excludes'),
   ('function', 'mark_class_attendance', 'excludes'),
   ('function', 'materialize_class_sessions', 'excludes'),

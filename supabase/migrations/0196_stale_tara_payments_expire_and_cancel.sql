@@ -222,6 +222,11 @@ begin
     raise exception 'permission denied';
   end if;
 
+  -- Same suspension gate as initiate_member_payment(): a suspended gym takes no payment actions.
+  if private.current_gym_status() is distinct from 'active' then
+    raise exception 'cancel_pending_payment: gym % is not active', v_gym_id;
+  end if;
+
   if v_status is distinct from 'processing' or v_voided_at is not null or v_method is distinct from 'mobile_money' then
     raise exception 'cancel_pending_payment: payment_not_pending for payment %', p_payment_id;
   end if;
