@@ -298,6 +298,8 @@ Apple may reject apps it judges near-identical, and one shared white-label app s
 > The camera is used to scan the gym's check-in QR code and, if the member chooses, to take a profile or progress photo. To try check-in without being at a gym, scan the attached QR code. [attach the gym's check-in QR]
 > What changed in this version: every screen is redesigned, a light theme and a theme setting are added, and the gym's logo and name appear in more places. The permissions are the same as the previous version: camera only.
 
+**Play Console App access takes at most 500 characters (2026-12-16, the owner hit the limit), and has no file attachment as far as the owner saw.** The 434-character version used there: "GymOS is one member app for gyms on the GymOS platform; after sign-in each member sees their own gym's name, logo and colour. / Sign in with the phone and code entered in the fields above. No SMS is sent for this test number. The account has an active plan. / The camera is used only to scan a gym check-in QR code and for optional profile or progress photos. Check-in needs the gym's QR code on site; every other screen works without it." The full notes above go to Apple, with `gym-qr-code.png` (dashboard, Settings, QR card, Download; never Regenerate) as the attachment.
+
 Brackets still open: the review phone and code (enter them in the console only), and the check-in QR to attach (the fourth row of the table above is not decided yet). Compared with `app.json` of the 1.7 commit `0ba453c4`: the permissions list is unchanged (CAMERA); only the version and the splash image size differ.
 
 ## 8. Dependencies and permissions since the 1.8 build
