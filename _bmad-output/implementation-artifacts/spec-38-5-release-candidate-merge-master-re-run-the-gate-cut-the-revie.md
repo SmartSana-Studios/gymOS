@@ -2,7 +2,7 @@
 title: '38-5 Release candidate: merge master, re-run the gate, cut the review build, write the release plan (owner-independent parts)'
 type: 'chore'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '4e0a9fa8'

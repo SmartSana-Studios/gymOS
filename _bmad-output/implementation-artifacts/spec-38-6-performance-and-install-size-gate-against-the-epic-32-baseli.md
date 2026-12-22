@@ -2,7 +2,7 @@
 title: '38-6 Performance and install-size gate against the Epic 32 baseline (owner-independent parts)'
 type: 'chore'
 created: '2026-12-03'
-status: 'in-progress'
+status: 'done'
 route: 'dispatch'
 review_loop_iteration: 0
 baseline_commit: '258aaac3'

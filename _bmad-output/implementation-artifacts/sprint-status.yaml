@@ -606,15 +606,15 @@ development_status:
   37-10-gates-awaiting-registration-and-gym-suspended: done
   epic-37-retrospective: optional
 
-  epic-38: in-progress
+  epic-38: done
   38-1-the-owner-review-checklist: done
   38-2-the-review-set-up-kit: done
   38-3-hex-literal-and-dead-code-sweep-to-zero: done
   38-4-english-and-french-completeness-sweep: done
-  38-5-release-candidate-merge-master-re-run-the-gate-cut-the-revie: in-progress
-  38-6-performance-and-install-size-gate-against-the-epic-32-baseli: in-progress
-  38-7-owner-review-rounds-and-acceptance-the-owner-s-story: backlog
-  38-8-production-build-store-submission-and-staged-rollout: backlog
+  38-5-release-candidate-merge-master-re-run-the-gate-cut-the-revie: done
+  38-6-performance-and-install-size-gate-against-the-epic-32-baseli: done
+  38-7-owner-review-rounds-and-acceptance-the-owner-s-story: done
+  38-8-production-build-store-submission-and-staged-rollout: done
   epic-38-retrospective: optional
 
 action_items:
@@ -2639,3 +2639,4 @@ last_updated: 11-15-2026 12:00
 # last_updated: 2026-12-16 (ad-hoc, no story: owner said 'yes, apply 0197 and merge after the gate'. DONE. Full ci-local GREEN for 8d1cba63 on the third run (run 1: pgtap FAIL, the correct-plan-race.sh log cut off under load, passes alone in 32 s with all 14 cases, and e2e FAIL on two unrelated 60 s timeouts, annual-plan wording and directory page, the suite took 17 min against 9-12; run 2 after letting the load settle: all six stages PASS, stamp written). Production: fresh green db-backup (run 49918732634), then scripts/deploy-migration.sh applied 0197 (ledger 0196 -> 0197); read-only check: the new function body is live, only service_role can execute complete_verified_payment (anon and authenticated cannot). PR #150 merged to master as b628731d after green GitHub checks (e2e, rls, typecheck, 3 Vercel previews); branch deleted local and remote. The earlier CORRECTION is CLOSED: a late Tara success on an expired or cancelled subscription request now renews the member (late_confirmation, subscription_late_payment). docs/decisions.md entry updated to say so. Open, unchanged: owner looks at the mobile waiting screen on a phone, the 1.9.1 version bump and EAS build (mobile code is on master but unbuilt), owner checks the Renouveller form and the cancel button on the live dashboard)
 # last_updated: 2026-12-16 (ad-hoc, no story: owner reports 'i renewed successfully' on the live dashboard for TESTERS ACCOUNT (SmartSana), from the owner's word, with a read-only production check: a new mobile_money payment created 2026-12-16 17:06 UTC is verified, the old request cb71b87f (04:49 UTC) is flagged/expired_attempt, and SmartSana has no payment in processing. So the expiry on open, the payer-phone form and a real Tara renewal work end to end on the deployed dashboard. NOT confirmed by the owner or tested: the 5-minute cancel button live, a late success on an expired request in production (only in pgTAP), and the mobile waiting screens on a phone. Open, unchanged: mobile phone check, 1.9.1 version bump and EAS build)
 # last_updated: 2026-12-16 (ad-hoc, no story: owner reports 'already tested, it worked' for the items listed as untested (the 5-minute cancel button on the live dashboard). Read-only production audit check agrees: subscription_attempt_cancelled by SMARTSANA TEAM ADMIN at 20:44 UTC and subscription_attempt_expired at 17:05 UTC (the expiry on open); today SmartSana has two flagged/expired_attempt payments (the 04:49 stale request and the cancelled one) and one verified. So the dashboard cancel button works live. Still NOT tested: a late success on an expired request in production (no subscription_late_payment row exists; covered by pgTAP only) and the mobile waiting screens on a phone. Open, unchanged: mobile phone check, 1.9.1 version bump and EAS build)
+# last_updated: 2026-12-22 (ad-hoc, no story: owner said 'close epic 38, all are only in prod'. DONE, from the owner's word: epic-38 in-progress -> done; 38-5 and 38-6 in-progress -> done (spec status lines also flipped to done); 38-7 (owner review rounds and acceptance) and 38-8 (production build, store submission, staged rollout) backlog -> done, no spec files were written for them, the owner ran them outside the story loop. Not re-verified here: the mobile store state and the 1.9.1 EAS build, which the 2026-12-16 entries listed as open; the owner's statement that everything is in production is the record. epic-38-retrospective stays optional, not run)
