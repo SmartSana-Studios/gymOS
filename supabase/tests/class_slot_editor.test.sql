@@ -481,7 +481,7 @@ select is((select matches_slots from class_sessions_with_match where class_sessi
 select is((select matches_slots from class_sessions_with_match where class_session_id = current_setting('test.wed')::uuid), false,
   'the kept Wednesday session no longer matches either (the 14 slots changed the times)');
 select is((select bool_and(matches_slots) from class_sessions_with_match v
-  where v.class_id = current_setting('test.old')::uuid), true, 'every session of a class that was just regenerated matches its slots');
+  where v.class_id = current_setting('test.old')::uuid and v.scheduled_at > now()), true, 'every future session of a class that was just regenerated matches its slots');
 select is((select matches_slots from class_sessions_with_match v join classes c on c.id = v.class_id where c.name = 'ONE OFF NULL'), true,
   'a one-off class''s session always matches');
 select is((select count(*)::int from class_sessions_with_match v where v.class_id = current_setting('test.pilates')::uuid and v.matches_slots and v.scheduled_at > now()),

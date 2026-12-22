@@ -1,11 +1,13 @@
 const { expo } = require('./app.json');
-// The product version lives in one place, the root package.json (Story 33.3). The store version string is its first
-// two segments ("1.9.0" -> "1.9"); build numbers stay with EAS (autoIncrement). app.json holds no version on purpose.
+// The product version lives in one place, the root package.json (Story 33.3). The store version string is the full
+// X.Y.Z ("1.9.1"), since 1.9.1: App Store Connect refuses a new build under a version that is already live, and 1.9 is
+// live. Members still see the first two segments ("1.9"; lib/appVersion.ts). Build numbers stay with EAS (autoIncrement).
+// app.json holds no version on purpose.
 const { version: productVersion } = require('../../package.json');
 
 function storeVersion(full) {
-  const match = /^(\d+)\.(\d+)(?:[.+-].*)?$/.exec(String(full ?? '').trim());
-  return match ? `${match[1]}.${match[2]}` : '';
+  const match = /^(\d+)\.(\d+)\.(\d+)(?:[+-].*)?$/.exec(String(full ?? '').trim());
+  return match ? `${match[1]}.${match[2]}.${match[3]}` : '';
 }
 
 const version = storeVersion(productVersion);
