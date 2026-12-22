@@ -395,9 +395,11 @@ select is((select count(*)::int from job_runs where job_name = 'payment_connecti
 -- a worker row stuck sending after its last attempt is given up on, never claimed again
 -- (claim_email_outbox takes the oldest 50 rows, so older pending mail left by earlier e2e runs on a dev DB would starve the new rows; this file rolls back)
 delete from email_outbox where status = 'pending';
-insert into email_outbox (id, recipient_email, subject, body, status, attempts, claimed_at) values
-  ('00000000-0000-0000-0000-000000239f01', 'stuck@x.example', 's', 'b', 'sending', 5, now() - interval '11 minutes'),
-  ('00000000-0000-0000-0000-000000239f02', 'stuck2@x.example', 's', 'b', 'sending', 2, now() - interval '11 minutes');
+-- created_at is pinned to the oldest possible, so these two rows sort first whatever other rows are committed meanwhile (stale 'sending' rows left by a
+-- killed worker, mail from a concurrent process): the delete above only removes the pending rows visible to this statement
+insert into email_outbox (id, recipient_email, subject, body, status, attempts, claimed_at, created_at) values
+  ('00000000-0000-0000-0000-000000239f01', 'stuck@x.example', 's', 'b', 'sending', 5, now() - interval '11 minutes', '2000-01-01'),
+  ('00000000-0000-0000-0000-000000239f02', 'stuck2@x.example', 's', 'b', 'sending', 2, now() - interval '11 minutes', '2000-01-01');
 set local role service_role;
 create temp table reclaimed as select * from claim_email_outbox(50);
 reset role;
