@@ -1,7 +1,7 @@
 {
   "name": "@gymos/mobile",
   "main": "expo-router/entry",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "dependencies": {
     "@expo-google-fonts/barlow": "^0.4.1",
     "@gymos/types": "workspace:*",

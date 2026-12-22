@@ -34,13 +34,14 @@ describe('one product version (Story 33.3)', () => {
     configVersion = loaded.default.version;
   });
 
-  it('the root package.json holds 1.9.0 and the store version is 1.9', () => {
-    expect(rootVersion).toBe('1.9.0');
-    expect(configVersion).toBe('1.9');
+  it('the root package.json holds 1.9.1 and the store version is 1.9.1 (1.9 is already live in the stores)', () => {
+    expect(rootVersion).toBe('1.9.1');
+    expect(configVersion).toBe('1.9.1');
   });
 
-  it('app.config.js version is the root version shortened', () => {
-    expect(configVersion).toBe(shortVersion(rootVersion));
+  it('app.config.js version is the root version, whole; members still see it shortened to 1.9', () => {
+    expect(configVersion).toBe(rootVersion);
+    expect(shortVersion(configVersion)).toBe('1.9');
   });
 
   it('the mobile package version equals the root version (bump apps/mobile/package.json by hand when the root changes)', () => {
