@@ -615,7 +615,7 @@ development_status:
   38-6-performance-and-install-size-gate-against-the-epic-32-baseli: done
   38-7-owner-review-rounds-and-acceptance-the-owner-s-story: done
   38-8-production-build-store-submission-and-staged-rollout: done
-  epic-38-retrospective: optional
+  epic-38-retrospective: done
 
 action_items:
   - epic: 7
@@ -1766,7 +1766,56 @@ action_items:
     owner: "smartsana"
     status: open
     ref: "_bmad-output/implementation-artifacts/epic-25-retro-2026-11-13.md"
-last_updated: 11-15-2026 12:00
+  - id: "epic-38-retro-item-125-fix-class_slot_editor-test-115-and-suppo"
+    epic: 38
+    action: "Fix class_slot_editor test 115 and support_payment_connection test 105
+      so they do not depend on the weekday or the hour"
+    owner: "developer"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-38-retro-2026-12-22.md"
+  - id: "epic-38-retro-item-126-record-the-1-9-store-outcome-apple-and-p"
+    epic: 38
+    action: "Record the 1.9 store outcome (Apple and Play approval, live date, rollout
+      percentage) in release-mobile-revamp.md section 0"
+    owner: "owner"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-38-retro-2026-12-22.md"
+  - id: "epic-38-retro-item-127-take-the-1-9-reference-numbers-once-the"
+    epic: 38
+    action: "Take the 1.9 reference numbers once the Sentry read token is restored
+      (crash-free by release; cold start and installed size on a phone)"
+    owner: "owner"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-38-retro-2026-12-22.md"
+  - id: "epic-38-retro-item-128-reconcile-epic-38-context-md-and-the-che"
+    epic: 38
+    action: "Reconcile epic-38-context.md and the checklist Acceptance section with
+      the as-built: merge before acceptance, acceptance by statement, no per-screen
+      results"
+    owner: "owner approves, Claude writes"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-38-retro-2026-12-22.md"
+  - id: "epic-38-retro-item-129-build-version-and-submit-1-9-1-stale-pay"
+    epic: 38
+    action: "Build, version and submit 1.9.1 (stale-payment cancel buttons on master,
+      unbuilt)"
+    owner: "owner"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-38-retro-2026-12-22.md"
+  - id: "epic-38-retro-item-130-rehearse-or-explicitly-waive-the-mobile"
+    epic: 38
+    action: "Rehearse or explicitly waive the mobile 1.7-over-1.9 rollback comparison"
+    owner: "owner"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-38-retro-2026-12-22.md"
+  - id: "epic-38-retro-item-131-split-owner-gated-stories-into-a-closing"
+    epic: 38
+    action: "Split owner-gated stories into a closing developer story plus a separate
+      owner step; open a story stub when owner review turns into redesign"
+    owner: "Claude"
+    status: open
+    ref: "_bmad-output/implementation-artifacts/epic-38-retro-2026-12-22.md"
+last_updated: 12-22-2026 22:08
 # last_updated: 2026-10-16 (retro: epic-22-retrospective optional -> done. Verdict accepted-with-open-items (declared criteria); 16 action items added (items 1-4 block enabling super_admin_aal2: gate all Super Admin Server Actions, refuse Add admin while flag on (option A), close concurrent-removal and hook-error deferrals, run browser checklist). Decisions: option A for post-go-live admins, billing.saas_pay exempt for suspended only. Doc: epic-22-retro-2026-10-16.md. 3 review lenses via bmad-review, findings re-checked against source. No code changes.)
 # last_updated: 2026-10-16 (ad-hoc, non-story: wrote _bmad-output/implementation-artifacts/epic-22-browser-qa-checklist.md, 33-step manual browser QA checklist for Epic 22 (22-5 /security, 22-6 /auth/mfa, 22-7 session expiry, step-up, lockout) ahead of the retrospective; not yet run. No code changes.)
 # last_updated: 2026-10-15 (code-review: 22-4 review -> done -- 1 decision (gate the edge initiate authorization in CI) resolved as patch + 2 patches applied: deno test stage added to scripts/ci-local.sh and ci.yml (3 baseline Deno failures were stale tests: platform env lacked TARAMONEY_API_KEY, link-fallback fixtures used non-uuid ids; 80/80 pass), permission_denied mapping tests for dashboard payments/billing and mobile initiate, pgTAP count corrected to 26. 2 deferred (coach role on registration-fee audit read unverified, cleanup writers without authorizeAction), 12 rejected.)
@@ -2640,3 +2689,4 @@ last_updated: 11-15-2026 12:00
 # last_updated: 2026-12-16 (ad-hoc, no story: owner reports 'i renewed successfully' on the live dashboard for TESTERS ACCOUNT (SmartSana), from the owner's word, with a read-only production check: a new mobile_money payment created 2026-12-16 17:06 UTC is verified, the old request cb71b87f (04:49 UTC) is flagged/expired_attempt, and SmartSana has no payment in processing. So the expiry on open, the payer-phone form and a real Tara renewal work end to end on the deployed dashboard. NOT confirmed by the owner or tested: the 5-minute cancel button live, a late success on an expired request in production (only in pgTAP), and the mobile waiting screens on a phone. Open, unchanged: mobile phone check, 1.9.1 version bump and EAS build)
 # last_updated: 2026-12-16 (ad-hoc, no story: owner reports 'already tested, it worked' for the items listed as untested (the 5-minute cancel button on the live dashboard). Read-only production audit check agrees: subscription_attempt_cancelled by SMARTSANA TEAM ADMIN at 20:44 UTC and subscription_attempt_expired at 17:05 UTC (the expiry on open); today SmartSana has two flagged/expired_attempt payments (the 04:49 stale request and the cancelled one) and one verified. So the dashboard cancel button works live. Still NOT tested: a late success on an expired request in production (no subscription_late_payment row exists; covered by pgTAP only) and the mobile waiting screens on a phone. Open, unchanged: mobile phone check, 1.9.1 version bump and EAS build)
 # last_updated: 2026-12-22 (ad-hoc, no story: owner said 'close epic 38, all are only in prod'. DONE, from the owner's word: epic-38 in-progress -> done; 38-5 and 38-6 in-progress -> done (spec status lines also flipped to done); 38-7 (owner review rounds and acceptance) and 38-8 (production build, store submission, staged rollout) backlog -> done, no spec files were written for them, the owner ran them outside the story loop. Not re-verified here: the mobile store state and the 1.9.1 EAS build, which the 2026-12-16 entries listed as open; the owner's statement that everything is in production is the record. epic-38-retrospective stays optional, not run)
+# last_updated: 2026-12-22 (bmad-retrospective, epic 38, interactive: epic-38-retro-2026-12-22.md written, verdict accepted-with-open-items (criteria declared); epic-38-retrospective optional -> done; 7 action items added (ids epic-38-retro-item-125 to 131). Behavior check: mobile pnpm test 168 files / 5245 tests pass, typecheck clean; device, perf:bundle, lint and ci-local not run. Main findings: acceptance was the owner's sentence with no per-screen results and master merged before it (F1); SM-C2 device numbers waived (F2); the Ladder redesign ran outside the 38 story keys (F3); two timing-dependent pgTAP tests still open (F4); no store outcome recorded in the repo (F5). Previous-retro follow-through: only the expo-token and db-password removal checked, still open; no status transitions written)
