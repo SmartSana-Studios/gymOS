@@ -8511,13 +8511,12 @@ So that I can reach out before they decide not to renew.
 **When** they have had no visit for 14 days or more
 **Then** they are listed, longest absent first, with last visit date, expiry date, phone and a link to the member
 **And** class-only and pay-per-session memberships are left out of this list
+**And** the 14 days is a fixed value in this story (assumption)
 
 **Given** pay-per-session members with at least 2 visits in the last 90 days
 **When** their last visit is 14 days or more ago
 **Then** they are listed apart as guests, longest absent first, with last visit date, phone and a link to the member
 **And** the 2 visits and 90 days are fixed values in this story (assumption)
-
-**And** the 14 days is a fixed value in this story (assumption)
 
 ### Story 40.3: Revenue Against Last Month
 
