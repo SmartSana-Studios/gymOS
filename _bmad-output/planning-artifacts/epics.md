@@ -8454,7 +8454,7 @@ So that I can put them in a grant file or an investor deck.
 
 ## Epic 40: Gym Insights (Owner Dashboard)
 
-_Status: approved by the owner 2026-12-23; not to be built yet. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 3. FR-276 to FR-279 are in PRD 6.43. UX: a new "Insights" page; no architecture change expected._
+_Status: approved by the owner 2026-12-23, to be built (owner, 2026-12-23), after the Epic 39 stories that set its definitions and charts. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 3. FR-276 to FR-279 are in PRD 6.43. UX: a new "Insights" page; no architecture change expected._
 
 A gym owner can see whether the gym is doing better than last month, and who to follow up.
 
