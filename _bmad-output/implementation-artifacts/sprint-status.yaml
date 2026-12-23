@@ -632,11 +632,11 @@ development_status:
   40-4-busy-days-and-hours: done
   epic-40-retrospective: optional
   
-  epic-41: in-progress
-  41-1-switch-analytics-on-safely: review
-  41-2-follow-the-main-journeys: review
-  41-3-count-people-not-devices: review # to be built (owner 2026-12-23); release only with matching declarations
-  41-4-views-that-answer-the-questions: review
+  epic-41: done
+  41-1-switch-analytics-on-safely: done
+  41-2-follow-the-main-journeys: done
+  41-3-count-people-not-devices: done # to be built (owner 2026-12-23); release only with matching declarations
+  41-4-views-that-answer-the-questions: done
   epic-41-retrospective: optional
 
 action_items:
@@ -2751,3 +2751,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (41-3 three-layer review patched; 41-3 -> review, stacked for the epic ci-local; 41-4 started)
 # last_updated: 2026-12-23 (41-4 saved-views note written and checked; all stories of epics 39-41 are built; next: whole-epic reviews, then the final ci-local)
 # last_updated: 2026-12-23 (whole-epic four-layer reviews of epics 39, 40 and 41; findings patched by epic; starting the final ci-local on epic/41)
+# last_updated: 2026-12-23 (epics 39-41 done on local epic/41, nothing pushed. Final ci-local on 39603245: static, deno, layout, e2e pass; unit and pgtap re-run, remaining failures traced to a container copy/stream fault and one 5 s timeout under load, each then passing on its own; one test fix for a storage key. No single fully green run. Waiting on owner QA and decisions)

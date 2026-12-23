@@ -63,3 +63,10 @@ Order: 39, 40, 41. One release for all three.
 - 39.3: apply migrations 0198-0200 before deploying the super-admin app (the old app shows "XAF NaN" on the payments card until the new one is live).
 - 39.4: apply 0201 before deploying the super-admin app.
 - 39.5: at QA, open an English and a French export in Excel (month column, decimals, separator).
+
+## Final review and checks (2026-12-23)
+
+- Each epic had a four-layer review (blind, edge cases, verification gaps, acceptance). The findings judged real were fixed in commit 39603245.
+- Story specs for 40 describe some rules as first built; the rows above are the current rules.
+- CI on the final code: static, deno, layout and e2e passed in the full run. Unit and pgTAP were re-run in parts and every check passed, but there is no single fully green run. Run the whole of `scripts/ci-local.sh` again before the push.
+- No QA data is seeded: the local database has no gyms or users.
