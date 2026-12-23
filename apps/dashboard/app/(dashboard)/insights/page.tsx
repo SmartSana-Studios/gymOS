@@ -5,9 +5,10 @@ import { parsePage, parsePageSize } from "@gymos/types";
 
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
-import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths, getRevenueMonths } from "@/services/insights";
+import { getAbsentGuests, getAbsentMembers, getBusyTimes, getLostMembers, getRenewalMonths, getRevenueMonths } from "@/services/insights";
 import { getDashboardShellContext, type MemberRole } from "@/services/session";
 import { AbsentList } from "./components/AbsentList";
+import { BusyTimesSection } from "./components/BusyTimesSection";
 import { LostMembersList } from "./components/LostMembersList";
 import { RenewalsSection } from "./components/RenewalsSection";
 import { RevenueSection } from "./components/RevenueSection";
@@ -28,9 +29,10 @@ type SearchParams = {
   absentSize?: string;
   guestPage?: string;
   guestSize?: string;
+  weeks?: string;
 };
 
-/** Stories 40.1 to 40.3: Insights. The chosen month, and each list's page, live in the URL. */
+/** Stories 40.1 to 40.4: Insights. The chosen month, each list's page and the busy-times period live in the URL. */
 export default function InsightsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <Suspense fallback={<InsightsLoading />}>
@@ -62,12 +64,15 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
   const absentPaging = paging(params.absentPage, params.absentSize);
   const guestPaging = paging(params.guestPage, params.guestSize);
 
-  const [months, lost, absent, guests, revenue] = await Promise.all([
+  const weeks = params.weeks === "12" ? 12 : 4;
+
+  const [months, lost, absent, guests, revenue, busy] = await Promise.all([
     getRenewalMonths(),
     getLostMembers({ month, page, pageSize }),
     getAbsentMembers(absentPaging),
     getAbsentGuests(guestPaging),
     getRevenueMonths(),
+    getBusyTimes(weeks),
   ]);
 
   if (months.error || !months.data) {
@@ -86,6 +91,10 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
 
   if (revenue.error || !revenue.data) {
     console.error(`InsightsData: getRevenueMonths failed -- ${revenue.error?.message ?? "no data returned"}`);
+  }
+
+  if (busy.error || !busy.data) {
+    console.error(`InsightsData: getBusyTimes failed -- ${busy.error?.message ?? "no data returned"}`);
   }
 
   // A month outside the 12 shown (a typed or stale link) falls back to the default.
@@ -162,6 +171,8 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
       ) : (
         <p className="text-sm text-destructive">{t("insights.absent.guests.unavailable")}</p>
       )}
+
+      <BusyTimesSection data={busy.data} asked={weeks} params={params} locale={locale} t={t} />
     </div>
   );
 }

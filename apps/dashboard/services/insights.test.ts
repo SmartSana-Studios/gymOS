@@ -5,7 +5,7 @@ const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
 vi.mock("@/services/session", () => ({ mapAndLog: async () => ({ code: "unknown", message: "failed" }) }));
 
-import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths, getRevenueMonths } from "./insights";
+import { getAbsentGuests, getAbsentMembers, getBusyTimes, getLostMembers, getRenewalMonths, getRevenueMonths } from "./insights";
 
 beforeEach(() => rpc.mockReset());
 
@@ -74,6 +74,22 @@ describe("insights service", () => {
 
     rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
     expect(await getRevenueMonths()).toEqual({ data: null, error: { code: "unknown", message: "failed" } });
+  });
+
+  it("keeps the busy-times window apart from its cells", async () => {
+    const window = { weeks: 2, from_day: "2026-12-07", to_day: "2026-12-20" };
+    rpc.mockResolvedValue({ data: [{ ...window, isodow: 1, hour: 18, average: 1.5 }], error: null });
+
+    expect((await getBusyTimes(12)).data).toEqual({
+      weeks: 2, from: "2026-12-07", to: "2026-12-20", cells: [{ day: 1, hour: 18, average: 1.5 }],
+    });
+    expect(rpc).toHaveBeenCalledWith("gym_busy_times", { p_weeks: 12 });
+
+    rpc.mockResolvedValue({ data: [{ ...window, isodow: null, hour: null, average: null }], error: null });
+    expect((await getBusyTimes(4)).data).toEqual({ weeks: 2, from: "2026-12-07", to: "2026-12-20", cells: [] });
+
+    rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect(await getBusyTimes(4)).toEqual({ data: null, error: { code: "unknown", message: "failed" } });
   });
 
   it("returns the error instead of an empty list", async () => {

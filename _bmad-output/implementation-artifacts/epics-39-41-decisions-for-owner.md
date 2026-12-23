@@ -38,6 +38,10 @@ Order: 39, 40, 41. One release for all three.
 | 30 | 40.3 | A gym with no payment at all has no currency to name | XAF | What the card shows today |
 | 31 | 40.3 | Today is only partly over | Last month is cut at the same time of day | Otherwise every morning shows a false drop |
 | 32 | 40.3 | Where does revenue sit on Insights? | At the top | It answers "is the business growing?" |
+| 33 | 40.4 | Do desk (staff) entries count in busy hours? Their time is when staff recorded the entry | Yes, and the page says so | Every row has a real recorded time; nobody types one |
+| 34 | 40.4 | The week the gym was created is only partly covered | Replaced by decision 36 | Review showed it made averages read low |
+| 35 | 40.4 | Visits of a member since deactivated | Counted | They happened |
+| 36 | 40.4 | From when are busy-hour averages counted? | From the first full week (Monday) after the first check-in, not from the day the gym signed up | Empty or half weeks would make averages read low |
 
 ## To do at or after release
 

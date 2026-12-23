@@ -23,11 +23,13 @@ const getLostMembers = vi.fn();
 const getAbsentMembers = vi.fn();
 const getAbsentGuests = vi.fn();
 const getRevenueMonths = vi.fn();
+const getBusyTimes = vi.fn();
 vi.mock("@/services/insights", () => ({
   getAbsentMembers: (args: unknown) => getAbsentMembers(args),
   getAbsentGuests: (args: unknown) => getAbsentGuests(args),
   getRenewalMonths: () => getRenewalMonths(),
   getRevenueMonths: () => getRevenueMonths(),
+  getBusyTimes: (weeks: number) => getBusyTimes(weeks),
   getLostMembers: (args: unknown) => getLostMembers(args),
 }));
 
@@ -55,6 +57,14 @@ vi.mock("./components/RevenueSection", () => ({
   },
 }));
 
+const busyProps = vi.fn();
+vi.mock("./components/BusyTimesSection", () => ({
+  BusyTimesSection: (props: Record<string, unknown>) => {
+    busyProps(props);
+    return null;
+  },
+}));
+
 import InsightsPage from "./page";
 
 async function renderPage(search: Record<string, string> = {}) {
@@ -79,6 +89,8 @@ beforeEach(() => {
   listProps.mockReset();
   absentProps.mockReset();
   revenueProps.mockReset();
+  busyProps.mockReset();
+  getBusyTimes.mockReset().mockResolvedValue({ data: { weeks: 4, from: null, to: null, cells: [] }, error: null });
   getRevenueMonths.mockReset().mockResolvedValue({ data: [], error: null });
   getAbsentMembers.mockReset().mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
   getAbsentGuests.mockReset().mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
@@ -117,6 +129,7 @@ describe("insights page", () => {
     expect(getAbsentMembers).not.toHaveBeenCalled();
     expect(getAbsentGuests).not.toHaveBeenCalled();
     expect(getRevenueMonths).not.toHaveBeenCalled();
+    expect(getBusyTimes).not.toHaveBeenCalled();
   });
 
   it("without a month, leaves the choice to the database and labels the latest month with a lost member", async () => {
@@ -225,5 +238,27 @@ describe("insights page", () => {
 
     expect(screen.getByText("insights.renewalsUnavailable")).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it.each([
+    [{}, 4],
+    [{ weeks: "12" }, 12],
+    [{ weeks: "52" }, 4],
+  ])("reads the busy-times period from the URL %j", async (search, weeks) => {
+    await renderPage(search as Record<string, string>);
+
+    expect(getBusyTimes).toHaveBeenCalledWith(weeks);
+    expect(busyProps).toHaveBeenCalledWith(expect.objectContaining({ asked: weeks, params: search }));
+  });
+
+  it("keeps the busy-times period when it drops an unknown month", async () => {
+    await expect(renderPage({ month: "2019-01", weeks: "12" })).rejects.toThrow("redirect:/insights?weeks=12");
+  });
+
+  it("hands a failed busy-times read to its section as no data to show", async () => {
+    getBusyTimes.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await renderPage();
+
+    expect(busyProps).toHaveBeenCalledWith(expect.objectContaining({ data: null }));
   });
 });

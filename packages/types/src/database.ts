@@ -698,27 +698,6 @@ export type Database = {
           },
         ]
       }
-      gym_absent_guests: {
-        Args: { p_limit?: number; p_offset?: number }
-        Returns: {
-          last_visit: string | null
-          member_id: string
-          member_name: string
-          phone: string | null
-          total_count: number
-        }[]
-      }
-      gym_absent_members: {
-        Args: { p_limit?: number; p_offset?: number }
-        Returns: {
-          expiry_date: string
-          last_visit: string | null
-          member_id: string
-          member_name: string
-          phone: string | null
-          total_count: number
-        }[]
-      }
       gym_data_escalations: {
         Row: {
           actor_id: string
@@ -3557,6 +3536,38 @@ export type Database = {
           blocked_members: number
           free_count: number
           paid_count: number
+        }[]
+      }
+      gym_absent_guests: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          last_visit: string | null
+          member_id: string
+          member_name: string
+          phone: string | null
+          total_count: number
+        }[]
+      }
+      gym_absent_members: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          expiry_date: string
+          last_visit: string | null
+          member_id: string
+          member_name: string
+          phone: string | null
+          total_count: number
+        }[]
+      }
+      gym_busy_times: {
+        Args: { p_weeks?: number }
+        Returns: {
+          average: number | null
+          from_day: string | null
+          hour: number | null
+          isodow: number | null
+          to_day: string | null
+          weeks: number
         }[]
       }
       gym_effective_member_cap: { Args: never; Returns: number }

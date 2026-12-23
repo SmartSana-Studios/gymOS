@@ -2481,6 +2481,19 @@
       "down": "En baisse de {{amount}}",
       "same": "Aucun changement",
       "unavailable": "Les chiffres de revenus sont indisponibles pour le moment."
+    },
+    "busy": {
+      "title": "Jours et heures d’affluence",
+      "explanation": "Moyenne des entrées par jour et par heure, à l’heure de votre salle, sur des semaines terminées (du lundi au dimanche). Seules les entrées enregistrées des membres sont comptées ; le personnel et les entrées annulées ne le sont pas. Une entrée saisie à l’accueil compte à l’heure de sa saisie, et une entrée faite hors ligne peut compter à l’heure de sa synchronisation.",
+      "period": "Période",
+      "lastWeeks": "{{weeks}} dernières semaines",
+      "window_one": "Moyenne sur {{count}} semaine, du {{from}} au {{to}}.",
+      "window_other": "Moyenne sur {{count}} semaines, du {{from}} au {{to}}.",
+      "shortened": "Les semaines avant la première entrée enregistrée de votre salle ne sont pas comptées.",
+      "noFinishedWeek": "Il n’y a pas encore de semaine complète d’entrées.",
+      "hour": "Heure",
+      "unavailable": "Les jours et heures d’affluence sont indisponibles pour le moment.",
+      "shading": "Une couleur plus soutenue signale plus d’affluence, au sein de ce tableau uniquement."
     }
   }
 }

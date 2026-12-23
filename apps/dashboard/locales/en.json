@@ -2481,6 +2481,19 @@
       "down": "Down {{amount}}",
       "same": "No change",
       "unavailable": "Revenue figures are unavailable right now."
+    },
+    "busy": {
+      "title": "Busy days and hours",
+      "explanation": "Average check-ins per day and hour, in your gym’s time, over finished weeks (Monday to Sunday). Only recorded check-ins of members are counted; staff and voided entries are not. An entry made at the desk counts at the time staff recorded it, and a check-in saved offline may count at the time it synced.",
+      "period": "Period",
+      "lastWeeks": "Last {{weeks}} weeks",
+      "window_one": "Averaged over {{count}} week, {{from}} to {{to}}.",
+      "window_other": "Averaged over {{count}} weeks, {{from}} to {{to}}.",
+      "shortened": "Weeks before your gym’s first recorded check-in are not counted.",
+      "noFinishedWeek": "There is no full week of check-ins yet.",
+      "hour": "Hour",
+      "unavailable": "Busy days and hours are unavailable right now.",
+      "shading": "A stronger colour means busier, compared within this grid only."
     }
   }
 }

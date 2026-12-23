@@ -629,7 +629,7 @@ development_status:
   40-1-renewals-and-lost-members: review
   40-2-members-who-stopped-coming: review
   40-3-revenue-against-last-month: review
-  40-4-busy-days-and-hours: in-progress
+  40-4-busy-days-and-hours: review
   epic-40-retrospective: optional
   
   epic-41: backlog
@@ -2738,3 +2738,6 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (build 40-2: migration 0203 (stopped coming and guests), two lists on Insights, three-layer review patched (renewal no longer hides an absent member); 40-2 -> review, stacked for the epic ci-local)
 # last_updated: 2026-12-23 (build 40-3: migration 0204 (revenue by month per currency, same-days comparison), Revenue section on Insights, pgTAP 253/253, dashboard Vitest 2854 green; no review pass yet, nothing committed or pushed)
 # last_updated: 2026-12-23 (build 40-3: migration 0204 (revenue by month and currency), revenue section on Insights, three-layer review patched; 40-3 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 40-4: migration 0205 (busy days and hours), grid with 4/12 week toggle on Insights, pgTAP 253/254 (the one failure is support_proxy_actor counting orphan proxy rows left in the local DB), dashboard Vitest 2871 green; no review pass yet, nothing committed or pushed)
+# last_updated: 2026-12-23 (build 40-4 review fixes: window starts at the first full week after the first member check-in, day and hour both from checked_in_at, grid scrolls, shading note, 40-2 database.ts entries moved to Functions; nothing committed or pushed)
+# last_updated: 2026-12-23 (build 40-4: migration 0205 (busy days and hours), grid on Insights, three-layer review patched; 40-4 -> review; epic/40 ci-local started)

@@ -240,3 +240,50 @@ export async function getRevenueMonths(): Promise<{ data: RevenueMonth[] | null;
     error: null,
   };
 }
+
+// Story 40.4: busy days and hours. The window, the divisor and what counts live in the database (0205), behind the same
+// role and gym checks.
+
+export type BusyWeeks = 4 | 12;
+
+export interface BusyTimes {
+  /** Finished weeks the averages are divided by; less than asked for a new gym, 0 when none has finished. */
+  weeks: number;
+  /** First and last day of the window, YYYY-MM-DD; null when `weeks` is 0. */
+  from: string | null;
+  to: string | null;
+  /** Only the weekday and hour pairs with a visit. `day`: 1 is Monday, 7 is Sunday. `hour`: 0 to 23, gym-local. */
+  cells: { day: number; hour: number; average: number }[];
+}
+
+interface BusyTimesRow {
+  weeks: number;
+  from_day: string | null;
+  to_day: string | null;
+  isodow: number | null;
+  hour: number | null;
+  average: number | null;
+}
+
+export async function getBusyTimes(weeks: BusyWeeks): Promise<{ data: BusyTimes | null; error: AppError | null }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("gym_busy_times", { p_weeks: weeks });
+  if (error) {
+    return { data: null, error: await mapAndLog(error) };
+  }
+  // The database always sends the window, on a row of its own when there is no visit.
+  const rows = (data ?? []) as BusyTimesRow[];
+  return {
+    data: {
+      weeks: rows[0]?.weeks ?? 0,
+      from: rows[0]?.from_day ?? null,
+      to: rows[0]?.to_day ?? null,
+      cells: rows.flatMap((row) =>
+        row.isodow === null || row.hour === null || row.average === null
+          ? []
+          : [{ day: row.isodow, hour: row.hour, average: row.average }],
+      ),
+    },
+    error: null,
+  };
+}
