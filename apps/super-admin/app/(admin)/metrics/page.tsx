@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { LoadError } from "@/components/load-error";
+import { SectionTabs } from "@/components/SectionTabs";
 
 import { getMonthlyUsage, getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
 import { JobFailuresTable } from "./JobFailuresTable";
 import { MetricsExportButton } from "./MetricsExportButton";
-import { MetricsTabs } from "./MetricsTabs";
 import { MoneyReachSection } from "./MoneyReachSection";
 import { MonthlyUsageSection } from "./MonthlyUsageSection";
 import MetricsLoading from "./loading";
@@ -90,17 +90,31 @@ async function MetricsData() {
         </p>
       )}
 
-      <MetricsTabs
-        usage={usageError || !usage ? <LoadError /> : <MonthlyUsageSection months={usage} locale={locale} t={t} />}
-        money={usageError || !usage ? <LoadError /> : <MoneyReachSection months={usage} locale={locale} t={t} />}
-        jobs={
-          jobFailuresError ? (
-            <LoadError />
-          ) : jobFailures && jobFailures.length > 0 ? (
-            <JobFailuresTable failures={jobFailures} locale={locale} />
-          ) : null
-        }
-        jobCount={jobFailures?.length ?? 0}
+      <SectionTabs
+        param="tab"
+        tabs={[
+          {
+            key: "usage",
+            label: t("metrics.usage.title"),
+            content: usageError || !usage ? <LoadError /> : <MonthlyUsageSection months={usage} locale={locale} t={t} />,
+          },
+          {
+            key: "money",
+            label: t("metrics.money.title"),
+            content: usageError || !usage ? <LoadError /> : <MoneyReachSection months={usage} locale={locale} t={t} />,
+          },
+          // Offered only when there is something in it.
+          ...(jobFailuresError || (jobFailures && jobFailures.length > 0)
+            ? [
+                {
+                  key: "jobs",
+                  label: t("metrics.jobFailuresTitle"),
+                  count: jobFailures?.length ?? 0,
+                  content: jobFailuresError ? <LoadError /> : <JobFailuresTable failures={jobFailures ?? []} locale={locale} />,
+                },
+              ]
+            : []),
+        ]}
       />
     </div>
   );

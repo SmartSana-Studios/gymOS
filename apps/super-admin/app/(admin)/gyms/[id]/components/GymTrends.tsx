@@ -1,4 +1,5 @@
 import { LoadError } from "@/components/load-error";
+import { SectionTabs } from "@/components/SectionTabs";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
 import { getGymTrends } from "@/services/metrics";
@@ -41,8 +42,14 @@ export async function GymTrends({ gymId, excludedFromMetrics }: { gymId: string;
           </div>
         ))}
       </dl>
-      <MonthlyUsageSection months={data.months} locale={locale} t={t} singleGym />
-      <MoneyReachSection months={data.months} locale={locale} t={t} singleGym />
+      {/* `view`, not `tab`: the gym page's own tabs use that one. */}
+      <SectionTabs
+        param="view"
+        tabs={[
+          { key: "usage", label: t("metrics.usage.title"), content: <MonthlyUsageSection months={data.months} locale={locale} t={t} singleGym /> },
+          { key: "money", label: t("metrics.gym.moneyTitle"), content: <MoneyReachSection months={data.months} locale={locale} t={t} singleGym /> },
+        ]}
+      />
     </div>
   );
 }

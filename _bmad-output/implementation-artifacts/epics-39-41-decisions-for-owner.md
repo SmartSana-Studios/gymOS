@@ -74,4 +74,5 @@ Order: 39, 40, 41. One release for all three.
 ## Found at QA (2026-12-23)
 
 - Platform Metrics is in tabs (Monthly usage, Money and reach, Job failures when there are any), as the owner asked.
+- A gym's Trends tab is split into Monthly usage and Money, as the owner asked.
 - Already on master: with two-step sign-in off for super admins, the whole gym detail page showed "Something went wrong" because the Support data is refused. Now only the Support tab is affected, and it says Support is switched off.
