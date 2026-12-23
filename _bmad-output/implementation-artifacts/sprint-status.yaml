@@ -2757,3 +2757,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (owner QA step 3 ok; gym Trends tab split into Monthly usage and Money sub-tabs at the owner's request)
 # last_updated: 2026-12-23 (owner QA step 4: French CSV unreadable on an English-configured Excel; Excel export added beside the CSV with write-excel-file 4.1.23, owner chose both)
 # last_updated: 2026-12-23 (owner QA step 5 ok; Insights split into Revenue, Renewals, Stopped coming and Busy tabs at the owner's request)
+# last_updated: 2026-12-23 (owner browser QA 8/8 ok; offline check-in loss fixed and claim exemptions approved by the owner; running the final ci-local)

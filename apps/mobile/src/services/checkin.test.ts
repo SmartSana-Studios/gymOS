@@ -171,6 +171,32 @@ describe('syncPendingCheckIns', () => {
     expect(deleteOfflineCheckIn).not.toHaveBeenCalled();
   });
 
+  // supabase-js returns a lost connection as an error, it does not throw: the queued row is the only copy of the visit.
+  it.each([
+    ['a lost connection', { code: '', message: 'TypeError: Network request failed' }],
+    ['an aborted request', { message: 'AbortError: Aborted' }],
+    ['a statement timeout', { code: '57014', message: 'canceling statement due to statement timeout' }],
+    ['an expired sign-in', { code: 'PGRST301', message: 'JWT expired' }],
+    ['a signed-out call', { code: '42501', message: 'permission denied for function check_in' }],
+    ['a gateway fault', { message: 'Bad Gateway' }],
+    ['the open-visit race', { code: '23505', message: 'duplicate key value violates unique constraint "idx_attendance_events_one_open_per_member"' }],
+  ])('keeps the queue row after %s', async (_name, error) => {
+    refreshChargingContext.mockResolvedValue(charged);
+    rpc.mockResolvedValue({ data: null, error });
+    expect(await syncPendingCheckIns()).toEqual([]);
+    expect(deleteOfflineCheckIn).not.toHaveBeenCalled();
+    expect(persistSyncDenials).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['P0001', 'check_in: no member record found for the caller'],
+    ['23514', 'violates check constraint'],
+  ])('removes a scan the database refuses for good (%s)', async (code, message) => {
+    rpc.mockResolvedValue({ data: null, error: { code, message } });
+    await syncPendingCheckIns();
+    expect(deleteOfflineCheckIn).toHaveBeenCalledWith('scan-1');
+  });
+
   it('shows nothing for a verified scan', async () => {
     refreshChargingContext.mockResolvedValue(charged);
     rpc.mockResolvedValue({ data: { checked_in_at: 't' }, error: null });
@@ -210,14 +236,11 @@ describe('check-in events at sync', () => {
     expect(sent()).toEqual([['check_in_failed', { gymId: 'gym-1', reason, offline: true }]]);
   });
 
-  it.each([
-    ['TypeError: Network request failed', 'network'],
-    ['member 12 of gym 9 is deactivated', 'other'],
-  ])('a scan dropped on an error sends a fixed word, never the message (%s)', async (message, reason) => {
-    rpc.mockResolvedValue({ data: null, error: { message } });
+  it('a scan the database refuses sends a fixed word, never the message', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: 'P0001', message: 'member 12 of gym 9 is deactivated' } });
     await syncPendingCheckIns();
     await settle();
-    expect(sent()).toEqual([['check_in_failed', { gymId: 'gym-1', reason, offline: true }]]);
+    expect(sent()).toEqual([['check_in_failed', { gymId: 'gym-1', reason: 'other', offline: true }]]);
   });
 
   it('a scan left queued sends nothing', async () => {

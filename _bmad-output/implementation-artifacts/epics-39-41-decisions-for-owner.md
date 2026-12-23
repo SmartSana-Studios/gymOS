@@ -44,14 +44,14 @@ Order: 39, 40, 41. One release for all three.
 | 36 | 40.4 | From when are busy-hour averages counted? | From the first full week (Monday) after the first check-in, not from the day the gym signed up | Empty or half weeks would make averages read low |
 | 37 | 41.1 | Should a page opened directly count as a view? | Yes, once, cleaned like the others | Otherwise entry pages are badly undercounted |
 | 38 | 41.1 | Before any key is set in PostHog | Turn on "Discard client IP data" (runbook step 1) | The privacy text and store answers assume it |
-| 39 | 41.2 | OPEN, your decision: an existing bug loses a queued offline check-in if the network drops while it syncs (mobile `syncPendingCheckIns`) | Not changed here; recommended: fix it in this release | It predates this work and changes check-in behaviour |
-| 40 | 41.2 | OPEN, your approval: two new entries in `scripts/claim-inventory.exempt.json` | Added: analytics reads the gym id and role from the session only to label or withhold events | No access decision uses them |
+| 39 | 41.2 | DONE (owner, 2026-12-23): an existing bug lost a queued offline check-in if the network dropped while it synced | Fixed: a queued scan is removed only when the database answers with a refusal; it is also retried when the app returns to the foreground | It predates this work and changes check-in behaviour |
+| 40 | 41.2 | APPROVED (owner, 2026-12-23): two new entries in `scripts/claim-inventory.exempt.json` | Added: analytics reads the gym id and role from the session only to label or withhold events | No access decision uses them |
 | 41 | 41.3 | When does the per-person identifier start being sent? | It ships switched off in the database; you turn it on after the privacy policy and store forms match | Lets one release go out without sending it before the declarations do |
 | 42 | 40.2 | A member whose membership is in its grace period was on neither list | Counted in "Stopped coming" | That is when a call matters most |
 | 43 | 40.2 | A gym that only just started recording check-ins | Nobody is absent from before the gym's first check-in | Otherwise every member reads as "stopped coming" |
 | 44 | 40.4 | The grid reads day and hour in the gym's current timezone, the lists use the stored visit day | Kept | They differ only if a gym changes timezone |
 | 45 | 39.2 | A failed monthly refresh leaves a just-left-out gym in the charts until the next good run, with only the job-failures table saying so | Kept; the failure is now always recorded | A notice on the page can come later |
-| 46 | 41 | OPEN, your decision: there is no in-app opt-out from analytics | None built | Not asked for in the epic |
+| 46 | 41 | No in-app opt-out from analytics | None built; not part of this release unless you ask | Not asked for in the epic |
 | 47 | 41.2 | OPEN, for your information: a renewal the member finishes after leaving the screen shows as started with no end | Accepted and written in the runbook | The app only learns the outcome while the screen is open |
 
 ## To do at or after release
@@ -78,3 +78,4 @@ Order: 39, 40, 41. One release for all three.
 - Platform Metrics exports both CSV and Excel (owner's choice). The French CSV uses `;` and decimal commas, so it needs a French-configured Excel; the Excel file reads correctly anywhere. New dependency: write-excel-file.
 - The gym dashboard Insights page is in four tabs, as the owner asked.
 - Already on master: with two-step sign-in off for super admins, the whole gym detail page showed "Something went wrong" because the Support data is refused. Now only the Support tab is affected, and it says Support is switched off.
+- At the phone check: scan in airplane mode, reconnect on a weak or blocked network, and confirm the visit stays queued and is recorded later.

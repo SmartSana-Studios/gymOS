@@ -163,6 +163,13 @@ export async function queueOfflineCheckIn(): Promise<{ id: string; scannedAt: st
   return { id, scannedAt };
 }
 
+/** Whether the database itself refused this scan, so a retry would get the same answer: a `raise` from check_in() (P0001) or a
+ * data or constraint error (classes 22 and 23). Anything else (no connection, a timeout, an expired sign-in, a server fault)
+ * says nothing about the scan, and the only copy of it is the one in the queue. */
+function isFinalRefusal(error: { code?: string }): boolean {
+  return /^(P0001|22|23)/.test(error.code ?? '');
+}
+
 /** Story 3.9 AC #2: replays every queued offline check-in, oldest-first,
  * against check_in(). Per-record outcome handling (Scope Note #4), each
  * independent -- one record's outcome must never stop processing the rest
@@ -176,9 +183,10 @@ export async function queueOfflineCheckIn(): Promise<{ id: string; scannedAt: st
  *   CAN fix it, which is exactly the test the branch below applies. Deleting
  *   here would silently destroy a legitimate attendance event with no
  *   user-visible error and no way to recover it after reinstatement.
- * - any other RPC error (expired, deactivated, permission denied, no member
- *   record) -> delete anyway, retrying can't fix these.
- * - a thrown/network exception -> leave queued, no deletion.
+ * - any other refusal by the database (expired, deactivated, permission denied,
+ *   no member record) -> delete anyway, retrying can't fix these.
+ * - any other error, returned or thrown (supabase-js RETURNS a lost connection
+ *   as an error) -> leave queued, no deletion.
  * Story 19.11: a clean `data === null && !error` is a denial (no session
  * for that day). It is persisted and surfaced on the next Home render --
  * never silently dropped. Returns the denials found in this pass. */
@@ -207,7 +215,11 @@ export async function syncPendingCheckIns(): Promise<SyncDenial[]> {
       });
 
       const recoverable =
-        error?.message?.includes('already has an open check-in') || isGymSuspendedError(error);
+        !!error &&
+        (!isFinalRefusal(error) ||
+          error.message?.includes('already has an open check-in') ||
+          error.message?.includes('idx_attendance_events_one_open_per_member') ||
+          isGymSuspendedError(error));
 
       if (!error && isRefusedCheckIn(data) && recordDenials) {
         denials.push({ scanId: record.id, scannedAt: record.scannedAt });
@@ -225,7 +237,7 @@ export async function syncPendingCheckIns(): Promise<SyncDenial[]> {
           void trackJourney(ANALYTICS_EVENT.CHECK_IN_SUCCEEDED, { offline: true });
         } else {
           let reason: CheckInFailureReason;
-          if (error) reason = isNetworkErrorMessage(error.message) ? 'network' : 'other';
+          if (error) reason = 'other';
           else reason = context === null ? 'other' : resolveRefusal(context);
           void trackJourney(ANALYTICS_EVENT.CHECK_IN_FAILED, { reason, offline: true });
         }
