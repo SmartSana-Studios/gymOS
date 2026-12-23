@@ -2759,3 +2759,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (owner QA step 5 ok; Insights split into Revenue, Renewals, Stopped coming and Busy tabs at the owner's request)
 # last_updated: 2026-12-23 (owner browser QA 8/8 ok; offline check-in loss fixed and claim exemptions approved by the owner; running the final ci-local)
 # last_updated: 2026-12-23 (final ci-local on 877a62e1: static, deno, layout, e2e pass; pgtap 255/255 with the follow-up scripts re-run and passing; mobile 5351 tests pass; dashboard and super-admin timeouts on a loaded machine, each failed file passing when re-run with a longer limit. No single green run. Waiting on the owner's go to release)
+# last_updated: 2026-12-23 (PostHog set up with the owner: project settings, local dashboard test, production keys in Vercel and EAS; release still waiting on the owner's go)
