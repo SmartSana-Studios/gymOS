@@ -72,6 +72,8 @@ context: ['{project-root}/_bmad-output/implementation-artifacts/epic-40-context.
 
 ## Spec Change Log
 
+- Whole-epic review (2026-12-23): members in their grace period are listed; nobody is absent from before the gym's first counted check-in (decisions file).
+
 ## Review Triage Log
 
 | Finding | Verdict | Evidence / route |

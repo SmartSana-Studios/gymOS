@@ -98,8 +98,8 @@ select is(pg_temp.row(1, '2025-06-15 12:00+01', '2025-06-01'), '0/0/0 0 500 -500
 -- A staff member's payment is revenue, but staff are not paying members.
 select pg_temp.pay(10, 1, 20, 600, 'subscription', '2025-03-05 10:00+01');
 select pg_temp.pay(11, 1, 11, 400, 'subscription', '2025-03-05 10:00+01');
-select is(pg_temp.row(1, '2025-06-15 12:00+01', '2025-03-01'), '1000/0/0 1000 0 1000 1 1000.00',
-  'a staff payer raises revenue, not paying members');
+select is(pg_temp.row(1, '2025-06-15 12:00+01', '2025-03-01'), '1000/0/0 1000 0 1000 1 400.00',
+  'a staff payer raises revenue, neither paying members nor the figure per paying member');
 
 -- ---- the same days of last month --------------------------------------------------------------------------------
 -- Gym 4: November 2025.

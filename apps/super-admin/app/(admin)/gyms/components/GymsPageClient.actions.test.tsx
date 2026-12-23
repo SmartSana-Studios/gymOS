@@ -121,3 +121,24 @@ describe("Gyms list last visit column (Story 39.4)", () => {
     expect(screen.getByRole("row", { name: /Unread Gym/ })).toHaveTextContent("—");
   });
 });
+
+describe("Gyms list left-out mark (Story 39.1)", () => {
+  it("marks only the gyms left out of platform metrics", () => {
+    renderWithI18n(
+      <GymsPageClient
+        initialGyms={[
+          { ...row("g1", "Test Gym", "active"), excludedFromMetrics: true },
+          { ...row("g2", "Real Gym", "active"), excludedFromMetrics: false },
+        ]}
+        total={2}
+        page={1}
+        pageSize={10}
+        search=""
+        status=""
+        tiers={[]}
+      />,
+    );
+    expect(screen.getAllByText("Left out of metrics")).toHaveLength(1);
+    expect(screen.getByText("Left out of metrics").closest("td")).toHaveTextContent("Test Gym");
+  });
+});

@@ -44,12 +44,15 @@ GymOS collects. The hosted version adds:
   renewal started, completed or failed (fixed reason words), calendar and
   leaderboard opened, class booked or cancelled, share sheet used; on the
   dashboard, member added, member list imported (counts only), payment recorded
-  by hand and front-desk alert acted on, each with the staff role. GymOS
+  by hand and front-desk alert acted on, each with the acting staff member's
+  role, and staff account created, with the new account's role. GymOS
   support sessions send nothing. Since Story 41.3 (2026-12-23) signed-in usage
   is linked to a pseudonymous identifier (derived on the server from the account
   with a secret; the same in the app and on the dashboard; no profile details
   sent with it; anonymous visitors get none), and deleting an account includes
-  its analytics data (`docs/runbooks/analytics.md`, section 8).
+  its analytics data (`docs/runbooks/analytics.md`, section 8). §6 says that
+  events not linked to the identifier (before sign-in, or while it was off)
+  cannot be found for deletion.
 - **Phone-number sharing with the messaging providers** (Evolution API,
   Twilio, sent.dm) — the draft named only a bracketed "[SMS provider]".
 
@@ -63,6 +66,8 @@ which Play explicitly permits provided the instructions are published and the
 contact route works. The policy's §6 states the process: the member contacts
 their gym or writes to the support address, GymOS confirms identity via the
 gym, deletes what it is not legally required to keep, and confirms completion.
+Analytics events not linked to the pseudonymous identifier (sent before sign-in,
+or while the identifier was off) cannot be found, and the policy says so.
 
 An in-app account-deletion flow was considered and deliberately not built for
 V1: erasure would have to cross ~40 tables and conflicts directly with

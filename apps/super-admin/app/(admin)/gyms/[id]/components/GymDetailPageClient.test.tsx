@@ -5,9 +5,10 @@ import userEvent from "@testing-library/user-event";
 // Gym detail: the gym card stays on top; audit trail, support and the data tables are tabs, the
 // two tables sit together in one tab, and the selected tab lives in the URL.
 const replace = vi.fn();
+const refresh = vi.fn();
 let search = "";
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh: vi.fn(), replace }),
+  useRouter: () => ({ refresh, replace }),
   usePathname: () => "/gyms/g1",
   useSearchParams: () => new URLSearchParams(search),
 }));
@@ -16,7 +17,7 @@ vi.mock("../../components/GymLifecycleDialog", () => ({ GymLifecycleDialog: () =
 vi.mock("./ChangeTierDialog", () => ({ ChangeTierDialog: () => null }));
 vi.mock("./CapOverrideEditor", () => ({ CapOverrideEditor: () => null }));
 vi.mock("./GymCategoryEditor", () => ({ GymCategoryEditor: () => null }));
-vi.mock("./GymMetricsExclusion", () => ({ GymMetricsExclusion: () => null }));
+vi.mock("./GymMetricsExclusion", () => ({ GymMetricsExclusion: ({ gym, onSaved }: { gym: { id: string }; onSaved: () => void }) => <button onClick={onSaved}>{`EXCLUSION ${gym.id}`}</button> }));
 vi.mock("./EscalateAccessDialog", () => ({ EscalateAccessDialog: () => null }));
 vi.mock("./ActiveAccessList", () => ({ ActiveAccessList: () => <div>ACCESS-LIST</div> }));
 vi.mock("./AuditTrailTab", () => ({ AuditTrailTab: () => <div>AUDIT-PANEL</div> }));
@@ -55,6 +56,14 @@ describe("GymDetailPageClient Page block (SA-03)", () => {
   it("shows no Page block for a caller that passes no panel", () => {
     renderPage();
     expect(screen.queryByTestId("page-block")).toBeNull();
+  });
+});
+
+describe("GymDetailPageClient metrics switch", () => {
+  it("renders the switch for the gym and refreshes on save", async () => {
+    renderPage();
+    await userEvent.setup().click(screen.getByRole("button", { name: "EXCLUSION g1" }));
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });
 

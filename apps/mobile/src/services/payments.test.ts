@@ -121,3 +121,38 @@ describe('Story 41.2: an initiate whose outcome is unknown is marked', () => {
     expect(await initiateMemberPayment('+237680811041')).toEqual({ paymentId: null, ...expected });
   });
 });
+
+describe('Story 41.2: outcomeUnknown before the route is called, and on a throw', () => {
+  beforeEach(() => {
+    rpc.mockReset();
+    invoke.mockClear();
+  });
+
+  it('marks a lost answer to initiate_member_payment()', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'TypeError: Network request failed' } });
+    expect(await initiateMemberPayment('+237680811041')).toEqual({ paymentId: null, code: 'error', outcomeUnknown: true });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('marks a created payment whose provider cannot be read', async () => {
+    rpc.mockResolvedValue({ data: 'pay-1', error: null });
+    vi.mocked(chain.single as () => Promise<unknown>).mockResolvedValueOnce({ data: null, error: { message: 'read failed' } });
+    expect(await initiateMemberPayment('+237680811041')).toEqual({ paymentId: null, code: 'error', outcomeUnknown: true });
+    expect(invoke).not.toHaveBeenCalled();
+  });
+
+  it('marks a thrown call', async () => {
+    rpc.mockImplementation(async () => {
+      throw new Error('boom');
+    });
+    expect(await initiateMemberPayment('+237680811041')).toEqual({ paymentId: null, code: 'error', outcomeUnknown: true });
+  });
+
+  it.each([
+    ['not_eligible_for_renewal', 'not_eligible_for_renewal'],
+    ['canceling statement due to statement timeout', 'error'],
+  ])('does not mark a server refusal: %s', async (message, code) => {
+    rpc.mockResolvedValue({ data: null, error: { message } });
+    expect(await initiateMemberPayment('+237680811041')).toEqual({ paymentId: null, code });
+  });
+});

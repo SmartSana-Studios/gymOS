@@ -71,7 +71,8 @@ types follow the tables in `docs/play-store-data-safety.md`). Tracking: **No**.
 ## 6. What is sent
 
 Every event carries `environment`. Reasons are fixed words. Anything not listed is
-dropped in code.
+dropped in code. `role` is the new account's role in `staff_created` and the
+acting staff member's role in every other event.
 
 | Event | From | Properties | Sent when |
 |---|---|---|---|
@@ -97,12 +98,13 @@ dropped in code.
 Reasons for `check_in_failed`: `expired`, `wrong_gym`, `already_checked_in`,
 `session_required`, `gym_suspended`, `network`, `other`. For `renewal_failed`:
 `provider_unavailable`, `permission_denied`, `no_active_plan`, `not_eligible`,
-`already_pending`, `gym_suspended`, `not_approved`, `cancelled`, `other`.
+`gym_suspended`, `not_approved`, `cancelled`, `other`.
 
 How to read them:
 
 - **Offline check-in:** not counted at the scan. It is counted once when it syncs,
-  with `offline: true`. A scan kept in the queue (already checked in, gym
+  with `offline: true`. A scan the phone could not save is `check_in_failed` / `other`
+  with `offline: true`, at once. A scan kept in the queue (already checked in, gym
   suspended, app never reopened online) is not counted yet, or at all. A queued
   scan lost to a network error during sync (the app deletes it) reads as
   `check_in_failed` with `network`.
@@ -175,13 +177,23 @@ What to know when reading the figures:
 ## 8. Account deletion: delete the analytics data too
 
 Do this for every deletion request, **before** the account row is removed (the
-script refuses an unknown id). Block the account's sign-in first, then find its
-`public.users.id` by phone or by email:
+script refuses an unknown id). Find the account's `public.users.id` by phone or by
+email:
 
 ```sql
 select id from public.users where phone = '+237...';
 select id from auth.users where lower(email) = lower('name@example.com');
 select user_id from public.members where lower(email) = lower('name@example.com'); -- contact email
+```
+
+Then block its sign-in with the Auth admin API (the same id; `SUPABASE_URL` and
+the service role key as below). No new code or session is issued from then on;
+`"ban_duration":"none"` lifts it if the request is withdrawn.
+
+```bash
+curl -X PUT "$SUPABASE_URL/auth/v1/admin/users/<id>" \
+  -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+  -H "Content-Type: application/json" -d '{"ban_duration":"876000h"}'
 ```
 
 Create a PostHog **personal** API key with the scopes `person:read` and
@@ -207,5 +219,5 @@ node scripts/analytics-delete-person.mjs --user <id> --apply   # delete
   so then delete them from PostHog by hand or ask PostHog support.
 - Remove the account row only after that check.
 - "No person found" does not prove there are no events: check the same way.
-- Anonymous events from before sign-in are not linked to the person and are not
-  found.
+- Events not linked to the identifier (before sign-in, or while the switch was
+  off) are not linked to the person and are not found.

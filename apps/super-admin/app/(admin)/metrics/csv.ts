@@ -12,14 +12,18 @@ function textCell(value: string): string {
 }
 
 /** Numbers are plain digits, with a decimal comma in French and a point otherwise. Counts and money keep the decimals
- * the page's tables show, averages one as on the page; shares always have one (the page shows whole percentages). */
+ * the page's tables show, averages one and shares whole percentages, both as on the page. */
 function numberFormats(french: boolean) {
   const format = (options: Intl.NumberFormatOptions = {}) =>
     new Intl.NumberFormat(french ? "fr-FR" : "en-US", { useGrouping: false, ...options });
   return {
     plain: format(),
     average: format({ maximumFractionDigits: 1 }),
-    percent: format({ minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+    // Rounded by the percent style the page uses; the "%" is in the column title.
+    share: (value: number) =>
+      format({ style: "percent", maximumFractionDigits: 0 })
+        .format(value)
+        .replace(/[^\d-]/g, ""),
   };
 }
 
@@ -58,7 +62,7 @@ export function buildMetricsCsv({
   // Excel splits columns on ";" where the decimal mark is a comma, as in French.
   const french = locale.startsWith("fr");
   const separator = french ? ";" : ",";
-  const { plain, average, percent } = numberFormats(french);
+  const { plain, average, share } = numberFormats(french);
   const exported = doualaStamp(exportedAt);
   const computed = doualaStamp(new Date(months[0].computedAt));
   const computedAt = `${computed.day} ${computed.time}`;
@@ -88,11 +92,11 @@ export function buildMetricsCsv({
   ];
 
   const rows = [...months].reverse().map((m) => [
-    m.month.slice(0, 7),
+    m.inProgress ? textCell(`${m.month.slice(0, 7)} (${t("metrics.usage.inProgress")})`) : m.month.slice(0, 7),
     ...FIGURES.map(({ key, kind }) => {
       const value = m[key] ?? null;
       if (value === null) return "";
-      if (kind === "share") return percent.format(value * 100);
+      if (kind === "share") return share(value);
       return (kind === "average" ? average : plain).format(value);
     }),
     ...series.map((s) => {
@@ -105,7 +109,7 @@ export function buildMetricsCsv({
     ...notes.map(textCell),
     "",
     header.map(textCell).join(separator),
-    // The month is a date and the figures are numbers we formatted: nothing here can be a formula or hold the separator.
+    // The month (a date, with a mark on the current one) and the formatted figures cannot be a formula or hold the separator.
     ...rows.map((row) => row.join(separator)),
   ];
 

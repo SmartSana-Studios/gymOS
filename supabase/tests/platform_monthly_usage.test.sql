@@ -6,7 +6,7 @@
 --    7     first visits (month before is empty)   6  retention, visits per member      5  no visit
 --    4     members and staff added                x (2, 3 or 4) a week that runs into month x-1
 begin;
-select plan(50);
+select plan(51);
 
 create function pg_temp.u(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-0000-0000003920' || p)::uuid $$;
@@ -294,6 +294,17 @@ insert into auth.users (id) values (pg_temp.u('56'));
 insert into members (id, gym_id, user_id, role, name, created_at)
 values (pg_temp.u('56'), pg_temp.u('33'), pg_temp.u('56'), 'member', 'Far', (pg_temp.mon(3) - 1 + time '20:00') at time zone 'UTC');
 select is(pg_temp.added(3) || pg_temp.added(4), '[1, 0, 3, 1]'::jsonb, 'added in the month of the gym''s own zone, not of UTC');
+
+-- A statement timeout is recorded as a failure, not lost with the run.
+create or replace function private.compute_platform_monthly_usage()
+returns table (month date, in_progress boolean, weekly_training_members numeric, active_gyms numeric,
+  visits_per_active_member numeric, members_added bigint, staff_added bigint, member_retention numeric, gym_retention numeric)
+language plpgsql as $$ begin perform pg_sleep(5); end $$;
+select set_config('gymos_test.failed', pg_temp.runs('failure')::text, true);
+set local statement_timeout = '1s';
+select private.refresh_platform_monthly_usage();
+set local statement_timeout = 0;
+select is(pg_temp.runs('failure') - current_setting('gymos_test.failed')::int, 1, 'a statement timeout is in job_runs');
 
 select * from finish();
 rollback;

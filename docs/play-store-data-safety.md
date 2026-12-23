@@ -102,7 +102,8 @@ against their own gym's merchant account, not a single platform-wide one.
 
 **Analytics (PostHog, Story 9.5)** — `apps/mobile` sends a deliberately
 narrow set of product-analytics events to PostHog: `app_opened`,
-`progress_entry_logged`, `workout_plan_exercise_completed`
+`progress_entry_logged`, `workout_plan_exercise_completed` and the journey
+events of Story 41.2 listed below
 (`packages/types/src/analytics.ts`). The payload interfaces are closed and
 named by design, and **carry no body-measurement value, photo, note text,
 name, phone, or email** — `progress_entry_logged` sends only booleans and a
@@ -190,7 +191,7 @@ of this form.
 | Tara Money | Payment amount/currency/reference | Processing the member's payment |
 | Expo (push service) | Device push token | Delivering notifications |
 | Evolution API / Twilio / sent.dm | Phone number, message body | Delivering login OTP codes and member invites |
-| PostHog | Anonymous device ID, pseudonymous user identifier (Story 41.3), the app events above, `gymId`, device/OS/app-version details, IP address in transit (the dashboard separately sends page views and the staff events `staff_created`, `member_added`, `roster_imported`, `manual_payment_recorded` and `front_desk_alert_acted_on`, with the staff role; nothing from GymOS support sessions) | Product analytics |
+| PostHog | Anonymous device ID, pseudonymous user identifier (Story 41.3), the app events above, `gymId`, device/OS/app-version details, IP address in transit (the dashboard separately sends page views and the staff events `staff_created`, `member_added`, `roster_imported`, `manual_payment_recorded` and `front_desk_alert_acted_on`, with a role: the new account's in `staff_created`, the acting staff member's in the others; nothing from GymOS support sessions) | Product analytics |
 | Sentry | Crash/diagnostic data | Error monitoring |
 | Supabase | All of the above, as the hosting/database processor | Infrastructure |
 
@@ -201,7 +202,7 @@ third-party marketing purposes.
 - **Data encrypted in transit: Yes** (HTTPS/TLS to Supabase and to every third party above)
 - **Data encrypted at rest:** Yes at the platform level (Supabase); per-gym payment credentials additionally encrypted in Supabase Vault (NFR-017)
 - **Users can request data deletion: Yes** — satisfied by a **documented manual process**, not an in-app delete button (Play permits this provided the instructions are published and the contact route works). Decided 2026-09-06; see `docs/privacy-policy.md`.
-  - **Analytics data is included** (Story 41.3): the deletion covers the account's PostHog person and events.
+  - **Analytics data is included** (Story 41.3): the deletion covers the account's PostHog person and events. Events not linked to the identifier (before sign-in, or while it was off) cannot be found.
   - **Method to declare in Play Console:** account-deletion request via a published contact route (no in-app flow).
   - **Published instructions:** §6 of the hosted policy (`/privacy`) — the member contacts their gym or writes to the support address; GymOS confirms identity via the gym, deletes what it is not legally required to keep, and confirms completion.
   - **What is retained regardless:** payment and audit records required for financial/legal record-keeping (`audit_log` is append-only by design, Story 1.4). The policy states this explicitly rather than promising total erasure.
@@ -217,6 +218,8 @@ third-party marketing purposes.
 6. ~~**Target audience declaration**~~ — **decided (2026-09-06)**: minimum age **18**, so Play's "Target audience and content" section takes the **18+ bracket only**, avoiding the 13–17 branch's additional child-safety, ads and content-rating requirements. Note that nothing in the app enforces this — there is no age gate and `members.dob` is optional — so it is a declaration about intent, not a technical control.
 7. **Retention is a manual promise, not an enforced one.** The policy commits to deleting member data one year after a membership ends; no retention/purge job exists in the codebase (`deactivated_at` is a soft-delete). Either keep this as an operational commitment or schedule the work.
 
+8. **PostHog project set to discard client IP data** (`docs/runbooks/analytics.md`, section 1) before the key is set. "Location: not collected" relies on it.
+
 ## What changed since the last revision (2026-09-06)
 | Change | Why |
 |---|---|
@@ -229,3 +232,4 @@ third-party marketing purposes.
 | Added: App activity now names `class_bookings`, `workout_plan_completions`, `notifications`, `member_preferences` | Epics 12, 13, and Story 6.7 shipped after the previous revision |
 | Added (2026-10-23, Story 26.1): **Other info** row for optional year of birth, profession and neighborhood, entered by gym staff | New optional member profile fields (migration 0154); privacy policy Identity row and date updated to match |
 | Added: required-vs-optional column, permissions grounding, third-party summary table | Play Console asks for required/optional per data type; the form was previously unanswerable from this file alone |
+| Added (2026-12-23, Epic 41): journey events (check-in, renewal, calendar, leaderboard, class booking, share) under App interactions; dashboard page views and staff events; a pseudonymous analytics identifier under **User IDs**, so the PostHog rows are no longer anonymous; deletion covers the linked analytics data | Stories 41.1 to 41.3; PostHog is being switched on, with the identifier off until the owner turns it on |

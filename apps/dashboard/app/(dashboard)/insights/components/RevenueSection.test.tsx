@@ -128,7 +128,12 @@ describe("revenue section", () => {
     expect(screen.queryByText("insights.revenue.cardNote")).toBeNull();
     none.unmount();
 
-    show([current(0), current(0, { currency: "EUR" })]);
+    const two = show([current(0), current(0, { currency: "EUR" })]);
+    expect(screen.queryByText("insights.revenue.cardNote")).toBeNull();
+    two.unmount();
+
+    // The card always says XAF, so another single currency does not match it.
+    show([current(0, { currency: "EUR" })]);
     expect(screen.queryByText("insights.revenue.cardNote")).toBeNull();
   });
 

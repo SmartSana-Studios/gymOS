@@ -48,15 +48,15 @@ async function MetricsData() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalGyms")}</p>
-          <p className="text-2xl font-semibold">{metrics.totalGyms.toLocaleString()}</p>
+          <p className="text-2xl font-semibold">{metrics.totalGyms.toLocaleString(locale)}</p>
         </div>
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalMembers")}</p>
-          <p className="text-2xl font-semibold">{metrics.totalMembers.toLocaleString()}</p>
+          <p className="text-2xl font-semibold">{metrics.totalMembers.toLocaleString(locale)}</p>
         </div>
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalStaff")}</p>
-          <p className="text-2xl font-semibold">{metrics.totalStaff.toLocaleString()}</p>
+          <p className="text-2xl font-semibold">{metrics.totalStaff.toLocaleString(locale)}</p>
         </div>
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalPayments")}</p>

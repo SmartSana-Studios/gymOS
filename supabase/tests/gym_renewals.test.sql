@@ -3,7 +3,7 @@
 -- functions, on rows placed relative to the gym's own today.
 
 begin;
-select plan(35);
+select plan(36);
 
 create function pg_temp.g(n int) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0040-0000000001' || lpad(to_hex(n), 2, '0'))::uuid $f$;
 create function pg_temp.u(n int) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0040-0000000002' || lpad(to_hex(n), 2, '0'))::uuid $f$;
@@ -104,6 +104,10 @@ select is((select expiry_date from private.gym_membership_expiries(pg_temp.g(1),
   '2025-04-08'::date, 'and on the latest of them');
 select is((select count(*) from private.gym_membership_expiries(pg_temp.g(1), '2025-06-15') where member_id = pg_temp.m(16)),
   0::bigint, 'pay-per-session is never counted');
+select is(
+  (select string_agg((select count(*) from private.gym_membership_expiries(pg_temp.g(1), d) where member_id = pg_temp.m(20))::text, ',' order by d)
+   from (values ('2025-06-14'::date), ('2025-06-15')) v(d)),
+  '0,1', 'a membership expiring today has not expired yet');
 select is(pg_temp.month(1, '2025-06-15', '2025-05-01'), '2/0/2',
   'May: an expiry moved on its row counts in the month of its current expiry, and a renewal that lapses is lost there');
 select is(pg_temp.lost(1, '2025-06-15', '2025-05-01'), 'EARLY,MOVED', 'May lost list');

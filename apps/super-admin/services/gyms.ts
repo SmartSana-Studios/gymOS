@@ -45,6 +45,8 @@ export interface GymListRow {
   ownerPhone: string | null;
   /** Story 39.4: `YYYY-MM-DD`; `null` when no member has ever visited, absent when it could not be read. */
   lastVisitDay?: string | null;
+  /** Story 39.1: left out of every platform figure. */
+  excludedFromMetrics?: boolean;
 }
 
 export interface TierOption {
@@ -91,7 +93,7 @@ export async function listGyms(
   let query = supabase
     .from("gyms")
     .select(
-      `id, name, status, category, created_at,
+      `id, name, status, category, created_at, excluded_from_metrics,
        tiers ( name ),
        members!members_gym_id_fkey ( name, phone, role )`,
       { count: "exact" },
@@ -139,6 +141,7 @@ export async function listGyms(
         (gym.tiers as unknown as { name: string } | null)?.name ?? "—",
       ownerName: owner?.name ?? null,
       ownerPhone: owner?.phone ?? null,
+      excludedFromMetrics: gym.excluded_from_metrics,
     };
   });
 

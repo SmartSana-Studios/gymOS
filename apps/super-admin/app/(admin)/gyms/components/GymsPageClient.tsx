@@ -271,7 +271,12 @@ export function GymsPageClient({
                   className="cursor-pointer border-b last:border-0 hover:bg-muted/30"
                   onClick={() => router.push(`/gyms/${gym.id}`)}
                 >
-                  <td className="p-3">{gym.name}</td>
+                  <td className="p-3">
+                    {gym.name}
+                    {gym.excludedFromMetrics && (
+                      <span className="block text-xs text-muted-foreground">{t("gyms.table.leftOutOfMetrics")}</span>
+                    )}
+                  </td>
                   <td className="p-3">{gymCategoryLabel(gym.category, i18n.language)}</td>
                   <td className="p-3">
                     {gym.ownerName ?? "—"}

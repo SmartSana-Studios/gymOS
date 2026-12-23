@@ -4,6 +4,8 @@ import type { CheckInFailureReason, RenewalFailureReason } from '@gymos/types';
 
 /** Whether a Supabase error message is a failed request rather than an answer from the server. Only the fixed word it maps to is ever sent. */
 export function isNetworkErrorMessage(message: string | undefined): boolean {
+  // Postgres cancelling a statement or lock wait ("canceling statement due to statement timeout") is an answer, not a lost request.
+  if (/canceling statement/i.test(message ?? '')) return false;
   return /network request failed|failed to fetch|fetch failed|timed? ?out|aborted/i.test(message ?? '');
 }
 
@@ -43,15 +45,18 @@ export function initiateFailureReason(result: { code: string; outcomeUnknown?: b
   }
 }
 
-/** One watched payment. `cancel` is 'asked' while the request is in flight and 'unknown' when its answer was lost or unreadable. */
+/** One watched payment. */
 export interface RenewalTally {
   settled: boolean;
-  cancel: 'none' | 'asked' | 'unknown';
+  /** A cancel request is in flight. */
+  cancelAsked: boolean;
+  /** Some cancel's answer was lost or unreadable: it may have gone through, whatever a retry answers. */
+  cancelLost: boolean;
   /** A flagged report arrived while the cancel was in flight. */
   heldFlagged: boolean;
 }
 
-export const NEW_RENEWAL_TALLY: RenewalTally = { settled: false, cancel: 'none', heldFlagged: false };
+export const NEW_RENEWAL_TALLY: RenewalTally = { settled: false, cancelAsked: false, cancelLost: false, heldFlagged: false };
 
 export type RenewalSignal = 'verified' | 'flagged' | 'cancel_asked' | 'cancel_success' | 'cancel_too_recent' | 'cancel_not_pending' | 'cancel_error';
 
@@ -66,16 +71,16 @@ export function renewalStep(tally: RenewalTally, signal: RenewalSignal): { tally
     case 'verified':
       return settle('completed');
     case 'flagged':
-      if (tally.cancel === 'asked') return wait({ heldFlagged: true });
-      return settle(tally.cancel === 'unknown' ? 'cancelled' : 'not_approved');
+      if (tally.cancelAsked) return wait({ heldFlagged: true });
+      return settle(tally.cancelLost ? 'cancelled' : 'not_approved');
     case 'cancel_asked':
-      return wait({ cancel: 'asked' });
+      return wait({ cancelAsked: true });
     case 'cancel_success':
       return settle('cancelled');
     case 'cancel_too_recent':
     case 'cancel_not_pending':
-      return tally.heldFlagged ? settle('not_approved') : wait({ cancel: 'none' });
+      return tally.heldFlagged ? settle(tally.cancelLost ? 'cancelled' : 'not_approved') : wait({ cancelAsked: false });
     case 'cancel_error':
-      return tally.heldFlagged ? settle('cancelled') : wait({ cancel: 'unknown' });
+      return tally.heldFlagged ? settle('cancelled') : wait({ cancelAsked: false, cancelLost: true });
   }
 }

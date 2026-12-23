@@ -1,6 +1,6 @@
 -- Story 41.3: the pseudonymous analytics identifier (migration 0206).
 begin;
-select plan(22);
+select plan(25);
 
 create or replace function pg_temp.claims(uid text, aal text default 'aal1') returns void language plpgsql as $f$
 begin
@@ -52,6 +52,12 @@ select isnt(pg_temp.id_of('00000000-0000-0000-0000-000000413101'), pg_temp.id_of
 select ok(position('000000413101' in pg_temp.id_of('00000000-0000-0000-0000-000000413101')) = 0, 'the user id is not readable in it');
 select is(pg_temp.id_of('00000000-0000-0000-0000-000000413103'), null, 'a support account gets none');
 select is(pg_temp.id_of('00000000-0000-0000-0000-000000413107'), null, 'a support-role membership gets none');
+-- The gym's support proxy actor (0141), created with the gym.
+select isnt((select id from users where support_proxy_gym_id = '00000000-0000-0000-0000-000000413001' and is_support_proxy), null, 'the gym has a support proxy');
+select is(pg_temp.id_of((select id::text from users where support_proxy_gym_id = '00000000-0000-0000-0000-000000413001')), null,
+  'a support proxy gets none');
+select is(public.analytics_id_for_deletion((select id from users where support_proxy_gym_id = '00000000-0000-0000-0000-000000413001')), null,
+  'deletion has none for a support proxy');
 select is(public.analytics_id_for_deletion('00000000-0000-0000-0000-000000413101'), pg_temp.id_of('00000000-0000-0000-0000-000000413101'),
   'deletion looks for the same identifier the user sends');
 select is(pg_temp.id_of('00000000-0000-0000-0000-000000413102', 'aal2'), null, 'a second-factor session gets none');

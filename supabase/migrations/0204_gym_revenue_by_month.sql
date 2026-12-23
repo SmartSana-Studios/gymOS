@@ -8,11 +8,12 @@
 -- THE RULE is the Overview card's (0101, 0113), per currency:
 --   * revenue: payments with status 'verified' and no voided_at, by created_at; memberships ('subscription'),
 --     registration fees and sessions, by payments.purpose.
+--     Payments by someone who is not a member (staff, or no member) count here.
 --   * refunds: by the refund's own created_at, whatever month its payment was in.
 --   * net = revenue - refunds. It equals gym_revenue_mtd() + gym_session_revenue_mtd(), the card's headline and its
 --     guest-sessions line, which 0113 keeps apart.
---   * paying members: distinct members.role = 'member' with a counted payment in the month; per paying member is the
---     month's revenue before refunds over that number, NULL when it is zero.
+--   * paying members: distinct members.role = 'member' with a counted payment in the month; per paying member is what
+--     those members paid in the month, before refunds, over that number, NULL when it is zero.
 --   * a month before the month the gym was created has NULL figures ("no data").
 --   * the running month is the whole month window, as on the card. Its row also carries the previous month's net up to
 --     the same day and gym-local time of day (the whole previous month when it has no such day); NULL when the gym was
@@ -120,6 +121,7 @@ begin
            sum(e.amount) as revenue,
            sum(e.refunded) as refunds,
            count(distinct m.id) as payers,
+           sum(e.amount) filter (where m.id is not null) as member_revenue,
            sum(e.amount - e.refunded) filter (where e.at < v_previous_cut) as net_to_cut
     from entries e
     left join members m on m.id = e.member_id and m.role = 'member'
@@ -138,7 +140,7 @@ begin
          case when mo.month >= v_record then coalesce(f.refunds, 0) end,
          case when mo.month >= v_record then coalesce(f.revenue - f.refunds, 0) end,
          case when mo.month >= v_record then coalesce(f.payers, 0) end,
-         case when mo.month >= v_record then f.revenue::numeric / nullif(f.payers, 0) end,
+         case when mo.month >= v_record then f.member_revenue::numeric / nullif(f.payers, 0) end,
          case when mo.month = v_this then v_today end,
          case when mo.month = v_this then v_previous_to end,
          case when mo.month = v_this and v_record_day <= v_previous then coalesce(pf.net_to_cut, 0)::bigint end

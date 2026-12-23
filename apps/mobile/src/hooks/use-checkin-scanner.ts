@@ -28,9 +28,9 @@ const FLASH_DURATION_MS = 300;
 // MA-10's Success overlay auto-dismisses back to scanning after `successDismissMs(...)`: 2.5s, or 5s while a screen reader is on (Story 34.9).
 
 /** Story 41.2: the outcome of an online scan. A queued scan is counted at sync instead (services/checkin.ts). */
-function trackScan(outcome: ScanOutcome) {
-  if (outcome === 'succeeded') void trackJourney(ANALYTICS_EVENT.CHECK_IN_SUCCEEDED, { offline: false });
-  else if (outcome) void trackJourney(ANALYTICS_EVENT.CHECK_IN_FAILED, { reason: outcome, offline: false });
+function trackScan(outcome: ScanOutcome, offline = false) {
+  if (outcome === 'succeeded') void trackJourney(ANALYTICS_EVENT.CHECK_IN_SUCCEEDED, { offline });
+  else if (outcome) void trackJourney(ANALYTICS_EVENT.CHECK_IN_FAILED, { reason: outcome, offline });
 }
 
 /** Story 34.7: the scan logic of the Check In screen, moved out of `app/(tabs)/checkin.tsx` unchanged (the screen is composition only now).
@@ -268,7 +268,7 @@ export function useCheckInScanner() {
       showSuccessOverlay(scannedAt, true);
     } catch {
       // The scan could not be saved on the phone, so it will never sync.
-      trackScan('other');
+      trackScan('other', true);
       if (!mountedRef.current || !isFocusedRef.current) {
         processingRef.current = false;
         return;

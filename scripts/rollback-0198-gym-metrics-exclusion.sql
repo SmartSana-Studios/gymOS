@@ -2,9 +2,18 @@
 -- DESTRUCTIVE: drops gyms.excluded_from_metrics and with it which gyms were left out. Audit rows of type
 -- gym_metrics_exclusion_changed stay. Roll the Super Admin app back first: the metrics and gym detail pages read the new
 -- columns and function.
+-- Run the 0201, 0200 and 0199 rollbacks first, in that order; this script refuses otherwise.
 --   psql -v ON_ERROR_STOP=1 --single-transaction -f scripts/rollback-0198-gym-metrics-exclusion.sql
 
 set local lock_timeout = '5s';
+
+do $guard$
+begin
+  if to_regclass('private.platform_monthly_usage_snapshot') is not null then
+    raise exception 'rollback-0198: a later migration is still applied. Run the rollbacks in this order: 0201, 0200, 0199, 0198.';
+  end if;
+end;
+$guard$;
 
 drop function if exists public.set_gym_excluded_from_metrics(uuid, boolean);
 drop function if exists public.platform_metrics();

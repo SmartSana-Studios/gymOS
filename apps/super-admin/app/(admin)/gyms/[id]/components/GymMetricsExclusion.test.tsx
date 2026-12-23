@@ -5,6 +5,7 @@ import { I18nextProvider, initReactI18next } from "react-i18next";
 import { createInstance } from "i18next";
 
 import { RESOURCES } from "@/lib/i18n/get-server-translation";
+import commonEn from "@gymos/types/src/locales/en.json";
 import frTranslations from "../../../../../locales/fr.json";
 import type { GymDetail } from "@/services/gyms";
 
@@ -83,6 +84,18 @@ describe("GymMetricsExclusion", () => {
     await user.click(screen.getByRole("button", { name: "Leave out" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Not allowed");
     expect(screen.getByText("Counted")).toBeInTheDocument();
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it("shows the generic error and re-enables when the action rejects", async () => {
+    changeMock.mockRejectedValueOnce(new Error("network"));
+    const user = userEvent.setup();
+    const { onSaved } = renderSwitch();
+    await user.click(screen.getByRole("button", { name: "Leave out" }));
+    await user.click(screen.getByRole("button", { name: "Leave out" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(commonEn.common.somethingWentWrong);
+    expect(screen.getByRole("button", { name: "Leave out" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
     expect(onSaved).not.toHaveBeenCalled();
   });
 

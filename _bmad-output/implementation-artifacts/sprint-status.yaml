@@ -2750,3 +2750,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (build 41-3: migration 0206 pseudonymous analytics id, shipped switched off; deletion script; implementation done, in review)
 # last_updated: 2026-12-23 (41-3 three-layer review patched; 41-3 -> review, stacked for the epic ci-local; 41-4 started)
 # last_updated: 2026-12-23 (41-4 saved-views note written and checked; all stories of epics 39-41 are built; next: whole-epic reviews, then the final ci-local)
+# last_updated: 2026-12-23 (whole-epic four-layer reviews of epics 39, 40 and 41; findings patched by epic; starting the final ci-local on epic/41)

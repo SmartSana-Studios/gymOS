@@ -3,7 +3,7 @@
 -- public functions, on rows placed relative to the gym's own today.
 
 begin;
-select plan(31);
+select plan(36);
 
 create function pg_temp.g(n int) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0042-0000000001' || lpad(to_hex(n), 2, '0'))::uuid $f$;
 create function pg_temp.u(n int) returns uuid language sql immutable as $f$ select ('00000000-0000-0000-0042-0000000002' || lpad(to_hex(n), 2, '0'))::uuid $f$;
@@ -37,6 +37,7 @@ insert into tiers (id, name, monthly_price, annual_price, member_cap) values ('0
 insert into gyms (id, name, tier_id, capacity, timezone, status, grace_period_days) values
   (pg_temp.g(1), 'Absence Gym A', '00000000-0000-0000-0042-000000000001', 100, 'Africa/Douala', 'active', 3),
   (pg_temp.g(2), 'Absence Gym B', '00000000-0000-0000-0042-000000000001', 100, 'Africa/Douala', 'active', 3),
+  (pg_temp.g(4), 'Absence Gym New', '00000000-0000-0000-0042-000000000001', 100, 'Africa/Douala', 'active', 3),
   (pg_temp.g(3), 'Absence Gym S', '00000000-0000-0000-0042-000000000001', 100, 'Africa/Douala', 'suspended', 3);
 insert into plans (id, gym_id, name, plan_type, price, billing_interval, duration_days)
 select pg_temp.p(i), pg_temp.g(1), n, t::plan_type, 1000, 'monthly', d
@@ -138,7 +139,8 @@ select is(pg_temp.listed(11) || ' ' || pg_temp.listed(12), 'no member', '13 days
 select is(pg_temp.listed(13), 'no', 'a membership 13 days old with no visit is not listed');
 select is(pg_temp.listed(27), 'member', 'a membership 14 days old and expiring today is');
 select is(pg_temp.listed(15), 'member', 'a voided visit counts as no visit');
-select is(pg_temp.listed(16) || ' ' || pg_temp.listed(17), 'no no', 'expired or future memberships are not listed');
+select is(pg_temp.listed(16) || ' ' || pg_temp.listed(17), 'member no',
+  'expired yesterday and in grace is listed; a future membership is not');
 select is(pg_temp.listed(18), 'no', 'class-only is in neither list, whatever the visits');
 select is(pg_temp.listed(19), 'no', 'a guest with one counted visit is not listed');
 select is(pg_temp.listed(20), 'guest', 'a guest with two visits, the last 20 days ago, is');
@@ -154,7 +156,7 @@ select is(pg_temp.listed(35), 'no', 'two check-ins on one day are one visit');
 select is(
   (select string_agg(member_name || ':' || coalesce(last_visit::text, 'never'), ',')
    from private.gym_absent_members_at(pg_temp.g(1), '2025-06-15', 200, 0)),
-  'LONG GONE:2024-08-19,NEVER:never,RENEWED:2025-05-20,VOIDED:never,TWO LIVE:2025-05-30,FOURTEEN:2025-06-01,START FOURTEEN:never',
+  'LONG GONE:2024-08-19,EXPIRED:never,NEVER:never,RENEWED:2025-05-20,VOIDED:never,TWO LIVE:2025-05-30,FOURTEEN:2025-06-01,START FOURTEEN:never',
   'longest absent first, counted from the last visit, else from the membership start');
 select is(
   (select count(*)::text || ' ' || max(expiry_date)::text from private.gym_absent_members_at(pg_temp.g(1), '2025-06-15', 200, 0)
@@ -166,10 +168,40 @@ select is(
 select is(
   (select total_count::text || ':' || count(*) over ()::text || ':' || member_name || ':' || phone
    from private.gym_absent_members_at(pg_temp.g(1), '2025-06-15', 2, 4) limit 1),
-  '7:2:TWO LIVE:+237680000022', 'members paging: total over the whole list, with the phone');
+  '8:2:VOIDED:+237680000015', 'members paging: total over the whole list, with the phone');
 select is(
   (select total_count::text || ':' || member_name from private.gym_absent_guests_at(pg_temp.g(1), '2025-06-15', 1, 1)),
   '3:TWO VISITS', 'guests paging');
+
+-- Grace is 3 days: 'Expired' (expiry 06-14) is held up to 06-17, lost from 06-18 (0202's boundary).
+select is(
+  (select string_agg((select count(*) from private.gym_absences(pg_temp.g(1), d) where member_id = pg_temp.m(16))::text, ',' order by d)
+   from (values ('2025-06-17'::date), ('2025-06-18')) v(d)),
+  '1,0', 'listed until the grace period ends');
+
+-- A gym that has just started recording: gym 4, one membership held since January.
+insert into plans (id, gym_id, name, plan_type, price, billing_interval, duration_days)
+values (pg_temp.p(9), pg_temp.g(4), 'Monthly', 'monthly', 1000, 'monthly', 30);
+insert into members (id, gym_id, user_id, role, name) values
+  (pg_temp.m(36), pg_temp.g(4), pg_temp.u(36), 'member', 'Unseen'),
+  (pg_temp.m(37), pg_temp.g(4), pg_temp.u(37), 'member', 'First in');
+insert into subscriptions (gym_id, member_id, plan_id, status, start_date, expiry_date)
+values (pg_temp.g(4), pg_temp.m(36), pg_temp.p(9), 'active', '2025-01-01', '2025-12-31');
+select is(
+  (select count(*)::text || ' ' || count(member_id)::text || ' ' || count(total_count)::text
+   from private.gym_absent_members_at(pg_temp.g(4), '2025-06-15', 50, 0)),
+  '1 0 0', 'no check-in yet: nobody, and the one row that says why');
+insert into attendance_events (gym_id, member_id, checked_in_at, checked_out_at, checkout_type)
+values (pg_temp.g(4), pg_temp.m(37), '2025-06-02 12:00+01', '2025-06-02 13:00+01', 'manual');
+select is(
+  (select count(*) from private.gym_absences(pg_temp.g(4), '2025-06-15'))::int, 0,
+  'first check-in 13 days ago: nobody has been absent 14 days');
+select is(
+  (select string_agg(member_name, ',') from private.gym_absent_members_at(pg_temp.g(4), '2025-06-16', 50, 0)),
+  'UNSEEN', 'listed 14 days after the first check-in');
+select is(
+  (select member_since from private.gym_absences(pg_temp.g(4), '2025-06-16')), '2025-06-02'::date,
+  'the absence counts from the first check-in, not the January membership');
 
 -- ---- who may read, and only their own gym -----------------------------------------------------------------------
 delete from attendance_events where gym_id = pg_temp.g(1);
@@ -183,7 +215,7 @@ create function pg_temp.reads(p_user int, p_gym int, p_role text) returns text l
 declare v text;
 begin
   perform pg_temp.claims(p_user, p_gym, p_role);
-  select (select count(*) from public.gym_absent_members())::text || '/' || (select count(*) from public.gym_absent_guests())::text into v;
+  select (select count(member_id) from public.gym_absent_members())::text || '/' || (select count(*) from public.gym_absent_guests())::text into v;
   return v;
 exception when others then
   return sqlstate;

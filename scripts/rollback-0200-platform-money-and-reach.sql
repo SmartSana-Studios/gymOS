@@ -1,9 +1,18 @@
 -- Rollback for migration 0200 (money and reach). Drops the new stored figures (they are computed, nothing is lost) and puts
 -- platform_monthly_usage(), its refresh and platform_metrics() back as 0199 and 0198 left them.
--- Roll the Super Admin app back first: the metrics page reads the new columns. Run this before the 0199 or 0198 rollback.
+-- Roll the Super Admin app back first: the metrics page reads the new columns. Run this before the 0199 or 0198 rollback,
+-- and after the 0201 one; this script refuses otherwise.
 --   psql -v ON_ERROR_STOP=1 --single-transaction -f scripts/rollback-0200-platform-money-and-reach.sql
 
 set local lock_timeout = '5s';
+
+do $guard$
+begin
+  if to_regprocedure('private.compute_platform_monthly_usage(uuid)') is not null then
+    raise exception 'rollback-0200: a later migration is still applied. Run the rollbacks in this order: 0201, 0200, 0199, 0198.';
+  end if;
+end;
+$guard$;
 
 drop function if exists public.platform_monthly_usage();
 drop function if exists public.platform_metrics();
@@ -33,7 +42,8 @@ begin
 
     insert into job_runs (job_name, started_at, finished_at, status)
     values ('platform_monthly_usage', v_started_at, clock_timestamp(), 'success');
-  exception when others then
+  -- query_canceled (statement timeout) is not part of "others" and has to be named.
+  exception when query_canceled or others then
     insert into job_runs (job_name, started_at, finished_at, status, error)
     values ('platform_monthly_usage', v_started_at, clock_timestamp(), 'failure', sqlerrm);
 

@@ -266,7 +266,8 @@ begin
 
     insert into job_runs (job_name, started_at, finished_at, status)
     values ('platform_monthly_usage', v_started_at, clock_timestamp(), 'success');
-  exception when others then
+  -- query_canceled (statement timeout) is not part of "others" and has to be named.
+  exception when query_canceled or others then
     insert into job_runs (job_name, started_at, finished_at, status, error)
     values ('platform_monthly_usage', v_started_at, clock_timestamp(), 'failure', sqlerrm);
 

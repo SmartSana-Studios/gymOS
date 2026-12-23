@@ -79,13 +79,12 @@ export type RenewalFailureReason =
   | "permission_denied"
   | "no_active_plan"
   | "not_eligible"
-  | "already_pending"
   | "gym_suspended"
   | "not_approved"
   | "cancelled"
   | "other";
 
-/** `offline`: the scan was queued on the phone and this is its outcome at sync. */
+/** `offline`: the scan was taken without a connection: its outcome at sync, or a scan the phone could not save. */
 export interface CheckInSucceededEventProperties {
   gymId: string;
   offline: boolean;

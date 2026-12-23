@@ -3553,12 +3553,12 @@ export type Database = {
       gym_absent_members: {
         Args: { p_limit?: number; p_offset?: number }
         Returns: {
-          expiry_date: string
+          expiry_date: string | null
           last_visit: string | null
-          member_id: string
-          member_name: string
+          member_id: string | null
+          member_name: string | null
           phone: string | null
-          total_count: number
+          total_count: number | null
         }[]
       }
       gym_busy_times: {

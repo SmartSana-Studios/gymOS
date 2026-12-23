@@ -48,13 +48,24 @@ describe("insights service", () => {
     const { data } = await getAbsentMembers({ page: 2, pageSize: 25 });
 
     expect(rpc).toHaveBeenCalledWith("gym_absent_members", { p_limit: 25, p_offset: 25 });
-    expect(data).toEqual({ total: 30, rows: [{ memberId: "m1", name: "ALICE", phone: null, lastVisit: null, expiryDate: "2027-01-08" }] });
+    expect(data).toEqual({ total: 30, noCheckIns: false, rows: [{ memberId: "m1", name: "ALICE", phone: null, lastVisit: null, expiryDate: "2027-01-08" }] });
 
     rpc.mockResolvedValue({ data: [{ member_id: "g1", member_name: "BOB", phone: null, last_visit: "2026-12-01", total_count: 1 }], error: null });
     const guests = await getAbsentGuests({ page: 1, pageSize: 10 });
 
     expect(rpc).toHaveBeenLastCalledWith("gym_absent_guests", { p_limit: 10, p_offset: 0 });
     expect(guests.data?.rows[0]).toMatchObject({ lastVisit: "2026-12-01", expiryDate: null });
+  });
+
+  it("reads the no-check-in row as nobody listed, and says why", async () => {
+    rpc.mockResolvedValue({
+      data: [{ member_id: null, member_name: null, phone: null, last_visit: null, expiry_date: null, total_count: null }],
+      error: null,
+    });
+
+    const { data } = await getAbsentMembers({ page: 1, pageSize: 25 });
+
+    expect(data).toEqual({ rows: [], total: 0, noCheckIns: true });
   });
 
   it("keeps revenue rows per month and currency, with no data as null", async () => {

@@ -36,9 +36,12 @@ Create a dashboard named **GymOS usage** and add the views to it.
 - Trends, interval **week**, one series each, counting **unique users**:
   `check_in_succeeded`, `progress_entry_logged`,
   `workout_plan_exercise_completed`, `calendar_opened`, `leaderboard_opened`,
-  `class_booked`, `share_used`.
-- A second insight for staff, counting **total events**: `member_added`,
-  `roster_imported`, `manual_payment_recorded`, `front_desk_alert_acted_on`.
+  `class_booked`, `class_cancelled`, `share_used`.
+- A second insight for staff, counting **total events**: `staff_created`,
+  `member_added`, `roster_imported`, `manual_payment_recorded`,
+  `front_desk_alert_acted_on`.
+- Breaking the staff insight down by `role`: in `staff_created` it is the new
+  account's role; in the others it is the role of the person who acted.
 - Means: which features are used, and by how many.
 - `check_in_succeeded` is phone scans only: visits recorded by staff at the desk
   send nothing.
@@ -53,6 +56,8 @@ Create a dashboard named **GymOS usage** and add the views to it.
 - Trends beside it: `renewal_failed`, breakdown by `reason`.
 - Means: how many members who start a renewal in the app finish it, and why the
   others fail.
+- A renewal refused because another payment is already pending sends no
+  `renewal_failed`, so it shows as a start with no end.
 - Cannot tell: whether a member who shows no end paid or gave up. Completion is
   only seen while the Renew screen is open, or reopened while the payment is
   still pending, so the funnel reads lower than the truth. Renewals taken at the

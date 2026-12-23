@@ -139,6 +139,32 @@ describe("insights page", () => {
     expect(listProps).toHaveBeenCalledWith(expect.objectContaining({ month: "2026-11-01" }));
   });
 
+  it("labels the current month when no month has a loss", async () => {
+    getRenewalMonths.mockResolvedValue({
+      data: [month("2026-11-01", { expired: 4, renewed: 4, lost: 0, rate: 1 }), month("2026-12-01")],
+      error: null,
+    });
+    await renderPage();
+
+    expect(listProps).toHaveBeenCalledWith(expect.objectContaining({ month: "2026-12-01" }));
+  });
+
+  it("says so when the lost members cannot be read", async () => {
+    getLostMembers.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await renderPage();
+
+    expect(screen.getByText("insights.lost.unavailable")).toBeInTheDocument();
+    expect(listProps).not.toHaveBeenCalled();
+  });
+
+  it("tells both stopped-coming lists when the gym has no check-in yet", async () => {
+    getAbsentMembers.mockResolvedValue({ data: { rows: [], total: 0, noCheckIns: true }, error: null });
+    await renderPage();
+
+    expect(absentProps).toHaveBeenCalledWith(expect.objectContaining({ kind: "members", noCheckIns: true }));
+    expect(absentProps).toHaveBeenCalledWith(expect.objectContaining({ kind: "guests", noCheckIns: true }));
+  });
+
   it("reads the month and page from the URL", async () => {
     getLostMembers.mockResolvedValue({ data: { rows: [{ memberId: "m1" }], total: 11 }, error: null });
     await renderPage({ month: "2026-12", page: "2", size: "10" });

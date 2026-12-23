@@ -83,13 +83,13 @@ describe("buildMetricsCsv", () => {
       '"Gyms with visits, city not set"',
     ].join(","));
     expect(rows).toHaveLength(12);
-    expect(rows[0]).toBe("2026-12,1234.6,,,4000,,66.7,,12.5,1500000,1000,200,0,400,1,0");
+    expect(rows[0]).toBe("2026-12 (In progress),1234.6,,,4000,,67,,12.5,1500000,1000,200,0,400,1,0");
     expect(rows[11].startsWith("2026-01,")).toBe(true);
   });
 
   it("leaves no data empty and keeps a zero", () => {
     const { rows } = parts(build().content);
-    expect(rows[1]).toBe("2026-11,,,,0,,0.0,100.0,,,,,,,,");
+    expect(rows[1]).toBe("2026-11,,,,0,,0,100,,,,,,,,");
     expect(rows[2]).toBe(`2026-10${",".repeat(15)}`);
   });
 
@@ -101,10 +101,13 @@ describe("buildMetricsCsv", () => {
       "Exported on 2026-12-23",
       "Figures computed on 2026-12-05 11:20 (Douala time)",
       '"2026-12 was the current month, still in progress, when the figures were computed"',
-      '"1 gym was left out at the time of this export; the monthly figures are as computed on 2026-12-05 11:20"',
+      '"1 gym was left out when this page was loaded; the monthly figures are as computed on 2026-12-05 11:20"',
       "An empty cell means no data",
     ]);
     expect(notes[5]).toContain("Weekly figures are the average of the finished weeks");
+    expect(notes[5]).toContain("Active gyms the number of gyms with at least one member visit in a week");
+    expect(notes[5]).toContain("Months before the first counted gym was created");
+    expect(notes[5]).toContain("Douala time");
     expect(notes[6]).toContain("not monthly recurring revenue");
     expect(notes[6]).toContain("not GymOS revenue");
     expect(notes[6]).toContain("Refunds are shown apart and not subtracted");
@@ -141,8 +144,8 @@ describe("buildMetricsCsv", () => {
     expect(notes[0]).toBe("Exporté le 2026-12-23");
     expect(header).toContain(";Membres ajoutés;");
     expect(header).toContain(";Enregistré pour les salles : espèces (XAF);");
-    expect(rows[0]).toBe("2026-12;1234,6;;;4000;;66,7;;12,5;1500000;1000;200;0;400;1;0");
-    expect(rows[1]).toBe("2026-11;;;;0;;0,0;100,0;;;;;;;;");
+    expect(rows[0]).toBe("2026-12 (En cours);1234,6;;;4000;;67;;12,5;1500000;1000;200;0;400;1;0");
+    expect(rows[1]).toBe("2026-11;;;;0;;0;100;;;;;;;;");
   });
 
   it.each(["=", "+", "-", "@", "\t", "\r"])("neutralises a text cell starting with %j", (start) => {

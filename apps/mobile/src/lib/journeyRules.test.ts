@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   initiateFailureReason,
+  isNetworkErrorMessage,
   NEW_RENEWAL_TALLY,
   recordScanOutcome,
   renewalStep,
@@ -26,6 +27,16 @@ describe('online scan outcomes', () => {
     [{ status: 'error' as const }, 'other'],
     [{ status: 'error' as const, networkError: true }, 'network'],
   ])('record %o', (result, outcome) => expect(recordScanOutcome(result)).toBe(outcome));
+});
+
+describe('isNetworkErrorMessage', () => {
+  it.each([
+    ['TypeError: Network request failed', true],
+    ['The request timed out.', true],
+    ['canceling statement due to statement timeout', false],
+    ['canceling statement due to lock timeout', false],
+    ['permission denied', false],
+  ])('%s', (message, network) => expect(isNetworkErrorMessage(message)).toBe(network));
 });
 
 describe('initiateFailureReason', () => {
@@ -55,6 +66,9 @@ describe('renewalStep: the watch and the cancel', () => {
     ['flagged, then the answer is lost', ['cancel_asked', 'flagged', 'cancel_error'], ['cancelled']],
     ['answer lost, flagged later', ['cancel_asked', 'cancel_error', 'flagged'], ['cancelled']],
     ['refused cancel, flagged later', ['cancel_asked', 'cancel_too_recent', 'flagged'], ['not_approved']],
+    ['answer lost, retry finds it no longer pending', ['cancel_asked', 'cancel_error', 'cancel_asked', 'cancel_not_pending', 'flagged'], ['cancelled']],
+    ['answer lost, flagged during the retry', ['cancel_asked', 'cancel_error', 'cancel_asked', 'flagged', 'cancel_not_pending'], ['cancelled']],
+    ['answer lost, retry too early', ['cancel_asked', 'cancel_error', 'cancel_asked', 'cancel_too_recent', 'flagged'], ['cancelled']],
     ['paid while cancelling', ['cancel_asked', 'verified', 'cancel_not_pending'], ['completed']],
     ['nothing learnt yet', ['cancel_asked', 'flagged'], []],
   ])('%s', (_name, signals, sent) => {

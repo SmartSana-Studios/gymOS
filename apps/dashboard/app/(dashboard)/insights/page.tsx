@@ -161,13 +161,13 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
       <p className="text-sm text-muted-foreground">{t("insights.absent.visitsNote")}</p>
 
       {absent.data ? (
-        <AbsentList kind="members" rows={absent.data.rows} total={absent.data.total} {...absentPaging} />
+        <AbsentList kind="members" rows={absent.data.rows} total={absent.data.total} noCheckIns={absent.data.noCheckIns} {...absentPaging} />
       ) : (
         <p className="text-sm text-destructive">{t("insights.absent.members.unavailable")}</p>
       )}
 
       {guests.data ? (
-        <AbsentList kind="guests" rows={guests.data.rows} total={guests.data.total} {...guestPaging} />
+        <AbsentList kind="guests" rows={guests.data.rows} total={guests.data.total} noCheckIns={absent.data?.noCheckIns} {...guestPaging} />
       ) : (
         <p className="text-sm text-destructive">{t("insights.absent.guests.unavailable")}</p>
       )}

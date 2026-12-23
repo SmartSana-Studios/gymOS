@@ -260,16 +260,16 @@ describe("Export CSV", () => {
     const { filename, text } = await download("Export CSV");
     expect(filename).toMatch(/^gymos-platform-metrics-\d{4}-\d{2}-\d{2}\.csv$/);
     expect(text).toContain("1 gym was left out");
-    expect(text).toContain("\r\n2026-12,2.5,,,4,,,");
-    expect(text).toContain("\r\n2026-11,,,,0,,25.0,");
+    expect(text).toContain("\r\n2026-12 (In progress),2.5,,,4,,,");
+    expect(text).toContain("\r\n2026-11,,,,0,,25,");
   });
 
   it("downloads in French with semicolons and a decimal comma", async () => {
     await renderPage(0, "fr");
     const { text } = await download("Exporter en CSV");
     expect(text).toContain(";Membres ajoutés;");
-    expect(text).toContain("\r\n2026-12;2,5;;;4;;;");
-    expect(text).toContain("\r\n2026-11;;;;0;;25,0;");
+    expect(text).toContain("\r\n2026-12 (En cours);2,5;;;4;;;");
+    expect(text).toContain("\r\n2026-11;;;;0;;25;");
   });
 
   it("has no button before anything is computed", async () => {

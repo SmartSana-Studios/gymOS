@@ -1,9 +1,18 @@
 -- Rollback for migration 0199 (monthly usage trends). Drops the stored figures (they are computed, nothing is lost), their jobs
 -- and functions, and puts set_gym_excluded_from_metrics() back as 0198 left it. job_runs rows stay.
 -- Roll the Super Admin app back first: the metrics page calls platform_monthly_usage().
+-- Run the 0201 and 0200 rollbacks first, in that order; this script refuses otherwise.
 --   psql -v ON_ERROR_STOP=1 --single-transaction -f scripts/rollback-0199-platform-monthly-usage.sql
 
 set local lock_timeout = '5s';
+
+do $guard$
+begin
+  if to_regprocedure('private.compute_platform_monthly_money()') is not null then
+    raise exception 'rollback-0199: a later migration is still applied. Run the rollbacks in this order: 0201, 0200, 0199, 0198.';
+  end if;
+end;
+$guard$;
 
 select cron.unschedule(jobid) from cron.job where jobname in ('platform_monthly_usage', 'platform_monthly_usage_stale');
 

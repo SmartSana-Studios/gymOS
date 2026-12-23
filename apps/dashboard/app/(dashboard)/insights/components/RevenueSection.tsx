@@ -8,9 +8,10 @@ import type { RevenueMonth } from "@/services/insights";
 export function RevenueSection({ rows, locale, t }: { rows: RevenueMonth[]; locale: string; t: TFunction }) {
   const currencies = [...new Set(rows.map((r) => r.currency))].sort();
 
-  // The note is about the guest-sessions line: true of a single currency, and only worth saying when there is one.
+  // The note is about the guest-sessions line: the card always says XAF, so only for XAF alone, and
+  // only worth saying when there is a guest-sessions figure.
   const sessionsThisMonth = rows.find((r) => r.inProgress)?.sessions;
-  const showCardNote = currencies.length === 1 && Boolean(sessionsThisMonth);
+  const showCardNote = currencies.length === 1 && currencies[0] === "XAF" && Boolean(sessionsThisMonth);
 
   return (
     <section className="space-y-4">

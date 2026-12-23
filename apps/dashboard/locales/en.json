@@ -2428,7 +2428,7 @@
     "renewals": {
       "title": "Renewals",
       "explanation": "Members whose monthly, coach-inclusive or class-only membership expired in the month. A member renewed when their next one started no later than the expiry date plus your grace period. Pay-per-session is not counted.",
-      "provisionalExplanation": "A month is provisional while it is running or while a grace period has not ended. A member counts as lost only once their grace period is over. Past months can change: the grace period, a hold or a plan correction can move their figures, and a backdated renewal counts as renewed.",
+      "provisionalExplanation": "A month is provisional while it is running or while a grace period has not ended. A member counts as lost only once their grace period is over. Past months can change: the grace period, a hold or a plan correction can move their figures, and a backdated renewal counts as renewed. A running month still has members in their grace period, who are neither renewed nor lost yet, though its renewal rate counts them among the expired.",
       "month": "Month",
       "expired": "Expired",
       "renewed": "Renewed",
@@ -2449,15 +2449,16 @@
       "visitsNote": "Visit figures count recorded check-ins only.",
       "lastVisit": "Last visit",
       "never": "Never",
+    "noCheckIns": "No member check-in has been recorded yet, so nobody can be listed.",
       "members": {
         "title": "Stopped coming",
-        "explanation": "Members with a live monthly or coach-inclusive membership, held without a break for at least {{days}} days, and no visit for {{days}} days or more. Class-only and pay-per-session memberships are not included. Longest absent first.",
+        "explanation": "Members with a monthly or coach-inclusive membership, live or still in its grace period, held for at least {{days}} days (a gap no longer than the grace period does not break it), and no visit for {{days}} days or more. No absence is counted from before your gym’s first recorded check-in. Class-only and pay-per-session memberships are not included. Longest absent first.",
         "empty": "No paying member has stopped coming.",
         "unavailable": "The list of members who stopped coming is unavailable right now."
       },
       "guests": {
         "title": "Guests who stopped coming",
-        "explanation": "Pay-per-session members who came on at least {{guestVisits}} days in the last {{windowDays}} days, and have not come for {{days}} days or more. Anyone with a live membership, class-only included, is not a guest. Longest absent first.",
+        "explanation": "Pay-per-session members who came on at least {{guestVisits}} days in the last {{windowDays}} days, and have not come for {{days}} days or more. Anyone with a live membership, class-only included, or a monthly or coach-inclusive one still in its grace period, is not a guest. Longest absent first.",
         "empty": "No guest has stopped coming.",
         "unavailable": "The list of guests who stopped coming is unavailable right now."
       }
@@ -2466,7 +2467,7 @@
       "title": "Revenue",
       "running": "Month in progress",
       "month": "Month",
-      "explanation": "Verified payments by month, in your gym’s time. Voided and unverified payments are not counted. A payment counts in the month it was started, and voiding it later changes that month. Refunds are shown in the month they were made; net is revenue minus refunds. Per paying member is the month’s revenue before refunds divided by the members who paid in it.",
+      "explanation": "Verified payments by month, in your gym’s time. Voided and unverified payments are not counted. A payment counts in the month it was started, and voiding it later changes that month. Refunds are shown in the month they were made; net is revenue minus refunds. Per paying member is what members paid in the month, before refunds, divided by the number of members who paid; other payments are left out of it.",
       "cardNote": "This month’s net equals the Overview’s “Revenue this month” plus its guest sessions line.",
       "memberships": "Memberships",
       "registrationFees": "Registration fees",

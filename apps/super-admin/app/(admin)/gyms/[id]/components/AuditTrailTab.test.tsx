@@ -46,10 +46,10 @@ describe("AuditTrailTab gym_category_changed label", () => {
 
 describe("AuditTrailTab gym_metrics_exclusion_changed", () => {
   it.each([
-    ["en", true, "Platform metrics setting changed", "Left out"],
-    ["en", false, "Platform metrics setting changed", "Counted"],
-    ["fr", true, "Réglage des statistiques modifié", "Exclue"],
-    ["fr", false, "Réglage des statistiques modifié", "Comptée"],
+    ["en", true, "Platform statistics setting changed", "Left out"],
+    ["en", false, "Platform statistics setting changed", "Counted"],
+    ["fr", true, "Réglage des statistiques de la plateforme modifié", "Exclue"],
+    ["fr", false, "Réglage des statistiques de la plateforme modifié", "Comptée"],
   ] as const)("%s, new_excluded %s: label and direction", (lng, excluded, label, direction) => {
     renderTab(lng, {
       ...ENTRY,

@@ -58,6 +58,7 @@
     "backToPage1": "Retour à la page 1",
     "table": {
       "lastVisit": "Dernière visite d'un membre",
+      "leftOutOfMetrics": "Exclue des statistiques",
       "noVisitYet": "Aucune visite",
       "gymName": "Nom de la salle",
       "category": "Catégorie",
@@ -189,8 +190,8 @@
         "leftOut": "Exclue",
         "leaveOut": "Exclure",
         "countAgain": "Compter à nouveau",
-        "confirmLeaveOut": "Cette salle, ses membres, son personnel et ses paiements seront retirés de tous les totaux de la plateforme. Rien ne change pour la salle elle-même.",
-        "confirmCountAgain": "Cette salle, ses membres, son personnel et ses paiements seront réintégrés aux totaux de la plateforme.",
+        "confirmLeaveOut": "Cette salle, ses membres, son personnel et ses paiements seront retirés de tous les totaux de la plateforme. Les chiffres mensuels passés, dont les visites, la rétention et les villes, changent aussi, en une minute environ. Rien ne change pour la salle elle-même.",
+        "confirmCountAgain": "Cette salle, ses membres, son personnel et ses paiements seront réintégrés aux totaux de la plateforme. Les chiffres mensuels passés, dont les visites, la rétention et les villes, changent aussi, en une minute environ.",
         "saved": "Réglage des statistiques mis à jour."
       },
       "created": "Créée le :",
@@ -229,7 +230,7 @@
         "gym_reinstated": "Salle réactivée",
         "gym_tier_changed": "Palier modifié",
         "gym_category_changed": "Catégorie modifiée",
-        "gym_metrics_exclusion_changed": "Réglage des statistiques modifié",
+        "gym_metrics_exclusion_changed": "Réglage des statistiques de la plateforme modifié",
         "gym_owner_invitation_resent": "Invitation du propriétaire renvoyée",
         "gym_owner_contact_changed": "Contact du propriétaire modifié",
         "gym_renamed": "Salle renomm\u00e9e",
@@ -680,8 +681,8 @@
       "exportedOn": "Exporté le {{date}}",
       "computedAt": "Chiffres calculés le {{time}} (heure de Douala)",
       "inProgress": "{{month}} était le mois en cours, pas encore terminé, au moment du calcul des chiffres",
-      "excluded_one": "{{count}} salle était exclue au moment de cet export ; les chiffres mensuels sont ceux calculés le {{time}}",
-      "excluded_other": "{{count}} salles étaient exclues au moment de cet export ; les chiffres mensuels sont ceux calculés le {{time}}",
+      "excluded_one": "{{count}} salle était exclue au chargement de cette page ; les chiffres mensuels sont ceux calculés le {{time}}",
+      "excluded_other": "{{count}} salles étaient exclues au chargement de cette page ; les chiffres mensuels sont ceux calculés le {{time}}",
       "refunds": "Remboursements enregistrés pour les salles",
       "emptyCell": "Une cellule vide signifie qu'il n'y a pas de données"
     },
@@ -725,7 +726,7 @@
       "month": "Mois",
       "noData": "Pas de données",
       "inProgress": "En cours",
-      "explanation": "Les chiffres hebdomadaires sont la moyenne des semaines terminées (du lundi au dimanche) qui commencent dans le mois : le dernier mois terminé peut donc encore changer jusqu'à la fin de sa dernière semaine. Les visites sont comptées en jours distincts par membre. Les membres ajoutés incluent les personnes désactivées depuis. La rétention est la part des membres ou des salles ayant eu une visite le mois précédent qui en ont eu une à nouveau ce mois-là. Pour le mois en cours, la rétention indique « Pas de données » car il n'est pas terminé ; pour un mois sans visite, les chiffres de visite indiquent « Pas de données » car il n'y a rien à mesurer. Exclure une salle modifie aussi les mois passés.",
+      "explanation": "Les chiffres hebdomadaires sont la moyenne des semaines terminées (du lundi au dimanche) qui commencent dans le mois : le dernier mois terminé peut donc encore changer jusqu'à la fin de sa dernière semaine. « Membres à l'entraînement par semaine » est le nombre de membres ayant eu au moins une visite dans la semaine, et « Salles actives » le nombre de salles ayant eu au moins une visite de membre dans la semaine, tous deux en moyenne sur ces semaines. Les visites sont comptées en jours distincts par membre. Les membres ajoutés incluent les personnes désactivées depuis. La rétention est la part des membres ou des salles ayant eu une visite le mois précédent qui en ont eu une à nouveau ce mois-là. Pour le mois en cours, la rétention indique « Pas de données » car il n'est pas terminé ; pour un mois sans visite, les chiffres de visite indiquent « Pas de données » car il n'y a rien à mesurer. Les mois précédant la création de la première salle comptée indiquent « Pas de données ». Le mois en cours et les semaines terminées sont déterminés à l'heure de Douala ; une visite ou un ajout de personne est daté à l'heure de la salle. Exclure une salle modifie aussi les mois passés.",
       "figures": {
         "weeklyTrainingMembers": "Membres à l'entraînement par semaine",
         "activeGyms": "Salles actives",

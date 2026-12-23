@@ -16,12 +16,14 @@ export function AbsentList({
   total,
   page,
   pageSize,
+  noCheckIns,
 }: {
   kind: "members" | "guests";
   rows: AbsentPerson[];
   total: number;
   page: number;
   pageSize: number;
+  noCheckIns?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
@@ -66,7 +68,7 @@ export function AbsentList({
       <div className={pending ? "opacity-50" : undefined}>
         {rows.length === 0 ? (
           <p className="rounded-md border bg-card p-4 text-sm text-muted-foreground">
-            {t(`insights.absent.${kind}.empty`)}
+            {t(noCheckIns ? "insights.absent.noCheckIns" : `insights.absent.${kind}.empty`)}
           </p>
         ) : (
           <div className="overflow-x-auto rounded-md border bg-card">

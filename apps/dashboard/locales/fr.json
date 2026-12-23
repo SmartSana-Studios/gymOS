@@ -2428,7 +2428,7 @@
     "renewals": {
       "title": "Renouvellements",
       "explanation": "Membres dont l’abonnement (mensuel, avec coach ou cours uniquement) a expiré dans le mois. Un membre a renouvelé lorsque son abonnement suivant a commencé au plus tard à la date d’expiration plus votre délai de grâce. Le paiement à la séance n’est pas compté.",
-      "provisionalExplanation": "Un mois est provisoire tant qu’il est en cours ou qu’un délai de grâce n’est pas terminé. Un membre n’est compté comme perdu qu’une fois son délai de grâce écoulé. Les mois passés peuvent changer : le délai de grâce, un gel ou une correction de formule peuvent modifier leurs chiffres, et un renouvellement antidaté compte comme renouvelé.",
+      "provisionalExplanation": "Un mois est provisoire tant qu’il est en cours ou qu’un délai de grâce n’est pas terminé. Un membre n’est compté comme perdu qu’une fois son délai de grâce écoulé. Les mois passés peuvent changer : le délai de grâce, un gel ou une correction de formule peuvent modifier leurs chiffres, et un renouvellement antidaté compte comme renouvelé. Un mois en cours compte encore des membres dans leur délai de grâce, qui ne sont ni renouvelés ni perdus pour l’instant, alors que son taux de renouvellement les compte parmi les expirés.",
       "month": "Mois",
       "expired": "Expirés",
       "renewed": "Renouvelés",
@@ -2449,15 +2449,16 @@
       "visitsNote": "Les chiffres de visite ne comptent que les entrées enregistrées.",
       "lastVisit": "Dernière visite",
       "never": "Jamais",
+    "noCheckIns": "Aucune entrée de membre n’a encore été enregistrée : personne ne peut être listé.",
       "members": {
         "title": "Ne viennent plus",
-        "explanation": "Membres ayant un abonnement mensuel ou avec coach en cours, détenu sans interruption depuis au moins {{days}} jours, et aucune visite depuis {{days}} jours ou plus. Les abonnements cours uniquement et le paiement à la séance ne sont pas inclus. Les absences les plus longues d’abord.",
+        "explanation": "Membres ayant un abonnement mensuel ou avec coach, en cours ou encore dans son délai de grâce, détenu depuis au moins {{days}} jours (un écart ne dépassant pas le délai de grâce ne l’interrompt pas), et aucune visite depuis {{days}} jours ou plus. Aucune absence n’est comptée avant la première entrée enregistrée de votre salle. Les abonnements cours uniquement et le paiement à la séance ne sont pas inclus. Les absences les plus longues d’abord.",
         "empty": "Aucun membre abonné n’a cessé de venir.",
         "unavailable": "La liste des membres qui ne viennent plus est indisponible pour le moment."
       },
       "guests": {
         "title": "Invités qui ne viennent plus",
-        "explanation": "Membres à la séance venus au moins {{guestVisits}} jours différents sur les {{windowDays}} derniers jours, et pas revenus depuis {{days}} jours ou plus. Toute personne ayant un abonnement en cours, cours uniquement compris, n’est pas un invité. Les absences les plus longues d’abord.",
+        "explanation": "Membres à la séance venus au moins {{guestVisits}} jours différents sur les {{windowDays}} derniers jours, et pas revenus depuis {{days}} jours ou plus. Toute personne ayant un abonnement en cours, cours uniquement compris, ou un abonnement mensuel ou avec coach encore dans son délai de grâce, n’est pas un invité. Les absences les plus longues d’abord.",
         "empty": "Aucun invité n’a cessé de venir.",
         "unavailable": "La liste des invités qui ne viennent plus est indisponible pour le moment."
       }
@@ -2466,7 +2467,7 @@
       "title": "Revenus",
       "running": "Mois en cours",
       "month": "Mois",
-      "explanation": "Paiements vérifiés par mois, à l’heure de votre salle. Les paiements annulés ou non vérifiés ne sont pas comptés. Un paiement compte dans le mois où il a été initié, et son annulation ultérieure modifie ce mois. Les remboursements figurent dans le mois où ils ont été faits ; le net correspond aux revenus moins les remboursements. Les revenus par membre payeur sont les revenus du mois avant remboursements divisés par le nombre de membres ayant payé dans le mois.",
+      "explanation": "Paiements vérifiés par mois, à l’heure de votre salle. Les paiements annulés ou non vérifiés ne sont pas comptés. Un paiement compte dans le mois où il a été initié, et son annulation ultérieure modifie ce mois. Les remboursements figurent dans le mois où ils ont été faits ; le net correspond aux revenus moins les remboursements. Les revenus par membre payeur sont les paiements des membres dans le mois, avant remboursements, divisés par le nombre de membres ayant payé ; les autres paiements n’y entrent pas.",
       "cardNote": "Le net de ce mois est égal aux « Revenus du mois » de l’aperçu, plus sa ligne « Séances des invités ».",
       "memberships": "Abonnements",
       "registrationFees": "Frais d’inscription",

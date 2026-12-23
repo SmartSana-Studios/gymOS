@@ -125,7 +125,8 @@ export interface AbsentPerson {
 }
 
 interface AbsentRow {
-  member_id: string;
+  /** Null on the one row that says the gym has no check-in yet. */
+  member_id: string | null;
   member_name: string;
   phone: string | null;
   last_visit: string | null;
@@ -133,7 +134,11 @@ interface AbsentRow {
   total_count: number;
 }
 
-type AbsentPage = Promise<{ data: { rows: AbsentPerson[]; total: number } | null; error: AppError | null }>;
+type AbsentPage = Promise<{
+  /** `noCheckIns`: the gym has no recorded member check-in, so nobody can be listed. */
+  data: { rows: AbsentPerson[]; total: number; noCheckIns: boolean } | null;
+  error: AppError | null;
+}>;
 
 async function getAbsentPage(
   fn: "gym_absent_members" | "gym_absent_guests",
@@ -144,9 +149,11 @@ async function getAbsentPage(
   if (error) {
     return { data: null, error: await mapAndLog(error) };
   }
-  const rows = (data ?? []) as AbsentRow[];
+  const all = (data ?? []) as AbsentRow[];
+  const rows = all.filter((row): row is AbsentRow & { member_id: string } => row.member_id !== null);
   return {
     data: {
+      noCheckIns: rows.length < all.length,
       rows: rows.map((row) => ({
         memberId: row.member_id,
         name: row.member_name,
