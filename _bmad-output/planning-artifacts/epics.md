@@ -8448,7 +8448,7 @@ So that I can put them in a grant file or an investor deck.
 
 ## Epic 40: Gym Insights (Owner Dashboard)
 
-_Status: DRAFT, 2026-12-23, awaiting owner approval. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 3. FR-276 to FR-279 go into the PRD once approved. UX: a new "Insights" page; no architecture change expected._
+_Status: approved by the owner 2026-12-23; not to be built yet. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 3. FR-276 to FR-279 are in PRD 6.43. UX: a new "Insights" page; no architecture change expected._
 
 A gym owner can see whether the gym is doing better than last month, and who to follow up.
 
@@ -8537,3 +8537,98 @@ So that I can plan staff and classes.
 **When** the owner picks the last 4 or 12 weeks
 **Then** a grid shows the average check-ins for each day of the week and hour, in gym-local time
 **And** each value can be read as a number, not only as a colour
+
+## Epic 41: Product Analytics (PostHog)
+
+_Status: DRAFT, 2026-12-23, awaiting owner approval; not to be built yet. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 1. Extends Story 9.5._
+
+We can see which parts of the mobile app and owner dashboard are used, and where people give up.
+
+**Requirements**
+
+- FR-280: Analytics runs in production on the mobile app and the owner dashboard.
+- FR-281: Events cover the main member and staff journeys.
+- FR-282: Members and staff using the apps can be counted as people, not only devices, without sending who they are.
+- FR-283: Saved views answer the product questions, leaving out SmartSana gym.
+- NFR-038: No name, phone, email, photo, measurement, note text or record id in any event. Payloads stay closed, named shapes. No session recording and no click or touch autocapture.
+
+**Needed from the owner:** the PostHog project key and region (US or EU).
+
+### Story 41.1: Switch Analytics On Safely
+
+As the GymOS owner,
+I want analytics running in production,
+So that usage stops being lost.
+
+*FR-280, NFR-038.*
+
+**Acceptance Criteria:**
+
+**Given** the key and host
+**When** they are set in the EAS `production` environment and the dashboard's Vercel project, and both are released
+**Then** an app open and a dashboard page view from production are seen in PostHog with `environment` = `prod`
+**And** development and preview events can be told apart
+
+**Given** the current setup
+**When** it is reviewed before release
+**Then** mobile touch and screen autocapture are confirmed off (not verified today), as is session recording
+**And** dashboard page addresses are sent with record ids removed
+**And** the privacy policy and the store data-safety answers are checked against what is sent
+
+### Story 41.2: Follow the Main Journeys
+
+As the GymOS owner,
+I want to know which features are used and where people give up,
+So that I can decide what to build next.
+
+*FR-281, NFR-038. Depends on 41.1.*
+
+**Acceptance Criteria:**
+
+**Given** the mobile app
+**When** a member does one of these
+**Then** an event is sent with `gymId`: check-in succeeded or failed (with a reason code), renewal started and completed or failed, calendar opened, leaderboard opened, class booked or cancelled, share used
+
+**Given** the owner dashboard
+**When** staff do one of these
+**Then** an event is sent with `gymId` and role: member added, roster imported, manual payment recorded, front-desk alert acted on
+
+**And** support sessions send no events
+**And** an analytics failure never blocks or slows the action
+
+### Story 41.3: Count People, Not Devices
+
+As the GymOS owner,
+I want to count how many members use the app,
+So that I can say what share of members open it on days they do not train.
+
+*FR-282, NFR-038. Depends on 41.1. Needs the owner's yes: it changes what we tell users and the app stores.*
+
+**Acceptance Criteria:**
+
+**Given** a signed-in member or staff user
+**When** events are sent
+**Then** they carry a random-looking identifier derived on the server, the same on each of that user's devices, from which the user cannot be worked out without our secret
+**And** no name, phone, email or database id is sent with it
+**And** signing out resets it
+
+**Given** the change
+**When** it is released
+**Then** the privacy policy and store data-safety answers say that usage is linked to a pseudonymous identifier
+**And** account deletion covers the person's analytics data
+
+### Story 41.4: Views That Answer the Questions
+
+As the GymOS owner,
+I want saved views in PostHog,
+So that I can read the answers without building queries.
+
+*FR-283. Depends on 41.2; the person counts depend on 41.3.*
+
+**Acceptance Criteria:**
+
+**Given** production events
+**When** I open the saved dashboard
+**Then** it shows weekly app opens by gym, use of each feature, and the renewal steps from started to completed
+**And** SmartSana gym is filtered out
+**And** a short note in `docs/` says what each view means and what it cannot tell

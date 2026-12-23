@@ -1227,6 +1227,17 @@ These four requirements were delivered by Epic 26 and are recorded in `epics.md`
 
 Definitions and acceptance criteria: `epics.md`, Epic 39.
 
+### 6.43 Gym Insights — Owner Dashboard (added 2026-12-23)
+
+For Manager, Supervisor and Owner. Staff are never counted as members.
+
+- FR-276: Monthly renewal rate and members lost, with the list of lost members.
+- FR-277: Members with a live membership who have stopped coming.
+- FR-278: Monthly revenue and revenue per paying member.
+- FR-279: Attendance by day of week and hour.
+
+Definitions and acceptance criteria: `epics.md`, Epic 40.
+
 ## 7. Non-Functional Requirements
 
 ### 7.1 Performance
@@ -1326,6 +1337,8 @@ Definitions and acceptance criteria: `epics.md`, Epic 39.
 ---
 
 **NFR-036** — Platform figures are aggregate only, readable by super admins only and enforced in the database, with no member name, phone or id in any result; the growth page loads within 2 s with 50 gyms and 20,000 members (assumed volume).
+
+**NFR-037** — A gym sees only its own insight figures, enforced in the database; the Insights page loads within 2 s at the tier's member cap.
 
 ## 8. Out of Scope
 
