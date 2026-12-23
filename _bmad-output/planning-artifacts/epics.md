@@ -8445,3 +8445,95 @@ So that I can put them in a grant file or an investor deck.
 **Then** the file holds the 12 months shown on screen with the same values, one row per month and one column per figure and currency
 **And** the file states the export date, that the current month is in progress and how many gyms are left out
 **And** it holds no gym name, member detail or other personal data
+
+## Epic 40: Gym Insights (Owner Dashboard)
+
+_Status: DRAFT, 2026-12-23, awaiting owner approval. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 3. FR-276 to FR-279 go into the PRD once approved. UX: a new "Insights" page; no architecture change expected._
+
+A gym owner can see whether the gym is doing better than last month, and who to follow up.
+
+**Requirements**
+
+- FR-276: Monthly renewal rate and members lost, with the list of lost members.
+- FR-277: Members with a live membership who have stopped coming.
+- FR-278: Monthly revenue and revenue per paying member.
+- FR-279: Attendance by day of week and hour.
+- NFR-037: A gym sees only its own figures, enforced in the database. The page loads within 2 s at the tier's member cap.
+
+**Rules for every story**
+
+- Seen by Manager, Supervisor and Owner, as for the gym-health cards today. Other roles get no navigation entry, no page and are refused by the database functions.
+- "Member", "visit" and "month" mean what they mean in Epic 39, in the gym's timezone. Staff are never counted.
+- "This month against last month" compares finished periods, or the same number of days when the month is still running.
+- Monthly figures have a chart and the values under it, with the chart approach chosen in 39.2.
+- Before the gym's first record a month reads "no data", not zero.
+- English and French.
+
+### Story 40.1: Renewals and Lost Members
+
+As a gym owner,
+I want to know how many members renewed and who did not,
+So that I can win back the ones I am losing.
+
+*FR-276, NFR-037.*
+
+**Acceptance Criteria:**
+
+**Given** memberships on time-based plans (monthly, coach-inclusive, class-only) that expired in a month
+**When** the Insights page loads
+**Then** the renewal rate is the share of those members who have a later-expiring membership at this gym starting no later than the old expiry date plus the grace period
+**And** pay-per-session memberships are not counted
+**And** a month whose grace period has not ended for all of them is marked "provisional"
+**And** correcting a plan, which edits the membership in place, does not count as a renewal
+
+**Given** members counted as lost
+**When** the owner opens the list
+**Then** it shows name, phone, plan and expiry date, each linking to the member
+
+### Story 40.2: Members Who Stopped Coming
+
+As a gym owner,
+I want to see who has a paid membership but no longer comes,
+So that I can reach out before they decide not to renew.
+
+*FR-277, NFR-037.*
+
+**Acceptance Criteria:**
+
+**Given** members with a live monthly or coach-inclusive membership that started at least 14 days ago
+**When** they have had no visit for 14 days or more
+**Then** they are listed, longest absent first, with last visit date, expiry date, phone and a link to the member
+**And** class-only and pay-per-session memberships are left out
+**And** the 14 days is a fixed value in this story (assumption)
+
+### Story 40.3: Revenue Against Last Month
+
+As a gym owner,
+I want revenue month by month and per paying member,
+So that I know whether the business is growing.
+
+*FR-278, NFR-037.*
+
+**Acceptance Criteria:**
+
+**Given** verified, non-voided payments
+**When** the page loads
+**Then** the last 12 months are charted, split into memberships, registration fees and sessions
+**And** revenue per paying member is the month's revenue divided by the distinct members who paid in it
+**And** refunds of the month are shown separately
+**And** the current month's figure matches the Overview revenue card for the same data
+
+### Story 40.4: Busy Days and Hours
+
+As a gym owner,
+I want to see when members come,
+So that I can plan staff and classes.
+
+*FR-279, NFR-037.*
+
+**Acceptance Criteria:**
+
+**Given** counted visits
+**When** the owner picks the last 4 or 12 weeks
+**Then** a grid shows the average check-ins for each day of the week and hour, in gym-local time
+**And** each value can be read as a number, not only as a colour
