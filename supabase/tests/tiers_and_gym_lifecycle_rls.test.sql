@@ -39,7 +39,7 @@ select set_config(
 select
   set_config('gymos_test.pm_total_gyms', total_gyms::text, true),
   set_config('gymos_test.pm_total_members', total_members::text, true),
-  set_config('gymos_test.pm_total_payments', total_payments_processed::text, true),
+  set_config('gymos_test.pm_total_payments', coalesce(total_payments_processed::text, 'none'), true),
   set_config('gymos_test.pm_active_gyms', active_gyms::text, true),
   set_config('gymos_test.pm_suspended_gyms', suspended_gyms::text, true)
 from platform_metrics();
@@ -267,8 +267,8 @@ select is(
 );
 
 select is(
-  (select total_payments_processed from platform_metrics())::int,
-  current_setting('gymos_test.pm_total_payments')::int,
+  (select coalesce(total_payments_processed::text, 'none') from platform_metrics()),
+  current_setting('gymos_test.pm_total_payments'),
   'platform_metrics() total_payments_processed is unmoved -- no verified payments seeded, matching this story''s Epic 4 note'
 );
 

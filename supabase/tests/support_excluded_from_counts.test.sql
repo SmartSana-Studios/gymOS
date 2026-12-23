@@ -213,6 +213,7 @@ insert into cat_count values
   ('public.list_bookable_class_sessions', 'class capacity'), ('public.list_free_guest_sessions', 'guest sessions'),
   ('public.list_guest_sessions_paid', 'guest sessions'), ('public.list_my_classes', 'class capacity'), ('public.list_coach_classes', 'class capacity'),
   ('public.list_session_attempts', 'attempts'), ('public.platform_metrics', 'role = member, and staff_roles() apart (0198)'), ('private.compute_platform_monthly_usage', 'role = member, and staff_roles() apart (0199)'),
+  ('private.compute_platform_monthly_money', 'role = member visits (0200)'), ('private.compute_platform_first_check_in', 'role = member visits; counts gyms (0200)'),
   ('private.engagement_state_view_at', 'one member''s visit days, not members'), ('public.run_quiet_gym_alert_job', 'role = member only'), ('private.support_revoke_access', 'Owner review queue of support-created staff, not a head count'), ('public.update_workout_plan', 'coach/member plans');
 select is((select coalesce(string_agg(n.nspname || '.' || p.proname, ', ' order by p.proname), '')
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace

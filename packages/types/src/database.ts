@@ -4087,14 +4087,21 @@ export type Database = {
       platform_monthly_usage: {
         Args: never
         Returns: {
+          active_cities: number | null
           active_gyms: number | null
           computed_at: string
           gym_retention: number | null
+          gyms_without_city: number | null
+          gyms_without_visit: number | null
           in_progress: boolean
+          median_days_to_first_visit: number | null
           member_retention: number | null
           members_added: number | null
+          money_recorded: Json | null
           month: string
+          refunds: Json | null
           staff_added: number | null
+          subscription_payments: Json | null
           visits_per_active_member: number | null
           weekly_training_members: number | null
         }[]
@@ -4108,7 +4115,7 @@ export type Database = {
           suspended_gyms: number
           total_gyms: number
           total_members: number
-          total_payments_processed: number
+          total_payments_processed: Json | null
           total_staff: number
         }[]
       }

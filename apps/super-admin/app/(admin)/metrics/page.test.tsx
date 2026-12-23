@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 const metrics = {
   totalGyms: 3,
   totalMembers: 40,
-  totalPaymentsProcessed: 9000,
+  totalPaymentsProcessed: { XAF: 9000, EUR: 12 } as Record<string, number> | null,
   activeGyms: 3,
   suspendedGyms: 0,
   deactivatedGyms: 0,
@@ -25,6 +25,13 @@ const month = (m: string, over: Record<string, unknown> = {}) => ({
   memberRetention: null,
   gymRetention: null,
   computedAt: "2026-12-05T10:20:00Z",
+  subscriptionPayments: null,
+  moneyRecorded: null,
+  refunds: null,
+  activeCities: null,
+  gymsWithoutCity: null,
+  medianDaysToFirstVisit: 7,
+  gymsWithoutVisit: 2,
   ...over,
 });
 /** Twelve months, oldest first: no data, then a zero, then the month in progress. */
@@ -65,10 +72,13 @@ describe("Platform Metrics page", () => {
   });
 });
 
+const usageSection = () =>
+  within(screen.getByRole("heading", { name: "Monthly usage" }).closest("section") as HTMLElement);
+
 describe("Monthly usage", () => {
   it("lists 12 months newest first and marks the current one", async () => {
     await renderPage(0);
-    const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1);
+    const rows = within(usageSection().getByRole("table")).getAllByRole("row").slice(1);
     expect(rows).toHaveLength(12);
     expect(rows[0]).toHaveTextContent("December 2026In progress");
     expect(rows[1]).toHaveTextContent("November 2026");
@@ -80,7 +90,7 @@ describe("Monthly usage", () => {
 
   it("says when the figures were computed, on Douala time", async () => {
     await renderPage(0);
-    expect(screen.getByText(/Figures as of Dec 5, 2026, 11:20/)).toBeInTheDocument();
+    expect(usageSection().getByText(/Figures as of Dec 5, 2026, 11:20/)).toBeInTheDocument();
   });
 
   it("says so when nothing has been computed yet", async () => {
@@ -92,7 +102,7 @@ describe("Monthly usage", () => {
 
   it("charts each figure oldest to newest, with no data apart from zero", async () => {
     await renderPage(0);
-    expect(screen.getAllByRole("figure")).toHaveLength(7);
+    expect(usageSection().getAllByRole("figure")).toHaveLength(7);
     const chart = screen.getByText("Members added", { selector: "figcaption" }).closest("figure") as HTMLElement;
     const columns = within(chart).getAllByRole("listitem");
     expect(columns).toHaveLength(12);
@@ -121,5 +131,97 @@ describe("Monthly usage", () => {
     expect(screen.getByText("Total Staff")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.getByTestId("load-error")).toBeInTheDocument();
+  });
+});
+
+const money = () => within(screen.getByRole("region", { name: "Money and reach" }));
+const headers = () => money().getAllByRole("columnheader").map((h) => h.textContent);
+const cells = (row: number) =>
+  within(money().getAllByRole("row")[row]).getAllByRole("cell").map((c) => c.textContent);
+
+describe("Total payments card", () => {
+  it("shows one line per currency, never a sum", async () => {
+    await renderPage(0);
+    const card = screen.getByText("Payments recorded for gyms").parentElement as HTMLElement;
+    expect([...card.querySelectorAll("p")].slice(1).map((p) => p.textContent)).toEqual([
+      "EUR 12",
+      "XAF 9,000",
+      "Not GymOS revenue. Refunds are not deducted.",
+    ]);
+  });
+
+  it("names no currency when there is no money", async () => {
+    getPlatformMetrics.mockResolvedValue({ data: { ...metrics, totalPaymentsProcessed: null }, error: null });
+    const child = (MetricsPage() as ReactElement<{ children: ReactElement }>).props.children;
+    render(await (child.type as () => Promise<ReactElement>)());
+    expect(screen.getByText("Payments recorded for gyms").nextElementSibling).toHaveTextContent(/^No data$/);
+  });
+});
+
+describe("Money and reach", () => {
+  const withMoney = [
+    month("2026-11-01"),
+    month("2026-12-01", {
+      inProgress: true,
+      subscriptionPayments: { XAF: 1500000, USD: 0 },
+      moneyRecorded: { XAF: { cash: 1000, mobileMoney: 200, bankTransfer: 0 } },
+      refunds: { XAF: 400 },
+      activeCities: 1,
+      gymsWithoutCity: 1,
+    }),
+  ];
+
+  it("lists and charts each figure per currency, every amount with its currency", async () => {
+    getMonthlyUsage.mockResolvedValueOnce({ data: withMoney, error: null });
+    await renderPage(0);
+    expect(headers()).toEqual([
+      "Month",
+      "Subscription payments received (USD)",
+      "Subscription payments received (XAF)",
+      "Recorded for gyms: cash (XAF)",
+      "Recorded for gyms: mobile money (XAF)",
+      "Recorded for gyms: bank transfer (XAF)",
+      "Refunds (XAF)",
+      "Cities with activity",
+      "Gyms with visits, city not set",
+    ]);
+    expect(cells(1)).toEqual(["USD 0", "XAF 1,500,000", "XAF 1,000", "XAF 200", "XAF 0", "XAF 400", "1", "1"]);
+    expect(cells(2)).toEqual(Array(8).fill("No data"));
+    expect(money().getAllByRole("figure")).toHaveLength(8);
+    const chart = money().getByText("Subscription payments received (XAF)", { selector: "figcaption" });
+    expect(chart.closest("figure")).toHaveTextContent("December 2026: XAF 1.5M (In progress)");
+    expect(money().getByText(/Figures as of Dec 5, 2026, 11:20/)).toBeInTheDocument();
+    expect(money().getByText("The two figures below are all-time and leave out left-out gyms.")).toBeInTheDocument();
+  });
+
+  it("reads no data, with no currency, when there was never money", async () => {
+    await renderPage(0);
+    expect(headers()).toEqual([
+      "Month",
+      "Subscription payments received",
+      "Recorded for gyms: cash",
+      "Recorded for gyms: mobile money",
+      "Recorded for gyms: bank transfer",
+      "Refunds",
+      "Cities with activity",
+      "Gyms with visits, city not set",
+    ]);
+    expect(cells(1)).toEqual(Array(7).fill("No data"));
+  });
+
+  it("summarises the time to first check-in", async () => {
+    await renderPage(0);
+    const value = (label: string) => money().getByText(label).nextElementSibling;
+    expect(value("Median days from gym creation to first check-in")).toHaveTextContent("7");
+    expect(value("Gyms with no check-in yet")).toHaveTextContent("2");
+  });
+
+  it("reads no data for the median when no gym has a check-in", async () => {
+    getMonthlyUsage.mockResolvedValueOnce({
+      data: [month("2026-12-01", { medianDaysToFirstVisit: null, gymsWithoutVisit: 3 })],
+      error: null,
+    });
+    await renderPage(0);
+    expect(money().getByText("Median days from gym creation to first check-in").nextElementSibling).toHaveTextContent("No data");
   });
 });

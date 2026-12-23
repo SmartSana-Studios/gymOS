@@ -3,6 +3,7 @@ import { LoadError } from "@/components/load-error";
 
 import { getMonthlyUsage, getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
 import { JobFailuresTable } from "./JobFailuresTable";
+import { MoneyReachSection } from "./MoneyReachSection";
 import { MonthlyUsageSection } from "./MonthlyUsageSection";
 import MetricsLoading from "./loading";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
@@ -55,9 +56,18 @@ async function MetricsData() {
         </div>
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalPayments")}</p>
-          <p className="text-2xl font-semibold">
-            XAF {metrics.totalPaymentsProcessed.toLocaleString()}
-          </p>
+          {metrics.totalPaymentsProcessed ? (
+            Object.entries(metrics.totalPaymentsProcessed)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([currency, amount]) => (
+                <p key={currency} className="text-2xl font-semibold">
+                  {currency} {amount.toLocaleString(locale)}
+                </p>
+              ))
+          ) : (
+            <p className="text-2xl font-semibold">{t("metrics.usage.noData")}</p>
+          )}
+          <p className="text-xs text-muted-foreground">{t("metrics.totalPaymentsNote")}</p>
         </div>
       </div>
 
@@ -78,6 +88,8 @@ async function MetricsData() {
       {usageError && <LoadError />}
 
       {usage && <MonthlyUsageSection months={usage} locale={locale} t={t} />}
+
+      {usage && <MoneyReachSection months={usage} locale={locale} t={t} />}
 
       {jobFailuresError && (
         <LoadError />

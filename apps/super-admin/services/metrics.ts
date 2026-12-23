@@ -2,10 +2,20 @@ import { createClient } from "@/lib/supabase/server";
 import { type AppError } from "@gymos/types";
 import { mapAndLog } from "@/services/gyms";
 
+/** Amounts keyed by currency code. Never added across currencies. */
+export type AmountByCurrency = Record<string, number>;
+
+export interface RecordedMoney {
+  cash: number;
+  mobileMoney: number;
+  bankTransfer: number;
+}
+
 export interface PlatformMetrics {
   totalGyms: number;
   totalMembers: number;
-  totalPaymentsProcessed: number;
+  /** All-time verified, non-voided payments per currency; `null` when there is no money at all. */
+  totalPaymentsProcessed: AmountByCurrency | null;
   activeGyms: number;
   suspendedGyms: number;
   deactivatedGyms: number;
@@ -38,7 +48,7 @@ export async function getPlatformMetrics(): Promise<{
   const row = data as unknown as {
     total_gyms: number;
     total_members: number;
-    total_payments_processed: number;
+    total_payments_processed: AmountByCurrency | null;
     active_gyms: number;
     suspended_gyms: number;
     deactivated_gyms: number;
@@ -50,7 +60,9 @@ export async function getPlatformMetrics(): Promise<{
     data: {
       totalGyms: Number(row.total_gyms),
       totalMembers: Number(row.total_members),
-      totalPaymentsProcessed: Number(row.total_payments_processed),
+      // A database still on the old single total returns a number: no currency to name.
+      totalPaymentsProcessed:
+        row.total_payments_processed && typeof row.total_payments_processed === "object" ? row.total_payments_processed : null,
       activeGyms: Number(row.active_gyms),
       suspendedGyms: Number(row.suspended_gyms),
       deactivatedGyms: Number(row.deactivated_gyms),
@@ -123,6 +135,19 @@ export interface MonthlyUsage {
   memberRetention: number | null;
   /** Share from 0 to 1. */
   gymRetention: number | null;
+  /** Verified subscription payments gyms made to GymOS, by month paid. */
+  subscriptionPayments: AmountByCurrency | null;
+  /** Payments recorded for gyms: the gyms' money, not GymOS revenue. */
+  moneyRecorded: Record<string, RecordedMoney> | null;
+  /** Refunds made in the month, not subtracted from the figures above. */
+  refunds: AmountByCurrency | null;
+  activeCities: number | null;
+  /** Gyms with a visit in the month and no city. */
+  gymsWithoutCity: number | null;
+  /** All-time summary, the same on every month. */
+  medianDaysToFirstVisit: number | null;
+  /** All-time summary, the same on every month. */
+  gymsWithoutVisit: number | null;
   /** When the stored figures were computed. */
   computedAt: string;
 }
@@ -152,10 +177,18 @@ export async function getMonthlyUsage(): Promise<{
     member_retention: number | null;
     gym_retention: number | null;
     computed_at: string;
+    subscription_payments: AmountByCurrency | null;
+    money_recorded: Record<string, { cash: number; mobile_money: number; bank_transfer: number }> | null;
+    refunds: AmountByCurrency | null;
+    active_cities: number | null;
+    gyms_without_city: number | null;
+    median_days_to_first_visit: number | null;
+    gyms_without_visit: number | null;
   }[];
 
   // Number(null) is 0, which would turn "no data" into a figure.
-  const figure = (value: number | null) => (value === null ? null : Number(value));
+  // An older database does not return the newer columns at all.
+  const figure = (value: number | null | undefined) => (value === null || value === undefined ? null : Number(value));
 
   return {
     data: rows.map((row) => ({
@@ -169,6 +202,20 @@ export async function getMonthlyUsage(): Promise<{
       memberRetention: figure(row.member_retention),
       gymRetention: figure(row.gym_retention),
       computedAt: row.computed_at,
+      subscriptionPayments: row.subscription_payments ?? null,
+      moneyRecorded: !row.money_recorded
+        ? null
+        : Object.fromEntries(
+          Object.entries(row.money_recorded).map(([currency, m]) => [
+            currency,
+            { cash: m.cash, mobileMoney: m.mobile_money, bankTransfer: m.bank_transfer },
+          ]),
+        ),
+      refunds: row.refunds ?? null,
+      activeCities: figure(row.active_cities),
+      gymsWithoutCity: figure(row.gyms_without_city),
+      medianDaysToFirstVisit: figure(row.median_days_to_first_visit),
+      gymsWithoutVisit: figure(row.gyms_without_visit),
     })),
     error: null,
   };

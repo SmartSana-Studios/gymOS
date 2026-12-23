@@ -620,8 +620,8 @@ development_status:
   epic-39: in-progress
   39-1-trustworthy-totals-and-leaving-test-gyms-out: done
   39-2-monthly-usage-trends: review
-  39-3-money-and-reach: in-progress
-  39-4-one-gyms-trends: backlog
+  39-3-money-and-reach: review
+  39-4-one-gyms-trends: in-progress
   39-5-export-for-funders: backlog
   epic-39-retrospective: optional
   
@@ -2728,3 +2728,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (build 39-1: migration 0198 (excluded_from_metrics, audited setter, platform_metrics counts members and staff apart), super-admin switch and cards, dashboard audit label; three-layer review, 8 patches, rest rejected with reasons in the spec; 39-1 -> review, full ci-local to run on the commit; the four-layer code review is planned once per epic)
 # last_updated: 2026-12-23 (39-1: full ci-local GREEN on d1d4faa7 (pgTAP 247/247 files), merged locally into epic/39, 39-1 -> done; nothing pushed; story/39-2 cut)
 # last_updated: 2026-12-23 (build 39-2: migration 0199 (stored monthly usage, hourly and on-stale refresh), month column chart, charts and table on the metrics page; three-layer review patched, 1 deferral; 39-2 -> review; full ci-local will run once at the end of epic 39 on the stacked head)
+# last_updated: 2026-12-23 (build 39-3: migration 0200 (money per currency, cities, first check-in), three-layer review patched; 39-3 -> review, stacked for the epic ci-local)

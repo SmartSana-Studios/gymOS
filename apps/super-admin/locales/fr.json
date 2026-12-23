@@ -672,6 +672,22 @@
     }
   },
   "metrics": {
+    "money": {
+      "title": "Argent et portée",
+      "explanation": "Les paiements d'abonnement reçus sont ce que les salles ont payé à GymOS, un paiement annuel étant compté en entier dans son mois : ce n'est pas un revenu récurrent mensuel. L'argent enregistré pour les salles appartient aux salles et n'est pas un revenu de GymOS. Un paiement compte dans le mois où il a été initié ou enregistré, et un remboursement dans le mois où il a été enregistré, à l'heure de la salle. Les remboursements sont indiqués à part et ne sont pas déduits. Une ville compte lorsqu'une salle de cette ville a eu une visite de membre dans le mois.",
+      "summaryNote": "Les deux chiffres ci-dessous portent sur toute la période et ne comptent pas les salles exclues.",
+      "medianDays": "Délai médian (en jours) entre la création d'une salle et sa première entrée",
+      "gymsWithoutVisit": "Salles sans aucune entrée",
+      "figures": {
+        "subscriptionPayments": "Paiements d'abonnement reçus",
+        "cash": "Enregistré pour les salles : espèces",
+        "mobileMoney": "Enregistré pour les salles : mobile money",
+        "bankTransfer": "Enregistré pour les salles : virement bancaire",
+        "refunds": "Remboursements",
+        "activeCities": "Villes avec de l'activité",
+        "gymsWithoutCity": "Salles avec des visites, ville non renseignée"
+      }
+    },
     "usage": {
       "asOf": "Chiffres au {{time}} (heure de Douala). Mis à jour toutes les heures, et environ une minute après qu'une salle est exclue ou de nouveau comptée.",
       "notComputed": "L'utilisation mensuelle n'a pas encore été calculée.",
@@ -696,7 +712,8 @@
     "totalStaff": "Total du personnel",
     "excludedNote_one": "{{count}} salle est exclue de ces chiffres.",
     "excludedNote_other": "{{count}} salles sont exclues de ces chiffres.",
-    "totalPayments": "Total des paiements",
+    "totalPayments": "Paiements enregistrés pour les salles",
+    "totalPaymentsNote": "Ce n'est pas un revenu de GymOS. Les remboursements ne sont pas déduits.",
     "summary": "Actives : {{active}} | Suspendues : {{suspended}} | Désactivées : {{deactivated}}",
     "jobFailuresTitle": "Échecs de tâches récents",
     "jobFailuresJobName": "Tâche",

@@ -3,7 +3,16 @@ import type { TFunction } from "i18next";
 import { MonthColumnChart } from "@/components/MonthColumnChart";
 import type { MonthlyUsage } from "@/services/metrics";
 
-type FigureKey = Exclude<keyof MonthlyUsage, "month" | "inProgress" | "computedAt">;
+type FigureKey = keyof Pick<
+  MonthlyUsage,
+  | "weeklyTrainingMembers"
+  | "activeGyms"
+  | "visitsPerActiveMember"
+  | "membersAdded"
+  | "staffAdded"
+  | "memberRetention"
+  | "gymRetention"
+>;
 
 const FIGURES: { key: FigureKey; kind: "count" | "average" | "share" }[] = [
   { key: "weeklyTrainingMembers", kind: "average" },

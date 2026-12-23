@@ -4,7 +4,7 @@ const maybeSingle = vi.fn(async () => ({
   data: {
     total_gyms: 2,
     total_members: 40,
-    total_payments_processed: 9000,
+    total_payments_processed: { XAF: 9000, EUR: 12 },
     active_gyms: 2,
     suspended_gyms: 0,
     deactivated_gyms: 0,
@@ -27,6 +27,13 @@ const monthly = vi.fn(async () => ({
       member_retention: null,
       gym_retention: 0.5,
       computed_at: "2026-11-05T10:20:00Z",
+      subscription_payments: { XAF: 15000 },
+      money_recorded: { XAF: { cash: 1, mobile_money: 2, bank_transfer: 3 } },
+      refunds: null,
+      active_cities: 1,
+      gyms_without_city: 0,
+      median_days_to_first_visit: null,
+      gyms_without_visit: 2,
     },
   ],
   error: null,
@@ -46,6 +53,29 @@ describe("getPlatformMetrics", () => {
   it("returns staff apart from members, and how many gyms are left out", async () => {
     const { data } = await getPlatformMetrics();
     expect(data).toMatchObject({ totalMembers: 40, totalStaff: 5, excludedGyms: 1 });
+    expect(data?.totalPaymentsProcessed).toEqual({ XAF: 9000, EUR: 12 });
+  });
+});
+
+describe("an older database", () => {
+  it("reads a single-number total as no data", async () => {
+    maybeSingle.mockResolvedValueOnce({ data: { total_payments_processed: 9000 } as never, error: null });
+    expect((await getPlatformMetrics()).data?.totalPaymentsProcessed).toBeNull();
+  });
+
+  it("reads missing columns as null, not NaN", async () => {
+    monthly.mockResolvedValueOnce({ data: [{ month: "2026-11-01" }] as never, error: null });
+    const { data } = await getMonthlyUsage();
+    expect(data?.[0]).toMatchObject({
+      activeGyms: null,
+      subscriptionPayments: null,
+      moneyRecorded: null,
+      refunds: null,
+      activeCities: null,
+      gymsWithoutCity: null,
+      medianDaysToFirstVisit: null,
+      gymsWithoutVisit: null,
+    });
   });
 });
 
@@ -70,6 +100,13 @@ describe("getMonthlyUsage", () => {
       memberRetention: null,
       gymRetention: 0.5,
       computedAt: "2026-11-05T10:20:00Z",
+      subscriptionPayments: { XAF: 15000 },
+      moneyRecorded: { XAF: { cash: 1, mobileMoney: 2, bankTransfer: 3 } },
+      refunds: null,
+      activeCities: 1,
+      gymsWithoutCity: 0,
+      medianDaysToFirstVisit: null,
+      gymsWithoutVisit: 2,
     });
   });
 });

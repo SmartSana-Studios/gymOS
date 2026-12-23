@@ -16,8 +16,11 @@ begin
   select to_jsonb(m) into v from public.platform_metrics() m;
   return v;
 end $$;
+-- total_payments_processed is one total per currency (0200); the rows seeded here are XAF.
+create function pg_temp.figure(p jsonb, p_key text) returns bigint language sql as $$
+  select case when p_key = 'total_payments_processed' then coalesce((p -> p_key ->> 'XAF')::bigint, 0) else (p ->> p_key)::bigint end $$;
 create function pg_temp.delta(p_key text, p_base text default 'pm0') returns bigint language sql as $$
-  select (pg_temp.metrics() ->> p_key)::bigint - (current_setting('gymos_test.' || p_base)::jsonb ->> p_key)::bigint $$;
+  select pg_temp.figure(pg_temp.metrics(), p_key) - pg_temp.figure(current_setting('gymos_test.' || p_base)::jsonb, p_key) $$;
 
 insert into auth.users (id) select pg_temp.u(x) from unnest(array['01','02','03','04','05','06','07','08','09']) x;
 update users set is_super_admin = true where id = pg_temp.u('01');

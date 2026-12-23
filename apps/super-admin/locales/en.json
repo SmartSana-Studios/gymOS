@@ -672,6 +672,22 @@
     }
   },
   "metrics": {
+    "money": {
+      "title": "Money and reach",
+      "explanation": "Subscription payments received are what gyms paid to GymOS, with an annual payment counted whole in its month: this is not monthly recurring revenue. Money recorded for gyms belongs to the gyms and is not GymOS revenue. A payment counts in the month it was started or recorded, and a refund in the month it was recorded, on the gym's own time. Refunds are shown apart and not subtracted. A city counts when a gym there had a member visit in the month.",
+      "summaryNote": "The two figures below are all-time and leave out left-out gyms.",
+      "medianDays": "Median days from gym creation to first check-in",
+      "gymsWithoutVisit": "Gyms with no check-in yet",
+      "figures": {
+        "subscriptionPayments": "Subscription payments received",
+        "cash": "Recorded for gyms: cash",
+        "mobileMoney": "Recorded for gyms: mobile money",
+        "bankTransfer": "Recorded for gyms: bank transfer",
+        "refunds": "Refunds",
+        "activeCities": "Cities with activity",
+        "gymsWithoutCity": "Gyms with visits, city not set"
+      }
+    },
     "usage": {
       "asOf": "Figures as of {{time}} (Douala time). Updated every hour, and within about a minute of a gym being left out or counted again.",
       "notComputed": "Monthly usage has not been computed yet.",
@@ -696,7 +712,8 @@
     "totalStaff": "Total Staff",
     "excludedNote_one": "{{count}} gym is left out of these figures.",
     "excludedNote_other": "{{count}} gyms are left out of these figures.",
-    "totalPayments": "Total Payments",
+    "totalPayments": "Payments recorded for gyms",
+    "totalPaymentsNote": "Not GymOS revenue. Refunds are not deducted.",
     "summary": "Active: {{active}} | Suspended: {{suspended}} | Deactivated: {{deactivated}}",
     "jobFailuresTitle": "Recent Job Failures",
     "jobFailuresJobName": "Job",

@@ -8,6 +8,8 @@ export interface MonthColumn {
   value: number | null;
   /** The value as shown; ignored when `value` is null. */
   valueText: string;
+  /** Fuller form of the value for the tooltip and screen readers; defaults to `valueText`. */
+  valueDescription?: string;
   inProgress?: boolean;
 }
 
@@ -40,7 +42,7 @@ export function MonthColumnChart({
       <div className="mt-3 overflow-x-auto">
         <ol className="flex min-w-[36rem] gap-0.5">
           {columns.map((column) => {
-            const text = column.value === null ? noDataLabel : column.valueText;
+            const text = column.value === null ? noDataLabel : (column.valueDescription ?? column.valueText);
             const description = `${column.fullLabel}: ${text}${column.inProgress ? ` (${inProgressLabel})` : ""}`;
             const height = column.value === null || top <= 0 ? 0 : (column.value / top) * 100;
 
