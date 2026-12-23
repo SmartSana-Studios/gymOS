@@ -8311,3 +8311,132 @@ The Could items of this epic are **not** built in this release. PRD 10.3 item 8 
 - AD-60 says N-08 wording comes "from the same copy store as N-06 and N-07", but no such store exists: the N-07 text is inline in `private.send_class_reminder` (0059:115-121). Story 31.2 resolves it by reading Epic 30's wording store if it is server-readable, else inline with a byte-for-byte test (see the AC).
 - Added assumptions (all tagged in the ACs): a met week while a comeback is open closes it (31.1); the 18:00 to 21:00 catch-up window and the no-send-before-epoch rule (31.2); a held Shield does not suppress the reminder (31.2); the badge `earned_on` is stored and immutable (31.3).
 - Product risk noted, not changed: FR-233 condition (b) as written reminds every opted-in member, including one with no streak, on the day a goal becomes only just reachable (for example a goal of 3 and no visit by Friday). The PRD's own metric (reminder opt-out rate, PRD section 3) is what judges it after release.
+
+## Epic 39: Platform Growth Page (Super Admin)
+
+_Status: DRAFT, 2026-12-23, awaiting owner approval. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 2. The PRD is not yet updated with FR-271 to FR-275. No architecture or UX document change: the page extends SA-05 Platform Metrics._
+
+The super admin sees how GymOS is used month by month, can exclude test gyms, and can export the figures for funders and for product decisions.
+
+**Requirements**
+
+- FR-271: A super admin can mark a gym "left out of metrics". Such a gym counts in no platform figure, past or present.
+- FR-272: Monthly usage for the last 12 months: weekly training members, visits per active member, members added, active gyms.
+- FR-273: Monthly money and reach for the last 12 months: subscription payments received from gyms, money recorded for gyms, cities with activity, time to first check-in.
+- FR-274: The same figures for a single gym.
+- FR-275: CSV export of the monthly figures.
+- NFR-036: Platform figures are aggregate only, readable by super admins only, enforced in the database (no anon execute), with no member name, phone or id in any result. The page loads within 2 s on a test set of 50 gyms and 20,000 members (assumed volume).
+
+**Rules for every story**
+
+- "Member" means a `members` row with role `member`. Staff and GymOS support never count.
+- A visit is a counted (non-voided) attendance record of a member, on its stored gym-local `visit_day`.
+- A week runs Monday to Sunday and belongs to the month of its Monday. Only finished weeks count.
+- The current month is shown and marked "in progress".
+- Money is never summed across currencies, and money recorded for gyms is never labelled as GymOS revenue.
+- Every label is in English and French. Tables only; no chart library is added.
+
+### Story 39.1: Trustworthy Totals and Leaving Test Gyms Out
+
+As a super admin,
+I want to leave test and demo gyms out of the figures and count only real members,
+So that any number I quote holds up.
+
+*FR-271, NFR-036.*
+
+**Acceptance Criteria:**
+
+**Given** the gym detail page
+**When** a super admin turns "Leave out of metrics" on or off
+**Then** `gyms.excluded_from_metrics` (boolean, default false) is saved and the change is audit logged with the actor
+**And** no gym-side user can read a control for it or change it
+
+**Given** a gym left out
+**When** the Platform Metrics page loads
+**Then** its gym, members and payments are in no total
+
+**Given** the existing "total members" card, which today also counts staff and deactivated members
+**When** the page loads
+**Then** it counts only non-deactivated rows with role `member`
+**And** the story records the figure before and after
+
+### Story 39.2: Monthly Usage Trends
+
+As a super admin,
+I want usage month by month,
+So that I can see whether gyms and members are really using GymOS.
+
+*FR-272, NFR-036. Depends on 39.1.*
+
+**Acceptance Criteria:**
+
+**Given** the Platform Metrics page
+**When** a super admin opens it
+**Then** a table shows the last 12 months, newest first, with for each month:
+**And** weekly training members (average, over the month's finished weeks, of distinct members with a visit that week)
+**And** visits per active member (distinct member visit days divided by distinct members with a visit in the month)
+**And** members added (members created in the month, gym-local, so an imported roster shows in the month it was imported)
+**And** active gyms (average weekly number of gyms with at least one visit)
+
+**Given** a month with no finished week or no visit
+**When** it is shown
+**Then** it reads "no data", not zero or an error
+
+**Given** a caller who is not a super admin
+**When** the database function behind the table is called
+**Then** it is refused, and pgTAP proves it for anon, member, owner and support
+
+### Story 39.3: Money and Reach
+
+As a super admin,
+I want revenue and reach next to usage,
+So that I can answer a funder's questions from one page.
+
+*FR-273, NFR-036. Depends on 39.2.*
+
+**Acceptance Criteria:**
+
+**Given** the monthly table
+**When** it loads
+**Then** it shows "subscription payments received" (verified `saas_billing_payments` in the month, so an annual payment appears in the month it was paid; this is not monthly recurring revenue)
+**And** "money recorded for gyms" (verified, non-voided `payments`), split into cash, mobile money and bank transfer, with refunds of the month shown separately
+**And** cities with activity (distinct city of gyms with a visit in the month; gyms without a city are counted and shown as "city not set")
+
+**Given** gyms that have had a first check-in
+**When** the page loads
+**Then** it shows the median days from gym creation to first check-in, and how many gyms have none yet
+
+### Story 39.4: One Gym's Trends
+
+As a super admin,
+I want the same figures for one gym,
+So that I can see which gym is growing and which is going quiet.
+
+*FR-274. Depends on 39.3.*
+
+**Acceptance Criteria:**
+
+**Given** a gym's detail page
+**When** it loads
+**Then** it shows the 12-month usage and money figures for that gym only, with the same definitions
+**And** a gym left out of metrics still shows its own figures, with a note that it is left out
+
+**Given** the gym list
+**When** it loads
+**Then** each gym shows the date of its last visit
+
+### Story 39.5: Export for Funders
+
+As a super admin,
+I want to download the figures,
+So that I can put them in a grant file or an investor deck.
+
+*FR-275, NFR-036. Depends on 39.3.*
+
+**Acceptance Criteria:**
+
+**Given** the Platform Metrics page
+**When** a super admin chooses "Export CSV"
+**Then** the file holds the 12 months shown on screen with the same values, one row per month and one column per figure and currency
+**And** the file states the export date, that the current month is in progress and how many gyms are left out
+**And** it holds no gym name, member detail or other personal data
