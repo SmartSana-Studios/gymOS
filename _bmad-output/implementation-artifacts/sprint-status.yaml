@@ -624,12 +624,19 @@ development_status:
   39-4-one-gyms-trends: backlog
   39-5-export-for-funders: backlog
   epic-39-retrospective: optional
+  
   epic-40: backlog
   40-1-renewals-and-lost-members: backlog
   40-2-members-who-stopped-coming: backlog
   40-3-revenue-against-last-month: backlog
   40-4-busy-days-and-hours: backlog
   epic-40-retrospective: optional
+  epic-41: backlog
+  41-1-switch-analytics-on-safely: backlog
+  41-2-follow-the-main-journeys: backlog
+  41-3-count-people-not-devices: backlog # ON HOLD until declared (owner 2026-12-23)
+  41-4-views-that-answer-the-questions: backlog
+  epic-41-retrospective: optional
 
 action_items:
   - epic: 7
@@ -1834,7 +1841,8 @@ action_items:
 # last_updated: 2026-12-23 (ad-hoc, planning: owner approved Epic 39 with changes (charts; staff counted apart from members; only SmartSana gym is a test gym). epics.md updated, PRD 6.42 FR-271..275 and NFR-036 added, epic-39 and 39.1-39.5 added as backlog. Owner said do not build yet.)
 # last_updated: 2026-12-23 (ad-hoc, planning: drafted Epic 40 Gym Insights, stories 40.1-40.4, appended to epics.md as DRAFT awaiting owner approval; not yet in PRD or development_status. Nothing built.)
 # last_updated: 2026-12-23 (ad-hoc, planning: owner approved Epic 40, do not build yet; PRD 6.43 FR-276..279, NFR-037 and backlog entries added. Epic 41 PostHog, stories 41.1-41.4, drafted in epics.md awaiting approval.)
-last_updated: 12-23-2026 00:39
+# last_updated: 2026-12-23 (ad-hoc, planning: owner approved Epic 41 but will declare nothing for now, so 41.3 is on hold; PRD 6.44 FR-280..283, NFR-038 and backlog entries added. Nothing built.)
+last_updated: 12-23-2026 00:43
 # last_updated: 2026-10-16 (retro: epic-22-retrospective optional -> done. Verdict accepted-with-open-items (declared criteria); 16 action items added (items 1-4 block enabling super_admin_aal2: gate all Super Admin Server Actions, refuse Add admin while flag on (option A), close concurrent-removal and hook-error deferrals, run browser checklist). Decisions: option A for post-go-live admins, billing.saas_pay exempt for suspended only. Doc: epic-22-retro-2026-10-16.md. 3 review lenses via bmad-review, findings re-checked against source. No code changes.)
 # last_updated: 2026-10-16 (ad-hoc, non-story: wrote _bmad-output/implementation-artifacts/epic-22-browser-qa-checklist.md, 33-step manual browser QA checklist for Epic 22 (22-5 /security, 22-6 /auth/mfa, 22-7 session expiry, step-up, lockout) ahead of the retrospective; not yet run. No code changes.)
 # last_updated: 2026-10-15 (code-review: 22-4 review -> done -- 1 decision (gate the edge initiate authorization in CI) resolved as patch + 2 patches applied: deno test stage added to scripts/ci-local.sh and ci.yml (3 baseline Deno failures were stale tests: platform env lacked TARAMONEY_API_KEY, link-fallback fixtures used non-uuid ids; 80/80 pass), permission_denied mapping tests for dashboard payments/billing and mobile initiate, pgTAP count corrected to 26. 2 deferred (coach role on registration-fee audit read unverified, cleanup writers without authorizeAction), 12 rejected.)

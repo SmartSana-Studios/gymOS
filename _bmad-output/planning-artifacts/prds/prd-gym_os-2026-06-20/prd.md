@@ -1238,6 +1238,15 @@ For Manager, Supervisor and Owner. Staff are never counted as members.
 
 Definitions and acceptance criteria: `epics.md`, Epic 40.
 
+### 6.44 Product Analytics (added 2026-12-23)
+
+- FR-280: Analytics runs in production on the mobile app and the owner dashboard.
+- FR-281: Events cover the main member and staff journeys.
+- FR-282 (on hold until it is declared in the privacy policy and store answers): people using the apps can be counted, not only devices, without sending who they are.
+- FR-283: Saved views answer the product questions, leaving out SmartSana gym.
+
+Definitions and acceptance criteria: `epics.md`, Epic 41.
+
 ## 7. Non-Functional Requirements
 
 ### 7.1 Performance
@@ -1339,6 +1348,8 @@ Definitions and acceptance criteria: `epics.md`, Epic 40.
 **NFR-036** — Platform figures are aggregate only, readable by super admins only and enforced in the database, with no member name, phone or id in any result; the growth page loads within 2 s with 50 gyms and 20,000 members (assumed volume).
 
 **NFR-037** — A gym sees only its own insight figures, enforced in the database; the Insights page loads within 2 s at the tier's member cap.
+
+**NFR-038** — No name, phone, email, photo, measurement, note text or record id is sent in any analytics event; no session recording and no click or touch autocapture.
 
 ## 8. Out of Scope
 
