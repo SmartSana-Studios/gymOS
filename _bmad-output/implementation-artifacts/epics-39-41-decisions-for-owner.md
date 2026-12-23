@@ -76,4 +76,5 @@ Order: 39, 40, 41. One release for all three.
 - Platform Metrics is in tabs (Monthly usage, Money and reach, Job failures when there are any), as the owner asked.
 - A gym's Trends tab is split into Monthly usage and Money, as the owner asked.
 - Platform Metrics exports both CSV and Excel (owner's choice). The French CSV uses `;` and decimal commas, so it needs a French-configured Excel; the Excel file reads correctly anywhere. New dependency: write-excel-file.
+- The gym dashboard Insights page is in four tabs, as the owner asked.
 - Already on master: with two-step sign-in off for super admins, the whole gym detail page showed "Something went wrong" because the Support data is refused. Now only the Support tab is affected, and it says Support is switched off.

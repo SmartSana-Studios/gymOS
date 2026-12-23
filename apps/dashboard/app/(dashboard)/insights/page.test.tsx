@@ -33,6 +33,17 @@ vi.mock("@/services/insights", () => ({
   getLostMembers: (args: unknown) => getLostMembers(args),
 }));
 
+// The tabs have their own tests; here every section is on screen, so the page's composition can be checked at once.
+vi.mock("@/components/shared/SectionTabs", () => ({
+  SectionTabs: ({ tabs }: { tabs: { key: string; content: ReactElement }[] }) => (
+    <>
+      {tabs.map((tab) => (
+        <div key={tab.key}>{tab.content}</div>
+      ))}
+    </>
+  ),
+}));
+
 const listProps = vi.fn();
 vi.mock("./components/LostMembersList", () => ({
   LostMembersList: (props: Record<string, unknown>) => {

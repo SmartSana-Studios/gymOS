@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { parsePage, parsePageSize } from "@gymos/types";
 
+import { SectionTabs } from "@/components/shared/SectionTabs";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
 import { getAbsentGuests, getAbsentMembers, getBusyTimes, getLostMembers, getRenewalMonths, getRevenueMonths } from "@/services/insights";
@@ -22,6 +23,7 @@ const LIST_PAGE_SIZE = 25;
 const MAX_PAGE = 1_000_000;
 
 type SearchParams = {
+  tab?: string;
   month?: string;
   page?: string;
   size?: string;
@@ -32,7 +34,7 @@ type SearchParams = {
   weeks?: string;
 };
 
-/** Stories 40.1 to 40.4: Insights. The chosen month, each list's page and the busy-times period live in the URL. */
+/** Stories 40.1 to 40.4: Insights, one tab per subject. The chosen tab, the chosen month, each list's page and the busy-times period live in the URL. */
 export default function InsightsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <Suspense fallback={<InsightsLoading />}>
@@ -132,47 +134,73 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t("insights.title")}</h1>
 
-      {revenue.data ? (
-        <RevenueSection rows={revenue.data} locale={locale} t={t} />
-      ) : (
-        <p className="text-sm text-destructive">{t("insights.revenue.unavailable")}</p>
-      )}
+      <SectionTabs
+        param="tab"
+        tabs={[
+          {
+            key: "revenue",
+            label: t("insights.revenue.title"),
+            content: revenue.data ? (
+              <RevenueSection rows={revenue.data} locale={locale} t={t} />
+            ) : (
+              <p className="text-sm text-destructive">{t("insights.revenue.unavailable")}</p>
+            ),
+          },
+          {
+            key: "renewals",
+            label: t("insights.renewals.title"),
+            content: (
+              <div className="flex flex-col gap-6">
+                {months.data ? (
+                  <RenewalsSection months={months.data} locale={locale} t={t} />
+                ) : (
+                  <p className="text-sm text-destructive">{t("insights.renewalsUnavailable")}</p>
+                )}
 
-      {months.data ? (
-        <RenewalsSection months={months.data} locale={locale} t={t} />
-      ) : (
-        <p className="text-sm text-destructive">{t("insights.renewalsUnavailable")}</p>
-      )}
+                {months.data && lost.data && selected ? (
+                  <LostMembersList
+                    months={months.data.map((m) => m.month)}
+                    month={selected}
+                    noData={months.data.find((m) => m.month === selected)?.expired === null}
+                    rows={lost.data.rows}
+                    total={lost.data.total}
+                    page={page}
+                    pageSize={pageSize}
+                  />
+                ) : (
+                  <p className="text-sm text-destructive">{t("insights.lost.unavailable")}</p>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: "absent",
+            label: t("insights.absent.members.title"),
+            content: (
+              <div className="flex flex-col gap-6">
+                <p className="text-sm text-muted-foreground">{t("insights.absent.visitsNote")}</p>
 
-      {months.data && lost.data && selected ? (
-        <LostMembersList
-          months={months.data.map((m) => m.month)}
-          month={selected}
-          noData={months.data.find((m) => m.month === selected)?.expired === null}
-          rows={lost.data.rows}
-          total={lost.data.total}
-          page={page}
-          pageSize={pageSize}
-        />
-      ) : (
-        <p className="text-sm text-destructive">{t("insights.lost.unavailable")}</p>
-      )}
+                {absent.data ? (
+                  <AbsentList kind="members" rows={absent.data.rows} total={absent.data.total} noCheckIns={absent.data.noCheckIns} {...absentPaging} />
+                ) : (
+                  <p className="text-sm text-destructive">{t("insights.absent.members.unavailable")}</p>
+                )}
 
-      <p className="text-sm text-muted-foreground">{t("insights.absent.visitsNote")}</p>
-
-      {absent.data ? (
-        <AbsentList kind="members" rows={absent.data.rows} total={absent.data.total} noCheckIns={absent.data.noCheckIns} {...absentPaging} />
-      ) : (
-        <p className="text-sm text-destructive">{t("insights.absent.members.unavailable")}</p>
-      )}
-
-      {guests.data ? (
-        <AbsentList kind="guests" rows={guests.data.rows} total={guests.data.total} noCheckIns={absent.data?.noCheckIns} {...guestPaging} />
-      ) : (
-        <p className="text-sm text-destructive">{t("insights.absent.guests.unavailable")}</p>
-      )}
-
-      <BusyTimesSection data={busy.data} asked={weeks} params={params} locale={locale} t={t} />
+                {guests.data ? (
+                  <AbsentList kind="guests" rows={guests.data.rows} total={guests.data.total} noCheckIns={absent.data?.noCheckIns} {...guestPaging} />
+                ) : (
+                  <p className="text-sm text-destructive">{t("insights.absent.guests.unavailable")}</p>
+                )}
+              </div>
+            ),
+          },
+          {
+            key: "busy",
+            label: t("insights.busy.title"),
+            content: <BusyTimesSection data={busy.data} asked={weeks} params={params} locale={locale} t={t} />,
+          },
+        ]}
+      />
     </div>
   );
 }
