@@ -677,6 +677,10 @@
   },
   "metrics": {
     "export": {
+      "excelButton": "Exporter en Excel",
+      "dataSheet": "Chiffres mensuels",
+      "notesSheet": "Notes",
+      "failed": "Le fichier Excel n’a pas pu être créé. Réessayez.",
       "button": "Exporter en CSV",
       "exportedOn": "Exporté le {{date}}",
       "computedAt": "Chiffres calculés le {{time}} (heure de Douala)",

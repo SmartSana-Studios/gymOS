@@ -677,6 +677,10 @@
   },
   "metrics": {
     "export": {
+      "excelButton": "Export Excel",
+      "dataSheet": "Monthly figures",
+      "notesSheet": "Notes",
+      "failed": "The Excel file could not be created. Try again.",
       "button": "Export CSV",
       "exportedOn": "Exported on {{date}}",
       "computedAt": "Figures computed on {{time}} (Douala time)",

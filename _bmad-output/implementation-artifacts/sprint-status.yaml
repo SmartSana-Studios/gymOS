@@ -2755,3 +2755,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (owner QA: Platform Metrics split into tabs; fixed the gym detail page and Support page showing a generic error while two-step sign-in is off, a fault already on master)
 # last_updated: 2026-12-23 (owner QA steps 1-2 ok; Support functions no longer called while switched off, 38 permission-denied log entries came from that)
 # last_updated: 2026-12-23 (owner QA step 3 ok; gym Trends tab split into Monthly usage and Money sub-tabs at the owner's request)
+# last_updated: 2026-12-23 (owner QA step 4: French CSV unreadable on an English-configured Excel; Excel export added beside the CSV with write-excel-file 4.1.23, owner chose both)

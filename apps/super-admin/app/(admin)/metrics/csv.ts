@@ -45,24 +45,20 @@ function doualaStamp(date: Date): { day: string; time: string } {
   return { day: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
 }
 
-/** `months` arrive oldest first and are written newest first, like the page's tables. At least one month is required. */
-export function buildMetricsCsv({
-  months,
-  excludedGyms,
-  exportedAt,
-  locale,
-  t,
-}: {
+export type MetricsTableInput = {
   months: MonthlyUsage[];
   excludedGyms: number;
   exportedAt: Date;
   locale: string;
   t: TFunction;
-}): { filename: string; content: string } {
-  // Excel splits columns on ";" where the decimal mark is a comma, as in French.
-  const french = locale.startsWith("fr");
-  const separator = french ? ";" : ",";
-  const { plain, average, share } = numberFormats(french);
+};
+
+/** A figure and how it is written: counts and money as they are, averages with one decimal, shares as whole percentages. */
+export type MetricsCell = { value: number | null; kind: "plain" | "average" | "share" };
+
+/** What both export files hold. `months` arrive oldest first and are written newest first, like the page's tables. At least
+ * one month is required. */
+export function buildMetricsTable({ months, excludedGyms, exportedAt, t }: Omit<MetricsTableInput, "locale">) {
   const exported = doualaStamp(exportedAt);
   const computed = doualaStamp(new Date(months[0].computedAt));
   const computedAt = `${computed.day} ${computed.time}`;
@@ -91,30 +87,40 @@ export function buildMetricsCsv({
     }),
   ];
 
-  const rows = [...months].reverse().map((m) => [
-    m.inProgress ? textCell(`${m.month.slice(0, 7)} (${t("metrics.usage.inProgress")})`) : m.month.slice(0, 7),
-    ...FIGURES.map(({ key, kind }) => {
-      const value = m[key] ?? null;
-      if (value === null) return "";
-      if (kind === "share") return share(value);
-      return (kind === "average" ? average : plain).format(value);
-    }),
-    ...series.map((s) => {
-      const value = s.value(m);
-      return value === null ? "" : plain.format(value);
-    }),
-  ]);
+  const rows = [...months].reverse().map((m) => ({
+    month: m.inProgress ? `${m.month.slice(0, 7)} (${t("metrics.usage.inProgress")})` : m.month.slice(0, 7),
+    cells: [
+      ...FIGURES.map(({ key, kind }): MetricsCell => ({ value: m[key] ?? null, kind: kind === "share" || kind === "average" ? kind : "plain" })),
+      ...series.map((s): MetricsCell => ({ value: s.value(m), kind: "plain" })),
+    ],
+  }));
+
+  return { filename: `gymos-platform-metrics-${exported.day}`, notes, header, rows };
+}
+
+export function buildMetricsCsv({ locale, ...input }: MetricsTableInput): { filename: string; content: string } {
+  // Excel splits columns on ";" where the decimal mark is a comma, as in French.
+  const french = locale.startsWith("fr");
+  const separator = french ? ";" : ",";
+  const { plain, average, share } = numberFormats(french);
+  const { filename, notes, header, rows } = buildMetricsTable(input);
+
+  const written = ({ value, kind }: MetricsCell) => {
+    if (value === null) return "";
+    if (kind === "share") return share(value);
+    return (kind === "average" ? average : plain).format(value);
+  };
 
   const lines = [
     ...notes.map(textCell),
     "",
     header.map(textCell).join(separator),
     // The month (a date, with a mark on the current one) and the formatted figures cannot be a formula or hold the separator.
-    ...rows.map((row) => row.join(separator)),
+    ...rows.map((row) => [textCell(row.month), ...row.cells.map(written)].join(separator)),
   ];
 
   return {
-    filename: `gymos-platform-metrics-${exported.day}.csv`,
+    filename: `${filename}.csv`,
     // The byte order mark makes Excel read the file as UTF-8, so accents survive.
     content: `\uFEFF${lines.join("\r\n")}\r\n`,
   };
