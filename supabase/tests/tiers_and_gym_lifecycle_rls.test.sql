@@ -259,10 +259,11 @@ select is(
   'platform_metrics() reports the correct total_gyms count (baseline + this test''s one gym)'
 );
 
+-- 0198: the gym's one row is its owner, so it counts as staff and not as a member.
 select is(
   (select total_members from platform_metrics())::int,
-  current_setting('gymos_test.pm_total_members')::int + 1,
-  'platform_metrics() reports the correct total_members count (baseline + this test''s one member)'
+  current_setting('gymos_test.pm_total_members')::int,
+  'platform_metrics() total_members is unmoved -- this test''s one row is an owner, not a member'
 );
 
 select is(

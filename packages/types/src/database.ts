@@ -1031,6 +1031,7 @@ export type Database = {
           country: string
           created_at: string
           default_language: string
+          excluded_from_metrics: boolean
           grace_period_days: number
           gym_token: string
           id: string
@@ -1077,6 +1078,7 @@ export type Database = {
           country?: string
           created_at?: string
           default_language?: string
+          excluded_from_metrics?: boolean
           grace_period_days?: number
           gym_token?: string
           id?: string
@@ -1123,6 +1125,7 @@ export type Database = {
           country?: string
           created_at?: string
           default_language?: string
+          excluded_from_metrics?: boolean
           grace_period_days?: number
           gym_token?: string
           id?: string
@@ -4086,10 +4089,12 @@ export type Database = {
         Returns: {
           active_gyms: number
           deactivated_gyms: number
+          excluded_gyms: number
           suspended_gyms: number
           total_gyms: number
           total_members: number
           total_payments_processed: number
+          total_staff: number
         }[]
       }
       promote_to_super_admin: {
@@ -4184,6 +4189,10 @@ export type Database = {
       set_guest_charging: { Args: { p_enabled: boolean }; Returns: undefined }
       set_gym_category: {
         Args: { p_category: string; p_gym_id: string }
+        Returns: undefined
+      }
+      set_gym_excluded_from_metrics: {
+        Args: { p_excluded: boolean; p_gym_id: string }
         Returns: undefined
       }
       set_gym_location: {

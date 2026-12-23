@@ -16,6 +16,7 @@ vi.mock("../../components/GymLifecycleDialog", () => ({ GymLifecycleDialog: () =
 vi.mock("./ChangeTierDialog", () => ({ ChangeTierDialog: () => null }));
 vi.mock("./CapOverrideEditor", () => ({ CapOverrideEditor: () => null }));
 vi.mock("./GymCategoryEditor", () => ({ GymCategoryEditor: () => null }));
+vi.mock("./GymMetricsExclusion", () => ({ GymMetricsExclusion: () => null }));
 vi.mock("./EscalateAccessDialog", () => ({ EscalateAccessDialog: () => null }));
 vi.mock("./ActiveAccessList", () => ({ ActiveAccessList: () => <div>ACCESS-LIST</div> }));
 vi.mock("./AuditTrailTab", () => ({ AuditTrailTab: () => <div>AUDIT-PANEL</div> }));

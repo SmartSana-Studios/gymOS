@@ -12,6 +12,7 @@ const ACTION_LABEL_KEY: Record<string, string> = {
   gym_reinstated: "gyms.auditTrail.action.gym_reinstated",
   gym_tier_changed: "gyms.auditTrail.action.gym_tier_changed",
   gym_category_changed: "gyms.auditTrail.action.gym_category_changed",
+  gym_metrics_exclusion_changed: "gyms.auditTrail.action.gym_metrics_exclusion_changed",
   gym_renamed: "gyms.auditTrail.action.gym_renamed",
   gym_owner_contact_changed: "gyms.auditTrail.action.gym_owner_contact_changed",
   gym_owner_invitation_resent: "gyms.auditTrail.action.gym_owner_invitation_resent",
@@ -75,6 +76,13 @@ function describeEntry(
           toPrice: Number(m.new_tier_monthly_price ?? 0).toLocaleString(),
         }),
       );
+    }
+  }
+
+  if (entry.actionType === "gym_metrics_exclusion_changed") {
+    const excluded = entry.metadata.new_excluded;
+    if (typeof excluded === "boolean") {
+      parts.push(t(excluded ? "gyms.detail.metrics.leftOut" : "gyms.detail.metrics.counted"));
     }
   }
 

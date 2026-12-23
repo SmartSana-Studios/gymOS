@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Building2, CalendarDays, FileText, Layers, Pencil, Phone, Send, ShieldCheck, Tag, User, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, Building2, CalendarDays, FileText, Layers, Pencil, Phone, Send, ShieldCheck, Tag, User, Users } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
@@ -22,6 +22,7 @@ import { deactivateGym, reinstateGym, suspendGym } from "../../actions";
 import { ChangeTierDialog } from "./ChangeTierDialog";
 import { CapOverrideEditor } from "./CapOverrideEditor";
 import { GymCategoryEditor } from "./GymCategoryEditor";
+import { GymMetricsExclusion } from "./GymMetricsExclusion";
 import { GymNameEditor } from "./GymNameEditor";
 import { OwnerContactDialog } from "./OwnerContactDialog";
 import { ResendInvitationDialog } from "./ResendInvitationDialog";
@@ -225,6 +226,10 @@ export function GymDetailPageClient({
         <div className="grid gap-3 p-6 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard icon={Tag} label={t("gyms.detail.category")}>
             <GymCategoryEditor gym={gym} onSaved={() => router.refresh()} />
+          </InfoCard>
+
+          <InfoCard icon={BarChart3} label={t("gyms.detail.metrics.label")}>
+            <GymMetricsExclusion gym={gym} onSaved={() => router.refresh()} />
           </InfoCard>
 
           <InfoCard icon={CalendarDays} label={t("gyms.detail.created")}>

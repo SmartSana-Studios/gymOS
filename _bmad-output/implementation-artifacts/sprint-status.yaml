@@ -617,8 +617,8 @@ development_status:
   38-8-production-build-store-submission-and-staged-rollout: done
   epic-38-retrospective: done
   
-  epic-39: backlog
-  39-1-trustworthy-totals-and-leaving-test-gyms-out: backlog
+  epic-39: in-progress
+  39-1-trustworthy-totals-and-leaving-test-gyms-out: review
   39-2-monthly-usage-trends: backlog
   39-3-money-and-reach: backlog
   39-4-one-gyms-trends: backlog
@@ -635,7 +635,7 @@ development_status:
   epic-41: backlog
   41-1-switch-analytics-on-safely: backlog
   41-2-follow-the-main-journeys: backlog
-  41-3-count-people-not-devices: backlog # ON HOLD until declared (owner 2026-12-23)
+  41-3-count-people-not-devices: backlog # to be built (owner 2026-12-23); release only with matching declarations
   41-4-views-that-answer-the-questions: backlog
   epic-41-retrospective: optional
 
@@ -2724,3 +2724,5 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (ad-hoc, no story: owner approved adding member and gym retention to Story 39.2 (FR-272) and a PRD 6.42 line that targets are set once the first figures are in. Figures are for the owner and gym owners, to show investors. Epic 40 reopened for discussion, not changed. No story status change)
 # last_updated: 2026-12-23 (ad-hoc, no story: owner approved adding to Epic 40 a list of pay-per-session guests who stopped coming (40.2, FR-277) and a line that visit figures count recorded check-ins only (PRD 6.43). The "contacted on" mark was rejected: no CRM. No story status change)
 # last_updated: 2026-12-23 (ad-hoc, no story: owner said Epic 40 is to be built; "not to be built yet" removed from epics.md. Order proposed: after 39.1 and 39.2. Story statuses unchanged, backlog)
+# last_updated: 2026-12-23 (build 39-1, bmad-build: owner said to build Epics 39-41 in one run without stopping, gap decisions recorded in epics-39-41-decisions-for-owner.md, one QA pass and one release at the end; 41.3 hold lifted for building; spec-39-1 recorded approved under that instruction; 39-1 backlog -> in-progress, epic-39 in-progress)
+# last_updated: 2026-12-23 (build 39-1: migration 0198 (excluded_from_metrics, audited setter, platform_metrics counts members and staff apart), super-admin switch and cards, dashboard audit label; three-layer review, 8 patches, rest rejected with reasons in the spec; 39-1 -> review, full ci-local to run on the commit; the four-layer code review is planned once per epic)

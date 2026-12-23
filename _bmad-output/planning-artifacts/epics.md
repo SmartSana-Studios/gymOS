@@ -8552,7 +8552,7 @@ So that I can plan staff and classes.
 
 ## Epic 41: Product Analytics (PostHog)
 
-_Status: approved by the owner 2026-12-23; not to be built yet. The owner will declare nothing new for now (privacy policy, store answers), so 41.3 is ON HOLD and events stay anonymous. FR-280 to FR-283 are in PRD 6.44. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 1. Extends Story 9.5._
+_Status: approved by the owner 2026-12-23; to be built, including 41.3 (owner, 2026-12-23, later). Release needs a privacy policy and store answers that match what is sent. FR-280 to FR-283 are in PRD 6.44. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 1. Extends Story 9.5._
 
 We can see which parts of the mobile app and owner dashboard are used, and where people give up.
 
@@ -8614,7 +8614,7 @@ As the GymOS owner,
 I want to count how many members use the app,
 So that I can say what share of members open it on days they do not train.
 
-*FR-282, NFR-038. Depends on 41.1. **ON HOLD (2026-12-23):** not to be built or released until the privacy policy and store answers are updated to match.*
+*FR-282, NFR-038. Depends on 41.1. **Hold lifted for building (2026-12-23):** not to be released until the privacy policy and store answers are updated to match.*
 
 **Acceptance Criteria:**
 

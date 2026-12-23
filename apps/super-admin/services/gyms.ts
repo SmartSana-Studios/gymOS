@@ -159,6 +159,8 @@ export interface GymDetail {
   ownerName: string | null;
   ownerPhone: string | null;
   memberCount: number;
+  /** Story 39.1: left out of every platform figure. */
+  excludedFromMetrics: boolean;
 }
 
 /**
@@ -197,7 +199,7 @@ export async function getGymDetail(gymId: string): Promise<{
       supabase
         .from("gyms")
         .select(
-          `id, name, status, category, created_at, tier_id, member_cap_override,
+          `id, name, status, category, created_at, tier_id, member_cap_override, excluded_from_metrics,
            tiers ( name, member_cap ),
            members!members_gym_id_fkey ( name, phone, role )`,
         )
@@ -232,6 +234,7 @@ export async function getGymDetail(gymId: string): Promise<{
       ownerName: owner?.name ?? null,
       ownerPhone: owner?.phone ?? null,
       memberCount: Number(memberCount ?? 0),
+      excludedFromMetrics: gym.excluded_from_metrics,
     },
     error: null,
   };
@@ -887,6 +890,24 @@ export async function setGymCategory(
   const { error } = await supabase.rpc("set_gym_category", {
     p_gym_id: gymId,
     p_category: category,
+  });
+  if (error) {
+    return { error: await mapAndLog(error) };
+  }
+  return { error: null };
+}
+
+/** SA-03 "Platform metrics" switch (Story 39.1). Goes through
+ * set_gym_excluded_from_metrics() (0198), the only write path: the column is
+ * pinned, the RPC writes its own audit row, and an unchanged value is a no-op. */
+export async function setGymExcludedFromMetrics(
+  gymId: string,
+  excluded: boolean,
+): Promise<{ error: AppError | null }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_gym_excluded_from_metrics", {
+    p_gym_id: gymId,
+    p_excluded: excluded,
   });
   if (error) {
     return { error: await mapAndLog(error) };

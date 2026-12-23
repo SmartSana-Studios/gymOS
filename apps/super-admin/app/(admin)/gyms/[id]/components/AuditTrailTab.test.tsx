@@ -17,7 +17,7 @@ const ENTRY = {
   createdAt: "2026-10-15T10:00:00Z",
 } as unknown as AuditTrailEntry;
 
-function renderTab(lng: "en" | "fr") {
+function renderTab(lng: "en" | "fr", entry: AuditTrailEntry = ENTRY) {
   const i18n = createInstance();
   i18n.use(initReactI18next).init({
     lng,
@@ -27,7 +27,7 @@ function renderTab(lng: "en" | "fr") {
   });
   return render(
     <I18nextProvider i18n={i18n}>
-      <AuditTrailTab entries={[ENTRY]} />
+      <AuditTrailTab entries={[entry]} />
     </I18nextProvider>,
   );
 }
@@ -41,6 +41,23 @@ describe("AuditTrailTab gym_category_changed label", () => {
   it("renders the French label", () => {
     renderTab("fr");
     expect(screen.getByText("Catégorie modifiée")).toBeTruthy();
+  });
+});
+
+describe("AuditTrailTab gym_metrics_exclusion_changed", () => {
+  it.each([
+    ["en", true, "Platform metrics setting changed", "Left out"],
+    ["en", false, "Platform metrics setting changed", "Counted"],
+    ["fr", true, "Réglage des statistiques modifié", "Exclue"],
+    ["fr", false, "Réglage des statistiques modifié", "Comptée"],
+  ] as const)("%s, new_excluded %s: label and direction", (lng, excluded, label, direction) => {
+    renderTab(lng, {
+      ...ENTRY,
+      actionType: "gym_metrics_exclusion_changed",
+      metadata: { old_excluded: !excluded, new_excluded: excluded },
+    } as AuditTrailEntry);
+    expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText(direction)).toBeTruthy();
   });
 });
 

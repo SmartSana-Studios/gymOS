@@ -9,6 +9,9 @@ export interface PlatformMetrics {
   activeGyms: number;
   suspendedGyms: number;
   deactivatedGyms: number;
+  totalStaff: number;
+  /** Gyms left out of every figure above (Story 39.1). */
+  excludedGyms: number;
 }
 
 /** SA-05 Platform Metrics. Calls the platform_metrics() SECURITY DEFINER
@@ -39,6 +42,8 @@ export async function getPlatformMetrics(): Promise<{
     active_gyms: number;
     suspended_gyms: number;
     deactivated_gyms: number;
+    total_staff: number;
+    excluded_gyms: number;
   };
 
   return {
@@ -49,6 +54,8 @@ export async function getPlatformMetrics(): Promise<{
       activeGyms: Number(row.active_gyms),
       suspendedGyms: Number(row.suspended_gyms),
       deactivatedGyms: Number(row.deactivated_gyms),
+      totalStaff: Number(row.total_staff),
+      excludedGyms: Number(row.excluded_gyms),
     },
     error: null,
   };

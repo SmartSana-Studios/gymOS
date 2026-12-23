@@ -2136,6 +2136,7 @@
       "memberPlanAssigned": "First plan assigned",
       "guestChargingChanged": "Guest session charging changed",
       "gymCategoryChanged": "Gym category changed",
+      "gymMetricsExclusionChanged": "Platform statistics setting changed",
       "loyaltyProgramChanged": "Loyalty program changed",
       "loyaltyStampEarned": "Loyalty stamp earned",
       "loyaltyRewardGranted": "Free session granted",

@@ -50,6 +50,7 @@ describe("a denied gate stops every gated Server Action before any work", () => 
   add("escalateGymAccess", gyms, "escalateGymAccess", [GYM, { reason: "x" }]);
   add("revokeGymAccess", gyms, "revokeGymAccess", [GYM, ACTOR, { reason: "x" }]);
   add("changeGymCategory", gyms, "changeGymCategory", [GYM, { category: "gym" }]);
+  add("changeGymMetricsExclusion", gyms, "changeGymMetricsExclusion", [GYM, true]);
   add("renameGym", gyms, "renameGym", [GYM, { name: "New Name" }]);
   add("changeOwnerContact", gyms, "changeOwnerContact", [GYM, { email: "x@y.test", reason: "owner asked" }]);
   add("resendOwnerInvitation", gyms, "resendOwnerInvitation", [GYM, { reason: "Owner lost the first message" }]);

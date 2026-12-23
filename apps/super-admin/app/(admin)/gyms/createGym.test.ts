@@ -35,6 +35,9 @@ const logGymCreatedMock = vi.fn<(id: string, meta: Record<string, unknown>) => P
 const setGymCategoryMock = vi.fn<(gymId: string, category: string) => Promise<{ error: unknown }>>(
   async () => ({ error: null }),
 );
+const setGymExcludedMock = vi.fn(
+  async (gymId: string, excluded: boolean): Promise<{ error: { code: string; message: string } | null }> => (void gymId, void excluded, { error: null }),
+);
 const insertGymMock = vi.fn<(input: { country: string; category?: string }) => Promise<typeof insertGymResult>>(
   async () => insertGymResult,
 );
@@ -97,6 +100,7 @@ vi.mock("@/services/gyms", () => ({
   gymNameExists: async () => false,
   insertGym: (input: { country: string; category?: string }) => insertGymMock(input),
   setGymCategory: (gymId: string, category: string) => setGymCategoryMock(gymId, category),
+  setGymExcludedFromMetrics: (gymId: string, excluded: boolean) => setGymExcludedMock(gymId, excluded),
   insertOwnerMember: (input: { userId: string }) => insertOwnerMemberMock(input),
   deleteGym: (id: string) => deleteGymMock(id),
   logGymCreated: (id: string, meta: Record<string, unknown>) => logGymCreatedMock(id, meta),
@@ -129,7 +133,7 @@ vi.mock("@/lib/i18n/get-server-translation", () => ({
 }));
 vi.mock("@/lib/temp-password.mjs", () => ({ generateTempPassword: () => "TempPass123" }));
 
-const { createGym, changeGymCategory } = await import("./actions");
+const { createGym, changeGymCategory, changeGymMetricsExclusion } = await import("./actions");
 
 const VALID = {
   gymName: "Branch Two",
@@ -450,6 +454,30 @@ describe("changeGymCategory", () => {
   it("returns the setter refusal unchanged", async () => {
     setGymCategoryMock.mockResolvedValueOnce({ error: { code: "unknown", message: "refused" } });
     const { error } = await changeGymCategory(GYM_ID, { category: "other" });
+    expect(error).toEqual({ code: "unknown", message: "refused" });
+  });
+});
+
+describe("changeGymMetricsExclusion", () => {
+  const GYM_ID = "00000000-0000-4000-8000-000000000001";
+
+  beforeEach(() => setGymExcludedMock.mockClear());
+
+  it("passes the gym id and value through", async () => {
+    const { error } = await changeGymMetricsExclusion(GYM_ID, true);
+    expect(error).toBeNull();
+    expect(setGymExcludedMock).toHaveBeenCalledWith(GYM_ID, true);
+  });
+
+  it("rejects a malformed gym id and a non-boolean without calling the setter", async () => {
+    expect((await changeGymMetricsExclusion("nope", true)).error?.code).toBe("validation_error");
+    expect((await changeGymMetricsExclusion(GYM_ID, "true")).error?.code).toBe("validation_error");
+    expect(setGymExcludedMock).not.toHaveBeenCalled();
+  });
+
+  it("returns the RPC error unchanged", async () => {
+    setGymExcludedMock.mockResolvedValueOnce({ error: { code: "unknown", message: "refused" } });
+    const { error } = await changeGymMetricsExclusion(GYM_ID, false);
     expect(error).toEqual({ code: "unknown", message: "refused" });
   });
 });

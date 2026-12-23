@@ -2136,6 +2136,7 @@
       "memberPlanAssigned": "Première formule attribuée",
       "guestChargingChanged": "Facturation des invités par séance modifiée",
       "gymCategoryChanged": "Catégorie de la salle modifiée",
+      "gymMetricsExclusionChanged": "Réglage des statistiques de la plateforme modifié",
       "loyaltyProgramChanged": "Programme de fidélité modifié",
       "loyaltyStampEarned": "Tampon de fidélité gagné",
       "loyaltyRewardGranted": "Séance gratuite offerte",
