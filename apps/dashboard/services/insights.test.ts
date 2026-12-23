@@ -5,7 +5,7 @@ const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
 vi.mock("@/services/session", () => ({ mapAndLog: async () => ({ code: "unknown", message: "failed" }) }));
 
-import { getLostMembers, getRenewalMonths } from "./insights";
+import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths } from "./insights";
 
 beforeEach(() => rpc.mockReset());
 
@@ -39,10 +39,31 @@ describe("insights service", () => {
     expect(data?.rows[0]).toEqual({ memberId: "m1", name: "ALICE", phone: null, planName: "MONTHLY", expiryDate: "2026-11-08", cameBack: true });
   });
 
+  it("reads one page of each stopped-coming list", async () => {
+    rpc.mockResolvedValue({
+      data: [{ member_id: "m1", member_name: "ALICE", phone: null, last_visit: null, expiry_date: "2027-01-08", total_count: 30 }],
+      error: null,
+    });
+
+    const { data } = await getAbsentMembers({ page: 2, pageSize: 25 });
+
+    expect(rpc).toHaveBeenCalledWith("gym_absent_members", { p_limit: 25, p_offset: 25 });
+    expect(data).toEqual({ total: 30, rows: [{ memberId: "m1", name: "ALICE", phone: null, lastVisit: null, expiryDate: "2027-01-08" }] });
+
+    rpc.mockResolvedValue({ data: [{ member_id: "g1", member_name: "BOB", phone: null, last_visit: "2026-12-01", total_count: 1 }], error: null });
+    const guests = await getAbsentGuests({ page: 1, pageSize: 10 });
+
+    expect(rpc).toHaveBeenLastCalledWith("gym_absent_guests", { p_limit: 10, p_offset: 0 });
+    expect(guests.data?.rows[0]).toMatchObject({ lastVisit: "2026-12-01", expiryDate: null });
+  });
+
   it("returns the error instead of an empty list", async () => {
     rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
 
     expect((await getRenewalMonths()).data).toBeNull();
     expect((await getLostMembers({ page: 1, pageSize: 25 })).error?.message).toBe("failed");
+    for (const read of [getAbsentMembers, getAbsentGuests]) {
+      expect(await read({ page: 1, pageSize: 25 })).toEqual({ data: null, error: { code: "unknown", message: "failed" } });
+    }
   });
 });

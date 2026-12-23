@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useOptimistic, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useId, useOptimistic, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 
 import { TablePagination } from "@/components/TablePagination";
@@ -30,6 +30,8 @@ export function LostMembersList({
 }) {
   const { t, i18n } = useTranslation();
   const router = useRouter();
+  const headingId = useId();
+  const searchParams = useSearchParams();
   const long = new Intl.DateTimeFormat(i18n.language, { month: "long", year: "numeric", timeZone: "UTC" });
   const day = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeZone: "UTC" });
 
@@ -38,7 +40,11 @@ export function LostMembersList({
   const [shown, setShown] = useOptimistic({ month, page, pageSize });
 
   function show(nextMonth: string, nextPage: number, nextSize: number) {
-    const query = new URLSearchParams({ month: nextMonth.slice(0, 7), page: String(nextPage), size: String(nextSize) });
+    // The other lists' pages stay as they are.
+    const query = new URLSearchParams(searchParams.toString());
+    query.set("month", nextMonth.slice(0, 7));
+    query.set("page", String(nextPage));
+    query.set("size", String(nextSize));
     startTransition(() => {
       setShown({ month: nextMonth, page: nextPage, pageSize: nextSize });
       router.push(`/insights?${query}`, { scroll: false });
@@ -46,9 +52,9 @@ export function LostMembersList({
   }
 
   return (
-    <section className="space-y-4" aria-busy={pending}>
+    <section className="space-y-4" aria-busy={pending} aria-labelledby={headingId}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-lg font-semibold">{t("insights.lost.title")}</h2>
+        <h2 id={headingId} className="text-lg font-semibold">{t("insights.lost.title")}</h2>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <span>{t("insights.renewals.month")}</span>
           <select

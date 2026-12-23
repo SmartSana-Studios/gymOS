@@ -6,7 +6,7 @@
 --   E. step-up (refund, waiver, staff creation) and the staff ceiling
 --   F. revocation leaves support-created staff active and tagged
 begin;
-select plan(169);
+select plan(171);
 
 create or replace function pg_temp.claims(uid text, app_role text, aal text, gym text default null, sid text default null) returns void language plpgsql as $f$
 begin
@@ -383,6 +383,8 @@ select alike(pg_temp.err($$update gyms set member_cap_override = 999 where id = 
 select alike(pg_temp.err($$update gyms set gym_token = 'stolen' where id = '00000000-0000-0000-0000-000000236001'$$), '42501:support_denied%', 'denied: gym token');
 select is(pg_temp.err($$select * from gym_renewal_months()$$), '42501:insights: permission denied', 'denied: Insights renewal figures');
 select is(pg_temp.err($$select * from gym_lost_members()$$), '42501:insights: permission denied', 'denied: Insights lost list');
+select is(pg_temp.err($$select * from gym_absent_members()$$), '42501:insights: permission denied', 'denied: Insights stopped-coming list');
+select is(pg_temp.err($$select * from gym_absent_guests()$$), '42501:insights: permission denied', 'denied: Insights guest list');
 reset role;
 select is((select tier_id || ':' || status || ':' || saas_billing_status || ':' || allow_gymos_support from gyms where id = '00000000-0000-0000-0000-000000236001'),
           '00000000-0000-0000-0000-000000236301:active:active:true', 'the denied updates changed nothing');

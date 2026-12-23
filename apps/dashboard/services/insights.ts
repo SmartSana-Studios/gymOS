@@ -111,3 +111,61 @@ export async function getLostMembers({
     error: null,
   };
 }
+
+// Story 40.2: who stopped coming. The rule lives in the database (0203), behind the same role and gym checks.
+
+export interface AbsentPerson {
+  memberId: string;
+  name: string;
+  phone: string | null;
+  /** YYYY-MM-DD; null when never seen. */
+  lastVisit: string | null;
+  /** YYYY-MM-DD; null for a pay-per-session guest, who has none. */
+  expiryDate: string | null;
+}
+
+interface AbsentRow {
+  member_id: string;
+  member_name: string;
+  phone: string | null;
+  last_visit: string | null;
+  expiry_date?: string;
+  total_count: number;
+}
+
+type AbsentPage = Promise<{ data: { rows: AbsentPerson[]; total: number } | null; error: AppError | null }>;
+
+async function getAbsentPage(
+  fn: "gym_absent_members" | "gym_absent_guests",
+  { page, pageSize }: { page: number; pageSize: number },
+): AbsentPage {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(fn, { p_limit: pageSize, p_offset: (page - 1) * pageSize });
+  if (error) {
+    return { data: null, error: await mapAndLog(error) };
+  }
+  const rows = (data ?? []) as AbsentRow[];
+  return {
+    data: {
+      rows: rows.map((row) => ({
+        memberId: row.member_id,
+        name: row.member_name,
+        phone: row.phone,
+        lastVisit: row.last_visit,
+        expiryDate: row.expiry_date ?? null,
+      })),
+      total: rows[0]?.total_count ?? 0,
+    },
+    error: null,
+  };
+}
+
+/** One page of the paid members who no longer come, longest absent first. */
+export async function getAbsentMembers(args: { page: number; pageSize: number }): AbsentPage {
+  return getAbsentPage("gym_absent_members", args);
+}
+
+/** One page of the pay-per-session guests who stopped coming, longest absent first. */
+export async function getAbsentGuests(args: { page: number; pageSize: number }): AbsentPage {
+  return getAbsentPage("gym_absent_guests", args);
+}

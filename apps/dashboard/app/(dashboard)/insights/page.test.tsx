@@ -20,7 +20,11 @@ vi.mock("@/services/session", () => ({ getDashboardShellContext: () => getDashbo
 
 const getRenewalMonths = vi.fn();
 const getLostMembers = vi.fn();
+const getAbsentMembers = vi.fn();
+const getAbsentGuests = vi.fn();
 vi.mock("@/services/insights", () => ({
+  getAbsentMembers: (args: unknown) => getAbsentMembers(args),
+  getAbsentGuests: (args: unknown) => getAbsentGuests(args),
   getRenewalMonths: () => getRenewalMonths(),
   getLostMembers: (args: unknown) => getLostMembers(args),
 }));
@@ -29,6 +33,14 @@ const listProps = vi.fn();
 vi.mock("./components/LostMembersList", () => ({
   LostMembersList: (props: Record<string, unknown>) => {
     listProps(props);
+    return null;
+  },
+}));
+
+const absentProps = vi.fn();
+vi.mock("./components/AbsentList", () => ({
+  AbsentList: (props: Record<string, unknown>) => {
+    absentProps(props);
     return null;
   },
 }));
@@ -55,6 +67,9 @@ const month = (m: string, figures: Partial<Record<"expired" | "renewed" | "lost"
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   listProps.mockReset();
+  absentProps.mockReset();
+  getAbsentMembers.mockReset().mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
+  getAbsentGuests.mockReset().mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
   redirect.mockClear();
   getDashboardShellContext.mockReset().mockResolvedValue({ data: { role: "manager" }, error: null });
   getRenewalMonths.mockReset().mockResolvedValue({
@@ -87,6 +102,8 @@ describe("insights page", () => {
     expect(screen.queryByRole("table")).toBeNull();
     expect(getRenewalMonths).not.toHaveBeenCalled();
     expect(getLostMembers).not.toHaveBeenCalled();
+    expect(getAbsentMembers).not.toHaveBeenCalled();
+    expect(getAbsentGuests).not.toHaveBeenCalled();
   });
 
   it("without a month, leaves the choice to the database and labels the latest month with a lost member", async () => {
@@ -105,7 +122,13 @@ describe("insights page", () => {
   });
 
   it("goes back to the default for a month outside the twelve shown", async () => {
-    await expect(renderPage({ month: "2019-01" })).rejects.toThrow("redirect:/insights");
+    await expect(renderPage({ month: "2019-01" })).rejects.toThrow(/^redirect:\/insights$/);
+  });
+
+  it("keeps the other lists' pages when it drops an unknown month", async () => {
+    await expect(
+      renderPage({ month: "2019-01", page: "2", size: "10", absentPage: "3", absentSize: "50", guestPage: "2", guestSize: "5" }),
+    ).rejects.toThrow("redirect:/insights?absentPage=3&absentSize=50&guestPage=2&guestSize=5");
   });
 
   it("goes back to the first page from a page past the end", async () => {
@@ -137,6 +160,31 @@ describe("insights page", () => {
       "November 2026: 1",
       "December 2026: 0 (insights.provisional)",
     ]);
+  });
+
+  it("shows both stopped-coming lists, each with its own page from the URL", async () => {
+    getAbsentMembers.mockResolvedValue({ data: { rows: [{ memberId: "m1" }], total: 40 }, error: null });
+    await renderPage({ absentPage: "2", absentSize: "10" });
+
+    expect(getAbsentMembers).toHaveBeenCalledWith({ page: 2, pageSize: 10 });
+    expect(getAbsentGuests).toHaveBeenCalledWith({ page: 1, pageSize: 25 });
+    expect(absentProps).toHaveBeenCalledWith(expect.objectContaining({ kind: "members", total: 40, page: 2, pageSize: 10 }));
+    expect(absentProps).toHaveBeenCalledWith(expect.objectContaining({ kind: "guests", total: 0, page: 1 }));
+    expect(screen.getByText("insights.absent.visitsNote")).toBeInTheDocument();
+  });
+
+  it("restarts only the list whose page is past the end", async () => {
+    await expect(renderPage({ month: "2026-11", guestPage: "9", guestSize: "10", absentSize: "50" })).rejects.toThrow(
+      "redirect:/insights?month=2026-11&guestSize=10&absentSize=50",
+    );
+  });
+
+  it("says so when one stopped-coming list cannot be read", async () => {
+    getAbsentGuests.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await renderPage();
+
+    expect(screen.getByText("insights.absent.guests.unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("insights.absent.members.unavailable")).toBeNull();
   });
 
   it("says so when the figures cannot be read, rather than showing zeros", async () => {

@@ -4,7 +4,8 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+let search = "";
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }), useSearchParams: () => new URLSearchParams(search) }));
 vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
@@ -28,6 +29,12 @@ describe("LostMembersList", () => {
     expect(screen.getAllByRole("row")[1]?.textContent).toBe("ALICE+237680000001MONTHLYNov 8, 2026");
   });
 
+  it("names the section by its heading", () => {
+    render(<LostMembersList {...base} total={0} rows={[]} />);
+
+    expect(screen.getByRole("region", { name: "insights.lost.title" })).toBeInTheDocument();
+  });
+
   it("marks a member who came back", () => {
     render(<LostMembersList {...base} total={1} rows={[{ ...row, cameBack: true }]} />);
 
@@ -49,6 +56,15 @@ describe("LostMembersList", () => {
     expect(push).toHaveBeenLastCalledWith("/insights?month=2026-11&page=2&size=25", { scroll: false });
     await user.selectOptions(screen.getByRole("combobox", { name: "pagination.rowsPerPage" }), "50");
     expect(push).toHaveBeenLastCalledWith("/insights?month=2026-11&page=1&size=50", { scroll: false });
+  });
+
+  it("keeps the other lists' pages in the URL", async () => {
+    search = "absentPage=2&absentSize=10&page=1";
+    render(<LostMembersList {...base} total={60} rows={[row]} />);
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "pagination.next" }));
+    expect(push).toHaveBeenLastCalledWith("/insights?absentPage=2&absentSize=10&page=2&month=2026-11&size=25", { scroll: false });
+    search = "";
   });
 
   it("offers the months newest first and opens the chosen one from its first page", async () => {

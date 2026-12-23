@@ -2444,6 +2444,23 @@
       "empty": "No lost members in this month.",
       "cameBack": "Came back",
       "unavailable": "The list of lost members is unavailable right now."
+    },
+    "absent": {
+      "visitsNote": "Visit figures count recorded check-ins only.",
+      "lastVisit": "Last visit",
+      "never": "Never",
+      "members": {
+        "title": "Stopped coming",
+        "explanation": "Members with a live monthly or coach-inclusive membership, held without a break for at least {{days}} days, and no visit for {{days}} days or more. Class-only and pay-per-session memberships are not included. Longest absent first.",
+        "empty": "No paying member has stopped coming.",
+        "unavailable": "The list of members who stopped coming is unavailable right now."
+      },
+      "guests": {
+        "title": "Guests who stopped coming",
+        "explanation": "Pay-per-session members who came on at least {{guestVisits}} days in the last {{windowDays}} days, and have not come for {{days}} days or more. Anyone with a live membership, class-only included, is not a guest. Longest absent first.",
+        "empty": "No guest has stopped coming.",
+        "unavailable": "The list of guests who stopped coming is unavailable right now."
+      }
     }
   }
 }

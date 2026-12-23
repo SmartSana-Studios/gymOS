@@ -698,6 +698,27 @@ export type Database = {
           },
         ]
       }
+      gym_absent_guests: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          last_visit: string | null
+          member_id: string
+          member_name: string
+          phone: string | null
+          total_count: number
+        }[]
+      }
+      gym_absent_members: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          expiry_date: string
+          last_visit: string | null
+          member_id: string
+          member_name: string
+          phone: string | null
+          total_count: number
+        }[]
+      }
       gym_data_escalations: {
         Row: {
           actor_id: string

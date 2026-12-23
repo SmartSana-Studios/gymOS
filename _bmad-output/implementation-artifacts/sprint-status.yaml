@@ -627,8 +627,8 @@ development_status:
   
   epic-40: in-progress
   40-1-renewals-and-lost-members: review
-  40-2-members-who-stopped-coming: in-progress
-  40-3-revenue-against-last-month: backlog
+  40-2-members-who-stopped-coming: review
+  40-3-revenue-against-last-month: in-progress
   40-4-busy-days-and-hours: backlog
   epic-40-retrospective: optional
   
@@ -2734,3 +2734,5 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (build 39-5: CSV export on Platform Metrics, three-layer review patched; 39-5 -> review; epic/39 stacked (39-1..39-5), full ci-local to run on its head; nothing pushed)
 # last_updated: 2026-12-23 (epic 39 gate on dd3d9a92: static, deno, unit, layout, e2e (64 passed) green; pgtap failed once on support-assignments-race (known load-sensitive, passes 3/3 alone), stage rerun green; no merge stamp (two runs); 39-1..39-5 done, epic-39 done; epic/40 cut from epic/39; nothing pushed)
 # last_updated: 2026-12-23 (build 40-1: migration 0202 (renewal months and lost members), dashboard Insights page, three-layer review patched incl. came-back mark and phone chart fix in both apps; 40-1 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 40-2: migration 0203 (members and guests who stopped coming), two lists on the Insights page, pgTAP, Vitest; no separate review pass yet, nothing committed or pushed)
+# last_updated: 2026-12-23 (build 40-2: migration 0203 (stopped coming and guests), two lists on Insights, three-layer review patched (renewal no longer hides an absent member); 40-2 -> review, stacked for the epic ci-local)

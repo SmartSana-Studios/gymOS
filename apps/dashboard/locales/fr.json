@@ -2444,6 +2444,23 @@
       "empty": "Aucun membre perdu pour ce mois.",
       "cameBack": "Revenu",
       "unavailable": "La liste des membres perdus est indisponible pour le moment."
+    },
+    "absent": {
+      "visitsNote": "Les chiffres de visite ne comptent que les entrées enregistrées.",
+      "lastVisit": "Dernière visite",
+      "never": "Jamais",
+      "members": {
+        "title": "Ne viennent plus",
+        "explanation": "Membres ayant un abonnement mensuel ou avec coach en cours, détenu sans interruption depuis au moins {{days}} jours, et aucune visite depuis {{days}} jours ou plus. Les abonnements cours uniquement et le paiement à la séance ne sont pas inclus. Les absences les plus longues d’abord.",
+        "empty": "Aucun membre abonné n’a cessé de venir.",
+        "unavailable": "La liste des membres qui ne viennent plus est indisponible pour le moment."
+      },
+      "guests": {
+        "title": "Invités qui ne viennent plus",
+        "explanation": "Membres à la séance venus au moins {{guestVisits}} jours différents sur les {{windowDays}} derniers jours, et pas revenus depuis {{days}} jours ou plus. Toute personne ayant un abonnement en cours, cours uniquement compris, n’est pas un invité. Les absences les plus longues d’abord.",
+        "empty": "Aucun invité n’a cessé de venir.",
+        "unavailable": "La liste des invités qui ne viennent plus est indisponible pour le moment."
+      }
     }
   }
 }

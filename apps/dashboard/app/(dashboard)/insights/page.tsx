@@ -5,8 +5,9 @@ import { parsePage, parsePageSize } from "@gymos/types";
 
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
-import { getLostMembers, getRenewalMonths } from "@/services/insights";
+import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths } from "@/services/insights";
 import { getDashboardShellContext, type MemberRole } from "@/services/session";
+import { AbsentList } from "./components/AbsentList";
 import { LostMembersList } from "./components/LostMembersList";
 import { RenewalsSection } from "./components/RenewalsSection";
 import InsightsLoading from "./loading";
@@ -14,13 +15,21 @@ import InsightsLoading from "./loading";
 // The gym-health cards' set, as an explicit allowlist: a future role does not inherit it.
 const ALLOWED_ROLES: readonly MemberRole[] = ["manager", "supervisor", "owner"];
 
-const LOST_PAGE_SIZE = 25;
+const LIST_PAGE_SIZE = 25;
 // Past any real list, and small enough that the database offset (an integer) cannot overflow.
 const MAX_PAGE = 1_000_000;
 
-type SearchParams = { month?: string; page?: string; size?: string };
+type SearchParams = {
+  month?: string;
+  page?: string;
+  size?: string;
+  absentPage?: string;
+  absentSize?: string;
+  guestPage?: string;
+  guestSize?: string;
+};
 
-/** Story 40.1: Insights. The chosen month and page of the lost list live in the URL. */
+/** Stories 40.1 and 40.2: Insights. The chosen month, and each list's page, live in the URL. */
 export default function InsightsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <Suspense fallback={<InsightsLoading />}>
@@ -44,10 +53,20 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
   }
 
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(params.month ?? "") ? `${params.month}-01` : undefined;
-  const page = Math.min(parsePage(params.page), MAX_PAGE);
-  const pageSize = parsePageSize(params.size, LOST_PAGE_SIZE);
+  const paging = (rawPage?: string, rawSize?: string) => ({
+    page: Math.min(parsePage(rawPage), MAX_PAGE),
+    pageSize: parsePageSize(rawSize, LIST_PAGE_SIZE),
+  });
+  const { page, pageSize } = paging(params.page, params.size);
+  const absentPaging = paging(params.absentPage, params.absentSize);
+  const guestPaging = paging(params.guestPage, params.guestSize);
 
-  const [months, lost] = await Promise.all([getRenewalMonths(), getLostMembers({ month, page, pageSize })]);
+  const [months, lost, absent, guests] = await Promise.all([
+    getRenewalMonths(),
+    getLostMembers({ month, page, pageSize }),
+    getAbsentMembers(absentPaging),
+    getAbsentGuests(guestPaging),
+  ]);
 
   if (months.error || !months.data) {
     console.error(`InsightsData: getRenewalMonths failed -- ${months.error?.message ?? "no data returned"}`);
@@ -56,14 +75,35 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
     console.error(`InsightsData: getLostMembers failed -- ${lost.error?.message ?? "no data returned"}`);
   }
 
-  // A month outside the 12 shown (a typed or stale link) falls back to the default.
-  if (month && months.data && !months.data.some((m) => m.month === month)) {
-    redirect("/insights");
+  if (absent.error || !absent.data) {
+    console.error(`InsightsData: getAbsentMembers failed -- ${absent.error?.message ?? "no data returned"}`);
+  }
+  if (guests.error || !guests.data) {
+    console.error(`InsightsData: getAbsentGuests failed -- ${guests.error?.message ?? "no data returned"}`);
   }
 
-  // A page past the end (stale link, shrunk list) has no rows to carry the total: start again from the first.
-  if (page > 1 && lost.data?.rows.length === 0) {
-    const query = new URLSearchParams({ ...(month && { month: month.slice(0, 7) }), size: String(pageSize) });
+  // A month outside the 12 shown (a typed or stale link) falls back to the default.
+  if (month && months.data && !months.data.some((m) => m.month === month)) {
+    const others = new URLSearchParams(params);
+    for (const key of ["month", "page", "size"]) others.delete(key);
+    redirect(others.size > 0 ? `/insights?${others}` : "/insights");
+  }
+
+  // A page past the end (stale link, shrunk list) has no rows to carry the total: start that list again from the first.
+  const pastEnd = (
+    [
+      ["page", "size", page, pageSize, lost.data],
+      ["absentPage", "absentSize", absentPaging.page, absentPaging.pageSize, absent.data],
+      ["guestPage", "guestSize", guestPaging.page, guestPaging.pageSize, guests.data],
+    ] as const
+  ).filter(([, , listPage, , data]) => listPage > 1 && data?.rows.length === 0);
+  if (pastEnd.length > 0) {
+    const query = new URLSearchParams(params);
+    if (!month) query.delete("month");
+    for (const [pageKey, sizeKey, , listSize] of pastEnd) {
+      query.delete(pageKey);
+      query.set(sizeKey, String(listSize));
+    }
     redirect(`/insights?${query}`);
   }
 
@@ -95,6 +135,20 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
         />
       ) : (
         <p className="text-sm text-destructive">{t("insights.lost.unavailable")}</p>
+      )}
+
+      <p className="text-sm text-muted-foreground">{t("insights.absent.visitsNote")}</p>
+
+      {absent.data ? (
+        <AbsentList kind="members" rows={absent.data.rows} total={absent.data.total} {...absentPaging} />
+      ) : (
+        <p className="text-sm text-destructive">{t("insights.absent.members.unavailable")}</p>
+      )}
+
+      {guests.data ? (
+        <AbsentList kind="guests" rows={guests.data.rows} total={guests.data.total} {...guestPaging} />
+      ) : (
+        <p className="text-sm text-destructive">{t("insights.absent.guests.unavailable")}</p>
       )}
     </div>
   );

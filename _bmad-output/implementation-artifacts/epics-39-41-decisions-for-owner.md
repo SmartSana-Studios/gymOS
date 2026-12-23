@@ -30,6 +30,9 @@ Order: 39, 40, 41. One release for all three.
 | 22 | 40.1 | The month still running | Always marked provisional | More expiries can still come |
 | 23 | 40.1 | A lost member who came back later | Stays in that month's count, marked "Came back" | So nobody phones a current member |
 | 24 | 40.1 | A renewal recorded late but backdated to the old expiry | Counts as renewed | It follows the start date; say if the recording date should decide |
+| 25 | 40.2 | "A membership that started 14 days ago": each renewal would hide an absent member for 14 days | Count from the start of the unbroken run of memberships | The list exists to catch these members before they leave |
+| 26 | 40.2 | Two check-ins on one day for a guest | Count as one visit | A visit is a day, as elsewhere |
+| 27 | 40.2 | Where do never-visited members sort? | By how long since the membership started, among the others | "Longest absent first" |
 
 ## To do at or after release
 
