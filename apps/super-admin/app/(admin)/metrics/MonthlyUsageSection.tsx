@@ -2,27 +2,7 @@ import type { TFunction } from "i18next";
 
 import { MonthColumnChart } from "@/components/MonthColumnChart";
 import type { GymMonth, MonthlyUsage } from "@/services/metrics";
-
-type FigureKey = keyof Pick<
-  MonthlyUsage,
-  | "weeklyTrainingMembers"
-  | "activeGyms"
-  | "visitsPerActiveMember"
-  | "membersAdded"
-  | "staffAdded"
-  | "memberRetention"
-  | "gymRetention"
->;
-
-const FIGURES: { key: FigureKey; kind: "count" | "average" | "share" }[] = [
-  { key: "weeklyTrainingMembers", kind: "average" },
-  { key: "activeGyms", kind: "average" },
-  { key: "visitsPerActiveMember", kind: "average" },
-  { key: "membersAdded", kind: "count" },
-  { key: "staffAdded", kind: "count" },
-  { key: "memberRetention", kind: "share" },
-  { key: "gymRetention", kind: "share" },
-];
+import { FIGURES } from "./figures";
 
 /** Story 39.2: one chart per figure (oldest to newest), then the values (newest first).
  * `months` arrive oldest first. With `singleGym` (Story 39.4) the platform-only figures and the stored-figures

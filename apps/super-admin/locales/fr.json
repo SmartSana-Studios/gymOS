@@ -675,6 +675,16 @@
     }
   },
   "metrics": {
+    "export": {
+      "button": "Exporter en CSV",
+      "exportedOn": "Exporté le {{date}}",
+      "computedAt": "Chiffres calculés le {{time}} (heure de Douala)",
+      "inProgress": "{{month}} était le mois en cours, pas encore terminé, au moment du calcul des chiffres",
+      "excluded_one": "{{count}} salle était exclue au moment de cet export ; les chiffres mensuels sont ceux calculés le {{time}}",
+      "excluded_other": "{{count}} salles étaient exclues au moment de cet export ; les chiffres mensuels sont ceux calculés le {{time}}",
+      "refunds": "Remboursements enregistrés pour les salles",
+      "emptyCell": "Une cellule vide signifie qu'il n'y a pas de données"
+    },
     "gym": {
       "computedNote": "Ces chiffres sont calculés à l'ouverture de cet onglet.",
       "moneyTitle": "Argent",

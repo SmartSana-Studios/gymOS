@@ -1,24 +1,7 @@
 import type { TFunction } from "i18next";
 
 import { MonthColumnChart } from "@/components/MonthColumnChart";
-import type { GymMonth, MonthlyUsage } from "@/services/metrics";
-
-type Month = GymMonth & Partial<MonthlyUsage>;
-
-interface Series {
-  id: string;
-  title: string;
-  /** Set on money series: every amount names its currency. */
-  currency?: string;
-  value: (month: Month) => number | null;
-}
-
-/** The currencies a money figure has, across the months. None at all gives one unnamed series that reads "no data",
- * so no currency is invented. */
-function currencies(months: Month[], figure: (m: Month) => object | null): (string | undefined)[] {
-  const found = [...new Set(months.flatMap((m) => Object.keys(figure(m) ?? {})))].sort();
-  return found.length > 0 ? found : [undefined];
-}
+import { moneyReachSeries, type Month } from "./figures";
 
 /** Story 39.3: money per currency and cities, month by month, plus the time to first check-in. `months` arrive oldest first.
  * With `singleGym` (Story 39.4) only the money is shown, in one gym's words. */
@@ -49,37 +32,7 @@ export function MoneyReachSection({
       )
     : null;
 
-  const money = (
-    key: string,
-    currency: string | undefined,
-    value: (m: Month, currency: string) => number | undefined,
-  ): Series => {
-    const name = t(`metrics.${singleGym ? "gym" : "money"}.figures.${key}`);
-    return {
-      id: `${key}-${currency ?? ""}`,
-      title: currency ? `${name} (${currency})` : name,
-      currency,
-      value: (m) => (currency ? (value(m, currency) ?? null) : null),
-    };
-  };
-  const count = (key: "activeCities" | "gymsWithoutCity"): Series => ({
-    id: key,
-    title: t(`metrics.money.figures.${key}`),
-    value: (m) => m[key] ?? null,
-  });
-
-  const series: Series[] = [
-    ...currencies(months, (m) => m.subscriptionPayments).map((c) =>
-      money("subscriptionPayments", c, (m, cur) => m.subscriptionPayments?.[cur]),
-    ),
-    ...currencies(months, (m) => m.moneyRecorded).flatMap((c) =>
-      (["cash", "mobileMoney", "bankTransfer"] as const).map((method) =>
-        money(method, c, (m, cur) => m.moneyRecorded?.[cur]?.[method]),
-      ),
-    ),
-    ...currencies(months, (m) => m.refunds).map((c) => money("refunds", c, (m, cur) => m.refunds?.[cur])),
-    ...(singleGym ? [] : [count("activeCities"), count("gymsWithoutCity")]),
-  ];
+  const series = moneyReachSeries(months, t, singleGym);
 
   const { medianDaysToFirstVisit = null, gymsWithoutVisit = null } = months[0];
 

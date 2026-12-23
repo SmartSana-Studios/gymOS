@@ -22,6 +22,8 @@ Order: 39, 40, 41. One release for all three.
 | 14 | 39.3 | No "paid at" date exists on a subscription payment | Count it in the month it was started | Differs only for a payment confirmed after a month end |
 | 15 | 39.4 | Which platform figures make sense for one gym | Usage (without active gyms and gym retention), money, refunds, days to first check-in; no city figures | The rest only describe several gyms |
 | 16 | 39.4 | A gym that goes quiet shows "No data" for a month with no visits, not 0 | Keep the story's rule | Say if a gym's own page should show 0 instead; the same applies to the month a gym joins (see 10) |
+| 17 | 39.5 | French Excel reads a decimal point as text or a date | French export uses `;` and a decimal comma; English uses `,` and a point | The file must open correctly |
+| 18 | 39.5 | Are the all-time figures and total cards exported? | No, only the 12 months | The story asks for the months; say if funders should get totals |
 
 ## To do at or after release
 
@@ -30,3 +32,4 @@ Order: 39, 40, 41. One release for all three.
 - 39.1: apply migration 0198 before deploying the super-admin app (gym detail breaks otherwise).
 - 39.3: apply migrations 0198-0200 before deploying the super-admin app (the old app shows "XAF NaN" on the payments card until the new one is live).
 - 39.4: apply 0201 before deploying the super-admin app.
+- 39.5: at QA, open an English and a French export in Excel (month column, decimals, separator).

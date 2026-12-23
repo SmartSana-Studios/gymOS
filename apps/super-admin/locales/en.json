@@ -675,6 +675,16 @@
     }
   },
   "metrics": {
+    "export": {
+      "button": "Export CSV",
+      "exportedOn": "Exported on {{date}}",
+      "computedAt": "Figures computed on {{time}} (Douala time)",
+      "inProgress": "{{month}} was the current month, still in progress, when the figures were computed",
+      "excluded_one": "{{count}} gym was left out at the time of this export; the monthly figures are as computed on {{time}}",
+      "excluded_other": "{{count}} gyms were left out at the time of this export; the monthly figures are as computed on {{time}}",
+      "refunds": "Refunds recorded for gyms",
+      "emptyCell": "An empty cell means no data"
+    },
     "gym": {
       "computedNote": "These figures are computed when this tab is opened.",
       "moneyTitle": "Money",

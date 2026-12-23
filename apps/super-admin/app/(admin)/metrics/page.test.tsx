@@ -1,6 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
+import { I18nClientProvider } from "@/lib/i18n/client-provider";
 
 const metrics = {
   totalGyms: 3,
@@ -52,11 +53,15 @@ vi.mock("@/components/load-error", () => ({ LoadError: () => <p data-testid="loa
 
 import MetricsPage from "./page";
 
+const provide = (page: ReactElement, locale: "en" | "fr" = "en") => (
+  <I18nClientProvider locale={locale}>{page}</I18nClientProvider>
+);
+
 /** The page is a Suspense wrapper around an async server component: resolve that child and render what it returns. */
-async function renderPage(excludedGyms: number) {
+async function renderPage(excludedGyms: number, clientLocale: "en" | "fr" = "en") {
   getPlatformMetrics.mockResolvedValue({ data: { ...metrics, excludedGyms }, error: null });
   const child = (MetricsPage() as ReactElement<{ children: ReactElement }>).props.children;
-  render(await (child.type as () => Promise<ReactElement>)());
+  render(provide(await (child.type as () => Promise<ReactElement>)(), clientLocale));
 }
 
 describe("Platform Metrics page", () => {
@@ -153,7 +158,7 @@ describe("Total payments card", () => {
   it("names no currency when there is no money", async () => {
     getPlatformMetrics.mockResolvedValue({ data: { ...metrics, totalPaymentsProcessed: null }, error: null });
     const child = (MetricsPage() as ReactElement<{ children: ReactElement }>).props.children;
-    render(await (child.type as () => Promise<ReactElement>)());
+    render(provide(await (child.type as () => Promise<ReactElement>)()));
     expect(screen.getByText("Payments recorded for gyms").nextElementSibling).toHaveTextContent(/^No data$/);
   });
 });
@@ -223,5 +228,59 @@ describe("Money and reach", () => {
     });
     await renderPage(0);
     expect(money().getByText("Median days from gym creation to first check-in").nextElementSibling).toHaveTextContent("No data");
+  });
+});
+
+describe("Export CSV", () => {
+  const button = () => screen.queryByRole("button", { name: "Export CSV" });
+
+  const { createObjectURL, revokeObjectURL } = URL;
+  afterEach(() => {
+    URL.createObjectURL = createObjectURL;
+    URL.revokeObjectURL = revokeObjectURL;
+    vi.restoreAllMocks();
+  });
+
+  /** Clicks the button and returns what would have been saved. */
+  async function download(name: string) {
+    const blobs: Blob[] = [];
+    const filenames: string[] = [];
+    URL.createObjectURL = (b) => (blobs.push(b as Blob), "blob:x");
+    URL.revokeObjectURL = () => {};
+    vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+      filenames.push(this.download);
+    });
+    screen.getByRole("button", { name }).click();
+    expect(filenames).toHaveLength(1);
+    return { filename: filenames[0], text: await blobs[0].text() };
+  }
+
+  it("downloads the months on screen", async () => {
+    await renderPage(1);
+    const { filename, text } = await download("Export CSV");
+    expect(filename).toMatch(/^gymos-platform-metrics-\d{4}-\d{2}-\d{2}\.csv$/);
+    expect(text).toContain("1 gym was left out");
+    expect(text).toContain("\r\n2026-12,2.5,,,4,,,");
+    expect(text).toContain("\r\n2026-11,,,,0,,25.0,");
+  });
+
+  it("downloads in French with semicolons and a decimal comma", async () => {
+    await renderPage(0, "fr");
+    const { text } = await download("Exporter en CSV");
+    expect(text).toContain(";Membres ajoutés;");
+    expect(text).toContain("\r\n2026-12;2,5;;;4;;;");
+    expect(text).toContain("\r\n2026-11;;;;0;;25,0;");
+  });
+
+  it("has no button before anything is computed", async () => {
+    getMonthlyUsage.mockResolvedValueOnce({ data: [], error: null });
+    await renderPage(0);
+    expect(button()).not.toBeInTheDocument();
+  });
+
+  it("has no button when the monthly figures fail to load", async () => {
+    getMonthlyUsage.mockResolvedValueOnce({ data: null as never, error: { code: "x" } });
+    await renderPage(0);
+    expect(button()).not.toBeInTheDocument();
   });
 });

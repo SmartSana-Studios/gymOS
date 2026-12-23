@@ -3,6 +3,7 @@ import { LoadError } from "@/components/load-error";
 
 import { getMonthlyUsage, getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
 import { JobFailuresTable } from "./JobFailuresTable";
+import { MetricsExportButton } from "./MetricsExportButton";
 import { MoneyReachSection } from "./MoneyReachSection";
 import { MonthlyUsageSection } from "./MonthlyUsageSection";
 import MetricsLoading from "./loading";
@@ -39,7 +40,10 @@ async function MetricsData() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("metrics.title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">{t("metrics.title")}</h1>
+        {usage && usage.length > 0 && <MetricsExportButton months={usage} excludedGyms={metrics.excludedGyms} />}
+      </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border p-4 bg-card">
