@@ -3,6 +3,7 @@
 import type { PostHog } from "posthog-js";
 // Types only: this module is on the first-load path (instrumentation-client), which must not pull in the shared package.
 import type { ANALYTICS_EVENT, AnalyticsEventProperties } from "@gymos/types";
+import { syncIdentity } from "./analytics-identity";
 import { mayBeSupport, staffFromClaims } from "./analytics-session";
 import { hasCurrentSessionCookie, PREFIXED_COOKIE_NAME, UNPREFIXED_COOKIE_NAME } from "./supabase/cookie-options";
 
@@ -19,13 +20,23 @@ const SUPPORT_PATH = /^\/(support-|auth\/mfa)/;
 
 let supabaseModule: Promise<typeof import("./supabase/client")> | null = null;
 
+const loadSupabase = () => (supabaseModule ??= import("./supabase/client"));
+
+/** The caller's own identifier (Story 41.3), or null. */
+async function readAnalyticsId(): Promise<string | null> {
+  const { createClient } = await loadSupabase();
+  const { data, error } = await createClient().rpc("analytics_id");
+  if (error) throw error;
+  return data ?? null;
+}
+
 /** The claims of the session in this browser: null when signed out, "unknown" when it cannot be read. */
 async function sessionClaims(): Promise<Record<string, unknown> | null | "unknown"> {
   try {
     // No session cookie: signed out, and the Supabase client is not loaded for it (public pages).
     const names = document.cookie.split(";").map((cookie) => cookie.split("=")[0].trim());
     if (![PREFIXED_COOKIE_NAME, UNPREFIXED_COOKIE_NAME].some((name) => hasCurrentSessionCookie(names, name))) return null;
-    const { createClient } = await (supabaseModule ??= import("./supabase/client"));
+    const { createClient } = await loadSupabase();
     const { data, error } = await createClient().auth.getSession();
     if (error) return "unknown";
     if (!data.session) return null;
@@ -44,9 +55,11 @@ const landingClaims: Claims | null = landingUrl && process.env.NEXT_PUBLIC_POSTH
 /** `session` is read when the page is viewed: the SDK may only arrive after the person has signed out, or in. */
 async function capturePageview(posthog: PostHog, url: string, session: Claims) {
   try {
+    const claims = await session;
+    // Before the view: it must carry the right identity, or none.
+    if (claims !== "unknown") await syncIdentity(posthog, claims, readAnalyticsId);
     const { pathname } = new URL(url, window.location.origin);
     if (SUPPORT_PATH.test(pathname)) return;
-    const claims = await session;
     // A signed-out visitor is not a support session.
     if (claims === "unknown" || (claims !== null && mayBeSupport(claims))) return;
     // $pathname too: at transition start the SDK would still read the page being left.
@@ -93,7 +106,10 @@ export async function captureFrontDeskAlertActedOn(): Promise<void> {
     if (!staff) return;
     const event: typeof ANALYTICS_EVENT.FRONT_DESK_ALERT_ACTED_ON = "front_desk_alert_acted_on";
     const properties: AnalyticsEventProperties[typeof event] = staff;
-    (await loadPosthog())?.capture(event, { ...properties });
+    const posthog = await loadPosthog();
+    if (!posthog) return;
+    await syncIdentity(posthog, claims as Record<string, unknown>, readAnalyticsId);
+    posthog.capture(event, { ...properties });
   } catch (err) {
     console.error("[analytics] failed to capture a front-desk alert action", err);
   }

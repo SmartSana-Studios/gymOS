@@ -31,7 +31,12 @@ export const POSTHOG_OPTIONS: PostHogOptions = {
   disableGeoip: true,
   before_send: (event) => {
     if (!event || !ALLOWED_EVENTS.has(event.event)) return null;
-    return { ...event, properties: { ...event.properties, environment: resolveAnalyticsEnvironment() } };
+    const properties: NonNullable<typeof event.properties> = { ...event.properties, environment: resolveAnalyticsEnvironment() };
+    // Story 41.3: no person property is ever sent, nor the anonymous id that would join earlier events to the person.
+    delete properties.$set;
+    delete properties.$set_once;
+    delete properties.$anon_distinct_id;
+    return { ...event, properties, $set: undefined, $set_once: undefined };
   },
 };
 
@@ -50,6 +55,28 @@ function createPosthogClient(): PostHog | null {
 
 const posthogClient = createPosthogClient();
 
+/** For lib/analyticsIdentity.ts only; events go through captureEvent. */
+export function analyticsClient(): PostHog | null {
+  return posthogClient;
+}
+
+let hold: Promise<void> | null = null;
+let identityGeneration = 0;
+
+/** Story 41.3: the account changed. Events still held were raised under the one before and are not sent. */
+export function dropHeldEvents(): void {
+  identityGeneration += 1;
+}
+
+/** Story 41.3: events raised while the identity is being read wait for it, so they carry it. `settled` never rejects. Nothing
+ * that called captureEvent waits. */
+export function holdEventsUntil(settled: Promise<void>): void {
+  hold = settled;
+  void settled.then(() => {
+    if (hold === settled) hold = null;
+  });
+}
+
 /** Mirrors apps/dashboard/lib/analytics.ts's resolveAnalyticsEnvironment(),
  * but sourced from EXPO_PUBLIC_APP_ENV (set per EAS build profile in
  * eas.json, since mobile has no VERCEL_ENV equivalent) rather than
@@ -67,9 +94,16 @@ export function resolveAnalyticsEnvironment(): 'prod' | 'staging' | 'dev' {
  * finding: previously a generic `Record<string, unknown>`, undercutting the
  * closed payload interfaces in packages/types/src/analytics.ts). */
 export function captureEvent<E extends AnalyticsEventName>(event: E, properties: AnalyticsEventProperties[E]): void {
-  try {
-    posthogClient?.capture(event, { ...properties, environment: resolveAnalyticsEnvironment() });
-  } catch (err) {
-    console.error(`[analytics] failed to capture event "${event}"`, err);
-  }
+  const send = () => {
+    try {
+      posthogClient?.capture(event, { ...properties, environment: resolveAnalyticsEnvironment() });
+    } catch (err) {
+      console.error(`[analytics] failed to capture event "${event}"`, err);
+    }
+  };
+  if (!hold) return send();
+  const raised = identityGeneration;
+  void hold.then(() => {
+    if (raised === identityGeneration) send();
+  });
 }

@@ -111,3 +111,26 @@ describe("posthog-js with our options", () => {
     expect(document.querySelector('script[src*="ph.example.com"]')).toBeNull();
   });
 });
+
+describe("Story 41.3: identified", () => {
+  it("carries the identifier with no person property, and drops it after reset", () => {
+    sent.length = 0;
+    posthog.identify("u_abc");
+    expect(sent).toEqual([]); // $identify is not ours: nothing joins the earlier anonymous views to the person
+
+    posthog.capture("$pageview", { $current_url: "/members" });
+    const [identified] = sent;
+    expect(identified.properties).toMatchObject({ distinct_id: "u_abc", $process_person_profile: true });
+    expect(identified.$set).toBeUndefined();
+    expect(identified.$set_once).toBeUndefined();
+    for (const key of ["$set", "$set_once", "$anon_distinct_id", "$device_id"]) expect(identified.properties).not.toHaveProperty(key);
+    const wire = JSON.stringify({ ...identified, uuid: undefined });
+    for (const secret of SECRETS) expect(wire).not.toContain(secret);
+
+    posthog.reset();
+    posthog.capture("$pageview", { $current_url: "/members" });
+    expect(sent[1].properties.distinct_id).not.toBe("u_abc");
+    expect(sent[1].properties.$process_person_profile).toBe(false);
+    expect(sent[1].properties).not.toHaveProperty("$device_id"); // nothing shared with the account before
+  });
+});

@@ -61,10 +61,11 @@ types follow the tables in `docs/play-store-data-safety.md`). Tracking: **No**.
 
 | Data type | Collected by | Purpose | Linked to the user |
 |---|---|---|---|
-| Identifiers, Device ID | PostHog anonymous id; Expo push token | Analytics; App Functionality | Yes (the push token is stored with the account) |
-| Usage Data, Product Interaction | PostHog events | Analytics | No |
+| Identifiers, User ID | pseudonymous analytics identifier (section 7) | Analytics | **Yes** |
+| Identifiers, Device ID | PostHog anonymous id; Expo push token | Analytics; App Functionality | **Yes** |
+| Usage Data, Product Interaction | PostHog events | Analytics | **Yes** |
 | Diagnostics, Crash Data | Sentry | App Functionality | No |
-| Diagnostics, Other Diagnostic Data | Sentry; PostHog device, OS and app version | Analytics; App Functionality | No |
+| Diagnostics, Other Diagnostic Data | Sentry; PostHog device, OS and app version | Analytics; App Functionality | **Yes** (the PostHog part) |
 | Location | not collected | | |
 
 ## 6. What is sent
@@ -126,10 +127,85 @@ How to read them:
 - **GymOS support sessions** send nothing, page views included. A dashboard session
   that cannot be read, or has no role, sends nothing either.
 
-A new dashboard page must be added to `apps/dashboard/lib/analytics-address.ts`
+With the switch of section 7 on, signed-in events are linked to the person's
+pseudonymous identifier. A new dashboard page must be added to `apps/dashboard/lib/analytics-address.ts`
 (a test fails otherwise).
 
 The mobile SDK still downloads the project's remote config at start (version
 4.63.3 offers no way to stop it). The local settings keep it from turning
 anything on. After a PostHog SDK upgrade, re-check the options in
 `apps/dashboard/lib/analytics-options.ts` and `apps/mobile/src/lib/analytics.ts`.
+
+## 7. Counting people: switching the identifier on
+
+The identifier ships **off**. Off, events are tied to the device's anonymous id
+only. It is a keyed hash of the user id (`analytics_id()`, migration 0206) whose
+secret is generated in the database and readable by no app role. Never copy the
+secret anywhere.
+
+Before switching on, all of these must be true:
+
+1. Migration 0206 is applied, **then** the dashboard with this code is deployed (the code calls
+   `analytics_id()`, so the migration goes first).
+2. The privacy policy at `/privacy` shows the pseudonymous identifier (English and French).
+3. Play Console's Data safety form matches `docs/play-store-data-safety.md`.
+4. App Store Connect's App Privacy matches section 5.
+
+Then, in the Supabase SQL editor of the production project:
+
+```sql
+update private.analytics_identity set enabled = true;
+```
+
+To switch off again, set it to `false`. Both take effect the next time the app
+is started (or someone signs in) and at the next full page load of the
+dashboard; a stored identity is reset then. Verify: sign in on the app and the
+dashboard with one account; both show the same `distinct_id` starting with
+`u_`, and after signing out new events show another one.
+
+What to know when reading the figures:
+
+- Events sent before sign-in stay anonymous; they are not merged into the person.
+- GymOS Support and Super Admin never get an identifier.
+- We send no person property. PostHog itself may copy technical event
+  properties (operating system, browser, app version) onto the person.
+- If the identifier cannot be read, the event goes out without it (app and
+  browser: anonymous or the stored one; server: `server`).
+
+## 8. Account deletion: delete the analytics data too
+
+Do this for every deletion request, **before** the account row is removed (the
+script refuses an unknown id). Block the account's sign-in first, then find its
+`public.users.id` by phone or by email:
+
+```sql
+select id from public.users where phone = '+237...';
+select id from auth.users where lower(email) = lower('name@example.com');
+select user_id from public.members where lower(email) = lower('name@example.com'); -- contact email
+```
+
+Create a PostHog **personal** API key with the scopes `person:read` and
+`person:write`, limited to this project. Keep all values in your shell only:
+
+```bash
+export SUPABASE_URL=...              # the production project URL
+export SUPABASE_SERVICE_ROLE_KEY=...
+export POSTHOG_API_HOST=https://eu.posthog.com   # or https://us.posthog.com; not the .i. host
+export POSTHOG_PROJECT_ID=...
+export POSTHOG_PERSONAL_API_KEY=...
+
+node scripts/analytics-delete-person.mjs --user <id>           # dry run
+node scripts/analytics-delete-person.mjs --user <id> --apply   # delete
+```
+
+- PostHog removes the events in the background, not at once.
+- **Wait, then check again.** A device still signed in can keep sending after the
+  account is blocked (its token lasts up to an hour), and a deletion only covers
+  events stored before the request. After a day, run the dry run again and, in
+  PostHog's Activity view, filter on the `distinct_id` it printed. If there are
+  events, run `--apply` again and re-check; a repeated request may not cover them,
+  so then delete them from PostHog by hand or ask PostHog support.
+- Remove the account row only after that check.
+- "No person found" does not prove there are no events: check the same way.
+- Anonymous events from before sign-in are not linked to the person and are not
+  found.

@@ -14,6 +14,10 @@ const ADDRESS_KEY = /(url|href|pathname|referrer)$/i;
 const DROPPED_KEY =
   /^\$prev_pageview_|^(\$initial_|\$session_entry_)?(\$?title|utm_.*|gad_source|mc_cid|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|irclid|_kx|ph_keyword)$/;
 
+/** Person properties, and the ids that would join what was sent before sign-in, or by the next account on this computer, to a
+ * person: `$device_id` survives reset(). */
+const PERSON_KEYS = ["$set", "$set_once", "$anon_distinct_id", "$device_id"];
+
 function cleanValue(key: string, value: unknown, ownOrigin: string): unknown {
   if (typeof value === "string") {
     if (key === "token") return value; // the project key, which ingestion needs
@@ -51,8 +55,10 @@ function createBeforeSend(environment: string): BeforeSendFn {
       // $geoip_disable: no location is derived from the network address, matching the server and mobile SDKs.
       properties: { ...cleanProperties(event.properties, origin), environment, $geoip_disable: true },
     };
-    if (event.$set) cleaned.$set = cleanProperties(event.$set, origin);
-    if (event.$set_once) cleaned.$set_once = cleanProperties(event.$set_once, origin);
+    // Story 41.3: no person property is ever sent. posthog-js adds the first address and referrer as $set_once once identified.
+    delete cleaned.$set;
+    delete cleaned.$set_once;
+    for (const key of PERSON_KEYS) delete cleaned.properties[key];
     return cleaned;
   };
 }

@@ -46,6 +46,7 @@ Order: 39, 40, 41. One release for all three.
 | 38 | 41.1 | Before any key is set in PostHog | Turn on "Discard client IP data" (runbook step 1) | The privacy text and store answers assume it |
 | 39 | 41.2 | OPEN, your decision: an existing bug loses a queued offline check-in if the network drops while it syncs (mobile `syncPendingCheckIns`) | Not changed here; recommended: fix it in this release | It predates this work and changes check-in behaviour |
 | 40 | 41.2 | OPEN, your approval: two new entries in `scripts/claim-inventory.exempt.json` | Added: analytics reads the gym id and role from the session only to label or withhold events | No access decision uses them |
+| 41 | 41.3 | When does the per-person identifier start being sent? | It ships switched off in the database; you turn it on after the privacy policy and store forms match | Lets one release go out without sending it before the declarations do |
 
 ## To do at or after release
 

@@ -45,7 +45,11 @@ GymOS collects. The hosted version adds:
   leaderboard opened, class booked or cancelled, share sheet used; on the
   dashboard, member added, member list imported (counts only), payment recorded
   by hand and front-desk alert acted on, each with the staff role. GymOS
-  support sessions send nothing.
+  support sessions send nothing. Since Story 41.3 (2026-12-23) signed-in usage
+  is linked to a pseudonymous identifier (derived on the server from the account
+  with a secret; the same in the app and on the dashboard; no profile details
+  sent with it; anonymous visitors get none), and deleting an account includes
+  its analytics data (`docs/runbooks/analytics.md`, section 8).
 - **Phone-number sharing with the messaging providers** (Evolution API,
   Twilio, sent.dm) — the draft named only a bracketed "[SMS provider]".
 

@@ -1,12 +1,13 @@
 /** Story 41.1: what instrumentation-client.ts hands to posthog-js. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const sdk = vi.hoisted(() => ({ init: vi.fn(), register: vi.fn(), capture: vi.fn() }));
+const sdk = vi.hoisted(() => ({ init: vi.fn(), register: vi.fn(), capture: vi.fn(), identify: vi.fn(), reset: vi.fn(), get_distinct_id: vi.fn(() => "anon") }));
+const rpc = vi.hoisted(() => vi.fn());
 
 const getSession = vi.hoisted(() => vi.fn());
 
 vi.mock("posthog-js", () => ({ default: sdk }));
-vi.mock("./lib/supabase/client", () => ({ createClient: () => ({ auth: { getSession } }) }));
+vi.mock("./lib/supabase/client", () => ({ createClient: () => ({ auth: { getSession }, rpc }) }));
 const tokenFor = (claims: object) => ({ data: { session: { access_token: `h.${btoa(JSON.stringify(claims))}.s` } }, error: null });
 vi.mock("@sentry/nextjs", () => ({ init: vi.fn(), captureRouterTransitionStart: vi.fn() }));
 
@@ -22,6 +23,9 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
   getSession.mockResolvedValue({ data: { session: null }, error: null });
+  rpc.mockResolvedValue({ data: null, error: null });
+  sdk.get_distinct_id.mockReturnValue("anon");
+  window.localStorage.clear();
   window.history.pushState({}, "", "/members?q=Jean");
   document.cookie = "sb-auth.0=x; path=/";
 });
@@ -107,6 +111,40 @@ describe("instrumentation-client", () => {
     await vi.advanceTimersByTimeAsync(100);
 
     expect(sdk.capture).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it("Story 41.3: a signed-in staff user is identified before the first view; signing out resets", async () => {
+    getSession.mockResolvedValue(tokenFor({ sub: "user-1", app_role: "owner", aal: "aal1", gym_id: "g1" }));
+    rpc.mockResolvedValue({ data: "u_one", error: null });
+    sdk.identify.mockImplementation((id: string) => sdk.get_distinct_id.mockReturnValue(id));
+    const { onRouterTransitionStart } = await load("test-key");
+    await vi.advanceTimersByTimeAsync(5000);
+    await vi.waitFor(() => expect(sdk.capture).toHaveBeenCalledTimes(1), { timeout: 10_000 });
+
+    expect(rpc).toHaveBeenCalledWith("analytics_id");
+    expect(sdk.identify.mock.calls).toEqual([["u_one"]]);
+    expect(sdk.identify.mock.invocationCallOrder[0]).toBeLessThan(sdk.capture.mock.invocationCallOrder[0]);
+
+    document.cookie = "sb-auth.0=; path=/; max-age=0";
+    onRouterTransitionStart("/auth/login", "push");
+    await vi.waitFor(() => expect(sdk.capture).toHaveBeenCalledTimes(2), { timeout: 10_000 });
+    expect(sdk.reset).toHaveBeenCalledTimes(1);
+    expect(sdk.reset.mock.invocationCallOrder[0]).toBeLessThan(sdk.capture.mock.invocationCallOrder[1]);
+  }, 20_000);
+
+  it("Story 41.3: a front-desk alert identifies the person before it is captured", async () => {
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "test-key");
+    const { captureFrontDeskAlertActedOn } = await import("./lib/analytics-browser"); // signed out: the landing view asks nothing
+    getSession.mockResolvedValue(tokenFor({ sub: "user-1", app_role: "receptionist", aal: "aal1", gym_id: "g1" }));
+    rpc.mockResolvedValue({ data: "u_one", error: null });
+    sdk.identify.mockImplementation((id: string) => sdk.get_distinct_id.mockReturnValue(id));
+    vi.useRealTimers();
+    await captureFrontDeskAlertActedOn();
+
+    expect(sdk.identify.mock.calls).toEqual([["u_one"]]);
+    const alert = sdk.capture.mock.calls.findIndex((call) => call[0] === "front_desk_alert_acted_on");
+    expect(alert).toBeGreaterThanOrEqual(0);
+    expect(sdk.identify.mock.invocationCallOrder[0]).toBeLessThan(sdk.capture.mock.invocationCallOrder[alert]);
   }, 20_000);
 
   it("no key: a silent no-op", async () => {

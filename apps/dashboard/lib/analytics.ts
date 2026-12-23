@@ -37,10 +37,32 @@ function getPosthogNodeClient(): PostHog | null {
 }
 
 /** The signed-in staff session, or null when nothing may be sent: GymOS Support, or a session that cannot be read (Story 41.2). */
-async function readStaffSession(): Promise<{ gymId: string; role: string } | null> {
+async function readStaffSession(): Promise<{ staff: { gymId: string; role: string }; personId: string | null } | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
-  return error ? null : staffFromClaims(data?.claims);
+  const staff = error ? null : staffFromClaims(data?.claims);
+  if (!staff) return null;
+  return { staff, personId: await readPersonId(supabase) };
+}
+
+const PERSON_ID_TIMEOUT_MS = 3000;
+
+/** Story 41.3: null while the switch is off, and when it cannot be read; the event is then sent for no person, as before. */
+async function readPersonId(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const answer = await Promise.race([
+      supabase.rpc("analytics_id"),
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), PERSON_ID_TIMEOUT_MS);
+      }),
+    ]);
+    return answer && !answer.error ? (answer.data ?? null) : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /** Runs once the response has gone, so a slow or unreachable PostHog never delays an action (`after` also keeps the serverless
@@ -62,16 +84,17 @@ function sendForStaff<E extends AnalyticsEventName>(
   if (!process.env.NEXT_PUBLIC_POSTHOG_KEY) return;
   afterResponse(async () => {
     try {
-      const staff = await readStaffSession();
-      if (!staff) return;
+      const session = await readStaffSession();
+      if (!session) return;
+      const { staff, personId } = session;
       const client = getPosthogNodeClient();
       if (!client) return;
       client.capture({
-        // Story 41.1: no person identifier; a user id is a record id. Story 41.3 adds a pseudonymous one.
-        distinctId: "server",
+        // Story 41.3: the pseudonymous identifier, never the user id.
+        distinctId: personId ?? "server",
         event,
         // $process_person_profile: "server" is not a person, so no profile is built for it.
-        properties: { ...build(staff), environment: resolveAnalyticsEnvironment(), $process_person_profile: false },
+        properties: { ...build(staff), environment: resolveAnalyticsEnvironment(), ...(personId ? {} : { $process_person_profile: false }) },
       });
       await client.flush();
     } catch (err) {

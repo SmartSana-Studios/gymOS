@@ -21,7 +21,8 @@ vi.mock("next/server", () => ({ after: (task: () => Promise<unknown>) => void ta
 const done = () => Promise.all(tasks.splice(0));
 
 const getClaims = vi.fn();
-vi.mock("./supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: () => getClaims() } }) }));
+const rpc = vi.fn(async (): Promise<{ data: string | null; error: unknown }> => ({ data: null, error: null }));
+vi.mock("./supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: () => getClaims() }, rpc }) }));
 const session = (claims: object) => ({ data: { claims }, error: null });
 const staff = { gym_id: "g1", app_role: "owner", aal: "aal1" };
 
@@ -148,6 +149,40 @@ describe("captureStaffEvent (Story 41.2)", () => {
     captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false });
     await done();
     expect(captureMock).not.toHaveBeenCalled();
+  });
+
+  it("Story 41.3: with the switch on, the event is the person's, under the pseudonymous identifier", async () => {
+    rpc.mockResolvedValueOnce({ data: "u_one", error: null });
+    const { captureStaffEvent } = await import("./analytics");
+    captureStaffEvent("member_added");
+    await done();
+    expect(rpc).toHaveBeenCalledWith("analytics_id");
+    expect(captureMock.mock.calls[0][0]).toEqual({ distinctId: "u_one", event: "member_added", properties: { gymId: "g1", role: "owner", environment: "dev" } });
+  });
+
+  it("Story 41.3: an identifier read with no answer in 3 s falls back to \"server\"", async () => {
+    vi.useFakeTimers();
+    rpc.mockImplementationOnce(() => new Promise(() => {}));
+    const { captureStaffEvent } = await import("./analytics");
+    captureStaffEvent("member_added");
+    await vi.advanceTimersByTimeAsync(2999);
+    expect(captureMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await done();
+    expect(captureMock.mock.calls[0][0]).toMatchObject({ distinctId: "server", properties: { $process_person_profile: false } });
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["switch off", async () => ({ data: null, error: null })],
+    ["an error", async () => ({ data: null, error: { message: "boom" } })],
+    ["a thrown call", async () => Promise.reject(new Error("offline"))],
+  ])("Story 41.3: %s sends the event for no person, as before", async (_name, result) => {
+    rpc.mockImplementationOnce(result);
+    const { captureStaffEvent } = await import("./analytics");
+    captureStaffEvent("member_added");
+    await done();
+    expect(captureMock.mock.calls[0][0]).toMatchObject({ distinctId: "server", properties: { $process_person_profile: false } });
   });
 
   it("never throws when the session read throws", async () => {

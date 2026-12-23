@@ -2917,6 +2917,8 @@ export type Database = {
         Args: { p_member_id: string; p_note_text: string }
         Returns: string
       }
+      analytics_id: { Args: never; Returns: string }
+      analytics_id_for_deletion: { Args: { p_user_id: string }; Returns: string }
       apply_saas_billing_credit: {
         Args: { p_days: number; p_gym_id: string }
         Returns: {

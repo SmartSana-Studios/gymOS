@@ -23,6 +23,7 @@ import { syncPreferredLanguage } from '@/lib/languageSync';
 import { defaultLanguageSyncDeps } from '@/lib/languageSyncDefaults';
 import { markLaunchResolved } from '@/lib/launchOverlay';
 import { captureEvent, resolveAnalyticsEnvironment } from '@/lib/analytics';
+import { startAnalyticsIdentity } from '@/lib/analyticsIdentity';
 import { OfflineSyncProvider } from '@/lib/offline-sync-context';
 import { buildNavigationThemes, statusBarStyleFor } from '@/lib/navTheme';
 import { SchemeProvider, useScheme, useThemePreferenceReady } from '@/lib/theme-context';
@@ -71,6 +72,9 @@ function RootNavigator() {
   // Story 32.8 (UX-DR103): with Reduce Motion on, every push, modal and tab switch is a cross-fade instead of a slide. The value is right on the first render
   // (Reanimated's synchronous system read) and follows the setting while the app is open. A screen that sets its own `animation` (the celebration fade) wins.
   const reduceMotion = useReduceMotion();
+
+  // Story 41.3: identify the signed-in user for analytics, reset on sign-out. Never awaited by a screen.
+  useEffect(() => startAnalyticsIdentity(), []);
 
   // Story 9.5 (Task 6): app_opened, the concrete hook for the non-visit-
   // day-app-opens success metric. Fired once per cold launch (guarded by
