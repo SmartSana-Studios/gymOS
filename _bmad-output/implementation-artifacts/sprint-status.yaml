@@ -617,16 +617,16 @@ development_status:
   38-8-production-build-store-submission-and-staged-rollout: done
   epic-38-retrospective: done
   
-  epic-39: in-progress
+  epic-39: done
   39-1-trustworthy-totals-and-leaving-test-gyms-out: done
-  39-2-monthly-usage-trends: review
-  39-3-money-and-reach: review
-  39-4-one-gyms-trends: review
-  39-5-export-for-funders: review
+  39-2-monthly-usage-trends: done
+  39-3-money-and-reach: done
+  39-4-one-gyms-trends: done
+  39-5-export-for-funders: done
   epic-39-retrospective: optional
   
-  epic-40: backlog
-  40-1-renewals-and-lost-members: backlog
+  epic-40: in-progress
+  40-1-renewals-and-lost-members: in-progress
   40-2-members-who-stopped-coming: backlog
   40-3-revenue-against-last-month: backlog
   40-4-busy-days-and-hours: backlog
@@ -2732,3 +2732,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (build 39-4: migration 0201 (one gym's trends and last visit dates), gym page trends block and list column; full pgTAP 250/250, super-admin vitest green; per-gym read 1.2-1.6 s on a 2,000-member gym; uncommitted, review and ci-local still to run)
 # last_updated: 2026-12-23 (build 39-4: migration 0201 (per-gym trends and last visits), Trends tab and list column, three-layer review patched; 39-4 -> review, stacked for the epic ci-local)
 # last_updated: 2026-12-23 (build 39-5: CSV export on Platform Metrics, three-layer review patched; 39-5 -> review; epic/39 stacked (39-1..39-5), full ci-local to run on its head; nothing pushed)
+# last_updated: 2026-12-23 (epic 39 gate on dd3d9a92: static, deno, unit, layout, e2e (64 passed) green; pgtap failed once on support-assignments-race (known load-sensitive, passes 3/3 alone), stage rerun green; no merge stamp (two runs); 39-1..39-5 done, epic-39 done; epic/40 cut from epic/39; nothing pushed)
