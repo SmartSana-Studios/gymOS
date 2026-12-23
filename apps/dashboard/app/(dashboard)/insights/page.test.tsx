@@ -22,10 +22,12 @@ const getRenewalMonths = vi.fn();
 const getLostMembers = vi.fn();
 const getAbsentMembers = vi.fn();
 const getAbsentGuests = vi.fn();
+const getRevenueMonths = vi.fn();
 vi.mock("@/services/insights", () => ({
   getAbsentMembers: (args: unknown) => getAbsentMembers(args),
   getAbsentGuests: (args: unknown) => getAbsentGuests(args),
   getRenewalMonths: () => getRenewalMonths(),
+  getRevenueMonths: () => getRevenueMonths(),
   getLostMembers: (args: unknown) => getLostMembers(args),
 }));
 
@@ -42,6 +44,14 @@ vi.mock("./components/AbsentList", () => ({
   AbsentList: (props: Record<string, unknown>) => {
     absentProps(props);
     return null;
+  },
+}));
+
+const revenueProps = vi.fn();
+vi.mock("./components/RevenueSection", () => ({
+  RevenueSection: (props: Record<string, unknown>) => {
+    revenueProps(props);
+    return <h2>{"revenue-section"}</h2>;
   },
 }));
 
@@ -68,6 +78,8 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => {});
   listProps.mockReset();
   absentProps.mockReset();
+  revenueProps.mockReset();
+  getRevenueMonths.mockReset().mockResolvedValue({ data: [], error: null });
   getAbsentMembers.mockReset().mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
   getAbsentGuests.mockReset().mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
   redirect.mockClear();
@@ -104,6 +116,7 @@ describe("insights page", () => {
     expect(getLostMembers).not.toHaveBeenCalled();
     expect(getAbsentMembers).not.toHaveBeenCalled();
     expect(getAbsentGuests).not.toHaveBeenCalled();
+    expect(getRevenueMonths).not.toHaveBeenCalled();
   });
 
   it("without a month, leaves the choice to the database and labels the latest month with a lost member", async () => {
@@ -185,6 +198,25 @@ describe("insights page", () => {
 
     expect(screen.getByText("insights.absent.guests.unavailable")).toBeInTheDocument();
     expect(screen.queryByText("insights.absent.members.unavailable")).toBeNull();
+  });
+
+  it("hands the revenue rows to their section, above renewals", async () => {
+    getRevenueMonths.mockResolvedValue({ data: [{ month: "2026-12-01" }], error: null });
+    await renderPage();
+
+    expect(revenueProps).toHaveBeenCalledWith(expect.objectContaining({ rows: [{ month: "2026-12-01" }] }));
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent).slice(0, 2)).toEqual([
+      "revenue-section",
+      "insights.renewals.title",
+    ]);
+  });
+
+  it("says so when revenue cannot be read", async () => {
+    getRevenueMonths.mockResolvedValue({ data: null, error: { message: "boom" } });
+    await renderPage();
+
+    expect(screen.getByText("insights.revenue.unavailable")).toBeInTheDocument();
+    expect(revenueProps).not.toHaveBeenCalled();
   });
 
   it("says so when the figures cannot be read, rather than showing zeros", async () => {

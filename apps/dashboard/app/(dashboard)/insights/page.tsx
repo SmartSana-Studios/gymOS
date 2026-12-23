@@ -5,11 +5,12 @@ import { parsePage, parsePageSize } from "@gymos/types";
 
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
-import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths } from "@/services/insights";
+import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths, getRevenueMonths } from "@/services/insights";
 import { getDashboardShellContext, type MemberRole } from "@/services/session";
 import { AbsentList } from "./components/AbsentList";
 import { LostMembersList } from "./components/LostMembersList";
 import { RenewalsSection } from "./components/RenewalsSection";
+import { RevenueSection } from "./components/RevenueSection";
 import InsightsLoading from "./loading";
 
 // The gym-health cards' set, as an explicit allowlist: a future role does not inherit it.
@@ -29,7 +30,7 @@ type SearchParams = {
   guestSize?: string;
 };
 
-/** Stories 40.1 and 40.2: Insights. The chosen month, and each list's page, live in the URL. */
+/** Stories 40.1 to 40.3: Insights. The chosen month, and each list's page, live in the URL. */
 export default function InsightsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   return (
     <Suspense fallback={<InsightsLoading />}>
@@ -61,11 +62,12 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
   const absentPaging = paging(params.absentPage, params.absentSize);
   const guestPaging = paging(params.guestPage, params.guestSize);
 
-  const [months, lost, absent, guests] = await Promise.all([
+  const [months, lost, absent, guests, revenue] = await Promise.all([
     getRenewalMonths(),
     getLostMembers({ month, page, pageSize }),
     getAbsentMembers(absentPaging),
     getAbsentGuests(guestPaging),
+    getRevenueMonths(),
   ]);
 
   if (months.error || !months.data) {
@@ -80,6 +82,10 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
   }
   if (guests.error || !guests.data) {
     console.error(`InsightsData: getAbsentGuests failed -- ${guests.error?.message ?? "no data returned"}`);
+  }
+
+  if (revenue.error || !revenue.data) {
+    console.error(`InsightsData: getRevenueMonths failed -- ${revenue.error?.message ?? "no data returned"}`);
   }
 
   // A month outside the 12 shown (a typed or stale link) falls back to the default.
@@ -116,6 +122,12 @@ async function InsightsData({ searchParams }: { searchParams: Promise<SearchPara
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">{t("insights.title")}</h1>
+
+      {revenue.data ? (
+        <RevenueSection rows={revenue.data} locale={locale} t={t} />
+      ) : (
+        <p className="text-sm text-destructive">{t("insights.revenue.unavailable")}</p>
+      )}
 
       {months.data ? (
         <RenewalsSection months={months.data} locale={locale} t={t} />

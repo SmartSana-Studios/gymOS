@@ -5,7 +5,7 @@ const rpc = vi.fn();
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
 vi.mock("@/services/session", () => ({ mapAndLog: async () => ({ code: "unknown", message: "failed" }) }));
 
-import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths } from "./insights";
+import { getAbsentGuests, getAbsentMembers, getLostMembers, getRenewalMonths, getRevenueMonths } from "./insights";
 
 beforeEach(() => rpc.mockReset());
 
@@ -55,6 +55,25 @@ describe("insights service", () => {
 
     expect(rpc).toHaveBeenLastCalledWith("gym_absent_guests", { p_limit: 10, p_offset: 0 });
     expect(guests.data?.rows[0]).toMatchObject({ lastVisit: "2026-12-01", expiryDate: null });
+  });
+
+  it("keeps revenue rows per month and currency, with no data as null", async () => {
+    rpc.mockResolvedValue({
+      data: [
+        { month: "2026-12-01", currency: "XAF", in_progress: true, memberships: 100, registration_fees: 20, sessions: 3, revenue: 123, refunds: 5, net: 118, paying_members: 2, revenue_per_paying_member: 61.5, to_day: "2026-12-23", previous_to_day: "2026-11-23", previous_net: null },
+      ],
+      error: null,
+    });
+
+    const { data } = await getRevenueMonths();
+
+    expect(rpc).toHaveBeenCalledWith("gym_revenue_months");
+    expect(data).toEqual([
+      { month: "2026-12-01", currency: "XAF", inProgress: true, memberships: 100, registrationFees: 20, sessions: 3, revenue: 123, refunds: 5, net: 118, payingMembers: 2, perPayingMember: 61.5, toDay: "2026-12-23", previousToDay: "2026-11-23", previousNet: null },
+    ]);
+
+    rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+    expect(await getRevenueMonths()).toEqual({ data: null, error: { code: "unknown", message: "failed" } });
   });
 
   it("returns the error instead of an empty list", async () => {

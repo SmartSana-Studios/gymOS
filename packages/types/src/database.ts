@@ -3636,6 +3636,25 @@ export type Database = {
         }[]
       }
       gym_revenue_mtd: { Args: never; Returns: number }
+      gym_revenue_months: {
+        Args: never
+        Returns: {
+          currency: string
+          in_progress: boolean
+          memberships: number | null
+          month: string
+          net: number | null
+          paying_members: number | null
+          previous_net: number | null
+          previous_to_day: string | null
+          refunds: number | null
+          registration_fees: number | null
+          revenue: number | null
+          revenue_per_paying_member: number | null
+          sessions: number | null
+          to_day: string | null
+        }[]
+      }
       gym_session_revenue_mtd: { Args: never; Returns: number }
       initiate_member_payment: { Args: never; Returns: string }
       initiate_registration_fee_payment: {

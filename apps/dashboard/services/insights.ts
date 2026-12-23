@@ -169,3 +169,74 @@ export async function getAbsentMembers(args: { page: number; pageSize: number })
 export async function getAbsentGuests(args: { page: number; pageSize: number }): AbsentPage {
   return getAbsentPage("gym_absent_guests", args);
 }
+
+// Story 40.3: revenue by month. The rule (what counts, the refunds, the same days of last month) lives in the database
+// (0204), behind the same role and gym checks. Money is one row per month and currency, never summed across them.
+
+export interface RevenueMonth {
+  /** First day of the gym-local month, YYYY-MM-DD. */
+  month: string;
+  currency: string;
+  inProgress: boolean;
+  /** The figures are null together: the month is before the gym's first record. */
+  memberships: number | null;
+  registrationFees: number | null;
+  sessions: number | null;
+  /** Before refunds. */
+  revenue: number | null;
+  refunds: number | null;
+  net: number | null;
+  payingMembers: number | null;
+  /** Null also when nobody paid in the month. */
+  perPayingMember: number | null;
+  /** The three comparison fields are set on the running month only. YYYY-MM-DD. */
+  toDay: string | null;
+  previousToDay: string | null;
+  /** Net of the previous month up to `previousToDay`; null when it is before the gym's first record. */
+  previousNet: number | null;
+}
+
+interface RevenueMonthRow {
+  month: string;
+  currency: string;
+  in_progress: boolean;
+  memberships: number | null;
+  registration_fees: number | null;
+  sessions: number | null;
+  revenue: number | null;
+  refunds: number | null;
+  net: number | null;
+  paying_members: number | null;
+  revenue_per_paying_member: number | null;
+  to_day: string | null;
+  previous_to_day: string | null;
+  previous_net: number | null;
+}
+
+/** The last 12 months, oldest first, one row per month and currency. */
+export async function getRevenueMonths(): Promise<{ data: RevenueMonth[] | null; error: AppError | null }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("gym_revenue_months");
+  if (error) {
+    return { data: null, error: await mapAndLog(error) };
+  }
+  return {
+    data: ((data ?? []) as RevenueMonthRow[]).map((row) => ({
+      month: row.month,
+      currency: row.currency,
+      inProgress: row.in_progress,
+      memberships: row.memberships,
+      registrationFees: row.registration_fees,
+      sessions: row.sessions,
+      revenue: row.revenue,
+      refunds: row.refunds,
+      net: row.net,
+      payingMembers: row.paying_members,
+      perPayingMember: row.revenue_per_paying_member,
+      toDay: row.to_day,
+      previousToDay: row.previous_to_day,
+      previousNet: row.previous_net,
+    })),
+    error: null,
+  };
+}

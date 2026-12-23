@@ -33,6 +33,11 @@ Order: 39, 40, 41. One release for all three.
 | 25 | 40.2 | "A membership that started 14 days ago": each renewal would hide an absent member for 14 days | Count from the start of the unbroken run of memberships | The list exists to catch these members before they leave |
 | 26 | 40.2 | Two check-ins on one day for a guest | Count as one visit | A visit is a day, as elsewhere |
 | 27 | 40.2 | Where do never-visited members sort? | By how long since the membership started, among the others | "Longest absent first" |
+| 28 | 40.3 | The Overview card's big figure leaves guest sessions out (they are its second line); Insights splits revenue with sessions included | Insights net = the card's figure plus its guest sessions line, and the page says so | The story asks for a sessions split; the card stays unchanged |
+| 29 | 40.3 | What is compared with last month? | The net (after refunds), over the same days | It is the figure the card shows |
+| 30 | 40.3 | A gym with no payment at all has no currency to name | XAF | What the card shows today |
+| 31 | 40.3 | Today is only partly over | Last month is cut at the same time of day | Otherwise every morning shows a false drop |
+| 32 | 40.3 | Where does revenue sit on Insights? | At the top | It answers "is the business growing?" |
 
 ## To do at or after release
 
