@@ -1234,9 +1234,11 @@ Definitions and acceptance criteria: `epics.md`, Epic 39.
 For Manager, Supervisor and Owner. Staff are never counted as members.
 
 - FR-276: Monthly renewal rate and members lost, with the list of lost members.
-- FR-277: Members with a live membership who have stopped coming.
+- FR-277: Members with a live membership, and pay-per-session guests, who have stopped coming.
 - FR-278: Monthly revenue and revenue per paying member.
 - FR-279: Attendance by day of week and hour.
+
+The page says that its visit figures count recorded check-ins only. It shows who to follow up; GymOS does not track the follow-up.
 
 Definitions and acceptance criteria: `epics.md`, Epic 40.
 

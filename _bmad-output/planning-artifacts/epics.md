@@ -8461,7 +8461,7 @@ A gym owner can see whether the gym is doing better than last month, and who to 
 **Requirements**
 
 - FR-276: Monthly renewal rate and members lost, with the list of lost members.
-- FR-277: Members with a live membership who have stopped coming.
+- FR-277: Members with a live membership, and pay-per-session guests, who have stopped coming.
 - FR-278: Monthly revenue and revenue per paying member.
 - FR-279: Attendance by day of week and hour.
 - NFR-037: A gym sees only its own figures, enforced in the database. The page loads within 2 s at the tier's member cap.
@@ -8473,6 +8473,7 @@ A gym owner can see whether the gym is doing better than last month, and who to 
 - "This month against last month" compares finished periods, or the same number of days when the month is still running.
 - Monthly figures have a chart and the values under it, with the chart approach chosen in 39.2.
 - Before the gym's first record a month reads "no data", not zero.
+- The page says that its visit figures count recorded check-ins only.
 - English and French.
 
 ### Story 40.1: Renewals and Lost Members
@@ -8509,7 +8510,13 @@ So that I can reach out before they decide not to renew.
 **Given** members with a live monthly or coach-inclusive membership that started at least 14 days ago
 **When** they have had no visit for 14 days or more
 **Then** they are listed, longest absent first, with last visit date, expiry date, phone and a link to the member
-**And** class-only and pay-per-session memberships are left out
+**And** class-only and pay-per-session memberships are left out of this list
+
+**Given** pay-per-session members with at least 2 visits in the last 90 days
+**When** their last visit is 14 days or more ago
+**Then** they are listed apart as guests, longest absent first, with last visit date, phone and a link to the member
+**And** the 2 visits and 90 days are fixed values in this story (assumption)
+
 **And** the 14 days is a fixed value in this story (assumption)
 
 ### Story 40.3: Revenue Against Last Month
