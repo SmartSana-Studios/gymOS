@@ -2741,3 +2741,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (build 40-4: migration 0205 (busy days and hours), grid with 4/12 week toggle on Insights, pgTAP 253/254 (the one failure is support_proxy_actor counting orphan proxy rows left in the local DB), dashboard Vitest 2871 green; no review pass yet, nothing committed or pushed)
 # last_updated: 2026-12-23 (build 40-4 review fixes: window starts at the first full week after the first member check-in, day and hour both from checked_in_at, grid scrolls, shading note, 40-2 database.ts entries moved to Functions; nothing committed or pushed)
 # last_updated: 2026-12-23 (build 40-4: migration 0205 (busy days and hours), grid on Insights, three-layer review patched; 40-4 -> review; epic/40 ci-local started)
+# last_updated: 2026-12-23 (ad hoc: support-assignments-race test read the previous race's owner_started marker from a stale file; marker file now removed before each race; test script only)
