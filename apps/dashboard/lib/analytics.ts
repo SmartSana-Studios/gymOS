@@ -22,6 +22,12 @@ function getPosthogNodeClient(): PostHog | null {
   if (!posthogNodeClient) {
     posthogNodeClient = new PostHog(apiKey, {
       host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
+      // Story 41.1 (checked against posthog-node 5.49.2): no location from the network address, no exception capture.
+      disableGeoip: true,
+      enableExceptionAutocapture: false,
+      // The caller awaits the flush: an unreachable host must cost a moment, not the SDK's 10 s with three retries.
+      requestTimeout: 2000,
+      fetchRetryCount: 0,
     });
   }
   return posthogNodeClient;
@@ -42,7 +48,6 @@ function getPosthogNodeClient(): PostHog | null {
 export async function captureServerEvent<E extends AnalyticsEventName>(
   event: E,
   properties: AnalyticsEventProperties[E],
-  distinctId?: string,
 ): Promise<void> {
   try {
     const client = getPosthogNodeClient();
@@ -50,9 +55,11 @@ export async function captureServerEvent<E extends AnalyticsEventName>(
       return;
     }
     client.capture({
-      distinctId: distinctId ?? "server",
+      // Story 41.1: no person identifier; a user id is a record id. Story 41.3 adds a pseudonymous one.
+      distinctId: "server",
       event,
-      properties: { ...properties, environment: resolveAnalyticsEnvironment() },
+      // $process_person_profile: "server" is not a person, so no profile is built for it.
+      properties: { ...properties, environment: resolveAnalyticsEnvironment(), $process_person_profile: false },
     });
     await client.flush();
   } catch (err) {

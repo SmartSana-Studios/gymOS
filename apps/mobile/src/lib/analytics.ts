@@ -1,5 +1,5 @@
-import PostHog from 'posthog-react-native';
-import type { AnalyticsEventName, AnalyticsEventProperties } from '@gymos/types';
+import PostHog, { type PostHogOptions } from 'posthog-react-native';
+import { ANALYTICS_EVENT, type AnalyticsEventName, type AnalyticsEventProperties } from '@gymos/types';
 
 // AD-10 does not apply to PostHog (scoped only to payments/OTP/messaging) --
 // a direct SDK wrapper is the correct amount of structure here, matching
@@ -7,20 +7,48 @@ import type { AnalyticsEventName, AnalyticsEventProperties } from '@gymos/types'
 
 const apiKey = process.env.EXPO_PUBLIC_POSTHOG_KEY;
 
+/** The only events that may leave the phone. Anything the SDK raises on its own is dropped. */
+const ALLOWED_EVENTS: ReadonlySet<string> = new Set(Object.values(ANALYTICS_EVENT));
+
+/** Story 41.1: everything posthog-react-native is allowed to do, checked against 4.63.3. There is no PostHogProvider, so there is no
+ * touch or screen autocapture. The SDK always fetches the project's remote config (`disableRemoteConfig` is a no-op in this version);
+ * the local settings below are what keep it from turning anything on. */
+export const POSTHOG_OPTIONS: PostHogOptions = {
+  host: process.env.EXPO_PUBLIC_POSTHOG_HOST,
+  // "Application Installed / Opened / Backgrounded" and the like.
+  captureAppLifecycleEvents: false,
+  enableSessionReplay: false,
+  disableSurveys: true,
+  errorTracking: { autocapture: false },
+  capturePushNotificationSubscriptions: false,
+  capturePushNotificationOpened: false,
+  disableRemoteFeatureFlags: true,
+  preloadFeatureFlags: false,
+  sendFeatureFlagEvent: false,
+  setDefaultPersonProperties: false,
+  personProfiles: 'identified_only',
+  // No location is derived from the network address.
+  disableGeoip: true,
+  before_send: (event) => {
+    if (!event || !ALLOWED_EVENTS.has(event.event)) return null;
+    return { ...event, properties: { ...event.properties, environment: resolveAnalyticsEnvironment() } };
+  },
+};
+
 // Review finding: a throwing constructor (malformed key, bad host, etc.)
 // would previously crash root-layout import / app startup -- guarded to
 // match this file's own "never throws" discipline below.
 function createPosthogClient(): PostHog | null {
   if (!apiKey) return null;
   try {
-    return new PostHog(apiKey, { host: process.env.EXPO_PUBLIC_POSTHOG_HOST });
+    return new PostHog(apiKey, POSTHOG_OPTIONS);
   } catch (err) {
     console.error('[analytics] failed to initialize posthog-react-native', err);
     return null;
   }
 }
 
-export const posthogClient = createPosthogClient();
+const posthogClient = createPosthogClient();
 
 /** Mirrors apps/dashboard/lib/analytics.ts's resolveAnalyticsEnvironment(),
  * but sourced from EXPO_PUBLIC_APP_ENV (set per EAS build profile in

@@ -42,6 +42,8 @@ Order: 39, 40, 41. One release for all three.
 | 34 | 40.4 | The week the gym was created is only partly covered | Replaced by decision 36 | Review showed it made averages read low |
 | 35 | 40.4 | Visits of a member since deactivated | Counted | They happened |
 | 36 | 40.4 | From when are busy-hour averages counted? | From the first full week (Monday) after the first check-in, not from the day the gym signed up | Empty or half weeks would make averages read low |
+| 37 | 41.1 | Should a page opened directly count as a view? | Yes, once, cleaned like the others | Otherwise entry pages are badly undercounted |
+| 38 | 41.1 | Before any key is set in PostHog | Turn on "Discard client IP data" (runbook step 1) | The privacy text and store answers assume it |
 
 ## To do at or after release
 

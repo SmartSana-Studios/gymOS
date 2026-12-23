@@ -202,13 +202,11 @@ describe("createStaffMember", () => {
     expect(messageArg).toContain("TempPass1!");
     expect(messageArg).toContain("http://127.0.0.1:3000/auth/login");
 
-    // Story 9.5: staff_created captured once, attributed to the caller
-    // (claims.sub), with no phone/name in the payload.
+    // Story 9.5: staff_created captured once, with no phone/name in the payload. Story 41.1: and no user id.
     expect(captureServerEvent).toHaveBeenCalledTimes(1);
     expect(captureServerEvent).toHaveBeenCalledWith(
       "staff_created",
       { gymId: "gym-1", role: "coach", isExistingAccount: false },
-      "caller-1",
     );
   });
 
@@ -271,13 +269,11 @@ describe("createStaffMember", () => {
     expect(messageArg).toContain("Test Gym");
     expect(messageArg).not.toContain("TempPass1!");
 
-    // Story 9.5: staff_created captured once, attributed to the caller
-    // (claims.sub), with no phone/name in the payload.
+    // Story 9.5: staff_created captured once, with no phone/name in the payload. Story 41.1: and no user id.
     expect(captureServerEvent).toHaveBeenCalledTimes(1);
     expect(captureServerEvent).toHaveBeenCalledWith(
       "staff_created",
       { gymId: "gym-1", role: "coach", isExistingAccount: true },
-      "caller-1",
     );
   });
 

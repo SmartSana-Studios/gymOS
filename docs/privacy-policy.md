@@ -36,7 +36,10 @@ GymOS collects. The hosted version adds:
 - **Analytics and error reporting** — a new section covering PostHog
   (Story 9.5) and Sentry (Story 14.1), both of which the draft omitted
   entirely, including the specific guarantee that no measurement value,
-  photo, note text, or contact detail is sent to PostHog.
+  photo, note text, or contact detail is sent to PostHog. Since Story 41.1
+  (2026-12-23) the section also covers the dashboard's page views (addresses
+  cleaned of ids, tokens and queries) and the technical details PostHog
+  receives (device, OS, version, gym identifier, IP address).
 - **Phone-number sharing with the messaging providers** (Evolution API,
   Twilio, sent.dm) — the draft named only a bracketed "[SMS provider]".
 

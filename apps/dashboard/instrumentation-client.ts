@@ -13,26 +13,30 @@ const apiKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 // on the same promise instead of being dropped.
 let posthogReady: Promise<PostHog | null> | null = null;
 
+// Read now: by the time the SDK arrives the visitor may have moved on.
+const landingUrl = typeof window !== "undefined" ? window.location.href : null;
+
+// capture_pageview is off, so every page view, the first included, goes through here and lib/analytics-options.ts's cleaning.
+function capturePageview(posthog: PostHog, url: string) {
+  try {
+    // $pathname too: at transition start the SDK would still read the page being left.
+    posthog.capture("$pageview", { $current_url: url, $pathname: new URL(url, window.location.origin).pathname });
+  } catch (err) {
+    console.error("[analytics] failed to capture $pageview", err);
+  }
+}
+
 function loadPosthog(): Promise<PostHog | null> {
-  posthogReady ??= import("posthog-js")
-    .then(({ default: posthog }) => {
-      posthog.init(apiKey as string, {
-        api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST,
-        // App Router client-side navigations don't re-trigger PostHog's default
-        // pageview capture (a known gotcha, not optional) -- captured manually
-        // below via onRouterTransitionStart instead.
-        capture_pageview: false,
-        // Review finding (AC #2): the default click/form-interaction
-        // autocapture can pick up DOM text content (e.g. a member/staff name
-        // rendered inside a clicked row or button), bypassing the closed
-        // payload interfaces this story otherwise enforces. Disabled entirely
-        // rather than scoped down -- user call.
-        autocapture: false,
-      });
-      // Attached to every subsequent client-side event -- see next.config.ts
-      // for why this reads NEXT_PUBLIC_ANALYTICS_ENV rather than VERCEL_ENV
-      // directly.
-      posthog.register({ environment: process.env.NEXT_PUBLIC_ANALYTICS_ENV ?? "dev" });
+  // The options are fetched with the SDK, so neither weighs on the first load.
+  posthogReady ??= Promise.all([import("posthog-js"), import("./lib/analytics-options")])
+    .then(([{ default: posthog }, { posthogBrowserConfig }]) => {
+      const environment = process.env.NEXT_PUBLIC_ANALYTICS_ENV ?? "dev";
+      // Every option, and the address cleaning, lives in lib/analytics-options.ts (Story 41.1).
+      posthog.init(apiKey as string, posthogBrowserConfig(process.env.NEXT_PUBLIC_POSTHOG_HOST, environment));
+      // See next.config.ts for why this reads NEXT_PUBLIC_ANALYTICS_ENV rather than VERCEL_ENV directly.
+      posthog.register({ environment });
+      // Once per full page load: this promise is created once.
+      if (landingUrl) capturePageview(posthog, landingUrl);
       return posthog;
     })
     .catch((err) => {
@@ -79,11 +83,7 @@ export function onRouterTransitionStart(
 ) {
   if (apiKey) {
     void loadPosthog().then((posthog) => {
-      try {
-        posthog?.capture("$pageview", { $current_url: url });
-      } catch (err) {
-        console.error("[analytics] failed to capture $pageview", err);
-      }
+      if (posthog) capturePageview(posthog, url);
     });
   }
   if (sentryDsn) {

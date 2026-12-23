@@ -110,11 +110,23 @@ count (`hasWeight`, `measurementCount`, `hasPhoto`, `hasNote`,
 so events are tied to the SDK's own locally-generated anonymous ID, not to
 a GymOS user ID.
 
+**Re-checked for PostHog 2026-12-23** (Story 41.1, posthog-react-native
+4.63.3): touch, screen and app-lifecycle autocapture, session recording,
+surveys, error capture and push capture are off in code. With each event the
+SDK adds on its own: its anonymous distinct/device and session IDs, device
+type, manufacturer and model, OS name and version, app name, bundle ID,
+version and build, emulator flag, locale, time zone, screen size, SDK name
+and version. The IP address reaches PostHog as with any request; location
+lookup is switched off in code (`disableGeoip`) and the PostHog project must
+be set to discard IP data (`docs/runbooks/analytics.md`), so **Location stays
+"not collected"**. This data falls under **Device or other IDs**, **App
+interactions** and **Diagnostics** (below), for the purpose Analytics.
+
 ### App info and performance
 | Type | Collected? | Shared? | Required or optional | Purpose |
 |---|---|---|---|---|
 | Crash logs | Yes (Sentry, Story 14.1) | Yes — Sentry, the error-monitoring provider | Required | Analytics (diagnosing production crashes, NFR-007) |
-| Diagnostics | Yes (Sentry — stack traces, device/OS context, environment tag) | Yes — Sentry | Required | Analytics |
+| Diagnostics | Yes (Sentry — stack traces, device/OS context, environment tag; PostHog — device model, OS and app version) | Yes — Sentry, PostHog | Required | Analytics |
 
 `Sentry.init()` runs with no `sendDefaultPii` override, i.e. the SDK
 default `sendDefaultPii: false` (`apps/mobile/src/app/_layout.tsx`);
@@ -160,7 +172,7 @@ of this form.
 | Tara Money | Payment amount/currency/reference | Processing the member's payment |
 | Expo (push service) | Device push token | Delivering notifications |
 | Evolution API / Twilio / sent.dm | Phone number, message body | Delivering login OTP codes and member invites |
-| PostHog | Anonymous device ID, the four analytics events above, `gymId` | Product analytics |
+| PostHog | Anonymous device ID, the three app events above, `gymId`, device/OS/app-version details, IP address in transit (the dashboard separately sends page views and `staff_created`) | Product analytics |
 | Sentry | Crash/diagnostic data | Error monitoring |
 | Supabase | All of the above, as the hosting/database processor | Infrastructure |
 

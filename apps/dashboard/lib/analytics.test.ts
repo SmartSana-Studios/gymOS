@@ -47,22 +47,32 @@ describe("captureServerEvent", () => {
     expect(captureMock).not.toHaveBeenCalled();
   });
 
+  it("Story 41.1: switches off location lookup and exception capture", async () => {
+    process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-key";
+    const { captureServerEvent } = await import("./analytics");
+    const { PostHog } = await import("posthog-node");
+
+    await captureServerEvent("app_opened", { gymId: null });
+
+    expect(PostHog).toHaveBeenLastCalledWith("test-key", expect.objectContaining({ disableGeoip: true, enableExceptionAutocapture: false, requestTimeout: 2000, fetchRetryCount: 0 }));
+  });
+
   it("captures with the resolved environment tag and flushes before returning", async () => {
     process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-key";
     process.env.VERCEL_ENV = "production";
     const { captureServerEvent } = await import("./analytics");
 
-    await captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false }, "user-1");
+    await captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false });
 
     expect(captureMock).toHaveBeenCalledWith({
-      distinctId: "user-1",
+      distinctId: "server",
       event: "staff_created",
-      properties: { gymId: "g1", role: "coach", isExistingAccount: false, environment: "prod" },
+      properties: { gymId: "g1", role: "coach", isExistingAccount: false, environment: "prod", $process_person_profile: false },
     });
     expect(flushMock).toHaveBeenCalledTimes(1);
   });
 
-  it("distinctId defaults to 'server' when omitted", async () => {
+  it("sends no person identifier", async () => {
     process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-key";
     const { captureServerEvent } = await import("./analytics");
 
