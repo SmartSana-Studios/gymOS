@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  ANALYTICS_EVENT,
   flagPaymentSchema,
   initiatePaymentSchema,
   initiateRegistrationFeePaymentSchema,
@@ -47,6 +48,7 @@ import {
 import { listMemberGuestSessions, type MemberGuestSession } from "@/services/guestSessions";
 import { getDashboardShellContext } from "@/services/session";
 import { getMemberRegistrationFeeState, type MemberRegistrationFeeState } from "@/services/members";
+import { captureStaffEvent } from "@/lib/analytics";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
 import { getMobileMoneyAvailability } from "@/lib/featureFlags";
@@ -67,6 +69,8 @@ export async function recordPayment(
   if (error || !data) {
     return { data: null, error };
   }
+
+  captureStaffEvent(ANALYTICS_EVENT.MANUAL_PAYMENT_RECORDED);
 
   const { error: auditError } = await logPaymentChange("manual_payment_recorded", data.id, {
     member_id: parsed.data.memberId,
@@ -352,7 +356,9 @@ export async function recordRegistrationFeeAction(
   if (!parsed.success) {
     return { data: null, error: { code: "validation_error", message: t("common.invalidInput") } };
   }
-  return recordRegistrationFee(parsed.data);
+  const result = await recordRegistrationFee(parsed.data);
+  if (result.data) captureStaffEvent(ANALYTICS_EVENT.MANUAL_PAYMENT_RECORDED);
+  return result;
 }
 
 /** Story 18.6: waive the fee (manager, supervisor, owner -- enforced by the RPC). */
@@ -399,7 +405,9 @@ export async function recordSessionPaymentAction(
   if (!parsed.success) {
     return { data: null, error: { code: "validation_error", message: t("common.invalidInput") } };
   }
-  return recordSessionPayment(parsed.data);
+  const result = await recordSessionPayment(parsed.data);
+  if (result.data) captureStaffEvent(ANALYTICS_EVENT.MANUAL_PAYMENT_RECORDED);
+  return result;
 }
 
 /** The Record Session Payment panel's read-only context: the plan price and

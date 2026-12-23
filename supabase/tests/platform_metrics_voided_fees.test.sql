@@ -10,7 +10,7 @@ update users set is_super_admin = true where id = '00000000-0000-0000-0000-00000
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-000000010301","role":"authenticated","app_role":"super_admin"}', true);
-select set_config('gymos_test.pm0', (select total_payments_processed::text from platform_metrics()), true);
+select set_config('gymos_test.pm0', (select coalesce(total_payments_processed ->> 'XAF', '0') from platform_metrics()), true);
 reset role;
 
 insert into tiers (id, name, monthly_price, annual_price, member_cap)
@@ -29,7 +29,7 @@ set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-000000010301","role":"authenticated","app_role":"super_admin"}', true);
 
-select is((select total_payments_processed from platform_metrics()) - current_setting('gymos_test.pm0')::bigint,
+select is((select (total_payments_processed ->> 'XAF')::bigint from platform_metrics()) - current_setting('gymos_test.pm0')::bigint,
   7000::bigint, 'a voided verified fee is not counted; the live verified payment is');
 
 reset role;
@@ -37,7 +37,7 @@ update payments set voided_at = null where purpose = 'registration_fee' and memb
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"00000000-0000-0000-0000-000000010301","role":"authenticated","app_role":"super_admin"}', true);
-select is((select total_payments_processed from platform_metrics()) - current_setting('gymos_test.pm0')::bigint,
+select is((select (total_payments_processed ->> 'XAF')::bigint from platform_metrics()) - current_setting('gymos_test.pm0')::bigint,
   12000::bigint, 'the same fee counts again once it is not voided');
 
 select is((select prosecdef from pg_proc where oid = 'public.platform_metrics()'::regprocedure), true,

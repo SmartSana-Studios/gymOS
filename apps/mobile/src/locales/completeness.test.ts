@@ -312,6 +312,7 @@ const NOT_CATALOGUE_KEYS: readonly { file: string; text: string; reason: string 
   { file: 'app/onboarding/lockout.tsx', text: 'gymos.onboarding.lockout', reason: 'an AsyncStorage key' },
   { file: 'lib/themePreference.ts', text: 'gymos.themePreference', reason: 'an AsyncStorage key' },
   { file: 'services/sessionCharging.ts', text: 'gymos.sessionChargingContext.v1', reason: 'an AsyncStorage key' },
+  { file: 'lib/analyticsIdentity.ts', text: 'gymos.analytics_account', reason: 'an AsyncStorage key' },
 ];
 
 const missingKeys = [...USES].flatMap(([file, use]) => use.missing.map((problem) => ({ file, key: problem.replace(/^line \d+: /, ''), problem })));

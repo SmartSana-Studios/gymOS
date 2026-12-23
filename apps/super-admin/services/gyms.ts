@@ -43,6 +43,10 @@ export interface GymListRow {
   tierName: string;
   ownerName: string | null;
   ownerPhone: string | null;
+  /** Story 39.4: `YYYY-MM-DD`; `null` when no member has ever visited, absent when it could not be read. */
+  lastVisitDay?: string | null;
+  /** Story 39.1: left out of every platform figure. */
+  excludedFromMetrics?: boolean;
 }
 
 export interface TierOption {
@@ -89,7 +93,7 @@ export async function listGyms(
   let query = supabase
     .from("gyms")
     .select(
-      `id, name, status, category, created_at,
+      `id, name, status, category, created_at, excluded_from_metrics,
        tiers ( name ),
        members!members_gym_id_fkey ( name, phone, role )`,
       { count: "exact" },
@@ -137,8 +141,24 @@ export async function listGyms(
         (gym.tiers as unknown as { name: string } | null)?.name ?? "—",
       ownerName: owner?.name ?? null,
       ownerPhone: owner?.phone ?? null,
+      excludedFromMetrics: gym.excluded_from_metrics,
     };
   });
+
+  // Story 39.4. A failure leaves the column unknown; it never takes the list down.
+  if (rows.length > 0) {
+    const { data: visits, error: visitsError } = await supabase.rpc("gym_last_visits", {
+      p_gym_ids: rows.map((row) => row.id),
+    });
+    if (visitsError) {
+      await mapAndLog(visitsError);
+    } else {
+      const byGym = new Map(
+        ((visits ?? []) as { gym_id: string; last_visit_day: string | null }[]).map((v) => [v.gym_id, v.last_visit_day]),
+      );
+      for (const row of rows) row.lastVisitDay = byGym.get(row.id);
+    }
+  }
 
   return {
     data: { rows, total: count ?? 0, page, pageSize },
@@ -159,6 +179,8 @@ export interface GymDetail {
   ownerName: string | null;
   ownerPhone: string | null;
   memberCount: number;
+  /** Story 39.1: left out of every platform figure. */
+  excludedFromMetrics: boolean;
 }
 
 /**
@@ -197,7 +219,7 @@ export async function getGymDetail(gymId: string): Promise<{
       supabase
         .from("gyms")
         .select(
-          `id, name, status, category, created_at, tier_id, member_cap_override,
+          `id, name, status, category, created_at, tier_id, member_cap_override, excluded_from_metrics,
            tiers ( name, member_cap ),
            members!members_gym_id_fkey ( name, phone, role )`,
         )
@@ -232,6 +254,7 @@ export async function getGymDetail(gymId: string): Promise<{
       ownerName: owner?.name ?? null,
       ownerPhone: owner?.phone ?? null,
       memberCount: Number(memberCount ?? 0),
+      excludedFromMetrics: gym.excluded_from_metrics,
     },
     error: null,
   };
@@ -887,6 +910,24 @@ export async function setGymCategory(
   const { error } = await supabase.rpc("set_gym_category", {
     p_gym_id: gymId,
     p_category: category,
+  });
+  if (error) {
+    return { error: await mapAndLog(error) };
+  }
+  return { error: null };
+}
+
+/** SA-03 "Platform metrics" switch (Story 39.1). Goes through
+ * set_gym_excluded_from_metrics() (0198), the only write path: the column is
+ * pinned, the RPC writes its own audit row, and an unchanged value is a no-op. */
+export async function setGymExcludedFromMetrics(
+  gymId: string,
+  excluded: boolean,
+): Promise<{ error: AppError | null }> {
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("set_gym_excluded_from_metrics", {
+    p_gym_id: gymId,
+    p_excluded: excluded,
   });
   if (error) {
     return { error: await mapAndLog(error) };

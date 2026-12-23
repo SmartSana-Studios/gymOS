@@ -39,7 +39,7 @@ select set_config(
 select
   set_config('gymos_test.pm_total_gyms', total_gyms::text, true),
   set_config('gymos_test.pm_total_members', total_members::text, true),
-  set_config('gymos_test.pm_total_payments', total_payments_processed::text, true),
+  set_config('gymos_test.pm_total_payments', coalesce(total_payments_processed::text, 'none'), true),
   set_config('gymos_test.pm_active_gyms', active_gyms::text, true),
   set_config('gymos_test.pm_suspended_gyms', suspended_gyms::text, true)
 from platform_metrics();
@@ -259,15 +259,16 @@ select is(
   'platform_metrics() reports the correct total_gyms count (baseline + this test''s one gym)'
 );
 
+-- 0198: the gym's one row is its owner, so it counts as staff and not as a member.
 select is(
   (select total_members from platform_metrics())::int,
-  current_setting('gymos_test.pm_total_members')::int + 1,
-  'platform_metrics() reports the correct total_members count (baseline + this test''s one member)'
+  current_setting('gymos_test.pm_total_members')::int,
+  'platform_metrics() total_members is unmoved -- this test''s one row is an owner, not a member'
 );
 
 select is(
-  (select total_payments_processed from platform_metrics())::int,
-  current_setting('gymos_test.pm_total_payments')::int,
+  (select coalesce(total_payments_processed::text, 'none') from platform_metrics()),
+  current_setting('gymos_test.pm_total_payments'),
   'platform_metrics() total_payments_processed is unmoved -- no verified payments seeded, matching this story''s Epic 4 note'
 );
 

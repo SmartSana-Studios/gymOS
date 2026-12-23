@@ -1,8 +1,12 @@
 import { Suspense } from "react";
 import { LoadError } from "@/components/load-error";
+import { SectionTabs } from "@/components/SectionTabs";
 
-import { getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
+import { getMonthlyUsage, getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
 import { JobFailuresTable } from "./JobFailuresTable";
+import { MetricsExportButton } from "./MetricsExportButton";
+import { MoneyReachSection } from "./MoneyReachSection";
+import { MonthlyUsageSection } from "./MonthlyUsageSection";
 import MetricsLoading from "./loading";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
@@ -22,10 +26,12 @@ async function MetricsData() {
   const [
     { data: metrics, error },
     { data: jobFailures, error: jobFailuresError },
+    { data: usage, error: usageError },
     { t },
   ] = await Promise.all([
     getPlatformMetrics(),
     getRecentJobFailures(),
+    getMonthlyUsage(),
     getServerTranslation(locale),
   ]);
 
@@ -35,22 +41,38 @@ async function MetricsData() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">{t("metrics.title")}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold">{t("metrics.title")}</h1>
+        {usage && usage.length > 0 && <MetricsExportButton months={usage} excludedGyms={metrics.excludedGyms} />}
+      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalGyms")}</p>
-          <p className="text-2xl font-semibold">{metrics.totalGyms.toLocaleString()}</p>
+          <p className="text-2xl font-semibold">{metrics.totalGyms.toLocaleString(locale)}</p>
         </div>
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalMembers")}</p>
-          <p className="text-2xl font-semibold">{metrics.totalMembers.toLocaleString()}</p>
+          <p className="text-2xl font-semibold">{metrics.totalMembers.toLocaleString(locale)}</p>
+        </div>
+        <div className="rounded-md border p-4 bg-card">
+          <p className="text-sm text-muted-foreground">{t("metrics.totalStaff")}</p>
+          <p className="text-2xl font-semibold">{metrics.totalStaff.toLocaleString(locale)}</p>
         </div>
         <div className="rounded-md border p-4 bg-card">
           <p className="text-sm text-muted-foreground">{t("metrics.totalPayments")}</p>
-          <p className="text-2xl font-semibold">
-            XAF {metrics.totalPaymentsProcessed.toLocaleString()}
-          </p>
+          {metrics.totalPaymentsProcessed ? (
+            Object.entries(metrics.totalPaymentsProcessed)
+              .sort(([a], [b]) => a.localeCompare(b))
+              .map(([currency, amount]) => (
+                <p key={currency} className="text-2xl font-semibold">
+                  {currency} {amount.toLocaleString(locale)}
+                </p>
+              ))
+          ) : (
+            <p className="text-2xl font-semibold">{t("metrics.usage.noData")}</p>
+          )}
+          <p className="text-xs text-muted-foreground">{t("metrics.totalPaymentsNote")}</p>
         </div>
       </div>
 
@@ -62,16 +84,38 @@ async function MetricsData() {
         })}
       </p>
 
-      {jobFailuresError && (
-        <LoadError />
+      {metrics.excludedGyms > 0 && (
+        <p className="text-sm text-muted-foreground">
+          {t("metrics.excludedNote", { count: metrics.excludedGyms })}
+        </p>
       )}
 
-      {jobFailures && jobFailures.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold">{t("metrics.jobFailuresTitle")}</h2>
-          <JobFailuresTable failures={jobFailures} locale={locale} />
-        </div>
-      )}
+      <SectionTabs
+        param="tab"
+        tabs={[
+          {
+            key: "usage",
+            label: t("metrics.usage.title"),
+            content: usageError || !usage ? <LoadError /> : <MonthlyUsageSection months={usage} locale={locale} t={t} />,
+          },
+          {
+            key: "money",
+            label: t("metrics.money.title"),
+            content: usageError || !usage ? <LoadError /> : <MoneyReachSection months={usage} locale={locale} t={t} />,
+          },
+          // Offered only when there is something in it.
+          ...(jobFailuresError || (jobFailures && jobFailures.length > 0)
+            ? [
+                {
+                  key: "jobs",
+                  label: t("metrics.jobFailuresTitle"),
+                  count: jobFailures?.length ?? 0,
+                  content: jobFailuresError ? <LoadError /> : <JobFailuresTable failures={jobFailures ?? []} locale={locale} />,
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
   );
 }

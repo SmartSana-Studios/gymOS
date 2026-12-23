@@ -1,5 +1,6 @@
-import { isGymSuspendedError } from '@gymos/types';
+import { ANALYTICS_EVENT, isGymSuspendedError } from '@gymos/types';
 
+import { trackJourney } from '@/lib/journeyEvents';
 import { supabase } from '@/lib/supabase';
 
 /** Story 12.2: mobile service-layer wrapper over book_class_session()/
@@ -67,6 +68,7 @@ export async function bookClassSession(classSessionId: string): Promise<BookClas
       return { status: 'error' };
     }
     if (!data) return { status: 'error' };
+    void trackJourney(ANALYTICS_EVENT.CLASS_BOOKED);
     return { status: 'success', booking: toClassBooking(data as ClassBookingRow) };
   } catch {
     return { status: 'error' };
@@ -93,6 +95,7 @@ export async function cancelClassBooking(bookingId: string): Promise<CancelClass
       if (error.message?.includes('not found')) return { status: 'not_found' };
       return { status: 'error' };
     }
+    void trackJourney(ANALYTICS_EVENT.CLASS_CANCELLED);
     return { status: 'success' };
   } catch {
     return { status: 'error' };

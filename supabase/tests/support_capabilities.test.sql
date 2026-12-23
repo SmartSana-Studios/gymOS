@@ -6,7 +6,7 @@
 --   E. step-up (refund, waiver, staff creation) and the staff ceiling
 --   F. revocation leaves support-created staff active and tagged
 begin;
-select plan(167);
+select plan(173);
 
 create or replace function pg_temp.claims(uid text, app_role text, aal text, gym text default null, sid text default null) returns void language plpgsql as $f$
 begin
@@ -174,6 +174,7 @@ insert into cls (kind, name, support) values
   ('function', 'staff_account_for_reset', 'excludes'),
   ('function', 'staff_roles', 'excludes'),
   ('function', 'support_rpc_role', 'excludes'),
+  ('function', 'insights_gym_id', 'excludes'),
   ('function', 'update_class', 'excludes'),
   ('function', 'update_staff_role', 'excludes'),
   ('function', 'void_registration_fee_payment', 'excludes'),
@@ -380,6 +381,12 @@ select alike(pg_temp.err($$update gyms set allow_gymos_support = false where id 
 select is(pg_temp.err($$select set_allow_gymos_support('00000000-0000-0000-0000-000000236001', false)$$), 'P0001:permission denied', 'denied: allow_gymos_support (the Owner setter)');
 select alike(pg_temp.err($$update gyms set member_cap_override = 999 where id = '00000000-0000-0000-0000-000000236001'$$), '42501:support_denied%', 'denied: member cap override');
 select alike(pg_temp.err($$update gyms set gym_token = 'stolen' where id = '00000000-0000-0000-0000-000000236001'$$), '42501:support_denied%', 'denied: gym token');
+select is(pg_temp.err($$select * from gym_renewal_months()$$), '42501:insights: permission denied', 'denied: Insights renewal figures');
+select is(pg_temp.err($$select * from gym_lost_members()$$), '42501:insights: permission denied', 'denied: Insights lost list');
+select is(pg_temp.err($$select * from gym_absent_members()$$), '42501:insights: permission denied', 'denied: Insights stopped-coming list');
+select is(pg_temp.err($$select * from gym_absent_guests()$$), '42501:insights: permission denied', 'denied: Insights guest list');
+select is(pg_temp.err($$select * from gym_revenue_months()$$), '42501:insights: permission denied', 'denied: Insights revenue');
+select is(pg_temp.err($$select * from gym_busy_times()$$), '42501:insights: permission denied', 'denied: Insights busy times');
 reset role;
 select is((select tier_id || ':' || status || ':' || saas_billing_status || ':' || allow_gymos_support from gyms where id = '00000000-0000-0000-0000-000000236001'),
           '00000000-0000-0000-0000-000000236301:active:active:true', 'the denied updates changed nothing');

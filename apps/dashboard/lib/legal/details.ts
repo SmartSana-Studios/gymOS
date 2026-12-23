@@ -66,8 +66,10 @@ export const LEGAL_DETAILS: LegalDetails = {
  * who wrote to the old address needs the date to tell them the route moved.
  * 2026-10-23 is the Story 26.1 bump: the Identity row now lists the optional
  * year of birth, profession and neighborhood entered by gym staff.
+ * 2026-12-23 is the Story 41.1 bump: §3 now covers the dashboard's page views and the technical details PostHog receives, and
+ * Story 41.3's: signed-in usage is linked to a pseudonymous identifier.
  */
-export const POLICY_LAST_UPDATED = "2026-10-23";
+export const POLICY_LAST_UPDATED = "2026-12-23";
 
 /** Field names still unsupplied, in declaration order. Empty === publishable. */
 export function missingLegalDetails(details: LegalDetails = LEGAL_DETAILS): (keyof LegalDetails)[] {

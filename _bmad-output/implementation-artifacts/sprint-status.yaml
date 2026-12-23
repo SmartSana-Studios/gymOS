@@ -617,26 +617,26 @@ development_status:
   38-8-production-build-store-submission-and-staged-rollout: done
   epic-38-retrospective: done
   
-  epic-39: backlog
-  39-1-trustworthy-totals-and-leaving-test-gyms-out: backlog
-  39-2-monthly-usage-trends: backlog
-  39-3-money-and-reach: backlog
-  39-4-one-gyms-trends: backlog
-  39-5-export-for-funders: backlog
+  epic-39: done
+  39-1-trustworthy-totals-and-leaving-test-gyms-out: done
+  39-2-monthly-usage-trends: done
+  39-3-money-and-reach: done
+  39-4-one-gyms-trends: done
+  39-5-export-for-funders: done
   epic-39-retrospective: optional
   
-  epic-40: backlog
-  40-1-renewals-and-lost-members: backlog
-  40-2-members-who-stopped-coming: backlog
-  40-3-revenue-against-last-month: backlog
-  40-4-busy-days-and-hours: backlog
+  epic-40: done
+  40-1-renewals-and-lost-members: done
+  40-2-members-who-stopped-coming: done
+  40-3-revenue-against-last-month: done
+  40-4-busy-days-and-hours: done
   epic-40-retrospective: optional
   
-  epic-41: backlog
-  41-1-switch-analytics-on-safely: backlog
-  41-2-follow-the-main-journeys: backlog
-  41-3-count-people-not-devices: backlog # ON HOLD until declared (owner 2026-12-23)
-  41-4-views-that-answer-the-questions: backlog
+  epic-41: done
+  41-1-switch-analytics-on-safely: done
+  41-2-follow-the-main-journeys: done
+  41-3-count-people-not-devices: done # to be built (owner 2026-12-23); release only with matching declarations
+  41-4-views-that-answer-the-questions: done
   epic-41-retrospective: optional
 
 action_items:
@@ -2724,3 +2724,39 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (ad-hoc, no story: owner approved adding member and gym retention to Story 39.2 (FR-272) and a PRD 6.42 line that targets are set once the first figures are in. Figures are for the owner and gym owners, to show investors. Epic 40 reopened for discussion, not changed. No story status change)
 # last_updated: 2026-12-23 (ad-hoc, no story: owner approved adding to Epic 40 a list of pay-per-session guests who stopped coming (40.2, FR-277) and a line that visit figures count recorded check-ins only (PRD 6.43). The "contacted on" mark was rejected: no CRM. No story status change)
 # last_updated: 2026-12-23 (ad-hoc, no story: owner said Epic 40 is to be built; "not to be built yet" removed from epics.md. Order proposed: after 39.1 and 39.2. Story statuses unchanged, backlog)
+# last_updated: 2026-12-23 (build 39-1, bmad-build: owner said to build Epics 39-41 in one run without stopping, gap decisions recorded in epics-39-41-decisions-for-owner.md, one QA pass and one release at the end; 41.3 hold lifted for building; spec-39-1 recorded approved under that instruction; 39-1 backlog -> in-progress, epic-39 in-progress)
+# last_updated: 2026-12-23 (build 39-1: migration 0198 (excluded_from_metrics, audited setter, platform_metrics counts members and staff apart), super-admin switch and cards, dashboard audit label; three-layer review, 8 patches, rest rejected with reasons in the spec; 39-1 -> review, full ci-local to run on the commit; the four-layer code review is planned once per epic)
+# last_updated: 2026-12-23 (39-1: full ci-local GREEN on d1d4faa7 (pgTAP 247/247 files), merged locally into epic/39, 39-1 -> done; nothing pushed; story/39-2 cut)
+# last_updated: 2026-12-23 (build 39-2: migration 0199 (stored monthly usage, hourly and on-stale refresh), month column chart, charts and table on the metrics page; three-layer review patched, 1 deferral; 39-2 -> review; full ci-local will run once at the end of epic 39 on the stacked head)
+# last_updated: 2026-12-23 (build 39-3: migration 0200 (money per currency, cities, first check-in), three-layer review patched; 39-3 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 39-4: migration 0201 (one gym's trends and last visit dates), gym page trends block and list column; full pgTAP 250/250, super-admin vitest green; per-gym read 1.2-1.6 s on a 2,000-member gym; uncommitted, review and ci-local still to run)
+# last_updated: 2026-12-23 (build 39-4: migration 0201 (per-gym trends and last visits), Trends tab and list column, three-layer review patched; 39-4 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 39-5: CSV export on Platform Metrics, three-layer review patched; 39-5 -> review; epic/39 stacked (39-1..39-5), full ci-local to run on its head; nothing pushed)
+# last_updated: 2026-12-23 (epic 39 gate on dd3d9a92: static, deno, unit, layout, e2e (64 passed) green; pgtap failed once on support-assignments-race (known load-sensitive, passes 3/3 alone), stage rerun green; no merge stamp (two runs); 39-1..39-5 done, epic-39 done; epic/40 cut from epic/39; nothing pushed)
+# last_updated: 2026-12-23 (build 40-1: migration 0202 (renewal months and lost members), dashboard Insights page, three-layer review patched incl. came-back mark and phone chart fix in both apps; 40-1 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 40-2: migration 0203 (members and guests who stopped coming), two lists on the Insights page, pgTAP, Vitest; no separate review pass yet, nothing committed or pushed)
+# last_updated: 2026-12-23 (build 40-2: migration 0203 (stopped coming and guests), two lists on Insights, three-layer review patched (renewal no longer hides an absent member); 40-2 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 40-3: migration 0204 (revenue by month per currency, same-days comparison), Revenue section on Insights, pgTAP 253/253, dashboard Vitest 2854 green; no review pass yet, nothing committed or pushed)
+# last_updated: 2026-12-23 (build 40-3: migration 0204 (revenue by month and currency), revenue section on Insights, three-layer review patched; 40-3 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 40-4: migration 0205 (busy days and hours), grid with 4/12 week toggle on Insights, pgTAP 253/254 (the one failure is support_proxy_actor counting orphan proxy rows left in the local DB), dashboard Vitest 2871 green; no review pass yet, nothing committed or pushed)
+# last_updated: 2026-12-23 (build 40-4 review fixes: window starts at the first full week after the first member check-in, day and hour both from checked_in_at, grid scrolls, shading note, 40-2 database.ts entries moved to Functions; nothing committed or pushed)
+# last_updated: 2026-12-23 (build 40-4: migration 0205 (busy days and hours), grid on Insights, three-layer review patched; 40-4 -> review; epic/40 ci-local started)
+# last_updated: 2026-12-23 (ad hoc: support-assignments-race test read the previous race's owner_started marker from a stale file; marker file now removed before each race; test script only)
+# last_updated: 2026-12-23 (epic 40 done on epic/40: ci-local static, deno, unit, layout, e2e green on ff09ec7e; pgtap green on 4a41cbb9 after the race-test marker fix; two runs so no merge stamp; nothing pushed; epic 41 started)
+# last_updated: 2026-12-23 (build 41-1: analytics SDKs locked down, address cleaning, privacy texts and runbook; implementation done, in review)
+# last_updated: 2026-12-23 (41-1 three-layer review patched; 41-1 -> review, stacked for the epic ci-local; 41-2 started)
+# last_updated: 2026-12-23 (build 41-2: journey events on mobile and dashboard, support sessions silent; implementation done, in review)
+# last_updated: 2026-12-23 (41-2 three-layer review patched; 41-2 -> review, stacked for the epic ci-local; 41-3 started)
+# last_updated: 2026-12-23 (build 41-3: migration 0206 pseudonymous analytics id, shipped switched off; deletion script; implementation done, in review)
+# last_updated: 2026-12-23 (41-3 three-layer review patched; 41-3 -> review, stacked for the epic ci-local; 41-4 started)
+# last_updated: 2026-12-23 (41-4 saved-views note written and checked; all stories of epics 39-41 are built; next: whole-epic reviews, then the final ci-local)
+# last_updated: 2026-12-23 (whole-epic four-layer reviews of epics 39, 40 and 41; findings patched by epic; starting the final ci-local on epic/41)
+# last_updated: 2026-12-23 (epics 39-41 done on local epic/41, nothing pushed. Final ci-local on 39603245: static, deno, layout, e2e pass; unit and pgtap re-run, remaining failures traced to a container copy/stream fault and one 5 s timeout under load, each then passing on its own; one test fix for a storage key. No single fully green run. Waiting on owner QA and decisions)
+# last_updated: 2026-12-23 (owner QA: Platform Metrics split into tabs; fixed the gym detail page and Support page showing a generic error while two-step sign-in is off, a fault already on master)
+# last_updated: 2026-12-23 (owner QA steps 1-2 ok; Support functions no longer called while switched off, 38 permission-denied log entries came from that)
+# last_updated: 2026-12-23 (owner QA step 3 ok; gym Trends tab split into Monthly usage and Money sub-tabs at the owner's request)
+# last_updated: 2026-12-23 (owner QA step 4: French CSV unreadable on an English-configured Excel; Excel export added beside the CSV with write-excel-file 4.1.23, owner chose both)
+# last_updated: 2026-12-23 (owner QA step 5 ok; Insights split into Revenue, Renewals, Stopped coming and Busy tabs at the owner's request)
+# last_updated: 2026-12-23 (owner browser QA 8/8 ok; offline check-in loss fixed and claim exemptions approved by the owner; running the final ci-local)
+# last_updated: 2026-12-23 (final ci-local on 877a62e1: static, deno, layout, e2e pass; pgtap 255/255 with the follow-up scripts re-run and passing; mobile 5351 tests pass; dashboard and super-admin timeouts on a loaded machine, each failed file passing when re-run with a longer limit. No single green run. Waiting on the owner's go to release)
+# last_updated: 2026-12-23 (PostHog set up with the owner: project settings, local dashboard test, production keys in Vercel and EAS; release still waiting on the owner's go)

@@ -260,6 +260,7 @@ export function GymsPageClient({
                 <th className="p-3 font-medium">{t("gyms.table.created")}</th>
                 <th className="p-3 font-medium">{t("gyms.table.tier")}</th>
                 <th className="p-3 font-medium">{t("gyms.table.status")}</th>
+                <th className="p-3 font-medium">{t("gyms.table.lastVisit")}</th>
                 <th className="p-3 font-medium">{t("gyms.table.actions")}</th>
               </tr>
             </thead>
@@ -270,14 +271,19 @@ export function GymsPageClient({
                   className="cursor-pointer border-b last:border-0 hover:bg-muted/30"
                   onClick={() => router.push(`/gyms/${gym.id}`)}
                 >
-                  <td className="p-3">{gym.name}</td>
+                  <td className="p-3">
+                    {gym.name}
+                    {gym.excludedFromMetrics && (
+                      <span className="block text-xs text-muted-foreground">{t("gyms.table.leftOutOfMetrics")}</span>
+                    )}
+                  </td>
                   <td className="p-3">{gymCategoryLabel(gym.category, i18n.language)}</td>
                   <td className="p-3">
                     {gym.ownerName ?? "—"}
                     {gym.ownerPhone ? ` (${gym.ownerPhone})` : ""}
                   </td>
                   <td className="p-3">
-                    {new Date(gym.createdAt).toLocaleDateString()}
+                    {new Date(gym.createdAt).toLocaleDateString(i18n.language)}
                   </td>
                   <td className="p-3">{gym.tierName}</td>
                   <td className="p-3">
@@ -285,6 +291,14 @@ export function GymsPageClient({
                       const key = STATUS_LABEL_KEY[gym.status as (typeof STATUS_OPTIONS)[number]];
                       return key ? t(key) : gym.status;
                     })()}
+                  </td>
+                  <td className="whitespace-nowrap p-3">
+                    {gym.lastVisitDay
+                      ? // A plain date: UTC keeps the browser's zone from moving it.
+                        new Date(`${gym.lastVisitDay}T00:00:00Z`).toLocaleDateString(i18n.language, { timeZone: "UTC" })
+                      : gym.lastVisitDay === null
+                        ? t("gyms.table.noVisitYet")
+                        : "—"}
                   </td>
                   <td className="p-3">
                     <div onClick={(e) => e.stopPropagation()}>

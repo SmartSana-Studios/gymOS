@@ -82,6 +82,7 @@ commit;"
 
 race() { # $1 = new switch value, $2 = expected result, $3 = expected active memberships, $4 = SQL under test (default: assign)
   [ -n "${4:-}" ] || sql "delete from members where role = 'support' and gym_id = '$GYM'; delete from support_assignments where gym_id = '$GYM';" >/dev/null
+  rm -f /tmp/sa-owner.out   # or the poll below can read the previous race's "owner_started"
   owner_sql "$1" | psql_ > /tmp/sa-owner.out &
   local owner_pid=$!
   for _ in $(seq 1 50); do grep -q owner_started /tmp/sa-owner.out 2>/dev/null && break; sleep 0.1; done

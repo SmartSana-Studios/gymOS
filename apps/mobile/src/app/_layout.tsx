@@ -9,7 +9,6 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
 import { I18nextProvider } from 'react-i18next';
-import { PostHogProvider } from 'posthog-react-native';
 import * as Sentry from '@sentry/react-native';
 import { ANALYTICS_EVENT } from '@gymos/types';
 
@@ -23,16 +22,16 @@ import { i18n } from '@/lib/i18n';
 import { syncPreferredLanguage } from '@/lib/languageSync';
 import { defaultLanguageSyncDeps } from '@/lib/languageSyncDefaults';
 import { markLaunchResolved } from '@/lib/launchOverlay';
-import { captureEvent, posthogClient, resolveAnalyticsEnvironment } from '@/lib/analytics';
+import { captureEvent, resolveAnalyticsEnvironment } from '@/lib/analytics';
+import { startAnalyticsIdentity } from '@/lib/analyticsIdentity';
 import { OfflineSyncProvider } from '@/lib/offline-sync-context';
 import { buildNavigationThemes, statusBarStyleFor } from '@/lib/navTheme';
 import { SchemeProvider, useScheme, useThemePreferenceReady } from '@/lib/theme-context';
 import { resolveColors } from '@/lib/themeResolve';
 import { registerPushToken, subscribeToPushTokenChanges } from '@/services/pushTokens';
 
-// Story 14.1 (AC #1, #2): mirrors this file's own `if (!posthogClient)`
-// guard style below -- Sentry.init must never run when no DSN is
-// configured, e.g. local dev.
+// Story 14.1 (AC #1, #2): mirrors lib/analytics.ts's no-key guard --
+// Sentry.init must never run when no DSN is configured, e.g. local dev.
 const sentryDsn = process.env.EXPO_PUBLIC_SENTRY_DSN;
 
 if (sentryDsn) {
@@ -73,6 +72,9 @@ function RootNavigator() {
   // Story 32.8 (UX-DR103): with Reduce Motion on, every push, modal and tab switch is a cross-fade instead of a slide. The value is right on the first render
   // (Reanimated's synchronous system read) and follows the setting while the app is open. A screen that sets its own `animation` (the celebration fade) wins.
   const reduceMotion = useReduceMotion();
+
+  // Story 41.3: identify the signed-in user for analytics, reset on sign-out. Never awaited by a screen.
+  useEffect(() => startAnalyticsIdentity(), []);
 
   // Story 9.5 (Task 6): app_opened, the concrete hook for the non-visit-
   // day-app-opens success metric. Fired once per cold launch (guarded by
@@ -251,7 +253,8 @@ function ThemedChrome({ children }: { children: ReactNode }) {
 }
 
 function RootLayout() {
-  const content = (
+  // Story 41.1: no PostHogProvider. It turns screen autocapture on by default; events go through captureEvent only.
+  return (
     <I18nextProvider i18n={i18n}>
       <SchemeProvider>
         <SessionProvider>
@@ -282,15 +285,6 @@ function RootLayout() {
       </SchemeProvider>
     </I18nextProvider>
   );
-
-  // Skip the provider entirely when no PostHog key is configured (local
-  // dev with no project set up) rather than instantiating a client with an
-  // empty api key.
-  if (!posthogClient) {
-    return content;
-  }
-
-  return <PostHogProvider client={posthogClient}>{content}</PostHogProvider>;
 }
 
 // Story 14.1: Sentry.wrap is safe to apply even when Sentry.init was never

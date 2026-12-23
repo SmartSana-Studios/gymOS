@@ -53,26 +53,6 @@ async function getCallerGymId(
   return { gymId, error: null };
 }
 
-/** Story 9.5 (Task 4): resolves the caller's own auth.uid() for
- * `staff_created` event attribution -- same `getClaims()` pattern
- * `getCallerGymId()` above uses, reading `claims.sub` (the established
- * shape confirmed elsewhere in this codebase, e.g. session.ts) instead of a
- * second, independent auth lookup mechanism. */
-async function getCallerUserId(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-): Promise<string | undefined> {
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  if (claimsError) {
-    // Review finding: previously discarded silently, unlike getCallerGymId()
-    // above -- a failed lookup here used to collapse the resulting
-    // staff_created event into a shared "server" distinctId with no
-    // diagnostic trail of why the fallback fired.
-    console.error("[staff] failed to resolve caller user id for staff_created analytics attribution", claimsError);
-    return undefined;
-  }
-  return (claimsData?.claims as { sub?: string } | undefined)?.sub;
-}
-
 export type StaffStatus = "active" | "pending_activation" | "deactivated";
 
 export interface StaffListRow {
@@ -354,11 +334,7 @@ export async function createStaffMember(
     // never turn this successful binding into a reported failure, no
     // matter which layer it originates from.
     try {
-      await captureServerEvent(
-        ANALYTICS_EVENT.STAFF_CREATED,
-        { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: true },
-        await getCallerUserId(supabase),
-      );
+      captureServerEvent(ANALYTICS_EVENT.STAFF_CREATED, { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: true });
     } catch (err) {
       console.error("[staff] failed to capture staff_created analytics event", err);
     }
@@ -384,11 +360,7 @@ export async function createStaffMember(
   // See the existing-account branch above for why this is double-wrapped
   // despite captureServerEvent() already swallowing its own failures.
   try {
-    await captureServerEvent(
-      ANALYTICS_EVENT.STAFF_CREATED,
-      { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: false },
-      await getCallerUserId(supabase),
-    );
+    captureServerEvent(ANALYTICS_EVENT.STAFF_CREATED, { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: false });
   } catch (err) {
     console.error("[staff] failed to capture staff_created analytics event", err);
   }

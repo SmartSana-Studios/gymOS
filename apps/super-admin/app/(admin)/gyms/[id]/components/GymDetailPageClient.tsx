@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Building2, CalendarDays, FileText, Layers, Pencil, Phone, Send, ShieldCheck, Tag, User, Users } from "lucide-react";
+import { ArrowLeft, BarChart3, Building2, CalendarDays, FileText, Layers, Pencil, Phone, Send, ShieldCheck, Tag, User, Users } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslation } from "react-i18next";
 
@@ -22,6 +22,7 @@ import { deactivateGym, reinstateGym, suspendGym } from "../../actions";
 import { ChangeTierDialog } from "./ChangeTierDialog";
 import { CapOverrideEditor } from "./CapOverrideEditor";
 import { GymCategoryEditor } from "./GymCategoryEditor";
+import { GymMetricsExclusion } from "./GymMetricsExclusion";
 import { GymNameEditor } from "./GymNameEditor";
 import { OwnerContactDialog } from "./OwnerContactDialog";
 import { ResendInvitationDialog } from "./ResendInvitationDialog";
@@ -34,6 +35,7 @@ import { GymPageBlock } from "./GymPageBlock";
 import type { GymPagePanelData } from "../../../pages/actions";
 import { GymPaymentsTable } from "./GymPaymentsTable";
 import { hasLapsed, useNow } from "./use-now";
+import { SupportOffNote } from "../../../support/components/SupportOffNote";
 import { GymSupportPanel } from "../../../support/components/GymSupportPanel";
 import type { SupportAccountRow, SupportAssignmentRow } from "../../../support/actions";
 
@@ -78,7 +80,7 @@ function InfoCard({
 
 /** The detail page keeps the gym card and any live access on top; the rest are tabs (selected tab in the URL as `?tab=`).
  * Members and payments are separate tabs, each with its own paging params, offered only while data access is granted. */
-export const GYM_DETAIL_TABS = ["audit", "support", "members", "payments"] as const;
+export const GYM_DETAIL_TABS = ["audit", "support", "trends", "members", "payments"] as const;
 type GymDetailTab = (typeof GYM_DETAIL_TABS)[number];
 
 function parseTab(value: string | null | undefined): GymDetailTab {
@@ -100,7 +102,9 @@ export function GymDetailPageClient({
   payments,
   supportAssignments,
   supportAccounts,
+  supportProblem = null,
   pagePanel,
+  trends,
 }: {
   gym: GymDetail;
   tiers: TierOption[];
@@ -133,8 +137,12 @@ export function GymDetailPageClient({
   /** Story 23.5: Super Admin only; the individual's name is shown here and nowhere an Owner can reach. */
   supportAssignments: SupportAssignmentRow[];
   supportAccounts: SupportAccountRow[];
+  /** Why the Support data is missing, if it is. */
+  supportProblem?: "off" | "failed" | null;
   /** Story 24.11 (SA-03 Page block): the page state, takedown reason and appeal; null when it could not be loaded, absent in older callers. */
   pagePanel?: GymPagePanelData | null;
+  /** Story 39.4: the gym's monthly figures, rendered on the server only while `?tab=trends` is selected. */
+  trends?: React.ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -225,6 +233,10 @@ export function GymDetailPageClient({
         <div className="grid gap-3 p-6 sm:grid-cols-2 lg:grid-cols-3">
           <InfoCard icon={Tag} label={t("gyms.detail.category")}>
             <GymCategoryEditor gym={gym} onSaved={() => router.refresh()} />
+          </InfoCard>
+
+          <InfoCard icon={BarChart3} label={t("gyms.detail.metrics.label")}>
+            <GymMetricsExclusion gym={gym} onSaved={() => router.refresh()} />
           </InfoCard>
 
           <InfoCard icon={CalendarDays} label={t("gyms.detail.created")}>
@@ -354,7 +366,16 @@ export function GymDetailPageClient({
           <AuditTrailTab entries={auditTrail} realActors={realActors} />
         </TabsContent>
         <TabsContent value="support">
-          <GymSupportPanel gymId={gym.id} assignments={supportAssignments} accounts={supportAccounts} />
+          {supportProblem === "off" ? (
+            <SupportOffNote />
+          ) : supportProblem === "failed" ? (
+            <p role="alert" className="text-sm text-destructive">{t("support.errors.generic")}</p>
+          ) : (
+            <GymSupportPanel gymId={gym.id} assignments={supportAssignments} accounts={supportAccounts} />
+          )}
+        </TabsContent>
+        <TabsContent value="trends">
+          {trends ?? <div className="h-64 animate-pulse rounded-md border bg-muted/40" />}
         </TabsContent>
         {dataUnlocked && (
           <>

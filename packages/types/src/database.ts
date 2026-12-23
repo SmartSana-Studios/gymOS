@@ -1031,6 +1031,7 @@ export type Database = {
           country: string
           created_at: string
           default_language: string
+          excluded_from_metrics: boolean
           grace_period_days: number
           gym_token: string
           id: string
@@ -1077,6 +1078,7 @@ export type Database = {
           country?: string
           created_at?: string
           default_language?: string
+          excluded_from_metrics?: boolean
           grace_period_days?: number
           gym_token?: string
           id?: string
@@ -1123,6 +1125,7 @@ export type Database = {
           country?: string
           created_at?: string
           default_language?: string
+          excluded_from_metrics?: boolean
           grace_period_days?: number
           gym_token?: string
           id?: string
@@ -2914,6 +2917,8 @@ export type Database = {
         Args: { p_member_id: string; p_note_text: string }
         Returns: string
       }
+      analytics_id: { Args: never; Returns: string }
+      analytics_id_for_deletion: { Args: { p_user_id: string }; Returns: string }
       apply_saas_billing_credit: {
         Args: { p_days: number; p_gym_id: string }
         Returns: {
@@ -3535,6 +3540,38 @@ export type Database = {
           paid_count: number
         }[]
       }
+      gym_absent_guests: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          last_visit: string | null
+          member_id: string
+          member_name: string
+          phone: string | null
+          total_count: number
+        }[]
+      }
+      gym_absent_members: {
+        Args: { p_limit?: number; p_offset?: number }
+        Returns: {
+          expiry_date: string | null
+          last_visit: string | null
+          member_id: string | null
+          member_name: string | null
+          phone: string | null
+          total_count: number | null
+        }[]
+      }
+      gym_busy_times: {
+        Args: { p_weeks?: number }
+        Returns: {
+          average: number | null
+          from_day: string | null
+          hour: number | null
+          isodow: number | null
+          to_day: string | null
+          weeks: number
+        }[]
+      }
       gym_effective_member_cap: { Args: never; Returns: number }
       gym_local_period_bounds: {
         Args: never
@@ -3560,9 +3597,77 @@ export type Database = {
           visits_behind: number | null
         }[]
       }
+      gym_last_visits: {
+        Args: { p_gym_ids: string[] }
+        Returns: {
+          gym_id: string
+          last_visit_day: string | null
+        }[]
+      }
+      gym_lost_members: {
+        Args: { p_limit?: number; p_month?: string; p_offset?: number }
+        Returns: {
+          came_back: boolean
+          expiry_date: string
+          member_id: string
+          member_name: string
+          month: string
+          phone: string | null
+          plan_name: string
+          total_count: number
+        }[]
+      }
       gym_member_count: { Args: { p_gym_id: string }; Returns: number }
+      gym_monthly_trends: {
+        Args: { p_gym_id: string }
+        Returns: {
+          days_to_first_visit: number | null
+          in_progress: boolean
+          last_visit_day: string | null
+          member_retention: number | null
+          members_added: number | null
+          money_recorded: Json | null
+          month: string
+          refunds: Json | null
+          staff_added: number | null
+          subscription_payments: Json | null
+          visits_per_active_member: number | null
+          weekly_training_members: number | null
+        }[]
+      }
       gym_registration_fee_revenue_mtd: { Args: never; Returns: number }
+      gym_renewal_months: {
+        Args: never
+        Returns: {
+          expired_members: number | null
+          in_progress: boolean
+          lost_members: number | null
+          month: string
+          provisional: boolean
+          renewal_rate: number | null
+          renewed_members: number | null
+        }[]
+      }
       gym_revenue_mtd: { Args: never; Returns: number }
+      gym_revenue_months: {
+        Args: never
+        Returns: {
+          currency: string
+          in_progress: boolean
+          memberships: number | null
+          month: string
+          net: number | null
+          paying_members: number | null
+          previous_net: number | null
+          previous_to_day: string | null
+          refunds: number | null
+          registration_fees: number | null
+          revenue: number | null
+          revenue_per_paying_member: number | null
+          sessions: number | null
+          to_day: string | null
+        }[]
+      }
       gym_session_revenue_mtd: { Args: never; Returns: number }
       initiate_member_payment: { Args: never; Returns: string }
       initiate_registration_fee_payment: {
@@ -4081,15 +4186,39 @@ export type Database = {
         }[]
       }
       phone_has_membership: { Args: { p_phone: string }; Returns: boolean }
+      platform_monthly_usage: {
+        Args: never
+        Returns: {
+          active_cities: number | null
+          active_gyms: number | null
+          computed_at: string
+          gym_retention: number | null
+          gyms_without_city: number | null
+          gyms_without_visit: number | null
+          in_progress: boolean
+          median_days_to_first_visit: number | null
+          member_retention: number | null
+          members_added: number | null
+          money_recorded: Json | null
+          month: string
+          refunds: Json | null
+          staff_added: number | null
+          subscription_payments: Json | null
+          visits_per_active_member: number | null
+          weekly_training_members: number | null
+        }[]
+      }
       platform_metrics: {
         Args: never
         Returns: {
           active_gyms: number
           deactivated_gyms: number
+          excluded_gyms: number
           suspended_gyms: number
           total_gyms: number
           total_members: number
-          total_payments_processed: number
+          total_payments_processed: Json | null
+          total_staff: number
         }[]
       }
       promote_to_super_admin: {
@@ -4184,6 +4313,10 @@ export type Database = {
       set_guest_charging: { Args: { p_enabled: boolean }; Returns: undefined }
       set_gym_category: {
         Args: { p_category: string; p_gym_id: string }
+        Returns: undefined
+      }
+      set_gym_excluded_from_metrics: {
+        Args: { p_excluded: boolean; p_gym_id: string }
         Returns: undefined
       }
       set_gym_location: {

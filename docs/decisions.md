@@ -4,6 +4,20 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-23 — Product analytics (Epic 41): a pseudonymous identifier that ships off, silent support, no opt-out
+
+**Identifier.** People are counted by `u_` + HMAC-SHA256(user id, secret), derived in the database (migration 0206) with a secret generated there and readable by no app role: one per user across devices, apps and gyms, and none for GymOS Support, Super Admin or anonymous visitors. It is pseudonymous, not anonymous: GymOS can work back to the account, PostHog cannot. Changing the secret would split every person's history.
+
+**Switch.** It ships **off** (`private.analytics_identity.enabled`). The owner turns it on once the privacy policy and both store answers are published (`docs/runbooks/analytics.md`, section 7).
+
+**Support is silent.** GymOS support sessions send no event and no page view; a dashboard session that cannot be read sends nothing either.
+
+**No opt-out was built.** There is no in-app or dashboard setting to refuse analytics. Deletion is by request (runbook section 8) and reaches only events linked to the identifier.
+
+**Known limit.** The mobile SDK (posthog-react-native 4.63.3) still downloads the project's remote config at start and offers no way to stop it; the local settings keep it from turning anything on. Re-check after an SDK upgrade.
+
+**`staff_created`.** The caller's user id was its PostHog `distinctId`. It was removed (server events carry the pseudonymous identifier when the switch is on, else `server`): no database id is sent with any event except `gymId`.
+
 ## 2026-12-16 — A Tara request nobody approves expires after 10 minutes and can be cancelled after 5
 
 **Report.** On SmartSana's Subscriptions page, Renouveller for TESTERS ACCOUNT went straight to "waiting for approval" with no payer-phone field, while other members (Valerie Matsing) showed the form. The payer-phone field was never missing: the form only shows when no Tara request is pending, and Tester had a subscription payment (`cb71b87f`, 04:49 UTC) still `processing` nine hours later. The Renew dialog and the mobile renew and pay-session screens resume any `processing` payment, and `initiate_member_payment` refuses a second one (`payment_already_pending`). Only registration-fee and session payments ever expired (0106, 0108); subscription payments did not, and the dashboard staff path has no server guard at all.

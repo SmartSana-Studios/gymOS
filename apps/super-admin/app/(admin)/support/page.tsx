@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { LoadError } from "@/components/load-error";
 
 import { listAssignableGyms, listDisclosureInbox, listSupportAccounts, listSupportAssignments, listSupportLifecycle, listSupportLocks } from "./actions";
+import { supportSwitchedOff } from "@/lib/support-switch";
+
+import { SupportOffNote } from "./components/SupportOffNote";
 import { SupportPageClient } from "./components/SupportPageClient";
 
 export default function SupportPage() {
@@ -14,6 +17,8 @@ export default function SupportPage() {
 }
 
 async function SupportData() {
+  if (await supportSwitchedOff()) return <SupportOffNote />;
+
   const [accounts, assignments, gyms, inbox, locks, lifecycle] = await Promise.all([
     listSupportAccounts(),
     listSupportAssignments(),

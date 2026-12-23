@@ -260,12 +260,12 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p
 -- consumers of the city: the gate, the snapshot, the status, the bad-text listing, the city writers and readers, the triggers
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p
             where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace, 'public_site'::regnamespace) and p.prosrc ~ 'city_id'),
-          array['add_city', 'city_alias_clash', 'city_slug_check', 'clear_gym_city_on_country_change', 'get_gym_page_status', 'gym_page_bad_text_fields', 'gym_page_gate_missing',
+          array['add_city', 'city_alias_clash', 'city_slug_check', 'clear_gym_city_on_country_change', 'compute_platform_monthly_money', 'get_gym_page_status', 'gym_page_bad_text_fields', 'gym_page_gate_missing',
                 'gym_page_refresh_from_city', 'gym_page_snapshot', 'list_gyms_without_city', 'pin_gym_city_id', 'set_gym_location', 'update_city'],
           'CONSUMERS of city_id: every function that reads it is listed here, so a new one is a deliberate change');
 select is((select array_agg(p.proname::text order by p.proname) from pg_proc p
             where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace, 'public_site'::regnamespace) and p.prosrc ~* '\mcities\M'),
-          array['add_city', 'cities_refuse_delete', 'city_slug_check', 'clear_gym_city_on_country_change', 'gym_page_bad_text_fields', 'gym_page_gate_missing', 'gym_page_snapshot', 'set_gym_location', 'update_city'],
+          array['add_city', 'cities_refuse_delete', 'city_slug_check', 'clear_gym_city_on_country_change', 'compute_platform_monthly_money', 'gym_page_bad_text_fields', 'gym_page_gate_missing', 'gym_page_snapshot', 'set_gym_location', 'update_city'],
           'CONSUMERS of the cities table: listed');
 select is((select array_agg(c.relname::text || '.' || t.tgname order by c.relname, t.tgname) from pg_trigger t join pg_class c on c.oid = t.tgrelid
             where not t.tgisinternal and pg_get_triggerdef(t.oid) ~ 'page_city|city_id'),

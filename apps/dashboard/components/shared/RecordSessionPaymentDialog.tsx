@@ -11,6 +11,7 @@ import {
   getSessionPaymentPanelContextAction,
   recordSessionPaymentAction,
 } from "@/app/(dashboard)/payments/actions";
+import { captureFrontDeskAlertActedOn } from "@/lib/analytics-browser";
 import { dismissFrontDeskAlert } from "@/lib/realtime/frontDeskAlerts";
 
 type SessionPaymentMethod = "cash" | "manual_momo" | "bank_transfer";
@@ -210,6 +211,9 @@ export function RecordSessionPaymentPanel({
       }
 
       if (alertId) {
+        // Story 41.2: record_session_payment has already dismissed the alert (0111), so the dismiss below changes no row and
+        // counts nothing: the action is counted here.
+        void captureFrontDeskAlertActedOn();
         const { error: dismissError } = await dismissFrontDeskAlert(alertId);
         if (dismissError) {
           console.error(

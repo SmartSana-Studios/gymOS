@@ -119,7 +119,7 @@ select throws_ok($$insert into members (gym_id, user_id, role, name) values ('00
 -- A new match fails this test until it is added to the right list.
 create temp table cat_fn (name text primary key, includes_support boolean not null);
 insert into cat_fn (name, includes_support) values
-  ('private.capability_roles', false), ('private.staff_roles', false), ('private.guest_sessions_period', false), ('private.support_rpc_role', false),
+  ('private.capability_roles', false), ('private.staff_roles', false), ('private.guest_sessions_period', false), ('private.insights_gym_id', false), ('private.support_rpc_role', false),
   ('public.assign_coach', false), ('public.cancel_class', false), ('public.check_out_member', false), ('public.list_attendance_log', false), ('public.staff_check_in', false), ('public.void_staff_check_in', false), ('public.confirm_renewal', false), ('public.correct_plan_eligibility', false), ('public.correct_subscription_plan', false), ('public.create_class', false),
   ('public.create_staff_member', false), ('public.deactivate_staff_member', false), ('public.effective_loyalty', false),
   ('public.guest_charging_impact', false), ('public.initiate_registration_fee_payment', false), ('public.list_guest_sessions_paid', false),
@@ -212,7 +212,12 @@ insert into cat_count values
   ('public.guest_sessions_summary', 'guest sessions'), ('public.gym_leaderboard', 'role is distinct from support, one gym'), ('public.gym_member_count', 'excludes support'), ('public.get_my_badges', 'one member''s own visit days (the caller''s), not members'),
   ('public.list_bookable_class_sessions', 'class capacity'), ('public.list_free_guest_sessions', 'guest sessions'),
   ('public.list_guest_sessions_paid', 'guest sessions'), ('public.list_my_classes', 'class capacity'), ('public.list_coach_classes', 'class capacity'),
-  ('public.list_session_attempts', 'attempts'), ('public.platform_metrics', 'excludes support'),
+  ('public.list_session_attempts', 'attempts'), ('public.platform_metrics', 'role = member, and staff_roles() apart (0198)'), ('private.compute_platform_monthly_usage', 'role = member, and staff_roles() apart (0199)'),
+  ('private.gym_membership_expiries', 'role = member only (0202)'), ('private.gym_renewal_months_at', 'memberships of role = member (0202)'), ('private.gym_lost_members_at', 'role = member only (0202)'),
+  ('private.gym_absences', 'role = member only (0203)'), ('private.gym_absent_members_at', 'the rows of gym_absences (0203)'), ('private.gym_absent_guests_at', 'the rows of gym_absences (0203)'),
+  ('private.gym_revenue_months_at', 'paying members are role = member only (0204)'),
+  ('private.gym_busy_times_at', 'visits of role = member only (0205)'),
+  ('private.compute_platform_monthly_money', 'role = member visits (0200)'), ('private.compute_platform_first_check_in', 'role = member visits; counts gyms (0200)'),
   ('private.engagement_state_view_at', 'one member''s visit days, not members'), ('public.run_quiet_gym_alert_job', 'role = member only'), ('private.support_revoke_access', 'Owner review queue of support-created staff, not a head count'), ('public.update_workout_plan', 'coach/member plans');
 select is((select coalesce(string_agg(n.nspname || '.' || p.proname, ', ' order by p.proname), '')
            from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -220,7 +225,8 @@ select is((select coalesce(string_agg(n.nspname || '.' || p.proname, ', ' order 
              and (n.nspname || '.' || p.proname) not in (select name from cat_count)), '',
           'consumer scan: every function that counts members is classified');
 select ok(position($q$role <> 'support'$q$ in pg_get_functiondef('public.gym_member_count(uuid)'::regprocedure)) > 0, 'consumer scan: gym_member_count excludes support');
-select ok(position($q$role <> 'support'$q$ in pg_get_functiondef('public.platform_metrics()'::regprocedure)) > 0, 'consumer scan: platform_metrics excludes support');
+select ok(position($q$p.role = 'member'$q$ in pg_get_functiondef('public.platform_metrics()'::regprocedure)) > 0
+          and position($q$private.staff_roles()$q$ in pg_get_functiondef('public.platform_metrics()'::regprocedure)) > 0, 'consumer scan: platform_metrics counts members and staff by role, never support');
 
 -- Review fixes: the staff list cannot drift from the enum, and the re-granted functions keep their ACL.
 select is((select array_agg(e.enumlabel::text order by e.enumlabel) from pg_enum e where e.enumtypid = 'member_role'::regtype and e.enumlabel not in ('member', 'support')),

@@ -29,6 +29,7 @@ import {
   mapAndLog,
   revokeGymDataAccess,
   setGymCategory,
+  setGymExcludedFromMetrics,
   updateGymCapOverride,
   updateGymName,
   rpcChangeOwnerContact,
@@ -1124,4 +1125,23 @@ export async function changeGymCategory(
     return { error };
   }
   return { error: null };
+}
+
+/** SA-03 "Platform metrics" switch (Story 39.1). Audited by
+ * set_gym_excluded_from_metrics() itself, so no second audit write here. */
+export async function changeGymMetricsExclusion(
+  gymId: string,
+  excluded: unknown,
+): Promise<{ error: AppError | null }> {
+  const authz = await authorizeOrRedirect("platform.admin_access");
+  if (!authz.ok) return { error: authz.error };
+  const { t } = await getServerTranslation(await getRequestLocale());
+  if (!gymIdSchema.safeParse(gymId).success) {
+    return { error: { code: "validation_error", message: t("gyms.errors.invalidGymId") } };
+  }
+  if (typeof excluded !== "boolean") {
+    return { error: { code: "validation_error", message: t("common.somethingWentWrong") } };
+  }
+
+  return setGymExcludedFromMetrics(gymId, excluded);
 }

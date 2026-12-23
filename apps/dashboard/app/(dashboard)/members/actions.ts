@@ -3,6 +3,7 @@
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/lib/appStoreLinks";
 
 import {
+  ANALYTICS_EVENT,
   assignCoachSchema,
   assignInitialPlanSchema,
   createFeeGymMemberSchema,
@@ -55,6 +56,7 @@ import {
   type ValidatedCsvRow,
 } from "@/services/csvImport";
 import { getDashboardShellContext } from "@/services/session";
+import { captureStaffEvent } from "@/lib/analytics";
 import { parseCsvRows } from "@/lib/csv";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
@@ -94,6 +96,15 @@ function carriesPlanFields(input: unknown): boolean {
  * No gymId argument -- implicitly scoped to the caller's own gym via
  * `getCallerGymId()` inside every service call this orchestrates. */
 export async function createMember(
+  input: unknown,
+): Promise<{ data: { id: string; inviteSent?: boolean } | null; error: AppError | null }> {
+  const result = await addMember(input);
+  // Story 41.2: `data` means the member exists, also when only the audit entry failed.
+  if (result.data) captureStaffEvent(ANALYTICS_EVENT.MEMBER_ADDED);
+  return result;
+}
+
+async function addMember(
   input: unknown,
 ): Promise<{ data: { id: string; inviteSent?: boolean } | null; error: AppError | null }> {
   const { t } = await getServerTranslation(await getRequestLocale());
@@ -584,7 +595,12 @@ export async function confirmCsvImport(
   }
   // Story 26.2: only the literal `true` acknowledges a fee-0 gym's rows without
   // a plan; the service enforces it, this keeps a truthy non-boolean out.
-  return confirmCsvImportRows(validation.rows, { acknowledgeNoFee: acknowledgeNoFee === true });
+  const result = await confirmCsvImportRows(validation.rows, { acknowledgeNoFee: acknowledgeNoFee === true });
+  // Story 41.2: counts only.
+  if (result.data) {
+    captureStaffEvent(ANALYTICS_EVENT.ROSTER_IMPORTED, { memberCount: result.data.count, awaitingCount: result.data.awaiting });
+  }
+  return result;
 }
 
 /**

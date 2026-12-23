@@ -15,7 +15,9 @@ import {
 } from "@/services/gyms";
 import { listRealActors, listSupportAccounts, listSupportAssignments } from "../../support/actions";
 import { getGymPagePanel } from "../../pages/actions";
+import { supportSwitchedOff } from "@/lib/support-switch";
 import { GymDetailPageClient } from "./components/GymDetailPageClient";
+import { GymTrends } from "./components/GymTrends";
 import GymDetailLoading from "./loading";
 
 // SA-03 Gym Detail. Same Server Component + explicit <Suspense> pattern as
@@ -29,7 +31,7 @@ import GymDetailLoading from "./loading";
 // <Suspense> boundary -- all of them are cookie-dependent, and hoisting one
 // out would trip cacheComponents.
 //
-// `searchParams` carries `mpage`/`ppage`: two independent tables on one
+// `searchParams` carries `tab` (the trends are computed only for `trends`) and `mpage`/`ppage`: two independent tables on one
 // route need two independent page params, since a shared `page` would move
 // both at once. Forwarded unawaited into GymDetailData, where it is awaited
 // alongside `params` -- exactly gyms/page.tsx's own shape (:20-35). Awaiting
@@ -40,7 +42,7 @@ export default function GymDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mpage?: string; msize?: string; ppage?: string; psize?: string }>;
+  searchParams: Promise<{ tab?: string; mpage?: string; msize?: string; ppage?: string; psize?: string }>;
 }) {
   return (
     <Suspense fallback={<GymDetailLoading />}>
@@ -54,12 +56,16 @@ async function GymDetailData({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mpage?: string; msize?: string; ppage?: string; psize?: string }>;
+  searchParams: Promise<{ tab?: string; mpage?: string; msize?: string; ppage?: string; psize?: string }>;
 }) {
   const { id } = await params;
-  const { mpage, msize, ppage, psize } = await searchParams;
+  const { tab, mpage, msize, ppage, psize } = await searchParams;
   const memberPage = mpage ? Number(mpage) : 1;
   const paymentPage = ppage ? Number(ppage) : 1;
+
+  // With Support switched off its functions refuse every call, so they are not called at all.
+  const supportOff = await supportSwitchedOff();
+  const noSupport = { data: null, error: null };
 
   const supabase = await createClient();
   const [
@@ -82,8 +88,8 @@ async function GymDetailData({
     // rendered "Access granted" over a lapsed grant while RLS correctly
     // returned nothing.
     getActiveEscalationForCurrentActor(id),
-    listSupportAssignments({ gymId: id }),
-    listSupportAccounts(),
+    supportOff ? noSupport : listSupportAssignments({ gymId: id }),
+    supportOff ? noSupport : listSupportAccounts(),
     // Every Super Admin currently holding access to this gym (AC #3), which
     // is what makes another admin's grant revocable at all.
     listActiveEscalations(id),
@@ -100,8 +106,6 @@ async function GymDetailData({
     tiersError ||
     auditTrailError ||
     ownEscalationError ||
-    supportAssignmentsError ||
-    supportAccountsError ||
     activeEscalationsError
   ) {
     return <LoadError />;
@@ -110,6 +114,9 @@ async function GymDetailData({
   if (!gym) {
     notFound();
   }
+
+  // GymOS Support is one tab: its failure must not take the whole gym page down.
+  const supportProblem = supportOff ? "off" : supportAssignmentsError || supportAccountsError ? "failed" : null;
 
   // Story 1.14 AC #1: the Member/Payment records fetches are conditional on
   // `escalated` and issued ONLY after it resolves -- they deliberately do
@@ -200,7 +207,16 @@ async function GymDetailData({
       payments={paymentsPage}
       supportAssignments={supportAssignments ?? []}
       supportAccounts={supportAccounts ?? []}
+      supportProblem={supportProblem}
       pagePanel={pagePanel}
+      // Story 39.4: computed live, so only for its own tab, and streamed so it never holds back the rest of the page.
+      trends={
+        tab === "trends" ? (
+          <Suspense fallback={<div className="h-64 animate-pulse rounded-md border bg-muted/40" />}>
+            <GymTrends gymId={gym.id} excludedFromMetrics={gym.excludedFromMetrics} />
+          </Suspense>
+        ) : null
+      }
     />
   );
 }

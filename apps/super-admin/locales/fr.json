@@ -57,6 +57,9 @@
     "emptyNoPageRows": "Aucune salle sur cette page.",
     "backToPage1": "Retour à la page 1",
     "table": {
+      "lastVisit": "Dernière visite d'un membre",
+      "leftOutOfMetrics": "Exclue des statistiques",
+      "noVisitYet": "Aucune visite",
       "gymName": "Nom de la salle",
       "category": "Catégorie",
       "owner": "Propriétaire",
@@ -117,6 +120,7 @@
     },
     "detail": {
       "tabs": {
+        "trends": "Tendances",
         "audit": "Journal d'audit",
         "support": "Support GymOS",
         "members": "Membres",
@@ -180,6 +184,16 @@
       "owner": "Propriétaire :",
       "category": "Catégorie :",
       "categoryUpdated": "Catégorie mise à jour.",
+      "metrics": {
+        "label": "Statistiques de la plateforme",
+        "counted": "Comptée",
+        "leftOut": "Exclue",
+        "leaveOut": "Exclure",
+        "countAgain": "Compter à nouveau",
+        "confirmLeaveOut": "Cette salle, ses membres, son personnel et ses paiements seront retirés de tous les totaux de la plateforme. Les chiffres mensuels passés, dont les visites, la rétention et les villes, changent aussi, en une minute environ. Rien ne change pour la salle elle-même.",
+        "confirmCountAgain": "Cette salle, ses membres, son personnel et ses paiements seront réintégrés aux totaux de la plateforme. Les chiffres mensuels passés, dont les visites, la rétention et les villes, changent aussi, en une minute environ.",
+        "saved": "Réglage des statistiques mis à jour."
+      },
       "created": "Créée le :",
       "tier": "Palier :",
       "change": "Modifier",
@@ -216,6 +230,7 @@
         "gym_reinstated": "Salle réactivée",
         "gym_tier_changed": "Palier modifié",
         "gym_category_changed": "Catégorie modifiée",
+        "gym_metrics_exclusion_changed": "Réglage des statistiques de la plateforme modifié",
         "gym_owner_invitation_resent": "Invitation du propriétaire renvoyée",
         "gym_owner_contact_changed": "Contact du propriétaire modifié",
         "gym_renamed": "Salle renomm\u00e9e",
@@ -661,10 +676,79 @@
     }
   },
   "metrics": {
+    "export": {
+      "excelButton": "Exporter en Excel",
+      "dataSheet": "Chiffres mensuels",
+      "notesSheet": "Notes",
+      "failed": "Le fichier Excel n’a pas pu être créé. Réessayez.",
+      "button": "Exporter en CSV",
+      "exportedOn": "Exporté le {{date}}",
+      "computedAt": "Chiffres calculés le {{time}} (heure de Douala)",
+      "inProgress": "{{month}} était le mois en cours, pas encore terminé, au moment du calcul des chiffres",
+      "excluded_one": "{{count}} salle était exclue au chargement de cette page ; les chiffres mensuels sont ceux calculés le {{time}}",
+      "excluded_other": "{{count}} salles étaient exclues au chargement de cette page ; les chiffres mensuels sont ceux calculés le {{time}}",
+      "refunds": "Remboursements enregistrés pour les salles",
+      "emptyCell": "Une cellule vide signifie qu'il n'y a pas de données"
+    },
+    "gym": {
+      "computedNote": "Ces chiffres sont calculés à l'ouverture de cet onglet.",
+      "moneyTitle": "Argent",
+      "figures": {
+        "subscriptionPayments": "Paiements d'abonnement reçus",
+        "cash": "Espèces enregistrées",
+        "mobileMoney": "Mobile money enregistré",
+        "bankTransfer": "Virements enregistrés",
+        "refunds": "Remboursements"
+      },
+      "leftOut": "Cette salle est exclue des statistiques de la plateforme. Les chiffres ci-dessous sont les siens.",
+      "lastVisit": "Dernière visite",
+      "noVisitYet": "Aucune visite",
+      "daysToFirstVisit": "Délai (en jours) entre la création de la salle et sa première entrée",
+      "usageExplanation": "Les chiffres hebdomadaires sont la moyenne des semaines terminées (du lundi au dimanche) qui commencent dans le mois : le dernier mois terminé peut donc encore changer jusqu'à la fin de sa dernière semaine. Les visites sont comptées en jours distincts par membre. Les membres ajoutés incluent les personnes désactivées depuis. La rétention est la part des membres ayant eu une visite le mois précédent qui en ont eu une à nouveau ce mois-là. Pour le mois en cours, la rétention indique « Pas de données » car il n'est pas terminé ; pour un mois sans visite, les chiffres de visite indiquent « Pas de données » car il n'y a rien à mesurer. Les mois précédant la création de la salle indiquent « Pas de données ».",
+      "moneyExplanation": "Les paiements d'abonnement reçus sont ce que cette salle a payé à GymOS, un paiement annuel étant compté en entier dans son mois : ce n'est pas un revenu récurrent mensuel. L'argent enregistré pour la salle appartient à la salle et n'est pas un revenu de GymOS. Un paiement compte dans le mois où il a été initié ou enregistré, et un remboursement dans le mois où il a été enregistré, à l'heure de la salle. Les remboursements sont indiqués à part et ne sont pas déduits."
+    },
+    "money": {
+      "title": "Argent et portée",
+      "explanation": "Les paiements d'abonnement reçus sont ce que les salles ont payé à GymOS, un paiement annuel étant compté en entier dans son mois : ce n'est pas un revenu récurrent mensuel. L'argent enregistré pour les salles appartient aux salles et n'est pas un revenu de GymOS. Un paiement compte dans le mois où il a été initié ou enregistré, et un remboursement dans le mois où il a été enregistré, à l'heure de la salle. Les remboursements sont indiqués à part et ne sont pas déduits. Une ville compte lorsqu'une salle de cette ville a eu une visite de membre dans le mois.",
+      "summaryNote": "Les deux chiffres ci-dessous portent sur toute la période et ne comptent pas les salles exclues.",
+      "medianDays": "Délai médian (en jours) entre la création d'une salle et sa première entrée",
+      "gymsWithoutVisit": "Salles sans aucune entrée",
+      "figures": {
+        "subscriptionPayments": "Paiements d'abonnement reçus",
+        "cash": "Enregistré pour les salles : espèces",
+        "mobileMoney": "Enregistré pour les salles : mobile money",
+        "bankTransfer": "Enregistré pour les salles : virement bancaire",
+        "refunds": "Remboursements",
+        "activeCities": "Villes avec de l'activité",
+        "gymsWithoutCity": "Salles avec des visites, ville non renseignée"
+      }
+    },
+    "usage": {
+      "asOf": "Chiffres au {{time}} (heure de Douala). Mis à jour toutes les heures, et environ une minute après qu'une salle est exclue ou de nouveau comptée.",
+      "notComputed": "L'utilisation mensuelle n'a pas encore été calculée.",
+      "title": "Utilisation mensuelle",
+      "month": "Mois",
+      "noData": "Pas de données",
+      "inProgress": "En cours",
+      "explanation": "Les chiffres hebdomadaires sont la moyenne des semaines terminées (du lundi au dimanche) qui commencent dans le mois : le dernier mois terminé peut donc encore changer jusqu'à la fin de sa dernière semaine. « Membres à l'entraînement par semaine » est le nombre de membres ayant eu au moins une visite dans la semaine, et « Salles actives » le nombre de salles ayant eu au moins une visite de membre dans la semaine, tous deux en moyenne sur ces semaines. Les visites sont comptées en jours distincts par membre. Les membres ajoutés incluent les personnes désactivées depuis. La rétention est la part des membres ou des salles ayant eu une visite le mois précédent qui en ont eu une à nouveau ce mois-là. Pour le mois en cours, la rétention indique « Pas de données » car il n'est pas terminé ; pour un mois sans visite, les chiffres de visite indiquent « Pas de données » car il n'y a rien à mesurer. Les mois précédant la création de la première salle comptée indiquent « Pas de données ». Le mois en cours et les semaines terminées sont déterminés à l'heure de Douala ; une visite ou un ajout de personne est daté à l'heure de la salle. Exclure une salle modifie aussi les mois passés.",
+      "figures": {
+        "weeklyTrainingMembers": "Membres à l'entraînement par semaine",
+        "activeGyms": "Salles actives",
+        "visitsPerActiveMember": "Visites par membre actif",
+        "membersAdded": "Membres ajoutés",
+        "staffAdded": "Personnel ajouté",
+        "memberRetention": "Rétention des membres",
+        "gymRetention": "Rétention des salles"
+      }
+    },
     "title": "Statistiques de la plateforme",
     "totalGyms": "Total des salles",
     "totalMembers": "Total des membres",
-    "totalPayments": "Total des paiements",
+    "totalStaff": "Total du personnel",
+    "excludedNote_one": "{{count}} salle est exclue de ces chiffres.",
+    "excludedNote_other": "{{count}} salles sont exclues de ces chiffres.",
+    "totalPayments": "Paiements enregistrés pour les salles",
+    "totalPaymentsNote": "Ce n'est pas un revenu de GymOS. Les remboursements ne sont pas déduits.",
     "summary": "Actives : {{active}} | Suspendues : {{suspended}} | Désactivées : {{deactivated}}",
     "jobFailuresTitle": "Échecs de tâches récents",
     "jobFailuresJobName": "Tâche",
@@ -822,6 +906,7 @@
     "home": "Retour à la connexion"
   },
   "support": {
+    "switchedOff": "L’assistance GymOS est désactivée. Elle nécessite l’activation de la connexion en deux étapes pour les super administrateurs.",
     "lifecycle": {
       "title": "Recertification, réinitialisation de l'authentificateur et adresse",
       "hint": "Chaque personne est recertifiée tous les 90 jours : après l'échéance, elle n'a plus accès tant que vous ne l'avez pas recertifiée. Une réinitialisation ferme ses sessions aussitôt, attend 30 minutes pendant lesquelles elle reçoit un e-mail et peut annuler, puis supprime son authentificateur et envoie une nouvelle invitation à usage unique.",

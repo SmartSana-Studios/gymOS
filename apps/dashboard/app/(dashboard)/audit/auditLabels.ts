@@ -100,6 +100,8 @@ export const AUDIT_ACTION_TYPE_LABEL_KEY: Record<string, string> = {
   // Story 21.1. Written by set_gym_category() (0123), gym-scoped, target = the gym,
   // metadata { old_category, new_category } (stable codes). Actor may be a Super Admin.
   gym_category_changed: "audit.actionTypes.gymCategoryChanged",
+  // Story 39.1. Written by set_gym_excluded_from_metrics() (0198), gym-scoped, actor a Super Admin, metadata { old_excluded, new_excluded }.
+  gym_metrics_exclusion_changed: "audit.actionTypes.gymMetricsExclusionChanged",
   plan_type_changed: "audit.actionTypes.planTypeChanged",
   plan_price_changed: "audit.actionTypes.planPriceChanged",
   platform_session_config_updated: "audit.actionTypes.platformSessionConfigUpdated",

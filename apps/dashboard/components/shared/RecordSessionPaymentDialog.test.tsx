@@ -13,6 +13,8 @@ import userEvent from "@testing-library/user-event";
 const recordSessionPaymentAction = vi.fn();
 const getSessionPaymentPanelContextAction = vi.fn();
 const dismissFrontDeskAlert = vi.fn();
+const actedOn = vi.fn();
+vi.mock("@/lib/analytics-browser", () => ({ captureFrontDeskAlertActedOn: () => actedOn() }));
 
 vi.mock("@/app/(dashboard)/payments/actions", () => ({
   recordSessionPaymentAction: (...args: unknown[]) => recordSessionPaymentAction(...args),
@@ -72,6 +74,7 @@ describe("RecordSessionPaymentDialog (Story 19.9b)", () => {
   beforeEach(() => {
     recordSessionPaymentAction.mockReset();
     dismissFrontDeskAlert.mockReset().mockResolvedValue({ error: null });
+    actedOn.mockReset();
     getSessionPaymentPanelContextAction.mockReset().mockResolvedValue({
       data: { planName: "Drop-in", planType: "pay_per_session", price: 2000, currency: "XAF", recordedByName: "Rita Desk" },
       error: null,
@@ -117,6 +120,8 @@ describe("RecordSessionPaymentDialog (Story 19.9b)", () => {
     );
     await waitFor(() => expect(onRecorded).toHaveBeenCalled());
     expect(dismissFrontDeskAlert).toHaveBeenCalledWith("alert-1");
+    // Story 41.2: counted here, once (the database has already dismissed the alert).
+    expect(actedOn).toHaveBeenCalledTimes(1);
   });
 
   it("sends no reason when the note is empty", async () => {
@@ -168,6 +173,7 @@ describe("RecordSessionPaymentDialog (Story 19.9b)", () => {
     expect(onRecorded).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
     expect(dismissFrontDeskAlert).not.toHaveBeenCalled();
+    expect(actedOn).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Record session payment" })).toBeEnabled();
   });
 

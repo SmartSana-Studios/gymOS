@@ -154,6 +154,21 @@ describe("Sidebar", () => {
     });
   });
 
+  describe("Insights (Story 40.1: the gym-health cards' roles only)", () => {
+    it.each(["owner", "supervisor", "manager"] as const)("%s sees it, just after Overview", (role) => {
+      pathname = "/";
+      renderSidebar(role);
+      const hrefs = screen.getAllByRole("link").map((l) => l.getAttribute("href"));
+      expect(hrefs.slice(0, 2)).toEqual(["/", "/insights"]);
+    });
+
+    it.each(["receptionist", "coach", "support"] as const)("%s has no entry", (role) => {
+      pathname = "/";
+      renderSidebar(role);
+      expect(document.querySelector('a[href="/insights"]')).toBeNull();
+    });
+  });
+
   describe("My Website (Mon Siteweb)", () => {
     it.each(["owner", "supervisor", "support"] as const)("%s sees it, as a link to the landing page editor, placed just above Settings", (role) => {
       pathname = "/";

@@ -93,7 +93,9 @@ before publishing this runbook further):
   `SENTRY_AUTH_TOKEN`/`SENTRY_ORG`/`SENTRY_PROJECT` are optional,
   source-map-upload-only build-time vars, unset everywhere.
 - `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_POSTHOG_HOST` (dashboard, mobile
-  — not super-admin, by design, see Story 9.5's Dev Notes)
+  — not super-admin, by design, see Story 9.5's Dev Notes). Mobile names them
+  `EXPO_PUBLIC_POSTHOG_KEY` / `_HOST`. Before setting any of them, follow
+  `docs/runbooks/analytics.md`.
 
 Supabase project secrets (`supabase/.env`, gitignored, set via
 `supabase secrets set` or the hosted project's dashboard in production —

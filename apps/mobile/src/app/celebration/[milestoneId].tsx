@@ -40,6 +40,7 @@ import {
   type ShownRead,
 } from '@/lib/celebrationView';
 import { celebrationContentWidth, celebrationLogoSize, miniMonthWanted } from '@/lib/celebrationLayout';
+import { trackShareUsed } from '@/lib/journeyEvents';
 import { shareMessageKey, shareRetryKey } from '@/lib/shareFlow';
 import type { ShareImageInput } from '@/lib/shareImage';
 import { getGymBranding, acknowledgeMilestone, type GymBranding } from '@/services/milestones';
@@ -238,7 +239,7 @@ function CelebrationContent() {
         : null,
     [milestone, branding, miniWanted, month, litDays, t],
   );
-  const { buttonRef: shareButtonRef, captureViewRef: shareCaptureRef, ...share } = useShareImage(shareInput);
+  const { buttonRef: shareButtonRef, captureViewRef: shareCaptureRef, ...share } = useShareImage(shareInput, trackShareUsed);
   const buttons = celebrationButtons(share.canShare);
   const logoSize = celebrationLogoSize(celebrationContentWidth(width));
   const messageKey = shareMessageKey(share.status);

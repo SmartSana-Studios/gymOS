@@ -153,13 +153,15 @@ export function OfflineSyncProvider({ children }: { children: ReactNode }) {
       if (nextState === 'active') {
         void refreshChargingContext();
         void refreshDenials();
+        // A scan kept after a failed attempt is retried here too, not only on reconnect.
+        if (isConnected) void runSync();
       }
     });
     return () => {
       active = false;
       subscription.remove();
     };
-  }, [isConnected, refreshChargingContext, refreshDenials]);
+  }, [isConnected, refreshChargingContext, refreshDenials, runSync]);
 
   // One effect keyed on [isConnected]: covers both "sync on reconnect" and
   // "sync once on mount if already online," since React only re-fires this

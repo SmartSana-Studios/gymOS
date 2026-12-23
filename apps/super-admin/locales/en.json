@@ -57,6 +57,9 @@
     "emptyNoPageRows": "No gyms on this page.",
     "backToPage1": "Back to page 1",
     "table": {
+      "lastVisit": "Last member visit",
+      "leftOutOfMetrics": "Left out of metrics",
+      "noVisitYet": "No visit yet",
       "gymName": "Gym Name",
       "category": "Category",
       "owner": "Owner",
@@ -117,6 +120,7 @@
     },
     "detail": {
       "tabs": {
+        "trends": "Trends",
         "audit": "Audit trail",
         "support": "GymOS support",
         "members": "Members",
@@ -180,6 +184,16 @@
       "owner": "Owner:",
       "category": "Category:",
       "categoryUpdated": "Category updated.",
+      "metrics": {
+        "label": "Platform metrics",
+        "counted": "Counted",
+        "leftOut": "Left out",
+        "leaveOut": "Leave out",
+        "countAgain": "Count again",
+        "confirmLeaveOut": "This gym, its members, its staff and its payments will be removed from every platform total. Past monthly figures, including visits, retention and cities, change too, within about a minute. Nothing changes for the gym itself.",
+        "confirmCountAgain": "This gym, its members, its staff and its payments will be added back to the platform totals. Past monthly figures, including visits, retention and cities, change too, within about a minute.",
+        "saved": "Platform metrics setting updated."
+      },
       "created": "Created:",
       "tier": "Tier:",
       "change": "Change",
@@ -216,6 +230,7 @@
         "gym_reinstated": "Gym reinstated",
         "gym_tier_changed": "Tier changed",
         "gym_category_changed": "Category changed",
+        "gym_metrics_exclusion_changed": "Platform statistics setting changed",
         "gym_owner_invitation_resent": "Owner invitation resent",
         "gym_owner_contact_changed": "Owner contact changed",
         "gym_renamed": "Gym renamed",
@@ -661,10 +676,79 @@
     }
   },
   "metrics": {
+    "export": {
+      "excelButton": "Export Excel",
+      "dataSheet": "Monthly figures",
+      "notesSheet": "Notes",
+      "failed": "The Excel file could not be created. Try again.",
+      "button": "Export CSV",
+      "exportedOn": "Exported on {{date}}",
+      "computedAt": "Figures computed on {{time}} (Douala time)",
+      "inProgress": "{{month}} was the current month, still in progress, when the figures were computed",
+      "excluded_one": "{{count}} gym was left out when this page was loaded; the monthly figures are as computed on {{time}}",
+      "excluded_other": "{{count}} gyms were left out when this page was loaded; the monthly figures are as computed on {{time}}",
+      "refunds": "Refunds recorded for gyms",
+      "emptyCell": "An empty cell means no data"
+    },
+    "gym": {
+      "computedNote": "These figures are computed when this tab is opened.",
+      "moneyTitle": "Money",
+      "figures": {
+        "subscriptionPayments": "Subscription payments received",
+        "cash": "Cash recorded",
+        "mobileMoney": "Mobile money recorded",
+        "bankTransfer": "Bank transfers recorded",
+        "refunds": "Refunds"
+      },
+      "leftOut": "This gym is left out of platform metrics. The figures below are its own.",
+      "lastVisit": "Last visit",
+      "noVisitYet": "No visit yet",
+      "daysToFirstVisit": "Days from gym creation to first check-in",
+      "usageExplanation": "Weekly figures are the average of the finished weeks (Monday to Sunday) that start in the month, so the last finished month can still change until its final week ends. Visits are counted as distinct member days. Members added includes people deactivated since. Retention is the share of the members with a visit the month before who had one again that month. The current month reads “No data” for retention because it is not over, and a month without visits reads “No data” for visit figures because there is nothing to measure. Months before the gym was created read “No data”.",
+      "moneyExplanation": "Subscription payments received are what this gym paid to GymOS, with an annual payment counted whole in its month: this is not monthly recurring revenue. Money recorded for the gym belongs to the gym and is not GymOS revenue. A payment counts in the month it was started or recorded, and a refund in the month it was recorded, on the gym's own time. Refunds are shown apart and not subtracted."
+    },
+    "money": {
+      "title": "Money and reach",
+      "explanation": "Subscription payments received are what gyms paid to GymOS, with an annual payment counted whole in its month: this is not monthly recurring revenue. Money recorded for gyms belongs to the gyms and is not GymOS revenue. A payment counts in the month it was started or recorded, and a refund in the month it was recorded, on the gym's own time. Refunds are shown apart and not subtracted. A city counts when a gym there had a member visit in the month.",
+      "summaryNote": "The two figures below are all-time and leave out left-out gyms.",
+      "medianDays": "Median days from gym creation to first check-in",
+      "gymsWithoutVisit": "Gyms with no check-in yet",
+      "figures": {
+        "subscriptionPayments": "Subscription payments received",
+        "cash": "Recorded for gyms: cash",
+        "mobileMoney": "Recorded for gyms: mobile money",
+        "bankTransfer": "Recorded for gyms: bank transfer",
+        "refunds": "Refunds",
+        "activeCities": "Cities with activity",
+        "gymsWithoutCity": "Gyms with visits, city not set"
+      }
+    },
+    "usage": {
+      "asOf": "Figures as of {{time}} (Douala time). Updated every hour, and within about a minute of a gym being left out or counted again.",
+      "notComputed": "Monthly usage has not been computed yet.",
+      "title": "Monthly usage",
+      "month": "Month",
+      "noData": "No data",
+      "inProgress": "In progress",
+      "explanation": "Weekly figures are the average of the finished weeks (Monday to Sunday) that start in the month, so the last finished month can still change until its final week ends. Weekly training members is the number of members with at least one visit in a week, and Active gyms the number of gyms with at least one member visit in a week, both averaged over those weeks. Visits are counted as distinct member days. Members added includes people deactivated since. Retention is the share of the members or gyms with a visit the month before that had one again that month. The current month reads “No data” for retention because it is not over, and a month without visits reads “No data” for visit figures because there is nothing to measure. Months before the first counted gym was created read “No data”. The current month and the finished weeks are judged on Douala time; a visit, or a person added, is dated on the gym's own time. Leaving a gym out also changes past months.",
+      "figures": {
+        "weeklyTrainingMembers": "Weekly training members",
+        "activeGyms": "Active gyms",
+        "visitsPerActiveMember": "Visits per active member",
+        "membersAdded": "Members added",
+        "staffAdded": "Staff added",
+        "memberRetention": "Member retention",
+        "gymRetention": "Gym retention"
+      }
+    },
     "title": "Platform Metrics",
     "totalGyms": "Total Gyms",
     "totalMembers": "Total Members",
-    "totalPayments": "Total Payments",
+    "totalStaff": "Total Staff",
+    "excludedNote_one": "{{count}} gym is left out of these figures.",
+    "excludedNote_other": "{{count}} gyms are left out of these figures.",
+    "totalPayments": "Payments recorded for gyms",
+    "totalPaymentsNote": "Not GymOS revenue. Refunds are not deducted.",
     "summary": "Active: {{active}} | Suspended: {{suspended}} | Deactivated: {{deactivated}}",
     "jobFailuresTitle": "Recent Job Failures",
     "jobFailuresJobName": "Job",
@@ -822,6 +906,7 @@
     "home": "Back to sign in"
   },
   "support": {
+    "switchedOff": "GymOS Support is switched off. It needs two-step sign-in to be turned on for super admins.",
     "lifecycle": {
       "title": "Recertification, authenticator reset and address",
       "hint": "Each person is recertified every 90 days: after the due date they have no access until you recertify them. A reset ends their sessions at once, waits 30 minutes during which they are e-mailed and can cancel, then removes their authenticator and sends a new single-use invite.",
