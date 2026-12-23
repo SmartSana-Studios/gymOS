@@ -121,6 +121,21 @@ export async function getRecentJobFailures(): Promise<{
   };
 }
 
+/** The figures that exist for a single gym as well as for the platform (Story 39.4). */
+export type GymMonth = Pick<
+  MonthlyUsage,
+  | "month"
+  | "inProgress"
+  | "weeklyTrainingMembers"
+  | "visitsPerActiveMember"
+  | "membersAdded"
+  | "staffAdded"
+  | "memberRetention"
+  | "subscriptionPayments"
+  | "moneyRecorded"
+  | "refunds"
+>;
+
 /** One month of Story 39.2's usage figures. `null` means "no data", never zero. */
 export interface MonthlyUsage {
   /** First day of the month, `YYYY-MM-DD`. */
@@ -166,57 +181,103 @@ export async function getMonthlyUsage(): Promise<{
     return { data: null, error: await mapAndLog(error) };
   }
 
-  const rows = data as unknown as {
-    month: string;
-    in_progress: boolean;
-    weekly_training_members: number | null;
+  const rows = data as unknown as (GymMonthRow & {
     active_gyms: number | null;
-    visits_per_active_member: number | null;
-    members_added: number | null;
-    staff_added: number | null;
-    member_retention: number | null;
     gym_retention: number | null;
     computed_at: string;
-    subscription_payments: AmountByCurrency | null;
-    money_recorded: Record<string, { cash: number; mobile_money: number; bank_transfer: number }> | null;
-    refunds: AmountByCurrency | null;
     active_cities: number | null;
     gyms_without_city: number | null;
     median_days_to_first_visit: number | null;
     gyms_without_visit: number | null;
-  }[];
-
-  // Number(null) is 0, which would turn "no data" into a figure.
-  // An older database does not return the newer columns at all.
-  const figure = (value: number | null | undefined) => (value === null || value === undefined ? null : Number(value));
+  })[];
 
   return {
     data: rows.map((row) => ({
-      month: row.month,
-      inProgress: row.in_progress,
-      weeklyTrainingMembers: figure(row.weekly_training_members),
+      ...toGymMonth(row),
       activeGyms: figure(row.active_gyms),
-      visitsPerActiveMember: figure(row.visits_per_active_member),
-      membersAdded: figure(row.members_added),
-      staffAdded: figure(row.staff_added),
-      memberRetention: figure(row.member_retention),
       gymRetention: figure(row.gym_retention),
       computedAt: row.computed_at,
-      subscriptionPayments: row.subscription_payments ?? null,
-      moneyRecorded: !row.money_recorded
-        ? null
-        : Object.fromEntries(
-          Object.entries(row.money_recorded).map(([currency, m]) => [
-            currency,
-            { cash: m.cash, mobileMoney: m.mobile_money, bankTransfer: m.bank_transfer },
-          ]),
-        ),
-      refunds: row.refunds ?? null,
       activeCities: figure(row.active_cities),
       gymsWithoutCity: figure(row.gyms_without_city),
       medianDaysToFirstVisit: figure(row.median_days_to_first_visit),
       gymsWithoutVisit: figure(row.gyms_without_visit),
     })),
+    error: null,
+  };
+}
+
+/** The columns a platform month and a single gym's month share. */
+interface GymMonthRow {
+  month: string;
+  in_progress: boolean;
+  weekly_training_members: number | null;
+  visits_per_active_member: number | null;
+  members_added: number | null;
+  staff_added: number | null;
+  member_retention: number | null;
+  subscription_payments: AmountByCurrency | null;
+  money_recorded: Record<string, { cash: number; mobile_money: number; bank_transfer: number }> | null;
+  refunds: AmountByCurrency | null;
+}
+
+// Number(null) is 0, which would turn "no data" into a figure.
+// An older database does not return the newer columns at all.
+const figure = (value: number | null | undefined) => (value === null || value === undefined ? null : Number(value));
+
+function toGymMonth(row: GymMonthRow): GymMonth {
+  return {
+    month: row.month,
+    inProgress: row.in_progress,
+    weeklyTrainingMembers: figure(row.weekly_training_members),
+    visitsPerActiveMember: figure(row.visits_per_active_member),
+    membersAdded: figure(row.members_added),
+    staffAdded: figure(row.staff_added),
+    memberRetention: figure(row.member_retention),
+    subscriptionPayments: row.subscription_payments ?? null,
+    moneyRecorded: !row.money_recorded
+      ? null
+      : Object.fromEntries(
+        Object.entries(row.money_recorded).map(([currency, m]) => [
+          currency,
+          { cash: m.cash, mobileMoney: m.mobile_money, bankTransfer: m.bank_transfer },
+        ]),
+      ),
+    refunds: row.refunds ?? null,
+  };
+}
+
+export interface GymTrends {
+  /** Oldest first. */
+  months: GymMonth[];
+  /** Whole days from the gym's creation to its first member visit. */
+  daysToFirstVisit: number | null;
+  /** `YYYY-MM-DD`; `null` when no member has ever visited. */
+  lastVisitDay: string | null;
+}
+
+/** Story 39.4: one gym's last 12 months, computed live by the gym_monthly_trends()
+ * SECURITY DEFINER RPC (0201 migration): aggregates only, super admin only.
+ * `data` is null for a gym that does not exist. */
+export async function getGymTrends(gymId: string): Promise<{
+  data: GymTrends | null;
+  error: AppError | null;
+}> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("gym_monthly_trends", { p_gym_id: gymId });
+
+  if (error || !data) {
+    return { data: null, error: await mapAndLog(error) };
+  }
+
+  const rows = data as unknown as (GymMonthRow & { days_to_first_visit: number | null; last_visit_day: string | null })[];
+  if (rows.length === 0) return { data: null, error: null };
+
+  return {
+    data: {
+      months: rows.map(toGymMonth),
+      daysToFirstVisit: figure(rows[0].days_to_first_visit),
+      lastVisitDay: rows[0].last_visit_day,
+    },
     error: null,
   };
 }

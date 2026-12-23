@@ -79,7 +79,7 @@ function InfoCard({
 
 /** The detail page keeps the gym card and any live access on top; the rest are tabs (selected tab in the URL as `?tab=`).
  * Members and payments are separate tabs, each with its own paging params, offered only while data access is granted. */
-export const GYM_DETAIL_TABS = ["audit", "support", "members", "payments"] as const;
+export const GYM_DETAIL_TABS = ["audit", "support", "trends", "members", "payments"] as const;
 type GymDetailTab = (typeof GYM_DETAIL_TABS)[number];
 
 function parseTab(value: string | null | undefined): GymDetailTab {
@@ -102,6 +102,7 @@ export function GymDetailPageClient({
   supportAssignments,
   supportAccounts,
   pagePanel,
+  trends,
 }: {
   gym: GymDetail;
   tiers: TierOption[];
@@ -136,6 +137,8 @@ export function GymDetailPageClient({
   supportAccounts: SupportAccountRow[];
   /** Story 24.11 (SA-03 Page block): the page state, takedown reason and appeal; null when it could not be loaded, absent in older callers. */
   pagePanel?: GymPagePanelData | null;
+  /** Story 39.4: the gym's monthly figures, rendered on the server only while `?tab=trends` is selected. */
+  trends?: React.ReactNode;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -360,6 +363,9 @@ export function GymDetailPageClient({
         </TabsContent>
         <TabsContent value="support">
           <GymSupportPanel gymId={gym.id} assignments={supportAssignments} accounts={supportAccounts} />
+        </TabsContent>
+        <TabsContent value="trends">
+          {trends ?? <div className="h-64 animate-pulse rounded-md border bg-muted/40" />}
         </TabsContent>
         {dataUnlocked && (
           <>

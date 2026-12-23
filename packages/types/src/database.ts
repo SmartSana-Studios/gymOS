@@ -3563,7 +3563,31 @@ export type Database = {
           visits_behind: number | null
         }[]
       }
+      gym_last_visits: {
+        Args: { p_gym_ids: string[] }
+        Returns: {
+          gym_id: string
+          last_visit_day: string | null
+        }[]
+      }
       gym_member_count: { Args: { p_gym_id: string }; Returns: number }
+      gym_monthly_trends: {
+        Args: { p_gym_id: string }
+        Returns: {
+          days_to_first_visit: number | null
+          in_progress: boolean
+          last_visit_day: string | null
+          member_retention: number | null
+          members_added: number | null
+          money_recorded: Json | null
+          month: string
+          refunds: Json | null
+          staff_added: number | null
+          subscription_payments: Json | null
+          visits_per_active_member: number | null
+          weekly_training_members: number | null
+        }[]
+      }
       gym_registration_fee_revenue_mtd: { Args: never; Returns: number }
       gym_revenue_mtd: { Args: never; Returns: number }
       gym_session_revenue_mtd: { Args: never; Returns: number }

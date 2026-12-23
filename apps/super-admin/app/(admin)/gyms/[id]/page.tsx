@@ -16,6 +16,7 @@ import {
 import { listRealActors, listSupportAccounts, listSupportAssignments } from "../../support/actions";
 import { getGymPagePanel } from "../../pages/actions";
 import { GymDetailPageClient } from "./components/GymDetailPageClient";
+import { GymTrends } from "./components/GymTrends";
 import GymDetailLoading from "./loading";
 
 // SA-03 Gym Detail. Same Server Component + explicit <Suspense> pattern as
@@ -29,7 +30,7 @@ import GymDetailLoading from "./loading";
 // <Suspense> boundary -- all of them are cookie-dependent, and hoisting one
 // out would trip cacheComponents.
 //
-// `searchParams` carries `mpage`/`ppage`: two independent tables on one
+// `searchParams` carries `tab` (the trends are computed only for `trends`) and `mpage`/`ppage`: two independent tables on one
 // route need two independent page params, since a shared `page` would move
 // both at once. Forwarded unawaited into GymDetailData, where it is awaited
 // alongside `params` -- exactly gyms/page.tsx's own shape (:20-35). Awaiting
@@ -40,7 +41,7 @@ export default function GymDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mpage?: string; msize?: string; ppage?: string; psize?: string }>;
+  searchParams: Promise<{ tab?: string; mpage?: string; msize?: string; ppage?: string; psize?: string }>;
 }) {
   return (
     <Suspense fallback={<GymDetailLoading />}>
@@ -54,10 +55,10 @@ async function GymDetailData({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ mpage?: string; msize?: string; ppage?: string; psize?: string }>;
+  searchParams: Promise<{ tab?: string; mpage?: string; msize?: string; ppage?: string; psize?: string }>;
 }) {
   const { id } = await params;
-  const { mpage, msize, ppage, psize } = await searchParams;
+  const { tab, mpage, msize, ppage, psize } = await searchParams;
   const memberPage = mpage ? Number(mpage) : 1;
   const paymentPage = ppage ? Number(ppage) : 1;
 
@@ -201,6 +202,14 @@ async function GymDetailData({
       supportAssignments={supportAssignments ?? []}
       supportAccounts={supportAccounts ?? []}
       pagePanel={pagePanel}
+      // Story 39.4: computed live, so only for its own tab, and streamed so it never holds back the rest of the page.
+      trends={
+        tab === "trends" ? (
+          <Suspense fallback={<div className="h-64 animate-pulse rounded-md border bg-muted/40" />}>
+            <GymTrends gymId={gym.id} excludedFromMetrics={gym.excludedFromMetrics} />
+          </Suspense>
+        ) : null
+      }
     />
   );
 }

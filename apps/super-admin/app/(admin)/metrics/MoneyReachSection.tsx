@@ -1,32 +1,37 @@
 import type { TFunction } from "i18next";
 
 import { MonthColumnChart } from "@/components/MonthColumnChart";
-import type { MonthlyUsage } from "@/services/metrics";
+import type { GymMonth, MonthlyUsage } from "@/services/metrics";
+
+type Month = GymMonth & Partial<MonthlyUsage>;
 
 interface Series {
   id: string;
   title: string;
   /** Set on money series: every amount names its currency. */
   currency?: string;
-  value: (month: MonthlyUsage) => number | null;
+  value: (month: Month) => number | null;
 }
 
 /** The currencies a money figure has, across the months. None at all gives one unnamed series that reads "no data",
  * so no currency is invented. */
-function currencies(months: MonthlyUsage[], figure: (m: MonthlyUsage) => object | null): (string | undefined)[] {
+function currencies(months: Month[], figure: (m: Month) => object | null): (string | undefined)[] {
   const found = [...new Set(months.flatMap((m) => Object.keys(figure(m) ?? {})))].sort();
   return found.length > 0 ? found : [undefined];
 }
 
-/** Story 39.3: money per currency and cities, month by month, plus the time to first check-in. `months` arrive oldest first. */
+/** Story 39.3: money per currency and cities, month by month, plus the time to first check-in. `months` arrive oldest first.
+ * With `singleGym` (Story 39.4) only the money is shown, in one gym's words. */
 export function MoneyReachSection({
   months,
   locale,
   t,
+  singleGym = false,
 }: {
-  months: MonthlyUsage[];
+  months: Month[];
   locale: string;
   t: TFunction;
+  singleGym?: boolean;
 }) {
   // Nothing computed yet: the usage section above already says so.
   if (months.length === 0) return null;
@@ -38,16 +43,18 @@ export function MoneyReachSection({
   const long = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const noData = t("metrics.usage.noData");
   const inProgress = t("metrics.usage.inProgress");
-  const asOf = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Douala" }).format(
-    new Date(months[0].computedAt),
-  );
+  const asOf = months[0].computedAt
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Douala" }).format(
+        new Date(months[0].computedAt),
+      )
+    : null;
 
   const money = (
     key: string,
     currency: string | undefined,
-    value: (m: MonthlyUsage, currency: string) => number | undefined,
+    value: (m: Month, currency: string) => number | undefined,
   ): Series => {
-    const name = t(`metrics.money.figures.${key}`);
+    const name = t(`metrics.${singleGym ? "gym" : "money"}.figures.${key}`);
     return {
       id: `${key}-${currency ?? ""}`,
       title: currency ? `${name} (${currency})` : name,
@@ -58,7 +65,7 @@ export function MoneyReachSection({
   const count = (key: "activeCities" | "gymsWithoutCity"): Series => ({
     id: key,
     title: t(`metrics.money.figures.${key}`),
-    value: (m) => m[key],
+    value: (m) => m[key] ?? null,
   });
 
   const series: Series[] = [
@@ -71,36 +78,41 @@ export function MoneyReachSection({
       ),
     ),
     ...currencies(months, (m) => m.refunds).map((c) => money("refunds", c, (m, cur) => m.refunds?.[cur])),
-    count("activeCities"),
-    count("gymsWithoutCity"),
+    ...(singleGym ? [] : [count("activeCities"), count("gymsWithoutCity")]),
   ];
 
-  const { medianDaysToFirstVisit, gymsWithoutVisit } = months[0];
+  const { medianDaysToFirstVisit = null, gymsWithoutVisit = null } = months[0];
 
   return (
     <section aria-labelledby="money-reach-title" className="space-y-4">
       <div className="space-y-1">
         <h2 id="money-reach-title" className="text-lg font-semibold">
-          {t("metrics.money.title")}
+          {t(singleGym ? "metrics.gym.moneyTitle" : "metrics.money.title")}
         </h2>
-        <p className="text-sm text-muted-foreground">{t("metrics.money.explanation")}</p>
-        <p className="text-sm text-muted-foreground">{t("metrics.usage.asOf", { time: asOf })}</p>
+        <p className="text-sm text-muted-foreground">
+          {t(singleGym ? "metrics.gym.moneyExplanation" : "metrics.money.explanation")}
+        </p>
+        {asOf && <p className="text-sm text-muted-foreground">{t("metrics.usage.asOf", { time: asOf })}</p>}
       </div>
 
-      <p className="text-sm text-muted-foreground">{t("metrics.money.summaryNote")}</p>
-      <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {(
-          [
-            ["medianDays", medianDaysToFirstVisit],
-            ["gymsWithoutVisit", gymsWithoutVisit],
-          ] as const
-        ).map(([key, value]) => (
-          <div key={key} className="rounded-md border bg-card p-4">
-            <dt className="text-sm text-muted-foreground">{t(`metrics.money.${key}`)}</dt>
-            <dd className="text-2xl font-semibold">{value === null ? noData : exact.format(value)}</dd>
-          </div>
-        ))}
-      </dl>
+      {!singleGym && (
+        <>
+          <p className="text-sm text-muted-foreground">{t("metrics.money.summaryNote")}</p>
+          <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {(
+              [
+                ["medianDays", medianDaysToFirstVisit],
+                ["gymsWithoutVisit", gymsWithoutVisit],
+              ] as const
+            ).map(([key, value]) => (
+              <div key={key} className="rounded-md border bg-card p-4">
+                <dt className="text-sm text-muted-foreground">{t(`metrics.money.${key}`)}</dt>
+                <dd className="text-2xl font-semibold">{value === null ? noData : exact.format(value)}</dd>
+              </div>
+            ))}
+          </dl>
+        </>
+      )}
 
       <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
         {series.map((s) => (

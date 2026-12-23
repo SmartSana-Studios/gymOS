@@ -5,7 +5,7 @@
 -- Months are numbered back from the current one (k = 0). The counted gyms are created in month 6: A and B in one city, D with
 -- no city. C is left out, in another city.
 begin;
-select plan(32);
+select plan(34);
 
 create function pg_temp.u(p text) returns uuid language sql immutable as $$
   select ('00000000-0000-0000-0000-0000003930' || p)::uuid $$;
@@ -191,6 +191,21 @@ select is((select count(*)::int from job_runs where job_name = 'platform_monthly
   current_setting('gymos_test.failed')::int, 'a gym with an invalid timezone does not break the refresh');
 select is(jsonb_build_array(pg_temp.money(4) -> 0 -> 'SEK', pg_temp.money(4) -> 1 -> 'SEK' -> 'cash', pg_temp.money(4) -> 2 -> 'SEK'),
   '[50, 40, 10]'::jsonb, 'and its money is read on UTC');
+
+-- ---- gym-local month and UTC month apart --------------------------------------------------------------------------
+-- 00:30 in Douala on the 1st of month 3 is still month 4 in UTC; 02:00 UTC on that 1st is still month 4 in New York.
+select pg_temp.pay('67', '41', 100, 'cash', pg_temp.at(5), 'verified', 'NOK');
+select pg_temp.pay('68', '46', 100, 'cash', pg_temp.at(5), 'verified', 'DKK');
+select pg_temp.saas('30', 70, 'NOK', 'verified', pg_temp.edge(3));
+select pg_temp.refund('67', 7, pg_temp.edge(3), 'NOK');
+select pg_temp.saas('34', 60, 'DKK', 'verified', (pg_temp.mon(3) + time '02:00') at time zone 'UTC');
+select pg_temp.refund('68', 6, (pg_temp.mon(3) + time '02:00') at time zone 'UTC', 'DKK');
+select is(jsonb_build_array(pg_temp.money(3) -> 0 -> 'NOK', pg_temp.money(4) -> 0 -> 'NOK',
+                            pg_temp.money(3) -> 2 -> 'NOK', pg_temp.money(4) -> 2 -> 'NOK'),
+  '[70, 0, 7, 0]'::jsonb, 'ahead of UTC: a subscription and a refund count in the gym''s month, not UTC''s');
+select is(jsonb_build_array(pg_temp.money(4) -> 0 -> 'DKK', pg_temp.money(3) -> 0 -> 'DKK',
+                            pg_temp.money(4) -> 2 -> 'DKK', pg_temp.money(3) -> 2 -> 'DKK'),
+  '[60, 0, 6, 0]'::jsonb, 'behind UTC: the same');
 
 -- ---- the stored snapshot, and leaving a gym out ------------------------------------------------------------------
 select private.refresh_platform_monthly_usage();

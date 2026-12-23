@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 
 import { MonthColumnChart } from "@/components/MonthColumnChart";
-import type { MonthlyUsage } from "@/services/metrics";
+import type { GymMonth, MonthlyUsage } from "@/services/metrics";
 
 type FigureKey = keyof Pick<
   MonthlyUsage,
@@ -25,16 +25,20 @@ const FIGURES: { key: FigureKey; kind: "count" | "average" | "share" }[] = [
 ];
 
 /** Story 39.2: one chart per figure (oldest to newest), then the values (newest first).
- * `months` arrive oldest first. */
+ * `months` arrive oldest first. With `singleGym` (Story 39.4) the platform-only figures and the stored-figures
+ * time are left off: one gym's figures are computed live. */
 export function MonthlyUsageSection({
   months,
   locale,
   t,
+  singleGym = false,
 }: {
-  months: MonthlyUsage[];
+  months: (GymMonth & Partial<MonthlyUsage>)[];
   locale: string;
   t: TFunction;
+  singleGym?: boolean;
 }) {
+  const figures = singleGym ? FIGURES.filter(({ key }) => key !== "activeGyms" && key !== "gymRetention") : FIGURES;
   const formats = {
     count: new Intl.NumberFormat(locale),
     average: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }),
@@ -46,13 +50,13 @@ export function MonthlyUsageSection({
   const noData = t("metrics.usage.noData");
   const inProgress = t("metrics.usage.inProgress");
   // The platform's clock (Africa/Douala), which also decides the current month.
-  const asOf = months[0]
+  const asOf = months[0]?.computedAt
     ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Douala" }).format(
         new Date(months[0].computedAt),
       )
     : null;
 
-  if (!asOf) {
+  if (!singleGym && !asOf) {
     return (
       <section className="space-y-1">
         <h2 className="text-lg font-semibold">{t("metrics.usage.title")}</h2>
@@ -65,12 +69,14 @@ export function MonthlyUsageSection({
     <section className="space-y-4">
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">{t("metrics.usage.title")}</h2>
-        <p className="text-sm text-muted-foreground">{t("metrics.usage.explanation")}</p>
-        <p className="text-sm text-muted-foreground">{t("metrics.usage.asOf", { time: asOf })}</p>
+        <p className="text-sm text-muted-foreground">
+          {t(singleGym ? "metrics.gym.usageExplanation" : "metrics.usage.explanation")}
+        </p>
+        {asOf && <p className="text-sm text-muted-foreground">{t("metrics.usage.asOf", { time: asOf })}</p>}
       </div>
 
       <div className="grid grid-cols-1 gap-4 2xl:grid-cols-2">
-        {FIGURES.map(({ key, kind }) => (
+        {figures.map(({ key, kind }) => (
           <MonthColumnChart
             key={key}
             title={t(`metrics.usage.figures.${key}`)}
@@ -78,7 +84,7 @@ export function MonthlyUsageSection({
             inProgressLabel={inProgress}
             max={kind === "share" ? 1 : undefined}
             columns={months.map((m) => {
-              const value = m[key];
+              const value = m[key] ?? null;
               const date = new Date(`${m.month}T00:00:00Z`);
               return {
                 key: m.month,
@@ -98,7 +104,7 @@ export function MonthlyUsageSection({
           <thead>
             <tr className="border-b text-left text-muted-foreground">
               <th scope="col" className="p-2 font-medium">{t("metrics.usage.month")}</th>
-              {FIGURES.map(({ key }) => (
+              {figures.map(({ key }) => (
                 <th key={key} scope="col" className="p-2 text-right font-medium">
                   {t(`metrics.usage.figures.${key}`)}
                 </th>
@@ -112,8 +118,8 @@ export function MonthlyUsageSection({
                   {long.format(new Date(`${m.month}T00:00:00Z`))}
                   {m.inProgress && <span className="block text-xs text-muted-foreground">{inProgress}</span>}
                 </th>
-                {FIGURES.map(({ key, kind }) => {
-                  const value = m[key];
+                {figures.map(({ key, kind }) => {
+                  const value = m[key] ?? null;
                   return (
                     <td key={key} className="p-2 text-right tabular-nums">
                       {value === null ? (

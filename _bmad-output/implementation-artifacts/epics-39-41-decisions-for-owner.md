@@ -21,6 +21,7 @@ Order: 39, 40, 41. One release for all three.
 | 13 | 39.3 | TaraMoney payments are stored as `mobile_money`, which the spec did not list | Count them as mobile money | Otherwise every gateway payment would be missing |
 | 14 | 39.3 | No "paid at" date exists on a subscription payment | Count it in the month it was started | Differs only for a payment confirmed after a month end |
 | 15 | 39.4 | Which platform figures make sense for one gym | Usage (without active gyms and gym retention), money, refunds, days to first check-in; no city figures | The rest only describe several gyms |
+| 16 | 39.4 | A gym that goes quiet shows "No data" for a month with no visits, not 0 | Keep the story's rule | Say if a gym's own page should show 0 instead; the same applies to the month a gym joins (see 10) |
 
 ## To do at or after release
 
@@ -28,3 +29,4 @@ Order: 39, 40, 41. One release for all three.
 - 41: PostHog project key, region and personal API key (owner).
 - 39.1: apply migration 0198 before deploying the super-admin app (gym detail breaks otherwise).
 - 39.3: apply migrations 0198-0200 before deploying the super-admin app (the old app shows "XAF NaN" on the payments card until the new one is live).
+- 39.4: apply 0201 before deploying the super-admin app.

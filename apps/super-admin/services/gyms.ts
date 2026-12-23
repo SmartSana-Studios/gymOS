@@ -43,6 +43,8 @@ export interface GymListRow {
   tierName: string;
   ownerName: string | null;
   ownerPhone: string | null;
+  /** Story 39.4: `YYYY-MM-DD`; `null` when no member has ever visited, absent when it could not be read. */
+  lastVisitDay?: string | null;
 }
 
 export interface TierOption {
@@ -139,6 +141,21 @@ export async function listGyms(
       ownerPhone: owner?.phone ?? null,
     };
   });
+
+  // Story 39.4. A failure leaves the column unknown; it never takes the list down.
+  if (rows.length > 0) {
+    const { data: visits, error: visitsError } = await supabase.rpc("gym_last_visits", {
+      p_gym_ids: rows.map((row) => row.id),
+    });
+    if (visitsError) {
+      await mapAndLog(visitsError);
+    } else {
+      const byGym = new Map(
+        ((visits ?? []) as { gym_id: string; last_visit_day: string | null }[]).map((v) => [v.gym_id, v.last_visit_day]),
+      );
+      for (const row of rows) row.lastVisitDay = byGym.get(row.id);
+    }
+  }
 
   return {
     data: { rows, total: count ?? 0, page, pageSize },

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { cleanup, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 // Gym detail: the gym card stays on top; audit trail, support and the data tables are tabs, the
@@ -59,6 +59,17 @@ describe("GymDetailPageClient Page block (SA-03)", () => {
 });
 
 describe("GymDetailPageClient tabs", () => {
+  it("renders the trends content on the Trends tab only", () => {
+    renderPage({ trends: <div>TRENDS-PANEL</div> });
+    expect(screen.queryByText("TRENDS-PANEL")).toBeNull();
+    cleanup();
+    search = "tab=trends";
+    renderPage({ trends: <div>TRENDS-PANEL</div> });
+    expect(screen.getByRole("tab", { name: "Trends" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByText("TRENDS-PANEL")).toBeInTheDocument();
+    expect(screen.queryByText("AUDIT-PANEL")).toBeNull();
+  });
+
   it("opens on the audit trail and hides the other panels", () => {
     renderPage();
     expect(screen.getByText("AUDIT-PANEL")).toBeInTheDocument();

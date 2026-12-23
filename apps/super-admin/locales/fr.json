@@ -57,6 +57,8 @@
     "emptyNoPageRows": "Aucune salle sur cette page.",
     "backToPage1": "Retour à la page 1",
     "table": {
+      "lastVisit": "Dernière visite d'un membre",
+      "noVisitYet": "Aucune visite",
       "gymName": "Nom de la salle",
       "category": "Catégorie",
       "owner": "Propriétaire",
@@ -117,6 +119,7 @@
     },
     "detail": {
       "tabs": {
+        "trends": "Tendances",
         "audit": "Journal d'audit",
         "support": "Support GymOS",
         "members": "Membres",
@@ -672,6 +675,23 @@
     }
   },
   "metrics": {
+    "gym": {
+      "computedNote": "Ces chiffres sont calculés à l'ouverture de cet onglet.",
+      "moneyTitle": "Argent",
+      "figures": {
+        "subscriptionPayments": "Paiements d'abonnement reçus",
+        "cash": "Espèces enregistrées",
+        "mobileMoney": "Mobile money enregistré",
+        "bankTransfer": "Virements enregistrés",
+        "refunds": "Remboursements"
+      },
+      "leftOut": "Cette salle est exclue des statistiques de la plateforme. Les chiffres ci-dessous sont les siens.",
+      "lastVisit": "Dernière visite",
+      "noVisitYet": "Aucune visite",
+      "daysToFirstVisit": "Délai (en jours) entre la création de la salle et sa première entrée",
+      "usageExplanation": "Les chiffres hebdomadaires sont la moyenne des semaines terminées (du lundi au dimanche) qui commencent dans le mois : le dernier mois terminé peut donc encore changer jusqu'à la fin de sa dernière semaine. Les visites sont comptées en jours distincts par membre. Les membres ajoutés incluent les personnes désactivées depuis. La rétention est la part des membres ayant eu une visite le mois précédent qui en ont eu une à nouveau ce mois-là. Pour le mois en cours, la rétention indique « Pas de données » car il n'est pas terminé ; pour un mois sans visite, les chiffres de visite indiquent « Pas de données » car il n'y a rien à mesurer. Les mois précédant la création de la salle indiquent « Pas de données ».",
+      "moneyExplanation": "Les paiements d'abonnement reçus sont ce que cette salle a payé à GymOS, un paiement annuel étant compté en entier dans son mois : ce n'est pas un revenu récurrent mensuel. L'argent enregistré pour la salle appartient à la salle et n'est pas un revenu de GymOS. Un paiement compte dans le mois où il a été initié ou enregistré, et un remboursement dans le mois où il a été enregistré, à l'heure de la salle. Les remboursements sont indiqués à part et ne sont pas déduits."
+    },
     "money": {
       "title": "Argent et portée",
       "explanation": "Les paiements d'abonnement reçus sont ce que les salles ont payé à GymOS, un paiement annuel étant compté en entier dans son mois : ce n'est pas un revenu récurrent mensuel. L'argent enregistré pour les salles appartient aux salles et n'est pas un revenu de GymOS. Un paiement compte dans le mois où il a été initié ou enregistré, et un remboursement dans le mois où il a été enregistré, à l'heure de la salle. Les remboursements sont indiqués à part et ne sont pas déduits. Une ville compte lorsqu'une salle de cette ville a eu une visite de membre dans le mois.",

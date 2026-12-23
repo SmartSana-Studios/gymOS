@@ -621,8 +621,8 @@ development_status:
   39-1-trustworthy-totals-and-leaving-test-gyms-out: done
   39-2-monthly-usage-trends: review
   39-3-money-and-reach: review
-  39-4-one-gyms-trends: in-progress
-  39-5-export-for-funders: backlog
+  39-4-one-gyms-trends: review
+  39-5-export-for-funders: in-progress
   epic-39-retrospective: optional
   
   epic-40: backlog
@@ -2729,3 +2729,5 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (39-1: full ci-local GREEN on d1d4faa7 (pgTAP 247/247 files), merged locally into epic/39, 39-1 -> done; nothing pushed; story/39-2 cut)
 # last_updated: 2026-12-23 (build 39-2: migration 0199 (stored monthly usage, hourly and on-stale refresh), month column chart, charts and table on the metrics page; three-layer review patched, 1 deferral; 39-2 -> review; full ci-local will run once at the end of epic 39 on the stacked head)
 # last_updated: 2026-12-23 (build 39-3: migration 0200 (money per currency, cities, first check-in), three-layer review patched; 39-3 -> review, stacked for the epic ci-local)
+# last_updated: 2026-12-23 (build 39-4: migration 0201 (one gym's trends and last visit dates), gym page trends block and list column; full pgTAP 250/250, super-admin vitest green; per-gym read 1.2-1.6 s on a 2,000-member gym; uncommitted, review and ci-local still to run)
+# last_updated: 2026-12-23 (build 39-4: migration 0201 (per-gym trends and last visits), Trends tab and list column, three-layer review patched; 39-4 -> review, stacked for the epic ci-local)

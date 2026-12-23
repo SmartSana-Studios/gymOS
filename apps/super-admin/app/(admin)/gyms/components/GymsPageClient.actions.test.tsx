@@ -2,7 +2,7 @@
  * The Gyms list has one "Actions" menu per row (like the rest of the platform): the lifecycle actions valid for the
  * gym's status plus "Resend invitation" for a gym that is not deactivated.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
@@ -89,5 +89,35 @@ describe("Gyms list row actions", () => {
     await user.click(screen.getByRole("button", { name: "Actions for Active Gym" }));
     await user.click(await screen.findByRole("menuitem", { name: "Resend invitation" }));
     expect(await screen.findByText("RESEND-DIALOG Active Gym")).toBeInTheDocument();
+  });
+});
+
+describe("Gyms list last visit column (Story 39.4)", () => {
+  it("shows each gym's date, that there is no visit yet, or a dash when the date is unknown", () => {
+    // West of UTC, a plain date formatted in local time shows the day before.
+    const zone = process.env.TZ;
+    process.env.TZ = "America/New_York";
+    onTestFinished(() => {
+      process.env.TZ = zone;
+    });
+    renderWithI18n(
+      <GymsPageClient
+        initialGyms={[
+          { ...row("g1", "Active Gym", "active"), lastVisitDay: "2026-12-04" },
+          { ...row("g2", "Quiet Gym", "active"), lastVisitDay: null },
+          row("g3", "Unread Gym", "active"),
+        ]}
+        total={3}
+        page={1}
+        pageSize={10}
+        search=""
+        status=""
+        tiers={[]}
+      />,
+    );
+    expect(screen.getByRole("columnheader", { name: "Last member visit" })).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /Active Gym/ })).toHaveTextContent("12/4/2026");
+    expect(screen.getByRole("row", { name: /Quiet Gym/ })).toHaveTextContent("No visit yet");
+    expect(screen.getByRole("row", { name: /Unread Gym/ })).toHaveTextContent("—");
   });
 });
