@@ -2753,3 +2753,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (whole-epic four-layer reviews of epics 39, 40 and 41; findings patched by epic; starting the final ci-local on epic/41)
 # last_updated: 2026-12-23 (epics 39-41 done on local epic/41, nothing pushed. Final ci-local on 39603245: static, deno, layout, e2e pass; unit and pgtap re-run, remaining failures traced to a container copy/stream fault and one 5 s timeout under load, each then passing on its own; one test fix for a storage key. No single fully green run. Waiting on owner QA and decisions)
 # last_updated: 2026-12-23 (owner QA: Platform Metrics split into tabs; fixed the gym detail page and Support page showing a generic error while two-step sign-in is off, a fault already on master)
+# last_updated: 2026-12-23 (owner QA steps 1-2 ok; Support functions no longer called while switched off, 38 permission-denied log entries came from that)

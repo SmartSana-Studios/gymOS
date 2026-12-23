@@ -13,6 +13,7 @@ vi.mock("@/services/gyms", () => ({
   listGymPayments: none,
 }));
 vi.mock("../../support/actions", () => ({ listRealActors: none, listSupportAccounts: none, listSupportAssignments: none }));
+vi.mock("@/lib/support-switch", () => ({ supportSwitchedOff: async () => false }));
 vi.mock("../../pages/actions", () => ({ getGymPagePanel: none }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: none } }) }));
 vi.mock("@/components/load-error", () => ({ LoadError: () => null }));

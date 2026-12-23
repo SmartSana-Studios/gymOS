@@ -63,6 +63,10 @@ async function GymDetailData({
   const memberPage = mpage ? Number(mpage) : 1;
   const paymentPage = ppage ? Number(ppage) : 1;
 
+  // With Support switched off its functions refuse every call, so they are not called at all.
+  const supportOff = await supportSwitchedOff();
+  const noSupport = { data: null, error: null };
+
   const supabase = await createClient();
   const [
     { data: gym, error: gymError },
@@ -84,8 +88,8 @@ async function GymDetailData({
     // rendered "Access granted" over a lapsed grant while RLS correctly
     // returned nothing.
     getActiveEscalationForCurrentActor(id),
-    listSupportAssignments({ gymId: id }),
-    listSupportAccounts(),
+    supportOff ? noSupport : listSupportAssignments({ gymId: id }),
+    supportOff ? noSupport : listSupportAccounts(),
     // Every Super Admin currently holding access to this gym (AC #3), which
     // is what makes another admin's grant revocable at all.
     listActiveEscalations(id),
@@ -112,7 +116,7 @@ async function GymDetailData({
   }
 
   // GymOS Support is one tab: its failure must not take the whole gym page down.
-  const supportProblem = supportAssignmentsError || supportAccountsError ? ((await supportSwitchedOff()) ? "off" : "failed") : null;
+  const supportProblem = supportOff ? "off" : supportAssignmentsError || supportAccountsError ? "failed" : null;
 
   // Story 1.14 AC #1: the Member/Payment records fetches are conditional on
   // `escalated` and issued ONLY after it resolves -- they deliberately do

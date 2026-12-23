@@ -17,6 +17,8 @@ export default function SupportPage() {
 }
 
 async function SupportData() {
+  if (await supportSwitchedOff()) return <SupportOffNote />;
+
   const [accounts, assignments, gyms, inbox, locks, lifecycle] = await Promise.all([
     listSupportAccounts(),
     listSupportAssignments(),
@@ -25,7 +27,7 @@ async function SupportData() {
     listSupportLocks(),
     listSupportLifecycle(),
   ]);
-  if (accounts.error || assignments.error || gyms.error) return (await supportSwitchedOff()) ? <SupportOffNote /> : <LoadError />;
+  if (accounts.error || assignments.error || gyms.error) return <LoadError />;
   return (
     <SupportPageClient
       initialAccounts={accounts.data ?? []}
