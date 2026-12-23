@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const sdk = vi.hoisted(() => ({ init: vi.fn(), register: vi.fn(), capture: vi.fn() }));
 
+const getSession = vi.hoisted(() => vi.fn());
+
 vi.mock("posthog-js", () => ({ default: sdk }));
+vi.mock("./lib/supabase/client", () => ({ createClient: () => ({ auth: { getSession } }) }));
+const tokenFor = (claims: object) => ({ data: { session: { access_token: `h.${btoa(JSON.stringify(claims))}.s` } }, error: null });
 vi.mock("@sentry/nextjs", () => ({ init: vi.fn(), captureRouterTransitionStart: vi.fn() }));
 
 async function load(key: string) {
@@ -17,12 +21,15 @@ beforeEach(() => {
   vi.resetModules();
   vi.clearAllMocks();
   vi.useFakeTimers();
+  getSession.mockResolvedValue({ data: { session: null }, error: null });
   window.history.pushState({}, "", "/members?q=Jean");
+  document.cookie = "sb-auth.0=x; path=/";
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllEnvs();
+  document.cookie = "sb-auth.0=; path=/; max-age=0";
 });
 
 describe("instrumentation-client", () => {
@@ -30,7 +37,8 @@ describe("instrumentation-client", () => {
     const { onRouterTransitionStart } = await load("test-key");
     onRouterTransitionStart("/plans", "push"); // before the SDK has arrived
     await vi.advanceTimersByTimeAsync(5000);
-    await vi.waitFor(() => expect(sdk.capture).toHaveBeenCalledTimes(2));
+    // The first run compiles the lazily imported modules, which takes more than the default second on a loaded machine.
+    await vi.waitFor(() => expect(sdk.capture).toHaveBeenCalledTimes(2), { timeout: 10_000 });
 
     expect(sdk.init).toHaveBeenCalledTimes(1);
     expect(sdk.init).toHaveBeenCalledWith(
@@ -48,7 +56,58 @@ describe("instrumentation-client", () => {
       ["$pageview", { $current_url: `${window.location.origin}/members?q=Jean`, $pathname: "/members" }],
       ["$pageview", { $current_url: "/plans", $pathname: "/plans" }],
     ]);
+  }, 20_000);
+
+  it.each([
+    ["a support session", tokenFor({ app_role: "support", aal: "aal2", gym_id: "g1" })],
+    ["a session without a role", tokenFor({ aal: "aal1" })],
+    ["an unreadable session", { data: { session: null }, error: { message: "boom" } }],
+  ])("Story 41.2: %s records no page view", async (_name, result) => {
+    getSession.mockResolvedValue(result);
+    const { onRouterTransitionStart } = await load("test-key");
+    onRouterTransitionStart("/plans", "push");
+    await vi.advanceTimersByTimeAsync(5000);
+    await vi.waitFor(() => expect(getSession).toHaveBeenCalled(), { timeout: 4_000 });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(sdk.capture).not.toHaveBeenCalled();
   });
+
+  it("Story 41.2: a staff session is recorded, a support page never", async () => {
+    getSession.mockResolvedValue(tokenFor({ app_role: "owner", aal: "aal1", gym_id: "g1" }));
+    const { onRouterTransitionStart } = await load("test-key");
+    await vi.advanceTimersByTimeAsync(5000);
+    onRouterTransitionStart("/support-gym", "push");
+    onRouterTransitionStart("/auth/mfa", "push");
+    onRouterTransitionStart("/plans", "push");
+    // The first run compiles the lazily imported modules, which takes more than the default second on a loaded machine.
+    await vi.waitFor(() => expect(sdk.capture).toHaveBeenCalledTimes(2), { timeout: 10_000 });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(sdk.capture.mock.calls.map((call) => call[1].$pathname)).toEqual(["/members", "/plans"]);
+  });
+
+  it("Story 41.2: a signed-out visitor is recorded without loading a session", async () => {
+    document.cookie = "sb-auth.0=; path=/; max-age=0";
+    await load("test-key");
+    await vi.advanceTimersByTimeAsync(5000);
+    await vi.waitFor(() => expect(sdk.capture).toHaveBeenCalledTimes(1), { timeout: 10_000 });
+
+    expect(getSession).not.toHaveBeenCalled();
+  }, 20_000);
+
+  it("Story 41.2: support is judged when the page is viewed, not when the SDK has arrived", async () => {
+    getSession.mockResolvedValue(tokenFor({ app_role: "support", aal: "aal2", gym_id: "g1" }));
+    await load("test-key");
+    await vi.waitFor(() => expect(getSession).toHaveBeenCalled(), { timeout: 4_000 });
+    // Signed out before the SDK loads: the page was still viewed by Support.
+    document.cookie = "sb-auth.0=; path=/; max-age=0";
+    await vi.advanceTimersByTimeAsync(5000);
+    await vi.waitFor(() => expect(sdk.init).toHaveBeenCalled(), { timeout: 10_000 });
+    await vi.advanceTimersByTimeAsync(100);
+
+    expect(sdk.capture).not.toHaveBeenCalled();
+  }, 20_000);
 
   it("no key: a silent no-op", async () => {
     const { onRouterTransitionStart } = await load("");

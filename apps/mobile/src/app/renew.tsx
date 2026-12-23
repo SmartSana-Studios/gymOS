@@ -1,4 +1,4 @@
-import { initiatePaymentSchema } from '@gymos/types';
+import { ANALYTICS_EVENT, initiatePaymentSchema } from '@gymos/types';
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,6 +22,8 @@ import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useAnnounceOnChange } from '@/hooks/use-announce-on-change';
 import { usePaymentCancelReady } from '@/hooks/use-payment-cancel-ready';
 import { useTheme } from '@/hooks/use-theme';
+import { trackJourney, trackRenewal } from '@/lib/journeyEvents';
+import { initiateFailureReason } from '@/lib/journeyRules';
 import { paymentAnnouncementKey, paymentPulseKey, paymentTimelineSteps } from '@/lib/paymentTimeline';
 import { amountParts } from '@/lib/paymentReceiptView';
 import { subscribeToPaymentStatus, fetchPaymentStatus, type WatchedPaymentStatus } from '@/lib/realtime/paymentStatus';
@@ -179,9 +181,12 @@ function RenewScreenContent() {
       if (row.status === 'verified') {
         stopPolling();
         setPhase('verified');
+        // Story 41.2: counted once per payment, a resumed one included. One that settles after the member left is not seen.
+        trackRenewal(paymentId, 'verified');
       } else if (row.status === 'flagged') {
         stopPolling();
         setPhase('flagged');
+        trackRenewal(paymentId, 'flagged');
       }
       // "processing" is a no-op here -- still waiting, nothing to update.
     }
@@ -233,10 +238,14 @@ function RenewScreenContent() {
     setPhase('sending');
     // Epic 36 review: the number this session actually sent the request to, so the timeline never names the registered number of a resumed payment.
     setSentPhone(phoneCheck.data);
+    // Story 41.2: one start per request sent; a double tap cannot reach here (the button is busy).
+    void trackJourney(ANALYTICS_EVENT.RENEWAL_STARTED);
 
     const result = await initiateMemberPayment(phoneCheck.data);
     if (result.code !== 'success' || !result.paymentId) {
       setPhase('idle');
+      const reason = initiateFailureReason(result);
+      if (reason) void trackJourney(ANALYTICS_EVENT.RENEWAL_FAILED, { reason });
       if (result.code === 'gym_credentials_unavailable') {
         setInitiateError(t('renew.errors.gymCredentialsUnavailable'));
       } else if (result.code === 'mobile_money_disabled') {
@@ -276,8 +285,10 @@ function RenewScreenContent() {
     if (!initiatedPaymentId || cancelling) return;
     setInitiateError(null);
     setCancelling(true);
+    trackRenewal(initiatedPaymentId, 'cancel_asked');
     const outcome = await cancelMemberPayment(initiatedPaymentId);
     setCancelling(false);
+    trackRenewal(initiatedPaymentId, `cancel_${outcome}`);
     if (outcome === 'success') {
       handleTryAgain();
       return;

@@ -2,6 +2,8 @@
   "entries": [
     { "kind": "function", "name": "public.custom_access_token_hook(event jsonb)", "reason": "The claims hook writes the claims; it is the issuer, not a consumer of them." },
     { "kind": "server", "name": "apps/dashboard/lib/authz.ts", "reason": "23-6b: the gym_id claim is only a hint for which gym to ask about; public.authorize_action decides live (membership, status, support live gate). For a support actor the target gym must also equal the claim, which can only narrow access." },
-    { "kind": "server", "name": "apps/dashboard/lib/supabase/proxy.ts", "reason": "23-6b: app_role, gym_id and aal are read only to route (code step, gym picker); the access decision is session_gate_touch and the live database gate, never this claim read." }
+    { "kind": "server", "name": "apps/dashboard/lib/supabase/proxy.ts", "reason": "23-6b: app_role, gym_id and aal are read only to route (code step, gym picker); the access decision is session_gate_touch and the live database gate, never this claim read." },
+    { "kind": "server", "name": "apps/dashboard/lib/analytics-session.ts", "reason": "41-2: gym_id, app_role and aal are read only to decide whether an analytics event is sent and to label it; no access decision and no data read depends on them, and anything unclear sends nothing." },
+    { "kind": "server", "name": "apps/mobile/src/lib/journeyEvents.ts", "reason": "41-2: gym_id is read from the stored session only to label an analytics event on the member's own phone; no access decision and no data read depends on it." }
   ]
 }

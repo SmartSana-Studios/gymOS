@@ -1,6 +1,6 @@
 "use server";
 
-import { confirmRenewalSchema, type AppError } from "@gymos/types";
+import { ANALYTICS_EVENT, confirmRenewalSchema, type AppError } from "@gymos/types";
 import {
   confirmRenewal,
   getRenewalPreview,
@@ -9,6 +9,7 @@ import {
   type RenewalPreview,
   type ExportSubscriptionsCsvResult,
 } from "@/services/subscriptions";
+import { captureStaffEvent } from "@/lib/analytics";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
 
@@ -37,7 +38,10 @@ export async function confirmRenewalAction(
     return { data: null, error: { code: "validation_error", message: t("common.invalidInput") } };
   }
 
-  return confirmRenewal(parsed.data);
+  const result = await confirmRenewal(parsed.data);
+  // Story 41.2: a renewal taken at the desk records a manual payment.
+  if (result.data) captureStaffEvent(ANALYTICS_EVENT.MANUAL_PAYMENT_RECORDED);
+  return result;
 }
 
 /** Thin wrapper -- same shape as payments/actions.ts's searchMembersForPaymentAction. */

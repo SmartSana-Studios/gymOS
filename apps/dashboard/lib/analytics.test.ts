@@ -15,6 +15,16 @@ vi.mock("posthog-node", () => ({
   }),
 }));
 
+// Story 41.2: `after` runs the task after the response; here the tasks are collected and awaited.
+const tasks: Promise<unknown>[] = [];
+vi.mock("next/server", () => ({ after: (task: () => Promise<unknown>) => void tasks.push(task()) }));
+const done = () => Promise.all(tasks.splice(0));
+
+const getClaims = vi.fn();
+vi.mock("./supabase/server", () => ({ createClient: async () => ({ auth: { getClaims: () => getClaims() } }) }));
+const session = (claims: object) => ({ data: { claims }, error: null });
+const staff = { gym_id: "g1", app_role: "owner", aal: "aal1" };
+
 const ORIGINAL_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 const ORIGINAL_HOST = process.env.NEXT_PUBLIC_POSTHOG_HOST;
 
@@ -22,6 +32,8 @@ describe("captureServerEvent", () => {
   beforeEach(() => {
     vi.resetModules();
     captureMock.mockReset();
+    getClaims.mockReset().mockResolvedValue(session(staff));
+    tasks.length = 0;
     flushMock.mockReset().mockResolvedValue(undefined);
     delete process.env.VERCEL_ENV;
   });
@@ -43,8 +55,10 @@ describe("captureServerEvent", () => {
     delete process.env.NEXT_PUBLIC_POSTHOG_KEY;
     const { captureServerEvent } = await import("./analytics");
 
-    await expect(captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false })).resolves.toBeUndefined();
+    captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false });
+    await done();
     expect(captureMock).not.toHaveBeenCalled();
+    expect(getClaims).not.toHaveBeenCalled();
   });
 
   it("Story 41.1: switches off location lookup and exception capture", async () => {
@@ -52,17 +66,19 @@ describe("captureServerEvent", () => {
     const { captureServerEvent } = await import("./analytics");
     const { PostHog } = await import("posthog-node");
 
-    await captureServerEvent("app_opened", { gymId: null });
+    captureServerEvent("app_opened", { gymId: null });
+    await done();
 
     expect(PostHog).toHaveBeenLastCalledWith("test-key", expect.objectContaining({ disableGeoip: true, enableExceptionAutocapture: false, requestTimeout: 2000, fetchRetryCount: 0 }));
   });
 
-  it("captures with the resolved environment tag and flushes before returning", async () => {
+  it("captures with the resolved environment tag and flushes in the after-response task", async () => {
     process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-key";
     process.env.VERCEL_ENV = "production";
     const { captureServerEvent } = await import("./analytics");
 
-    await captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false });
+    captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false });
+    await done();
 
     expect(captureMock).toHaveBeenCalledWith({
       distinctId: "server",
@@ -76,7 +92,8 @@ describe("captureServerEvent", () => {
     process.env.NEXT_PUBLIC_POSTHOG_KEY = "test-key";
     const { captureServerEvent } = await import("./analytics");
 
-    await captureServerEvent("app_opened", { gymId: null });
+    captureServerEvent("app_opened", { gymId: null });
+    await done();
 
     expect(captureMock).toHaveBeenCalledWith(expect.objectContaining({ distinctId: "server" }));
   });
@@ -86,6 +103,58 @@ describe("captureServerEvent", () => {
     flushMock.mockRejectedValue(new Error("network error"));
     const { captureServerEvent } = await import("./analytics");
 
-    await expect(captureServerEvent("app_opened", { gymId: null })).resolves.toBeUndefined();
+    expect(() => captureServerEvent("app_opened", { gymId: null })).not.toThrow();
+    await expect(done()).resolves.toBeDefined();
+  });
+});
+
+describe("captureStaffEvent (Story 41.2)", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    captureMock.mockReset();
+    flushMock.mockReset().mockResolvedValue(undefined);
+    getClaims.mockReset().mockResolvedValue(session(staff));
+    tasks.length = 0;
+    vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "test-key");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  const sent = () => captureMock.mock.calls.map((call) => [call[0].event, call[0].properties]);
+  const common = { environment: "dev", $process_person_profile: false };
+
+  it("takes the gym and role from the session, plus the event's counts", async () => {
+    const { captureStaffEvent } = await import("./analytics");
+    captureStaffEvent("member_added");
+    await done();
+    captureStaffEvent("roster_imported", { memberCount: 12, awaitingCount: 3 });
+    await done();
+    expect(sent()).toEqual([
+      ["member_added", { gymId: "g1", role: "owner", ...common }],
+      ["roster_imported", { gymId: "g1", role: "owner", memberCount: 12, awaitingCount: 3, ...common }],
+    ]);
+  });
+
+  it.each([
+    ["a support session", session({ gym_id: "g1", app_role: "support", aal: "aal2" })],
+    ["any second-factor session", session({ gym_id: "g1", app_role: "owner", aal: "aal2" })],
+    ["a session without a role", session({ aal: "aal1" })],
+    ["a member session", session({ gym_id: "g1", app_role: "member", aal: "aal1" })],
+    ["no session", { data: null, error: null }],
+    ["a session error", { data: null, error: { message: "boom" } }],
+  ])("%s sends nothing, the older events included", async (_name, result) => {
+    getClaims.mockResolvedValue(result);
+    const { captureStaffEvent, captureServerEvent } = await import("./analytics");
+    captureStaffEvent("member_added");
+    captureServerEvent("staff_created", { gymId: "g1", role: "coach", isExistingAccount: false });
+    await done();
+    expect(captureMock).not.toHaveBeenCalled();
+  });
+
+  it("never throws when the session read throws", async () => {
+    getClaims.mockRejectedValue(new Error("cookies"));
+    const { captureStaffEvent } = await import("./analytics");
+    expect(() => captureStaffEvent("member_added")).not.toThrow();
+    await done();
+    expect(captureMock).not.toHaveBeenCalled();
   });
 });

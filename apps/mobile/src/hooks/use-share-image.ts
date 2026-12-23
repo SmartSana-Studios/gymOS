@@ -56,7 +56,7 @@ function measureAnchor(node: ViewInstance | null): Promise<ShareAnchor | undefin
 /** Story 31.3 (FR-231; AD-60): wires the share flow (lib/shareFlow.ts) to the real capture, file and share-sheet modules. The image is composed from
  * local data (lib/shareImage.ts), captured at 1080 by 1920 px by react-native-view-shot as base64, written to the app's cache directory, handed to
  * the OS share sheet by expo-sharing, and deleted afterwards. No network call, no server, no photo-library or storage permission. Nothing here throws. */
-export function useShareImage(input: ShareImageInput | null): ShareImage {
+export function useShareImage(input: ShareImageInput | null, onShared?: () => void): ShareImage {
   const captureViewRef = useRef<ViewInstance | null>(null);
   const buttonRef = useRef<ViewInstance | null>(null);
   // The result of a run belongs to the subject it was made for (a badge, a milestone): `status` below is idle for any other subject, so a message never
@@ -121,12 +121,14 @@ export function useShareImage(input: ShareImageInput | null): ShareImage {
       const outcome = await runShareFlow(deps);
       if (outcome.kind === 'unavailable') markShareUnavailable();
       setEntry({ key: startKey, status: shareStatusAfter(outcome) });
+      // The sheet was opened and closed; the screen that offers Share decides what to do with that.
+      if (outcome.kind === 'done') onShared?.();
     } catch {
       setEntry({ key: startKey, status: 'error' });
     } finally {
       runningKeyRef.current = null;
     }
-  }, [logoGate, setEntry]);
+  }, [logoGate, setEntry, onShared]);
 
   return { composition, captureViewRef, onLogoSettled, buttonRef, status, canShare, share };
 }

@@ -44,6 +44,8 @@ Order: 39, 40, 41. One release for all three.
 | 36 | 40.4 | From when are busy-hour averages counted? | From the first full week (Monday) after the first check-in, not from the day the gym signed up | Empty or half weeks would make averages read low |
 | 37 | 41.1 | Should a page opened directly count as a view? | Yes, once, cleaned like the others | Otherwise entry pages are badly undercounted |
 | 38 | 41.1 | Before any key is set in PostHog | Turn on "Discard client IP data" (runbook step 1) | The privacy text and store answers assume it |
+| 39 | 41.2 | OPEN, your decision: an existing bug loses a queued offline check-in if the network drops while it syncs (mobile `syncPendingCheckIns`) | Not changed here; recommended: fix it in this release | It predates this work and changes check-in behaviour |
+| 40 | 41.2 | OPEN, your approval: two new entries in `scripts/claim-inventory.exempt.json` | Added: analytics reads the gym id and role from the session only to label or withhold events | No access decision uses them |
 
 ## To do at or after release
 

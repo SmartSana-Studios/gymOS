@@ -1,5 +1,5 @@
 /** Story 31.3 (FR-231; AD-60; MA-20 "Share flow"): the share flow as one function over injected dependencies, so a test can fail every step. The image
- * is made on the device from local data and handed to the OS share sheet: no server, table, bucket or analytics event records it, and the flow asks
+ * is made on the device from local data and handed to the OS share sheet: no server, table or bucket records it (Story 41.2: the screens that offer Share send one `share_used` event with the gym only; nothing in this flow does), and the flow asks
  * for no photo-library or storage permission (it writes only to the app's own cache directory and offers no save-to-gallery action).
  *
  * Result states (MA-20 step 4):

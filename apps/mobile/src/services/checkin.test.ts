@@ -8,8 +8,18 @@ const getOfflineCheckIns = vi.fn();
 const refreshChargingContext = vi.fn();
 const getCachedChargingContext = vi.fn();
 const persistSyncDenials = vi.fn();
+const captureEvent = vi.fn();
 
-vi.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a) } }));
+vi.mock('@/lib/analytics', () => ({ captureEvent: (...a: unknown[]) => captureEvent(...a) }));
+const tokenRead = vi.fn();
+
+vi.mock('@/lib/supabase', () => ({
+  supabase: {
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => tokenRead() }) }) }),
+    rpc: (...a: unknown[]) => rpc(...a),
+    auth: { getSession: async () => ({ data: { session: { access_token: `h.${btoa(JSON.stringify({ gym_id: 'gym-1' }))}.s` } } }) },
+  },
+}));
 vi.mock('@/lib/sqlite', () => ({
   deleteOfflineCheckIn: (...a: unknown[]) => deleteOfflineCheckIn(...a),
   getOfflineCheckIns: (...a: unknown[]) => getOfflineCheckIns(...a),
@@ -22,7 +32,7 @@ vi.mock('@/services/sessionCharging', () => ({
   persistSyncDenials: (...a: unknown[]) => persistSyncDenials(...a),
 }));
 
-import { recordCheckIn, syncPendingCheckIns } from './checkin';
+import { recordCheckIn, syncPendingCheckIns, validateGymToken } from './checkin';
 
 const charged: ChargingContext = {
   chargingEnabled: true,
@@ -167,5 +177,95 @@ describe('syncPendingCheckIns', () => {
     expect(await syncPendingCheckIns()).toEqual([]);
     expect(persistSyncDenials).not.toHaveBeenCalled();
     expect(deleteOfflineCheckIn).toHaveBeenCalledWith('scan-1');
+  });
+});
+
+// Story 41.2: a queued scan is counted at sync, once, with its real outcome.
+describe('check-in events at sync', () => {
+  const record = { id: 'scan-1', scannedAt: '2026-10-12T08:00:00Z' };
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const sent = () => captureEvent.mock.calls;
+
+  beforeEach(() => {
+    getOfflineCheckIns.mockResolvedValue([record]);
+    rpc.mockResolvedValue({ data: { checked_in_at: 't' }, error: null });
+    deleteOfflineCheckIn.mockResolvedValue(undefined);
+  });
+
+  it('a synced scan: one success, flagged offline, gym only', async () => {
+    await syncPendingCheckIns();
+    await settle();
+    expect(sent()).toEqual([['check_in_succeeded', { gymId: 'gym-1', offline: true }]]);
+  });
+
+  it.each([
+    ['a charged member', charged, 'session_required'],
+    ['an expired member', expired, 'expired'],
+    ['an unknown context', null, 'other'],
+  ])('a refused scan of %s: failed with the fixed reason', async (_name, context, reason) => {
+    refreshChargingContext.mockResolvedValue(context);
+    rpc.mockResolvedValue({ data: null, error: null });
+    await syncPendingCheckIns();
+    await settle();
+    expect(sent()).toEqual([['check_in_failed', { gymId: 'gym-1', reason, offline: true }]]);
+  });
+
+  it.each([
+    ['TypeError: Network request failed', 'network'],
+    ['member 12 of gym 9 is deactivated', 'other'],
+  ])('a scan dropped on an error sends a fixed word, never the message (%s)', async (message, reason) => {
+    rpc.mockResolvedValue({ data: null, error: { message } });
+    await syncPendingCheckIns();
+    await settle();
+    expect(sent()).toEqual([['check_in_failed', { gymId: 'gym-1', reason, offline: true }]]);
+  });
+
+  it('a scan left queued sends nothing', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'already has an open check-in' } });
+    await syncPendingCheckIns();
+    rpc.mockRejectedValue(new Error('offline'));
+    await syncPendingCheckIns();
+    await settle();
+    expect(captureEvent).not.toHaveBeenCalled();
+  });
+
+  it('a replay after a failed delete is counted once', async () => {
+    deleteOfflineCheckIn.mockRejectedValueOnce(new Error('sqlite busy'));
+    await syncPendingCheckIns();
+    await syncPendingCheckIns();
+    await settle();
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('a capture that throws changes nothing', async () => {
+    captureEvent.mockImplementation(() => {
+      throw new Error('analytics');
+    });
+    await expect(syncPendingCheckIns()).resolves.toEqual([]);
+    await settle();
+    expect(deleteOfflineCheckIn).toHaveBeenCalledWith('scan-1');
+  });
+
+  it('marks only a failed request as a network error on the online path', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'TypeError: Network request failed' } });
+    expect(await recordCheckIn(null)).toEqual({ status: 'error', networkError: true });
+    rpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    expect(await recordCheckIn(null)).toEqual({ status: 'error' });
+  });
+});
+
+// Story 41.2
+describe('network errors are told apart, returned or thrown', () => {
+  it.each([
+    ['TypeError: Network request failed', { networkError: true }],
+    ['permission denied', {}],
+  ])('%s', async (message, flag) => {
+    const refused = { matched: false, error: true, ...flag };
+    tokenRead.mockResolvedValue({ data: null, error: { message } });
+    expect(await validateGymToken('t')).toEqual(refused);
+    tokenRead.mockRejectedValue(new Error(message));
+    expect(await validateGymToken('t')).toEqual(refused);
+    rpc.mockRejectedValue(new Error(message));
+    expect(await recordCheckIn(null)).toEqual({ status: 'error', ...flag });
   });
 });

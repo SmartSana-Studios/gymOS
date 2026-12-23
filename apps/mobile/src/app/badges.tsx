@@ -24,6 +24,7 @@ import { shelfColumns, shelfLayout } from '@/lib/badgeShelf';
 import { buildSheetView } from '@/lib/badgesView';
 import { showMiniCalendar } from '@/lib/celebrationView';
 import { useOfflineSync } from '@/lib/offline-sync-context';
+import { trackShareUsed } from '@/lib/journeyEvents';
 import { shareMessageKey, shareRetryKey } from '@/lib/shareFlow';
 import type { ShareImageInput } from '@/lib/shareImage';
 
@@ -88,7 +89,7 @@ function BadgesScreenContent() {
         : null,
     [openTile, branding, calendar, t],
   );
-  const { buttonRef: shareButtonRef, captureViewRef: shareCaptureRef, ...share } = useShareImage(shareInput);
+  const { buttonRef: shareButtonRef, captureViewRef: shareCaptureRef, ...share } = useShareImage(shareInput, trackShareUsed);
   const sheetView = useMemo(() => (lastTile ? buildSheetView(lastTile, t, share.canShare) : null), [lastTile, t, share.canShare]);
   const messageKey = shareMessageKey(share.status);
   const retryKey = shareRetryKey(share.status);

@@ -1,7 +1,9 @@
 import * as Crypto from 'expo-crypto';
 
-import { isGymSuspendedError } from '@gymos/types';
+import { ANALYTICS_EVENT, isGymSuspendedError, type CheckInFailureReason } from '@gymos/types';
 
+import { trackJourney } from '@/lib/journeyEvents';
+import { isNetworkErrorMessage } from '@/lib/journeyRules';
 import { supabase } from '@/lib/supabase';
 import { deleteOfflineCheckIn, getOfflineCheckIns, insertOfflineCheckIn } from '@/lib/sqlite';
 import { isSessionDenial, resolveRefusal, type ChargingContext, type SyncDenial } from '@/lib/sessionState';
@@ -10,6 +12,8 @@ import { getCachedChargingContext, persistSyncDenials, refreshChargingContext } 
 export interface ValidateGymTokenResult {
   matched: boolean;
   error: boolean;
+  /** Set when the request itself failed, so analytics can say `network`. */
+  networkError?: boolean;
 }
 
 /** Validates a scanned QR token against the caller's own gym. No app-level
@@ -24,11 +28,11 @@ export async function validateGymToken(token: string): Promise<ValidateGymTokenR
     const { data, error } = await supabase.from('gyms').select('id').eq('gym_token', token.trim()).maybeSingle();
 
     if (error) {
-      return { matched: false, error: true };
+      return { matched: false, error: true, ...(isNetworkErrorMessage(error.message) && { networkError: true }) };
     }
     return { matched: !!data, error: false };
-  } catch {
-    return { matched: false, error: true };
+  } catch (err) {
+    return { matched: false, error: true, ...(isNetworkErrorMessage((err as Error)?.message) && { networkError: true }) };
   }
 }
 
@@ -77,6 +81,8 @@ export interface RecordCheckInResult {
   /** 'session_required' only: the price of the per-session plan, from the
    * context that classified the refusal (e.g. "5000 XAF"). */
   sessionPrice?: string;
+  /** 'error' only: the request itself failed. */
+  networkError?: boolean;
 }
 
 /** Upper bound on the online context read a refused scan waits for; past it
@@ -121,7 +127,7 @@ export async function recordCheckIn(chargingContext: ChargingContext | null = nu
       if (error.code === '23505' && error.message?.includes('idx_attendance_events_one_open_per_member')) {
         return { status: 'already_checked_in' };
       }
-      return { status: 'error' };
+      return { status: 'error', ...(isNetworkErrorMessage(error.message) && { networkError: true }) };
     }
     // Story 19.11: check_in() keeps its contract -- null means refused. At a
     // charging gym, for a per-session member who is not expired, the refusal
@@ -140,8 +146,8 @@ export async function recordCheckIn(chargingContext: ChargingContext | null = nu
       return { status };
     }
     return { status: 'success', checkedInAt: data!.checked_in_at };
-  } catch {
-    return { status: 'error' };
+  } catch (err) {
+    return { status: 'error', ...(isNetworkErrorMessage((err as Error)?.message) && { networkError: true }) };
   }
 }
 
@@ -214,6 +220,15 @@ export async function syncPendingCheckIns(): Promise<SyncDenial[]> {
 
       if (!error || !recoverable) {
         await deleteOfflineCheckIn(record.id);
+        // Story 41.2: a queued scan is counted here, once: only after it left the queue can it not be replayed.
+        if (!error && !isRefusedCheckIn(data)) {
+          void trackJourney(ANALYTICS_EVENT.CHECK_IN_SUCCEEDED, { offline: true });
+        } else {
+          let reason: CheckInFailureReason;
+          if (error) reason = isNetworkErrorMessage(error.message) ? 'network' : 'other';
+          else reason = context === null ? 'other' : resolveRefusal(context);
+          void trackJourney(ANALYTICS_EVENT.CHECK_IN_FAILED, { reason, offline: true });
+        }
       }
     } catch (err) {
       // Network/thrown exception: leave queued, retried on the next sync pass.

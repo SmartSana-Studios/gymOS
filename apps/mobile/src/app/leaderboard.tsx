@@ -1,4 +1,6 @@
+import { ANALYTICS_EVENT } from '@gymos/types';
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +22,7 @@ import { spacingTokens } from '@/constants/tokens';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useLeaderboard } from '@/hooks/use-leaderboard';
 import { useSession } from '@/hooks/use-session';
+import { trackJourney } from '@/lib/journeyEvents';
 import { useTheme } from '@/hooks/use-theme';
 import { ownRankOf } from '@/lib/leaderboardOwnRank';
 import { useOfflineSync } from '@/lib/offline-sync-context';
@@ -70,6 +73,10 @@ function RowsSkeleton() {
 function LeaderboardScreenContent() {
   const { t } = useTranslation();
   const router = useRouter();
+  // Story 41.2: once per opening. The screen stays mounted while another covers it, so coming back to it is not a new opening.
+  useEffect(() => {
+    void trackJourney(ANALYTICS_EVENT.LEADERBOARD_OPENED);
+  }, []);
   const theme = useTheme();
   const { session, gymId } = useSession();
   const { isConnected } = useOfflineSync();

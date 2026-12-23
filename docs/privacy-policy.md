@@ -39,7 +39,13 @@ GymOS collects. The hosted version adds:
   photo, note text, or contact detail is sent to PostHog. Since Story 41.1
   (2026-12-23) the section also covers the dashboard's page views (addresses
   cleaned of ids, tokens and queries) and the technical details PostHog
-  receives (device, OS, version, gym identifier, IP address).
+  receives (device, OS, version, gym identifier, IP address). Since Story 41.2
+  it lists the journey events: in the app, check-in succeeded or failed,
+  renewal started, completed or failed (fixed reason words), calendar and
+  leaderboard opened, class booked or cancelled, share sheet used; on the
+  dashboard, member added, member list imported (counts only), payment recorded
+  by hand and front-desk alert acted on, each with the staff role. GymOS
+  support sessions send nothing.
 - **Phone-number sharing with the messaging providers** (Evolution API,
   Twilio, sent.dm) — the draft named only a bracketed "[SMS provider]".
 

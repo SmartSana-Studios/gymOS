@@ -634,8 +634,8 @@ development_status:
   
   epic-41: in-progress
   41-1-switch-analytics-on-safely: review
-  41-2-follow-the-main-journeys: in-progress
-  41-3-count-people-not-devices: backlog # to be built (owner 2026-12-23); release only with matching declarations
+  41-2-follow-the-main-journeys: review
+  41-3-count-people-not-devices: in-progress # to be built (owner 2026-12-23); release only with matching declarations
   41-4-views-that-answer-the-questions: backlog
   epic-41-retrospective: optional
 
@@ -2745,3 +2745,5 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (epic 40 done on epic/40: ci-local static, deno, unit, layout, e2e green on ff09ec7e; pgtap green on 4a41cbb9 after the race-test marker fix; two runs so no merge stamp; nothing pushed; epic 41 started)
 # last_updated: 2026-12-23 (build 41-1: analytics SDKs locked down, address cleaning, privacy texts and runbook; implementation done, in review)
 # last_updated: 2026-12-23 (41-1 three-layer review patched; 41-1 -> review, stacked for the epic ci-local; 41-2 started)
+# last_updated: 2026-12-23 (build 41-2: journey events on mobile and dashboard, support sessions silent; implementation done, in review)
+# last_updated: 2026-12-23 (41-2 three-layer review patched; 41-2 -> review, stacked for the epic ci-local; 41-3 started)

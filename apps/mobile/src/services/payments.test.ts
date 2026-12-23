@@ -99,3 +99,25 @@ describe('cancelMemberPayment (0196)', () => {
     expect(await cancelMemberPayment('pay-1')).toBe('error');
   });
 });
+
+describe('Story 41.2: an initiate whose outcome is unknown is marked', () => {
+  const answer = (body: unknown) =>
+    new FunctionsHttpError({
+      json: async () => {
+        if (body === undefined) throw new Error('empty');
+        return body;
+      },
+    });
+
+  it.each([
+    ['the route refused it', answer({ error: 'payment provider initiation failed' }), { code: 'error' }],
+    ['a bare 500', answer(undefined), { code: 'error', outcomeUnknown: true }],
+    ['a platform timeout', answer({ message: 'timeout' }), { code: 'error', outcomeUnknown: true }],
+    ['a lost response', new Error('Failed to send a request'), { code: 'error', outcomeUnknown: true }],
+  ])('%s', async (_name, error, expected) => {
+    invokeError = error;
+    rpc.mockReset();
+    rpc.mockResolvedValue({ data: 'pay-1', error: null });
+    expect(await initiateMemberPayment('+237680811041')).toEqual({ paymentId: null, ...expected });
+  });
+});

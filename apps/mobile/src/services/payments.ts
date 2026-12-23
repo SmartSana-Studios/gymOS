@@ -2,6 +2,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 
 import { isGymSuspendedError } from '@gymos/types';
 
+import { isNetworkErrorMessage } from '@/lib/journeyRules';
 import { supabase } from '@/lib/supabase';
 import { resolveReceiptSessionDates } from '@/lib/sessionState';
 
@@ -354,6 +355,8 @@ export interface InitiateMemberPaymentResult {
     | 'payment_already_pending'
     | 'gym_suspended'
     | 'error';
+  /** Story 41.2: the answer was lost or unreadable, so the request may still have gone through. Only analytics reads it. */
+  outcomeUnknown?: boolean;
 }
 
 /** Maps initiate_member_payment()'s raw Postgres exception text to a
@@ -392,7 +395,8 @@ export async function initiateMemberPayment(phoneNumber: string): Promise<Initia
   try {
     const { data: paymentId, error: rpcError } = await supabase.rpc('initiate_member_payment');
     if (rpcError || !paymentId) {
-      return { paymentId: null, code: mapInitiateErrorCode(rpcError?.message) };
+      const lost = isNetworkErrorMessage(rpcError?.message);
+      return { paymentId: null, code: mapInitiateErrorCode(rpcError?.message), ...(lost && { outcomeUnknown: true }) };
     }
 
     // Reads the provider `initiate_member_payment()` already resolved and
@@ -412,7 +416,7 @@ export async function initiateMemberPayment(phoneNumber: string): Promise<Initia
       .eq('id', paymentId)
       .single();
     if (providerError || !paymentRow?.provider) {
-      return { paymentId: null, code: 'error' };
+      return { paymentId: null, code: 'error', outcomeUnknown: true };
     }
     const providerKey = paymentRow.provider;
 
@@ -426,10 +430,15 @@ export async function initiateMemberPayment(phoneNumber: string): Promise<Initia
     });
 
     if (invokeError) {
+      // The route's own refusals carry a JSON `error`; a timeout, a lost response or a bare 500 (which can follow a sent
+      // prompt) does not.
+      let answered = false;
       if (invokeError instanceof FunctionsHttpError) {
         let code: string | undefined;
         try {
-          code = (await invokeError.context.json())?.code;
+          const body = await invokeError.context.json();
+          code = body?.code;
+          answered = typeof body?.error === 'string';
         } catch {
           // Non-JSON or unreadable body -- falls through to the generic 'error' below.
         }
@@ -441,12 +450,12 @@ export async function initiateMemberPayment(phoneNumber: string): Promise<Initia
           return { paymentId: null, code };
         }
       }
-      return { paymentId: null, code: 'error' };
+      return { paymentId: null, code: 'error', ...(!answered && { outcomeUnknown: true }) };
     }
 
     return { paymentId, code: 'success' };
   } catch {
-    return { paymentId: null, code: 'error' };
+    return { paymentId: null, code: 'error', outcomeUnknown: true };
   }
 }
 

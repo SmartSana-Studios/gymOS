@@ -1,3 +1,4 @@
+import { ANALYTICS_EVENT } from '@gymos/types';
 import * as Haptics from 'expo-haptics';
 import { useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { useIsFocused, useRouter } from 'expo-router';
@@ -8,6 +9,8 @@ import { AppState, Linking, Platform, type HostInstance, type LayoutChangeEvent 
 import { useScreenReader } from '@/hooks/use-screen-reader';
 import { announce, focusElement } from '@/lib/a11y';
 import { announcementPlan, type CheckinAnnouncementEvent } from '@/lib/checkinAnnouncements';
+import { trackJourney } from '@/lib/journeyEvents';
+import { recordScanOutcome, tokenScanOutcome, type ScanOutcome } from '@/lib/journeyRules';
 import { formatCheckInTime, resolveCheckInOverlay, successDismissMs } from '@/lib/checkinView';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 import { openSettingsSafely } from '@/lib/openSettings';
@@ -23,6 +26,12 @@ const NUDGE_DELAY_MS = 15000;
 // shown before the Success overlay takes over.
 const FLASH_DURATION_MS = 300;
 // MA-10's Success overlay auto-dismisses back to scanning after `successDismissMs(...)`: 2.5s, or 5s while a screen reader is on (Story 34.9).
+
+/** Story 41.2: the outcome of an online scan. A queued scan is counted at sync instead (services/checkin.ts). */
+function trackScan(outcome: ScanOutcome) {
+  if (outcome === 'succeeded') void trackJourney(ANALYTICS_EVENT.CHECK_IN_SUCCEEDED, { offline: false });
+  else if (outcome) void trackJourney(ANALYTICS_EVENT.CHECK_IN_FAILED, { reason: outcome, offline: false });
+}
 
 /** Story 34.7: the scan logic of the Check In screen, moved out of `app/(tabs)/checkin.tsx` unchanged (the screen is composition only now).
  * MA-10. Story 3.3 built the camera shell and the Wrong QR result state;
@@ -258,6 +267,8 @@ export function useCheckInScanner() {
       }
       showSuccessOverlay(scannedAt, true);
     } catch {
+      // The scan could not be saved on the phone, so it will never sync.
+      trackScan('other');
       if (!mountedRef.current || !isFocusedRef.current) {
         processingRef.current = false;
         return;
@@ -279,7 +290,10 @@ export function useCheckInScanner() {
       return;
     }
 
-    const { matched, error } = await validateGymToken(result.data);
+    const token = await validateGymToken(result.data);
+    const { matched, error } = token;
+    // Counted before the focus guard: the answer is real even when the member has left the screen.
+    trackScan(tokenScanOutcome(token));
 
     // The user may have left and returned to this tab while the request
     // was in flight -- don't surface a result for a scan they've already
@@ -312,6 +326,7 @@ export function useCheckInScanner() {
     // mountedRef/isFocusedRef guard applied around this second await --
     // the user may leave the tab again during the RPC round-trip.
     const checkInResult = await recordCheckIn(chargingContextRef.current);
+    trackScan(recordScanOutcome(checkInResult));
 
     if (!mountedRef.current || !isFocusedRef.current) {
       setValidating(false);

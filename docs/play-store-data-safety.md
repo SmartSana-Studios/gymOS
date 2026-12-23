@@ -110,6 +110,14 @@ count (`hasWeight`, `measurementCount`, `hasPhoto`, `hasNote`,
 so events are tied to the SDK's own locally-generated anonymous ID, not to
 a GymOS user ID.
 
+**Story 41.2 (2026-12-23)** adds these app events, each with `gymId`:
+`check_in_succeeded` (`offline`), `check_in_failed` (`reason`, `offline`),
+`renewal_started`, `renewal_completed`, `renewal_failed` (`reason`),
+`calendar_opened`, `leaderboard_opened`, `class_booked`, `class_cancelled` and
+`share_used`. Reasons are fixed words, never server text. No amount, payment or
+booking id, or class name. All fall under **App interactions**, purpose
+Analytics; the data types declared do not change.
+
 **Re-checked for PostHog 2026-12-23** (Story 41.1, posthog-react-native
 4.63.3): touch, screen and app-lifecycle autocapture, session recording,
 surveys, error capture and push capture are off in code. With each event the
@@ -172,7 +180,7 @@ of this form.
 | Tara Money | Payment amount/currency/reference | Processing the member's payment |
 | Expo (push service) | Device push token | Delivering notifications |
 | Evolution API / Twilio / sent.dm | Phone number, message body | Delivering login OTP codes and member invites |
-| PostHog | Anonymous device ID, the three app events above, `gymId`, device/OS/app-version details, IP address in transit (the dashboard separately sends page views and `staff_created`) | Product analytics |
+| PostHog | Anonymous device ID, the app events above, `gymId`, device/OS/app-version details, IP address in transit (the dashboard separately sends page views and the staff events `staff_created`, `member_added`, `roster_imported`, `manual_payment_recorded` and `front_desk_alert_acted_on`, with the staff role; nothing from GymOS support sessions) | Product analytics |
 | Sentry | Crash/diagnostic data | Error monitoring |
 | Supabase | All of the above, as the hosting/database processor | Infrastructure |
 

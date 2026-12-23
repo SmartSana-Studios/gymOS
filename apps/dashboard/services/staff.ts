@@ -334,7 +334,7 @@ export async function createStaffMember(
     // never turn this successful binding into a reported failure, no
     // matter which layer it originates from.
     try {
-      await captureServerEvent(ANALYTICS_EVENT.STAFF_CREATED, { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: true });
+      captureServerEvent(ANALYTICS_EVENT.STAFF_CREATED, { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: true });
     } catch (err) {
       console.error("[staff] failed to capture staff_created analytics event", err);
     }
@@ -360,7 +360,7 @@ export async function createStaffMember(
   // See the existing-account branch above for why this is double-wrapped
   // despite captureServerEvent() already swallowing its own failures.
   try {
-    await captureServerEvent(ANALYTICS_EVENT.STAFF_CREATED, { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: false });
+    captureServerEvent(ANALYTICS_EVENT.STAFF_CREATED, { gymId: staffRow.gym_id, role: staffRow.role, isExistingAccount: false });
   } catch (err) {
     console.error("[staff] failed to capture staff_created analytics event", err);
   }

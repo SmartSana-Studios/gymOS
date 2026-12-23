@@ -1,5 +1,6 @@
 "use client";
 
+import { captureFrontDeskAlertActedOn } from "@/lib/analytics-browser";
 import { createClient } from "@/lib/supabase/client";
 import { dismissFrontDeskAlertSchema, mapSupabaseError, type AppError } from "@gymos/types";
 import type { RealtimeChannel } from "@supabase/supabase-js";
@@ -128,15 +129,19 @@ export async function dismissFrontDeskAlert(alertId: string): Promise<{ error: A
   }
 
   const supabase = createClient();
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("front_desk_alerts")
     .update({ dismissed_at: new Date().toISOString() })
     .eq("id", parsed.data.alertId)
-    .is("dismissed_at", null);
+    .is("dismissed_at", null)
+    .select("id");
 
   if (error) {
     return { error: mapSupabaseError(error) };
   }
+  // Story 41.2: every staff action on an alert ends here (dismiss, renewal, session payment). No row means someone else had
+  // already dismissed it, so nothing is counted twice. Not awaited.
+  if (data?.length) void captureFrontDeskAlertActedOn();
   return { error: null };
 }
 

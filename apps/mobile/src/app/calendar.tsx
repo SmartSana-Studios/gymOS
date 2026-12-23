@@ -1,4 +1,6 @@
+import { ANALYTICS_EVENT } from '@gymos/types';
 import { useRouter } from 'expo-router';
+import { useEffect } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,6 +12,7 @@ import { spacingTokens } from '@/constants/tokens';
 import { useCalendar } from '@/hooks/use-calendar';
 import { GymAccentColorProvider } from '@/hooks/use-gym-accent-color';
 import { useSession } from '@/hooks/use-session';
+import { trackJourney } from '@/lib/journeyEvents';
 import { useOfflineSync } from '@/lib/offline-sync-context';
 
 /** Story 30.5 (MA-18, FR-224): the attendance calendar, pushed from the Streak tab's "This week" card and the Profile Training card. Layout only: the hook
@@ -29,6 +32,10 @@ export default function CalendarScreen() {
 
 function CalendarScreenContent() {
   const router = useRouter();
+  // Story 41.2: once per opening. The screen stays mounted while another covers it, so coming back to it is not a new opening.
+  useEffect(() => {
+    void trackJourney(ANALYTICS_EVENT.CALENDAR_OPENED);
+  }, []);
   const { session, gymId } = useSession();
   const { isConnected, pendingCheckInCount } = useOfflineSync();
   const { view, refreshing, refresh, shift, selectDay } = useCalendar(isConnected, pendingCheckInCount, session?.user.id ?? null, gymId);
