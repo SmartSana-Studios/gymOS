@@ -8321,7 +8321,7 @@ The super admin sees how GymOS is used month by month, can exclude test gyms, an
 **Requirements**
 
 - FR-271: A super admin can mark a gym "left out of metrics". Such a gym counts in no platform figure, past or present.
-- FR-272: Monthly usage for the last 12 months: weekly training members, visits per active member, members added, staff added, active gyms.
+- FR-272: Monthly usage for the last 12 months: weekly training members, visits per active member, members added, staff added, active gyms, member retention, gym retention.
 - FR-273: Monthly money and reach for the last 12 months: subscription payments received from gyms, money recorded for gyms, cities with activity, time to first check-in.
 - FR-274: The same figures for a single gym.
 - FR-275: CSV export of the monthly figures.
@@ -8382,6 +8382,12 @@ So that I can see whether gyms and members are really using GymOS.
 **And** each monthly figure also appears in a chart, oldest to newest, with the current month marked in progress
 **And** members added (members created in the month, gym-local, so an imported roster shows in the month it was imported)
 **And** active gyms (average weekly number of gyms with at least one visit)
+**And** member retention (of the members with a visit in the month before, the share with a visit in this month)
+**And** gym retention (of the gyms with a visit in the month before, the share with a visit in this month)
+
+**Given** the current month, or a month whose month before has no visit
+**When** retention is shown
+**Then** it reads "no data", so an unfinished month never looks like a drop
 
 **Given** a month with no finished week or no visit
 **When** it is shown
@@ -8423,7 +8429,7 @@ So that I can see which gym is growing and which is going quiet.
 
 **Given** a gym's detail page
 **When** it loads
-**Then** it shows the 12-month charts and figures for that gym only, with the same definitions
+**Then** it shows the 12-month charts and figures for that gym only, with the same definitions; gym retention is left out
 **And** a gym left out of metrics still shows its own figures, with a note that it is left out
 
 **Given** the gym list

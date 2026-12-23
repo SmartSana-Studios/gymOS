@@ -1220,10 +1220,12 @@ These four requirements were delivered by Epic 26 and are recorded in `epics.md`
 ### 6.42 Platform Growth Page — Super Admin (added 2026-12-23)
 
 - FR-271: A super admin can mark a gym "left out of metrics"; it counts in no platform figure, past or present.
-- FR-272: Monthly usage for the last 12 months, as charts and values: weekly training members, visits per active member, members added, staff added, active gyms. Staff are never counted as members.
+- FR-272: Monthly usage for the last 12 months, as charts and values: weekly training members, visits per active member, members added, staff added, active gyms, member retention and gym retention (the share of the month before still visiting). Staff are never counted as members.
 - FR-273: Monthly money and reach for the last 12 months: subscription payments received from gyms, money recorded for gyms (never shown as GymOS revenue), cities with activity, time to first check-in.
 - FR-274: The same figures for a single gym.
 - FR-275: CSV export of the monthly figures.
+
+Targets for these figures are set once the first real figures are in; none are set before.
 
 Definitions and acceptance criteria: `epics.md`, Epic 39.
 
