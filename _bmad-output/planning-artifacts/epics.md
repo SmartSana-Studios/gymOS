@@ -8314,14 +8314,14 @@ The Could items of this epic are **not** built in this release. PRD 10.3 item 8 
 
 ## Epic 39: Platform Growth Page (Super Admin)
 
-_Status: DRAFT, 2026-12-23, awaiting owner approval. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 2. The PRD is not yet updated with FR-271 to FR-275. No architecture or UX document change: the page extends SA-05 Platform Metrics._
+_Status: approved by the owner 2026-12-23, with charts added and staff counted apart from members. Source: `briefs/brief-gym_os-2026-12-23/brief.md`, step 2. FR-271 to FR-275 are in PRD 6.42. No architecture or UX document change: the page extends SA-05 Platform Metrics._
 
 The super admin sees how GymOS is used month by month, can exclude test gyms, and can export the figures for funders and for product decisions.
 
 **Requirements**
 
 - FR-271: A super admin can mark a gym "left out of metrics". Such a gym counts in no platform figure, past or present.
-- FR-272: Monthly usage for the last 12 months: weekly training members, visits per active member, members added, active gyms.
+- FR-272: Monthly usage for the last 12 months: weekly training members, visits per active member, members added, staff added, active gyms.
 - FR-273: Monthly money and reach for the last 12 months: subscription payments received from gyms, money recorded for gyms, cities with activity, time to first check-in.
 - FR-274: The same figures for a single gym.
 - FR-275: CSV export of the monthly figures.
@@ -8329,12 +8329,13 @@ The super admin sees how GymOS is used month by month, can exclude test gyms, an
 
 **Rules for every story**
 
-- "Member" means a `members` row with role `member`. Staff and GymOS support never count.
+- "Member" means a `members` row with role `member`. Staff (every other gym role) are never counted as members; they have their own figures. GymOS support counts in neither.
+- Only SmartSana gym is a test gym. The other gym, although it calls its use a test, is really running and counts.
 - A visit is a counted (non-voided) attendance record of a member, on its stored gym-local `visit_day`.
 - A week runs Monday to Sunday and belongs to the month of its Monday. Only finished weeks count.
 - The current month is shown and marked "in progress".
 - Money is never summed across currencies, and money recorded for gyms is never labelled as GymOS revenue.
-- Every label is in English and French. Tables only; no chart library is added.
+- Every label is in English and French. Monthly figures are shown as charts, with the table of values under them. The chart approach is chosen when 39.2 is built.
 
 ### Story 39.1: Trustworthy Totals and Leaving Test Gyms Out
 
@@ -8358,6 +8359,8 @@ So that any number I quote holds up.
 **Given** the existing "total members" card, which today also counts staff and deactivated members
 **When** the page loads
 **Then** it counts only non-deactivated rows with role `member`
+**And** a separate "total staff" card counts non-deactivated rows of every other gym role except `support`
+**And** after release, SmartSana gym is the one gym turned on as left out
 **And** the story records the figure before and after
 
 ### Story 39.2: Monthly Usage Trends
@@ -8375,6 +8378,8 @@ So that I can see whether gyms and members are really using GymOS.
 **Then** a table shows the last 12 months, newest first, with for each month:
 **And** weekly training members (average, over the month's finished weeks, of distinct members with a visit that week)
 **And** visits per active member (distinct member visit days divided by distinct members with a visit in the month)
+**And** staff added (staff created in the month, gym-local), shown apart from members
+**And** each monthly figure also appears in a chart, oldest to newest, with the current month marked in progress
 **And** members added (members created in the month, gym-local, so an imported roster shows in the month it was imported)
 **And** active gyms (average weekly number of gyms with at least one visit)
 
@@ -8398,7 +8403,7 @@ So that I can answer a funder's questions from one page.
 
 **Given** the monthly table
 **When** it loads
-**Then** it shows "subscription payments received" (verified `saas_billing_payments` in the month, so an annual payment appears in the month it was paid; this is not monthly recurring revenue)
+**Then** it charts and lists "subscription payments received" (verified `saas_billing_payments` in the month, so an annual payment appears in the month it was paid; this is not monthly recurring revenue)
 **And** "money recorded for gyms" (verified, non-voided `payments`), split into cash, mobile money and bank transfer, with refunds of the month shown separately
 **And** cities with activity (distinct city of gyms with a visit in the month; gyms without a city are counted and shown as "city not set")
 
@@ -8418,7 +8423,7 @@ So that I can see which gym is growing and which is going quiet.
 
 **Given** a gym's detail page
 **When** it loads
-**Then** it shows the 12-month usage and money figures for that gym only, with the same definitions
+**Then** it shows the 12-month charts and figures for that gym only, with the same definitions
 **And** a gym left out of metrics still shows its own figures, with a note that it is left out
 
 **Given** the gym list

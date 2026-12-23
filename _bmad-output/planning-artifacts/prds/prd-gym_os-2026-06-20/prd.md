@@ -1217,6 +1217,16 @@ These four requirements were delivered by Epic 26 and are recorded in `epics.md`
 
 ---
 
+### 6.42 Platform Growth Page — Super Admin (added 2026-12-23)
+
+- FR-271: A super admin can mark a gym "left out of metrics"; it counts in no platform figure, past or present.
+- FR-272: Monthly usage for the last 12 months, as charts and values: weekly training members, visits per active member, members added, staff added, active gyms. Staff are never counted as members.
+- FR-273: Monthly money and reach for the last 12 months: subscription payments received from gyms, money recorded for gyms (never shown as GymOS revenue), cities with activity, time to first check-in.
+- FR-274: The same figures for a single gym.
+- FR-275: CSV export of the monthly figures.
+
+Definitions and acceptance criteria: `epics.md`, Epic 39.
+
 ## 7. Non-Functional Requirements
 
 ### 7.1 Performance
@@ -1314,6 +1324,8 @@ These four requirements were delivered by Epic 26 and are recorded in `epics.md`
 **NFR-029** — **Speed and safety of delivery.** The ring, calendar and leaderboard load within 2 seconds on a mid-range Android phone on 4G for a gym at its tier's member cap `[ASSUMPTION — baseline to measure]`. The N-08 reminder job sends at most one per member per day, is safe to run twice, and a failure in it never blocks or delays a check-in.
 
 ---
+
+**NFR-036** — Platform figures are aggregate only, readable by super admins only and enforced in the database, with no member name, phone or id in any result; the growth page loads within 2 s with 50 gyms and 20,000 members (assumed volume).
 
 ## 8. Out of Scope
 
