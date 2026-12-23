@@ -1,0 +1,48 @@
+/** Story 40.1: how the Insights reads call the database and shape its rows. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const rpc = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({ createClient: async () => ({ rpc }) }));
+vi.mock("@/services/session", () => ({ mapAndLog: async () => ({ code: "unknown", message: "failed" }) }));
+
+import { getLostMembers, getRenewalMonths } from "./insights";
+
+beforeEach(() => rpc.mockReset());
+
+describe("insights service", () => {
+  it("keeps a month with nothing to measure as null, not zero", async () => {
+    rpc.mockResolvedValue({
+      data: [
+        { month: "2026-10-01", in_progress: false, provisional: false, expired_members: null, renewed_members: null, lost_members: null, renewal_rate: null },
+      ],
+      error: null,
+    });
+
+    const { data } = await getRenewalMonths();
+
+    expect(rpc).toHaveBeenCalledWith("gym_renewal_months");
+    expect(data).toEqual([
+      { month: "2026-10-01", inProgress: false, provisional: false, expired: null, renewed: null, lost: null, rate: null },
+    ]);
+  });
+
+  it("asks for one database page and takes the total from its rows", async () => {
+    rpc.mockResolvedValue({
+      data: [{ member_id: "m1", member_name: "ALICE", phone: null, plan_name: "MONTHLY", expiry_date: "2026-11-08", came_back: true, total_count: 1200 }],
+      error: null,
+    });
+
+    const { data } = await getLostMembers({ month: "2026-11-01", page: 3, pageSize: 25 });
+
+    expect(rpc).toHaveBeenCalledWith("gym_lost_members", { p_month: "2026-11-01", p_limit: 25, p_offset: 50 });
+    expect(data?.total).toBe(1200);
+    expect(data?.rows[0]).toEqual({ memberId: "m1", name: "ALICE", phone: null, planName: "MONTHLY", expiryDate: "2026-11-08", cameBack: true });
+  });
+
+  it("returns the error instead of an empty list", async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: "42501" } });
+
+    expect((await getRenewalMonths()).data).toBeNull();
+    expect((await getLostMembers({ page: 1, pageSize: 25 })).error?.message).toBe("failed");
+  });
+});

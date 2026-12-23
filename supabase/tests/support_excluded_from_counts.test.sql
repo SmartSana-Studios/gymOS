@@ -119,7 +119,7 @@ select throws_ok($$insert into members (gym_id, user_id, role, name) values ('00
 -- A new match fails this test until it is added to the right list.
 create temp table cat_fn (name text primary key, includes_support boolean not null);
 insert into cat_fn (name, includes_support) values
-  ('private.capability_roles', false), ('private.staff_roles', false), ('private.guest_sessions_period', false), ('private.support_rpc_role', false),
+  ('private.capability_roles', false), ('private.staff_roles', false), ('private.guest_sessions_period', false), ('private.insights_gym_id', false), ('private.support_rpc_role', false),
   ('public.assign_coach', false), ('public.cancel_class', false), ('public.check_out_member', false), ('public.list_attendance_log', false), ('public.staff_check_in', false), ('public.void_staff_check_in', false), ('public.confirm_renewal', false), ('public.correct_plan_eligibility', false), ('public.correct_subscription_plan', false), ('public.create_class', false),
   ('public.create_staff_member', false), ('public.deactivate_staff_member', false), ('public.effective_loyalty', false),
   ('public.guest_charging_impact', false), ('public.initiate_registration_fee_payment', false), ('public.list_guest_sessions_paid', false),
@@ -213,6 +213,7 @@ insert into cat_count values
   ('public.list_bookable_class_sessions', 'class capacity'), ('public.list_free_guest_sessions', 'guest sessions'),
   ('public.list_guest_sessions_paid', 'guest sessions'), ('public.list_my_classes', 'class capacity'), ('public.list_coach_classes', 'class capacity'),
   ('public.list_session_attempts', 'attempts'), ('public.platform_metrics', 'role = member, and staff_roles() apart (0198)'), ('private.compute_platform_monthly_usage', 'role = member, and staff_roles() apart (0199)'),
+  ('private.gym_membership_expiries', 'role = member only (0202)'), ('private.gym_renewal_months_at', 'memberships of role = member (0202)'), ('private.gym_lost_members_at', 'role = member only (0202)'),
   ('private.compute_platform_monthly_money', 'role = member visits (0200)'), ('private.compute_platform_first_check_in', 'role = member visits; counts gyms (0200)'),
   ('private.engagement_state_view_at', 'one member''s visit days, not members'), ('public.run_quiet_gym_alert_job', 'role = member only'), ('private.support_revoke_access', 'Owner review queue of support-created staff, not a head count'), ('public.update_workout_plan', 'coach/member plans');
 select is((select coalesce(string_agg(n.nspname || '.' || p.proname, ', ' order by p.proname), '')

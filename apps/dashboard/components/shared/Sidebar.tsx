@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { MemberRole } from "@/services/session";
 import {
   CalendarDays,
+  ChartColumn,
   ClipboardList,
   CreditCard,
   Dumbbell,
@@ -41,6 +42,8 @@ const NAV_ITEMS: {
   highlight?: boolean;
 }[] = [
   { labelKey: "nav.overview", href: "/", icon: LayoutDashboard, roles: ["receptionist", "manager", "supervisor", "owner"] },
+  // Story 40.1: the same people as the Overview's gym-health cards; the page and the database functions refuse everyone else.
+  { labelKey: "nav.insights", href: "/insights", icon: ChartColumn, roles: ["manager", "supervisor", "owner"] },
   { labelKey: "nav.members", href: "/members", icon: Users, roles: ["receptionist", "manager", "supervisor", "owner", "support"] },
   { labelKey: "nav.staff", href: "/settings/staff", icon: UserCog, roles: ["owner", "supervisor", "support"] },
   { labelKey: "nav.plans", href: "/plans", icon: Tag, roles: ["manager", "supervisor", "owner", "support"] },

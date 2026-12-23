@@ -24,6 +24,12 @@ Order: 39, 40, 41. One release for all three.
 | 16 | 39.4 | A gym that goes quiet shows "No data" for a month with no visits, not 0 | Keep the story's rule | Say if a gym's own page should show 0 instead; the same applies to the month a gym joins (see 10) |
 | 17 | 39.5 | French Excel reads a decimal point as text or a date | French export uses `;` and a decimal comma; English uses `,` and a point | The file must open correctly |
 | 18 | 39.5 | Are the all-time figures and total cards exported? | No, only the 12 months | The story asks for the months; say if funders should get totals |
+| 19 | 40.1 | What is the gym's "first record"? | The month the gym was created; imported memberships that expired before it show "no data" | Older rows are not a full history |
+| 20 | 40.1 | A member with two expiries in one month | Judged once, on the latest | One member counts once a month |
+| 21 | 40.1 | Does GymOS Support see Insights? | No | It sees no gym-health cards either |
+| 22 | 40.1 | The month still running | Always marked provisional | More expiries can still come |
+| 23 | 40.1 | A lost member who came back later | Stays in that month's count, marked "Came back" | So nobody phones a current member |
+| 24 | 40.1 | A renewal recorded late but backdated to the old expiry | Counts as renewed | It follows the start date; say if the recording date should decide |
 
 ## To do at or after release
 

@@ -3570,6 +3570,19 @@ export type Database = {
           last_visit_day: string | null
         }[]
       }
+      gym_lost_members: {
+        Args: { p_limit?: number; p_month?: string; p_offset?: number }
+        Returns: {
+          came_back: boolean
+          expiry_date: string
+          member_id: string
+          member_name: string
+          month: string
+          phone: string | null
+          plan_name: string
+          total_count: number
+        }[]
+      }
       gym_member_count: { Args: { p_gym_id: string }; Returns: number }
       gym_monthly_trends: {
         Args: { p_gym_id: string }
@@ -3589,6 +3602,18 @@ export type Database = {
         }[]
       }
       gym_registration_fee_revenue_mtd: { Args: never; Returns: number }
+      gym_renewal_months: {
+        Args: never
+        Returns: {
+          expired_members: number | null
+          in_progress: boolean
+          lost_members: number | null
+          month: string
+          provisional: boolean
+          renewal_rate: number | null
+          renewed_members: number | null
+        }[]
+      }
       gym_revenue_mtd: { Args: never; Returns: number }
       gym_session_revenue_mtd: { Args: never; Returns: number }
       initiate_member_payment: { Args: never; Returns: string }

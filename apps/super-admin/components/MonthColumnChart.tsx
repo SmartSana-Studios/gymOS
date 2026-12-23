@@ -39,8 +39,10 @@ export function MonthColumnChart({
   return (
     <figure className="min-w-0 rounded-md border bg-card p-4">
       <figcaption className="text-sm font-medium">{title}</figcaption>
-      <div className="mt-3 overflow-x-auto">
-        <ol className="flex min-w-[36rem] gap-0.5">
+      {/* relative: without it the absolutely placed sr-only texts escape the scroll box and widen the whole page on a phone.
+          flex-row-reverse: a narrow screen starts scrolled to the newest months. */}
+      <div className="relative mt-3 flex flex-row-reverse overflow-x-auto">
+        <ol className="flex min-w-[36rem] flex-1 gap-0.5">
           {columns.map((column) => {
             const text = column.value === null ? noDataLabel : (column.valueDescription ?? column.valueText);
             const description = `${column.fullLabel}: ${text}${column.inProgress ? ` (${inProgressLabel})` : ""}`;

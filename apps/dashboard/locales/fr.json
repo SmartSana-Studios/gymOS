@@ -7,6 +7,7 @@
   },
   "nav": {
     "overview": "Aperçu",
+    "insights": "Analyses",
     "members": "Membres",
     "plans": "Formules",
     "subscriptions": "Abonnements",
@@ -2418,5 +2419,31 @@
     "codeInvalid": "Ce code n'a pas été accepté. Essayez le code actuel.",
     "locked": "Trop de codes erronés. Ce compte a été verrouillé ; GymOS va l'examiner.",
     "unavailable": "Impossible de confirmer le code pour le moment. Réessayez."
+  },
+  "insights": {
+    "title": "Analyses",
+    "noData": "Aucune donnée",
+    "provisional": "Provisoire",
+    "renewalsUnavailable": "Les chiffres de renouvellement sont indisponibles pour le moment.",
+    "renewals": {
+      "title": "Renouvellements",
+      "explanation": "Membres dont l’abonnement (mensuel, avec coach ou cours uniquement) a expiré dans le mois. Un membre a renouvelé lorsque son abonnement suivant a commencé au plus tard à la date d’expiration plus votre délai de grâce. Le paiement à la séance n’est pas compté.",
+      "provisionalExplanation": "Un mois est provisoire tant qu’il est en cours ou qu’un délai de grâce n’est pas terminé. Un membre n’est compté comme perdu qu’une fois son délai de grâce écoulé. Les mois passés peuvent changer : le délai de grâce, un gel ou une correction de formule peuvent modifier leurs chiffres, et un renouvellement antidaté compte comme renouvelé.",
+      "month": "Mois",
+      "expired": "Expirés",
+      "renewed": "Renouvelés",
+      "rate": "Taux de renouvellement",
+      "lost": "Membres perdus"
+    },
+    "lost": {
+      "title": "Membres perdus",
+      "name": "Nom",
+      "phone": "Téléphone",
+      "plan": "Formule",
+      "expiryDate": "Date d’expiration",
+      "empty": "Aucun membre perdu pour ce mois.",
+      "cameBack": "Revenu",
+      "unavailable": "La liste des membres perdus est indisponible pour le moment."
+    }
   }
 }

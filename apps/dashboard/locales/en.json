@@ -7,6 +7,7 @@
   },
   "nav": {
     "overview": "Overview",
+    "insights": "Insights",
     "members": "Members",
     "plans": "Plans",
     "subscriptions": "Subscriptions",
@@ -2418,5 +2419,31 @@
     "codeInvalid": "That code was not accepted. Try the current code.",
     "locked": "Too many wrong codes. This account was locked; GymOS will review it.",
     "unavailable": "Couldn't confirm the code right now. Try again."
+  },
+  "insights": {
+    "title": "Insights",
+    "noData": "No data",
+    "provisional": "Provisional",
+    "renewalsUnavailable": "Renewal figures are unavailable right now.",
+    "renewals": {
+      "title": "Renewals",
+      "explanation": "Members whose monthly, coach-inclusive or class-only membership expired in the month. A member renewed when their next one started no later than the expiry date plus your grace period. Pay-per-session is not counted.",
+      "provisionalExplanation": "A month is provisional while it is running or while a grace period has not ended. A member counts as lost only once their grace period is over. Past months can change: the grace period, a hold or a plan correction can move their figures, and a backdated renewal counts as renewed.",
+      "month": "Month",
+      "expired": "Expired",
+      "renewed": "Renewed",
+      "rate": "Renewal rate",
+      "lost": "Members lost"
+    },
+    "lost": {
+      "title": "Lost members",
+      "name": "Name",
+      "phone": "Phone",
+      "plan": "Plan",
+      "expiryDate": "Expiry date",
+      "empty": "No lost members in this month.",
+      "cameBack": "Came back",
+      "unavailable": "The list of lost members is unavailable right now."
+    }
   }
 }
