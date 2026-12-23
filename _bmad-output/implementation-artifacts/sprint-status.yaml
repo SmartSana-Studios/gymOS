@@ -625,14 +625,14 @@ development_status:
   39-5-export-for-funders: done
   epic-39-retrospective: optional
   
-  epic-40: in-progress
-  40-1-renewals-and-lost-members: review
-  40-2-members-who-stopped-coming: review
-  40-3-revenue-against-last-month: review
-  40-4-busy-days-and-hours: review
+  epic-40: done
+  40-1-renewals-and-lost-members: done
+  40-2-members-who-stopped-coming: done
+  40-3-revenue-against-last-month: done
+  40-4-busy-days-and-hours: done
   epic-40-retrospective: optional
   
-  epic-41: backlog
+  epic-41: in-progress
   41-1-switch-analytics-on-safely: backlog
   41-2-follow-the-main-journeys: backlog
   41-3-count-people-not-devices: backlog # to be built (owner 2026-12-23); release only with matching declarations
@@ -2742,3 +2742,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (build 40-4 review fixes: window starts at the first full week after the first member check-in, day and hour both from checked_in_at, grid scrolls, shading note, 40-2 database.ts entries moved to Functions; nothing committed or pushed)
 # last_updated: 2026-12-23 (build 40-4: migration 0205 (busy days and hours), grid on Insights, three-layer review patched; 40-4 -> review; epic/40 ci-local started)
 # last_updated: 2026-12-23 (ad hoc: support-assignments-race test read the previous race's owner_started marker from a stale file; marker file now removed before each race; test script only)
+# last_updated: 2026-12-23 (epic 40 done on epic/40: ci-local static, deno, unit, layout, e2e green on ff09ec7e; pgtap green on 4a41cbb9 after the race-test marker fix; two runs so no merge stamp; nothing pushed; epic 41 started)
