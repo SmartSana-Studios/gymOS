@@ -902,6 +902,7 @@
     "home": "Back to sign in"
   },
   "support": {
+    "switchedOff": "GymOS Support is switched off. It needs two-step sign-in to be turned on for super admins.",
     "lifecycle": {
       "title": "Recertification, authenticator reset and address",
       "hint": "Each person is recertified every 90 days: after the due date they have no access until you recertify them. A reset ends their sessions at once, waits 30 minutes during which they are e-mailed and can cancel, then removes their authenticator and sends a new single-use invite.",

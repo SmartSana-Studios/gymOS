@@ -35,6 +35,7 @@ import { GymPageBlock } from "./GymPageBlock";
 import type { GymPagePanelData } from "../../../pages/actions";
 import { GymPaymentsTable } from "./GymPaymentsTable";
 import { hasLapsed, useNow } from "./use-now";
+import { SupportOffNote } from "../../../support/components/SupportOffNote";
 import { GymSupportPanel } from "../../../support/components/GymSupportPanel";
 import type { SupportAccountRow, SupportAssignmentRow } from "../../../support/actions";
 
@@ -101,6 +102,7 @@ export function GymDetailPageClient({
   payments,
   supportAssignments,
   supportAccounts,
+  supportProblem = null,
   pagePanel,
   trends,
 }: {
@@ -135,6 +137,8 @@ export function GymDetailPageClient({
   /** Story 23.5: Super Admin only; the individual's name is shown here and nowhere an Owner can reach. */
   supportAssignments: SupportAssignmentRow[];
   supportAccounts: SupportAccountRow[];
+  /** Why the Support data is missing, if it is. */
+  supportProblem?: "off" | "failed" | null;
   /** Story 24.11 (SA-03 Page block): the page state, takedown reason and appeal; null when it could not be loaded, absent in older callers. */
   pagePanel?: GymPagePanelData | null;
   /** Story 39.4: the gym's monthly figures, rendered on the server only while `?tab=trends` is selected. */
@@ -362,7 +366,13 @@ export function GymDetailPageClient({
           <AuditTrailTab entries={auditTrail} realActors={realActors} />
         </TabsContent>
         <TabsContent value="support">
-          <GymSupportPanel gymId={gym.id} assignments={supportAssignments} accounts={supportAccounts} />
+          {supportProblem === "off" ? (
+            <SupportOffNote />
+          ) : supportProblem === "failed" ? (
+            <p role="alert" className="text-sm text-destructive">{t("support.errors.generic")}</p>
+          ) : (
+            <GymSupportPanel gymId={gym.id} assignments={supportAssignments} accounts={supportAccounts} />
+          )}
         </TabsContent>
         <TabsContent value="trends">
           {trends ?? <div className="h-64 animate-pulse rounded-md border bg-muted/40" />}

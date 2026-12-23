@@ -15,6 +15,7 @@ import {
 } from "@/services/gyms";
 import { listRealActors, listSupportAccounts, listSupportAssignments } from "../../support/actions";
 import { getGymPagePanel } from "../../pages/actions";
+import { supportSwitchedOff } from "@/lib/support-switch";
 import { GymDetailPageClient } from "./components/GymDetailPageClient";
 import { GymTrends } from "./components/GymTrends";
 import GymDetailLoading from "./loading";
@@ -101,8 +102,6 @@ async function GymDetailData({
     tiersError ||
     auditTrailError ||
     ownEscalationError ||
-    supportAssignmentsError ||
-    supportAccountsError ||
     activeEscalationsError
   ) {
     return <LoadError />;
@@ -111,6 +110,9 @@ async function GymDetailData({
   if (!gym) {
     notFound();
   }
+
+  // GymOS Support is one tab: its failure must not take the whole gym page down.
+  const supportProblem = supportAssignmentsError || supportAccountsError ? ((await supportSwitchedOff()) ? "off" : "failed") : null;
 
   // Story 1.14 AC #1: the Member/Payment records fetches are conditional on
   // `escalated` and issued ONLY after it resolves -- they deliberately do
@@ -201,6 +203,7 @@ async function GymDetailData({
       payments={paymentsPage}
       supportAssignments={supportAssignments ?? []}
       supportAccounts={supportAccounts ?? []}
+      supportProblem={supportProblem}
       pagePanel={pagePanel}
       // Story 39.4: computed live, so only for its own tab, and streamed so it never holds back the rest of the page.
       trends={

@@ -902,6 +902,7 @@
     "home": "Retour à la connexion"
   },
   "support": {
+    "switchedOff": "L’assistance GymOS est désactivée. Elle nécessite l’activation de la connexion en deux étapes pour les super administrateurs.",
     "lifecycle": {
       "title": "Recertification, réinitialisation de l'authentificateur et adresse",
       "hint": "Chaque personne est recertifiée tous les 90 jours : après l'échéance, elle n'a plus accès tant que vous ne l'avez pas recertifiée. Une réinitialisation ferme ses sessions aussitôt, attend 30 minutes pendant lesquelles elle reçoit un e-mail et peut annuler, puis supprime son authentificateur et envoie une nouvelle invitation à usage unique.",

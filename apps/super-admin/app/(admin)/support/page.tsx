@@ -3,6 +3,9 @@ import { Suspense } from "react";
 import { LoadError } from "@/components/load-error";
 
 import { listAssignableGyms, listDisclosureInbox, listSupportAccounts, listSupportAssignments, listSupportLifecycle, listSupportLocks } from "./actions";
+import { supportSwitchedOff } from "@/lib/support-switch";
+
+import { SupportOffNote } from "./components/SupportOffNote";
 import { SupportPageClient } from "./components/SupportPageClient";
 
 export default function SupportPage() {
@@ -22,7 +25,7 @@ async function SupportData() {
     listSupportLocks(),
     listSupportLifecycle(),
   ]);
-  if (accounts.error || assignments.error || gyms.error) return <LoadError />;
+  if (accounts.error || assignments.error || gyms.error) return (await supportSwitchedOff()) ? <SupportOffNote /> : <LoadError />;
   return (
     <SupportPageClient
       initialAccounts={accounts.data ?? []}

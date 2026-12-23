@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { I18nClientProvider } from "@/lib/i18n/client-provider";
@@ -42,6 +42,13 @@ const months = [
   month("2026-12-01", { membersAdded: 4, weeklyTrainingMembers: 2.5, inProgress: true }),
 ];
 
+/** The tab in the address bar, which decides which section is on screen. */
+let openTab = "usage";
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn() }),
+  usePathname: () => "/metrics",
+  useSearchParams: () => new URLSearchParams(`tab=${openTab}`),
+}));
 vi.mock("@/services/metrics", () => ({
   getPlatformMetrics: () => getPlatformMetrics(),
   getMonthlyUsage: () => getMonthlyUsage(),
@@ -164,6 +171,13 @@ describe("Total payments card", () => {
 });
 
 describe("Money and reach", () => {
+  beforeEach(() => {
+    openTab = "money";
+  });
+  afterEach(() => {
+    openTab = "usage";
+  });
+
   const withMoney = [
     month("2026-11-01"),
     month("2026-12-01", {

@@ -4,6 +4,7 @@ import { LoadError } from "@/components/load-error";
 import { getMonthlyUsage, getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
 import { JobFailuresTable } from "./JobFailuresTable";
 import { MetricsExportButton } from "./MetricsExportButton";
+import { MetricsTabs } from "./MetricsTabs";
 import { MoneyReachSection } from "./MoneyReachSection";
 import { MonthlyUsageSection } from "./MonthlyUsageSection";
 import MetricsLoading from "./loading";
@@ -89,22 +90,18 @@ async function MetricsData() {
         </p>
       )}
 
-      {usageError && <LoadError />}
-
-      {usage && <MonthlyUsageSection months={usage} locale={locale} t={t} />}
-
-      {usage && <MoneyReachSection months={usage} locale={locale} t={t} />}
-
-      {jobFailuresError && (
-        <LoadError />
-      )}
-
-      {jobFailures && jobFailures.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-lg font-semibold">{t("metrics.jobFailuresTitle")}</h2>
-          <JobFailuresTable failures={jobFailures} locale={locale} />
-        </div>
-      )}
+      <MetricsTabs
+        usage={usageError || !usage ? <LoadError /> : <MonthlyUsageSection months={usage} locale={locale} t={t} />}
+        money={usageError || !usage ? <LoadError /> : <MoneyReachSection months={usage} locale={locale} t={t} />}
+        jobs={
+          jobFailuresError ? (
+            <LoadError />
+          ) : jobFailures && jobFailures.length > 0 ? (
+            <JobFailuresTable failures={jobFailures} locale={locale} />
+          ) : null
+        }
+        jobCount={jobFailures?.length ?? 0}
+      />
     </div>
   );
 }
