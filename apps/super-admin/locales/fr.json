@@ -672,6 +672,24 @@
     }
   },
   "metrics": {
+    "usage": {
+      "asOf": "Chiffres au {{time}} (heure de Douala). Mis à jour toutes les heures, et environ une minute après qu'une salle est exclue ou de nouveau comptée.",
+      "notComputed": "L'utilisation mensuelle n'a pas encore été calculée.",
+      "title": "Utilisation mensuelle",
+      "month": "Mois",
+      "noData": "Pas de données",
+      "inProgress": "En cours",
+      "explanation": "Les chiffres hebdomadaires sont la moyenne des semaines terminées (du lundi au dimanche) qui commencent dans le mois : le dernier mois terminé peut donc encore changer jusqu'à la fin de sa dernière semaine. Les visites sont comptées en jours distincts par membre. Les membres ajoutés incluent les personnes désactivées depuis. La rétention est la part des membres ou des salles ayant eu une visite le mois précédent qui en ont eu une à nouveau ce mois-là. Pour le mois en cours, la rétention indique « Pas de données » car il n'est pas terminé ; pour un mois sans visite, les chiffres de visite indiquent « Pas de données » car il n'y a rien à mesurer. Exclure une salle modifie aussi les mois passés.",
+      "figures": {
+        "weeklyTrainingMembers": "Membres à l'entraînement par semaine",
+        "activeGyms": "Salles actives",
+        "visitsPerActiveMember": "Visites par membre actif",
+        "membersAdded": "Membres ajoutés",
+        "staffAdded": "Personnel ajouté",
+        "memberRetention": "Rétention des membres",
+        "gymRetention": "Rétention des salles"
+      }
+    },
     "title": "Statistiques de la plateforme",
     "totalGyms": "Total des salles",
     "totalMembers": "Total des membres",

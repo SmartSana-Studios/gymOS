@@ -4084,6 +4084,21 @@ export type Database = {
         }[]
       }
       phone_has_membership: { Args: { p_phone: string }; Returns: boolean }
+      platform_monthly_usage: {
+        Args: never
+        Returns: {
+          active_gyms: number | null
+          computed_at: string
+          gym_retention: number | null
+          in_progress: boolean
+          member_retention: number | null
+          members_added: number | null
+          month: string
+          staff_added: number | null
+          visits_per_active_member: number | null
+          weekly_training_members: number | null
+        }[]
+      }
       platform_metrics: {
         Args: never
         Returns: {

@@ -3303,3 +3303,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-fix-pass-phone-qa-share-brand-seed-phone-onboarding-entry.md`
   summary: Model release for the Pexels photos of people: the owner accepted the unstated release for now (2026-12-15); the item is not closed.
   evidence: owner message "accept the Pexels photos for now"; `apps/mobile/assets/photos-preview/CREDITS.md`. Revisit before the public store release.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-39-2-monthly-usage-trends.md`
+  summary: No two-session test proves concurrent refreshes of the monthly-usage snapshot are safe.
+  evidence: The pgTAP file runs in one session; removing the advisory lock fails nothing. The next run corrects the figures.

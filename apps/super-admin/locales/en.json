@@ -672,6 +672,24 @@
     }
   },
   "metrics": {
+    "usage": {
+      "asOf": "Figures as of {{time}} (Douala time). Updated every hour, and within about a minute of a gym being left out or counted again.",
+      "notComputed": "Monthly usage has not been computed yet.",
+      "title": "Monthly usage",
+      "month": "Month",
+      "noData": "No data",
+      "inProgress": "In progress",
+      "explanation": "Weekly figures are the average of the finished weeks (Monday to Sunday) that start in the month, so the last finished month can still change until its final week ends. Visits are counted as distinct member days. Members added includes people deactivated since. Retention is the share of the members or gyms with a visit the month before that had one again that month. The current month reads “No data” for retention because it is not over, and a month without visits reads “No data” for visit figures because there is nothing to measure. Leaving a gym out also changes past months.",
+      "figures": {
+        "weeklyTrainingMembers": "Weekly training members",
+        "activeGyms": "Active gyms",
+        "visitsPerActiveMember": "Visits per active member",
+        "membersAdded": "Members added",
+        "staffAdded": "Staff added",
+        "memberRetention": "Member retention",
+        "gymRetention": "Gym retention"
+      }
+    },
     "title": "Platform Metrics",
     "totalGyms": "Total Gyms",
     "totalMembers": "Total Members",

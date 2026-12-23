@@ -12,6 +12,11 @@ Order: 39, 40, 41. One release for all three.
 | 4 | 39.1 | A gym's own staff can read its audit rows, including "left out of metrics" | Keep the row visible, with a plain English and French label | The record stays honest and in one place |
 | 5 | 39.1 | Do members of a deactivated gym still count? | Yes, unless the gym is left out | The story counts non-deactivated member rows; say if you want deactivated gyms dropped too |
 | 6 | all | A second, four-layer code review per story or per epic? | Once per epic, over the whole epic diff; each story keeps its three-layer review | Saves a long pass on each of 12 stories |
+| 7 | 39.2 | The monthly figures took 2.3 to 3.6 s to calculate on the test set (limit 2 s) | Calculate them hourly and when a gym is left out or counted again; the page shows "figures as of" | Meets the limit; figures can be up to an hour old |
+| 8 | 39.2 | Which clock decides "current month" for the whole platform? | The date in Cameroon (Africa/Douala) | All gyms are there today |
+| 9 | 39.2 | Retention and weekly averages for a month with no visit | "No data", not 0% | The story says a month with no visit reads "no data" |
+| 10 | 39.2 | The month the first gym joined averages the weeks before it existed, as zero | Keep the story's definition (all finished weeks of the month) | Say if that month should start at the first gym |
+| 11 | all | The full ci-local run takes about 49 minutes | Run it once per epic on the stacked stories, not once per story; each story still runs its own tests | Saves several hours; a failure is found at the end of the epic |
 
 ## To do at or after release
 

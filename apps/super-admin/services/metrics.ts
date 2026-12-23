@@ -108,3 +108,68 @@ export async function getRecentJobFailures(): Promise<{
     error: null,
   };
 }
+
+/** One month of Story 39.2's usage figures. `null` means "no data", never zero. */
+export interface MonthlyUsage {
+  /** First day of the month, `YYYY-MM-DD`. */
+  month: string;
+  inProgress: boolean;
+  weeklyTrainingMembers: number | null;
+  activeGyms: number | null;
+  visitsPerActiveMember: number | null;
+  membersAdded: number | null;
+  staffAdded: number | null;
+  /** Share from 0 to 1. */
+  memberRetention: number | null;
+  /** Share from 0 to 1. */
+  gymRetention: number | null;
+  /** When the stored figures were computed. */
+  computedAt: string;
+}
+
+/** The last 12 months, oldest first, as last stored (hourly), from the
+ * platform_monthly_usage() SECURITY DEFINER RPC (0199 migration): aggregates
+ * only, super admin only. */
+export async function getMonthlyUsage(): Promise<{
+  data: MonthlyUsage[] | null;
+  error: AppError | null;
+}> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("platform_monthly_usage");
+
+  if (error || !data) {
+    return { data: null, error: await mapAndLog(error) };
+  }
+
+  const rows = data as unknown as {
+    month: string;
+    in_progress: boolean;
+    weekly_training_members: number | null;
+    active_gyms: number | null;
+    visits_per_active_member: number | null;
+    members_added: number | null;
+    staff_added: number | null;
+    member_retention: number | null;
+    gym_retention: number | null;
+    computed_at: string;
+  }[];
+
+  // Number(null) is 0, which would turn "no data" into a figure.
+  const figure = (value: number | null) => (value === null ? null : Number(value));
+
+  return {
+    data: rows.map((row) => ({
+      month: row.month,
+      inProgress: row.in_progress,
+      weeklyTrainingMembers: figure(row.weekly_training_members),
+      activeGyms: figure(row.active_gyms),
+      visitsPerActiveMember: figure(row.visits_per_active_member),
+      membersAdded: figure(row.members_added),
+      staffAdded: figure(row.staff_added),
+      memberRetention: figure(row.member_retention),
+      gymRetention: figure(row.gym_retention),
+      computedAt: row.computed_at,
+    })),
+    error: null,
+  };
+}

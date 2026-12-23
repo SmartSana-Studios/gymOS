@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { LoadError } from "@/components/load-error";
 
-import { getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
+import { getMonthlyUsage, getPlatformMetrics, getRecentJobFailures } from "@/services/metrics";
 import { JobFailuresTable } from "./JobFailuresTable";
+import { MonthlyUsageSection } from "./MonthlyUsageSection";
 import MetricsLoading from "./loading";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
@@ -22,10 +23,12 @@ async function MetricsData() {
   const [
     { data: metrics, error },
     { data: jobFailures, error: jobFailuresError },
+    { data: usage, error: usageError },
     { t },
   ] = await Promise.all([
     getPlatformMetrics(),
     getRecentJobFailures(),
+    getMonthlyUsage(),
     getServerTranslation(locale),
   ]);
 
@@ -71,6 +74,10 @@ async function MetricsData() {
           {t("metrics.excludedNote", { count: metrics.excludedGyms })}
         </p>
       )}
+
+      {usageError && <LoadError />}
+
+      {usage && <MonthlyUsageSection months={usage} locale={locale} t={t} />}
 
       {jobFailuresError && (
         <LoadError />
