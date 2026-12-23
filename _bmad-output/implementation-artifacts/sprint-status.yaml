@@ -636,7 +636,7 @@ development_status:
   41-1-switch-analytics-on-safely: review
   41-2-follow-the-main-journeys: review
   41-3-count-people-not-devices: review # to be built (owner 2026-12-23); release only with matching declarations
-  41-4-views-that-answer-the-questions: in-progress
+  41-4-views-that-answer-the-questions: review
   epic-41-retrospective: optional
 
 action_items:
@@ -2749,3 +2749,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (41-2 three-layer review patched; 41-2 -> review, stacked for the epic ci-local; 41-3 started)
 # last_updated: 2026-12-23 (build 41-3: migration 0206 pseudonymous analytics id, shipped switched off; deletion script; implementation done, in review)
 # last_updated: 2026-12-23 (41-3 three-layer review patched; 41-3 -> review, stacked for the epic ci-local; 41-4 started)
+# last_updated: 2026-12-23 (41-4 saved-views note written and checked; all stories of epics 39-41 are built; next: whole-epic reviews, then the final ci-local)
