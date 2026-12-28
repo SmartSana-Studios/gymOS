@@ -114,7 +114,7 @@ describe("createMember (Story 18.5)", () => {
       data: { name: "Alice Mballa", phone: "+237680811041", awaitingRegistrationFee: false },
       error: null,
     });
-    getDashboardShellContext.mockResolvedValue({ data: { gymName: "Iron Gym" }, error: null });
+    getDashboardShellContext.mockResolvedValue({ data: { gymName: "Iron Gym", role: "owner" }, error: null });
     sendEvolutionApiMessage.mockReset().mockResolvedValue({ success: true });
     setFee(0);
   });

@@ -38,3 +38,5 @@ context: []
 - low, rejected: no test for the mobile money prop, the row click or coach invite; covered by the existing container guard and role list.
 - low, patched: sprint-status entry and spec status.
 - low, patched: comment on `mobileMoneyEnabled` in page.tsx was out of date.
+
+2026-12-28, owner asked to fix the two deferred findings before release: role check added to `sendMemberInvite`, and `RenewalModal` no longer offers a back-date that would be refused.

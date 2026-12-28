@@ -3309,9 +3309,5 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
   evidence: The pgTAP file runs in one session; removing the advisory lock fails nothing. The next run corrects the figures.
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-receptionist-renew-and-invite.md`
-  summary: `sendMemberInvite` has no server-side role check or resend limit, and epics.md FR-064 still says invite is Manager+.
-  evidence: `members/actions.ts` sendMemberInvite checks no role, so any signed-in staff account can call it.
-
-- source_spec: `_bmad-output/implementation-artifacts/spec-receptionist-renew-and-invite.md`
-  summary: RenewalModal offers back-dating when the back-dated period would already be over, and the refusal is not explained.
-  evidence: confirm_renewal raises "back-dated renewal would still be expired"; no message mapping found in the dashboard.
+  summary: The member invite has no resend limit, and epics.md FR-064 still says invite is Manager+.
+  evidence: `members/actions.ts` sendMemberInvite sends on every call; FR-064 predates docs/decisions.md 2026-12-28.

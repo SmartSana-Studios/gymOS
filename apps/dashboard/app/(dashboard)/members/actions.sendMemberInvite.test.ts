@@ -160,4 +160,22 @@ describe("sendMemberInvite", () => {
     expect(second.data).toEqual({ sent: true });
     expect(sendEvolutionApiMessage).toHaveBeenCalledTimes(2);
   });
+
+  it.each(["receptionist", "manager", "supervisor", "owner", "support"])("%s may send the invite", async (role) => {
+    getDashboardShellContext.mockResolvedValue({ data: { gymId: "gym-1", gymName: "Iron Gym", role }, error: null });
+    sendEvolutionApiMessage.mockResolvedValue({ success: true, channel: "whatsapp" });
+    const { sendMemberInvite } = await import("./actions");
+
+    expect((await sendMemberInvite(MEMBER_ID)).data).toEqual({ sent: true });
+  });
+
+  it("refuses a coach and sends nothing", async () => {
+    getDashboardShellContext.mockResolvedValue({ data: { gymId: "gym-1", gymName: "Iron Gym", role: "coach" }, error: null });
+    const { sendMemberInvite } = await import("./actions");
+
+    const result = await sendMemberInvite(MEMBER_ID);
+
+    expect(result.error?.code).toBe("permission_denied");
+    expect(sendEvolutionApiMessage).not.toHaveBeenCalled();
+  });
 });
