@@ -20,6 +20,7 @@ import {
   deactivateMember as deactivateMemberRow,
   exportMembersCsv as exportMembersCsvRow,
   getMemberForInvite,
+  claimMemberInvite,
   getMemberSubscriptionState,
   getPlanTypeForGym,
   insertSubscription,
@@ -439,6 +440,9 @@ export async function deactivateMember(
   return { error: null };
 }
 
+// Who may send a member the app invite. Not exported: a "use server" file only exports actions.
+const INVITE_ROLES: readonly string[] = ["receptionist", "manager", "supervisor", "owner", "support"];
+
 /** Story 2.10 (AC #1, #2, #3, #4): automated WhatsApp invite send via the
  * Evolution API gateway, replacing the manual copy/share step as the
  * primary flow -- `InviteMemberModal.tsx` is kept, unmodified, demoted to a
@@ -479,6 +483,21 @@ export async function sendMemberInvite(
   const { data: shell, error: shellError } = await getDashboardShellContext();
   if (shellError || !shell) {
     return { data: null, error: shellError ?? { code: "not_found", message: t("common.somethingWentWrong") } };
+  }
+
+  // The menu item is hidden from other roles; this is the check that counts.
+  if (!INVITE_ROLES.includes(shell.role)) {
+    return { data: null, error: { code: "permission_denied", message: t("members.invite.permissionDenied") } };
+  }
+
+  // At most 3 sends per member in any hour (migration 0207). A failed claim sends nothing.
+  const claim = await claimMemberInvite(shell.gymId, parsed.data);
+  if (claim.error) {
+    return { data: null, error: claim.error };
+  }
+  if (claim.retryAt) {
+    const minutes = Math.max(1, Math.ceil((Date.parse(claim.retryAt) - Date.now()) / 60_000));
+    return { data: null, error: { code: "invite_limit_reached", message: t("members.invite.limitReached", { minutes }) } };
   }
 
   const message = t("members.invite.message", { name: member.name, gymName: shell.gymName, appStoreUrl: APP_STORE_URL, playStoreUrl: PLAY_STORE_URL });

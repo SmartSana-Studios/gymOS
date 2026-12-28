@@ -89,6 +89,16 @@ function formatLocalDate(dateOnly: string, locale: string): string {
   return new Date(year, month - 1, day).toLocaleDateString(locale);
 }
 
+// confirm_renewal refuses a back-dated period that would already be over (old expiry + plan length before today), so the
+// checkbox is not offered then. A plan with no duration never expires.
+function canBackdate(expiryDate: string, durationDays: number | null | undefined): boolean {
+  if (durationDays == null) return true;
+  const [year, month, day] = expiryDate.split("-").map(Number);
+  const end = new Date(year, month - 1, day + durationDays);
+  const now = new Date();
+  return end >= new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
 /**
  * Story 4.7, converted to a `<dialog>` modal per user direction -- matches
  * RecordPaymentModal/RecordRefundModal/FlagPaymentDialog's established
@@ -589,7 +599,10 @@ export function RenewalPanel({
                 {preview.currency} {preview.price.toLocaleString()}
               </span>
             </div>
-            {originalExpiryDate && (
+            {originalExpiryDate && !canBackdate(originalExpiryDate, preview.durationDays) && (
+              <p className="pt-1 text-xs text-muted-foreground">{t("renewalPanel.backdateUnavailable")}</p>
+            )}
+            {originalExpiryDate && canBackdate(originalExpiryDate, preview.durationDays) && (
               <label className="flex items-center gap-2 pt-1 text-sm">
                 <input
                   type="checkbox"

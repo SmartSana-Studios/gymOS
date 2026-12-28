@@ -3307,3 +3307,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-39-2-monthly-usage-trends.md`
   summary: No two-session test proves concurrent refreshes of the monthly-usage snapshot are safe.
   evidence: The pgTAP file runs in one session; removing the advisory lock fails nothing. The next run corrects the figures.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-receptionist-renew-and-invite.md`
+  summary: epics.md FR-064 still says invite is Manager+.
+  evidence: FR-064 predates docs/decisions.md 2026-12-28.

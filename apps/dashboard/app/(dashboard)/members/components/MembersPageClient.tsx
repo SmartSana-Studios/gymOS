@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useCallback, useRef, useState } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useTranslation } from "react-i18next";
 import {
@@ -15,6 +15,7 @@ import {
   Undo2,
   UserPlus,
   Replace,
+  RotateCw,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,7 @@ import type { PlanRow } from "@/services/plans";
 import type { CoachRow } from "@/services/coaches";
 import type { MemberRole } from "@/services/session";
 import { exportMembersCsv, sendMemberInvite } from "../actions";
+import { RenewalModal } from "@/components/shared/RenewalModal";
 import { isAwaitingRegistrationFee, resolveBadgeStatus, STATUS_BADGE_CONFIG } from "../memberLabels";
 import { DeactivateMemberDialog } from "./DeactivateMemberDialog";
 import { CollectRegistrationFeeDialog } from "./CollectRegistrationFeeDialog";
@@ -85,6 +87,12 @@ const CAN_CREATE: MemberRole[] = ["receptionist", "manager", "supervisor", "owne
 const CAN_COLLECT_FEE: MemberRole[] = ["receptionist", "manager", "supervisor", "owner", "support"];
 const CAN_VOID_FEE: MemberRole[] = ["supervisor", "owner"];
 
+// The front desk renews (confirm_renewal allows it) and sends the app invite. Renew is offered for the same statuses as on the
+// Subscriptions page, which receptionists have no menu entry for.
+const CAN_RENEW: MemberRole[] = ["receptionist", "manager", "supervisor", "owner", "support"];
+const CAN_INVITE: MemberRole[] = ["receptionist", "manager", "supervisor", "owner", "support"];
+const RENEWABLE_STATUSES: MemberListRow["status"][] = ["expiring_soon", "grace_period", "expired"];
+
 export function MembersPageClient({
   initialMembers,
   total,
@@ -132,6 +140,14 @@ export function MembersPageClient({
   const canCreate = CAN_CREATE.includes(role);
   const canCollectFee = CAN_COLLECT_FEE.includes(role);
   const canVoidFee = CAN_VOID_FEE.includes(role);
+  const canRenew = CAN_RENEW.includes(role);
+  const canInvite = CAN_INVITE.includes(role);
+  const [renewingMember, setRenewingMember] = useState<MemberListRow | null>(null);
+  // Stable identity: RenewalModal's Mobile Money watch holds on to it.
+  const handleRenewed = useCallback(() => {
+    setRenewingMember(null);
+    router.refresh();
+  }, [router]);
 
   const [searchInput, setSearchInput] = useState(search);
   const [modalState, setModalState] = useState<{ member: MemberListRow | null; readOnly: boolean } | null>(
@@ -465,6 +481,7 @@ export function MembersPageClient({
                 const showWaive = canManage && feeAwaiting;
                 const showAssignPlan = canCreate && feeSettledNoPlan;
                 const showVoid = canVoidFee && feeSettledNoPlan;
+                const showRenew = canRenew && !member.deactivatedAt && RENEWABLE_STATUSES.includes(member.status);
                 return (
                   <tr
                     key={member.id}
@@ -494,7 +511,7 @@ export function MembersPageClient({
                           DOM subtree -- this guard only works because React's synthetic events
                           bubble along the component tree, not the DOM tree. Do not remove this
                           as apparently-dead code. */}
-                      <div onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
                             <Button
@@ -538,7 +555,7 @@ export function MembersPageClient({
                                 {t("members.correctPlan.action")}
                               </DropdownMenuItem>
                             )}
-                            {canManage && !member.deactivatedAt && member.phone && (
+                            {canInvite && !member.deactivatedAt && member.phone && (
                               <DropdownMenuItem
                                 className="text-blue-700 focus:text-blue-800"
                                 disabled={sendingInviteId === member.id || isAwaitingRegistrationFee(member)}
@@ -604,6 +621,18 @@ export function MembersPageClient({
                             )}
                           </DropdownMenuContent>
                         </DropdownMenu>
+                        {showRenew && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="border-green-200 text-green-700 hover:bg-green-50 hover:text-green-800 dark:border-green-800 dark:text-green-300 dark:hover:bg-green-950 dark:hover:text-green-200"
+                            aria-label={t("members.actions.renewFor", { name: member.name })}
+                            onClick={() => setRenewingMember(member)}
+                          >
+                            <RotateCw size={14} aria-hidden="true" />
+                            {t("subscriptions.actions.renew")}
+                          </Button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -648,6 +677,23 @@ export function MembersPageClient({
             else if (invite === "failed") showToast(t("members.invite.createdFailedToast"));
             router.refresh();
           }}
+        />
+      )}
+
+      {renewingMember && (
+        <RenewalModal
+          memberId={renewingMember.id}
+          memberName={renewingMember.name}
+          originalExpiryDate={
+            renewingMember.status !== "expiring_soon" && renewingMember.expiryDate ? renewingMember.expiryDate : undefined
+          }
+          mobileMoneyEnabled={mobileMoneyEnabled}
+          onClose={() => {
+            setRenewingMember(null);
+            // A Mobile Money request may have been approved while the window was open: reload the row.
+            router.refresh();
+          }}
+          onRenewed={handleRenewed}
         />
       )}
 

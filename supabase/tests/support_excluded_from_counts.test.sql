@@ -217,6 +217,7 @@ insert into cat_count values
   ('private.gym_absences', 'role = member only (0203)'), ('private.gym_absent_members_at', 'the rows of gym_absences (0203)'), ('private.gym_absent_guests_at', 'the rows of gym_absences (0203)'),
   ('private.gym_revenue_months_at', 'paying members are role = member only (0204)'),
   ('private.gym_busy_times_at', 'visits of role = member only (0205)'),
+  ('public.claim_member_invite', 'counts invite sends of one member, not members (0207)'),
   ('private.compute_platform_monthly_money', 'role = member visits (0200)'), ('private.compute_platform_first_check_in', 'role = member visits; counts gyms (0200)'),
   ('private.engagement_state_view_at', 'one member''s visit days, not members'), ('public.run_quiet_gym_alert_job', 'role = member only'), ('private.support_revoke_access', 'Owner review queue of support-created staff, not a head count'), ('public.update_workout_plan', 'coach/member plans');
 select is((select coalesce(string_agg(n.nspname || '.' || p.proname, ', ' order by p.proname), '')

@@ -4,6 +4,10 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ---
 
+## 2026-12-28 — Receptionists renew from Members and send the app invite
+
+A receptionist could not find how to renew an expired member (no Abonnements menu, and Paiements does not renew). The Members page now has a Renew button for expiring, grace and expired members, and the Invite action is shown to receptionists. This widens FR-064, which said invite was Manager+. The Abonnements menu stays hidden from receptionists. `sendMemberInvite` also checks the role, so coaches cannot send it. An invite can be sent at most 3 times per member per hour (migration 0207, `claim_member_invite`, service role only); a send that fails at the gateway still counts. The renewal window offers back-dating only when the back-dated period would not already be over.
+
 ## 2026-12-23 — Product analytics (Epic 41): a pseudonymous identifier that ships off, silent support, no opt-out
 
 **Identifier.** People are counted by `u_` + HMAC-SHA256(user id, secret), derived in the database (migration 0206) with a secret generated there and readable by no app role: one per user across devices, apps and gyms, and none for GymOS Support, Super Admin or anonymous visitors. It is pseudonymous, not anonymous: GymOS can work back to the account, PostHog cannot. Changing the secret would split every person's history.

@@ -1133,6 +1133,7 @@
       "actions": "Actions"
     },
     "actions": {
+      "renewFor": "Renew {{name}}",
       "view": "View",
       "edit": "Edit",
       "invite": "Invite",
@@ -1239,6 +1240,8 @@
       "confirmButton": "Deactivate {{name}}"
     },
     "invite": {
+      "permissionDenied": "You do not have permission to send invites.",
+      "limitReached": "This invite was already sent 3 times in the last hour. Try again in {{minutes}} min.",
       "title": "Invite {{name}}",
       "message": "{{name}}, you've been added to {{gymName}} on GymOS. Download the app and enter your phone number to get started.\n\niPhone: {{appStoreUrl}}\nAndroid: {{playStoreUrl}}",
       "copyMessage": "Copy message",
@@ -2058,6 +2061,7 @@
     "confirmButton": "Confirm Renewal",
     "confirming": "Confirming…",
     "backdateCheckbox": "Back-date to original expiry ({{date}})",
+    "backdateUnavailable": "Back-dating is not possible: that period would already be over.",
     "sendPaymentRequestButton": "Send Payment Request",
     "sendingPaymentRequest": "Sending…",
     "payerPhone": "Payer's phone number",

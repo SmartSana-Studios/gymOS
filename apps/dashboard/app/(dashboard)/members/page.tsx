@@ -67,7 +67,7 @@ async function MembersData({
     // Story 19.10: `?memberId=` opens that member's modal on load. A miss or a
     // failure just opens nothing -- the list is what the page is for.
     params.memberId ? getMemberListRow(params.memberId) : Promise.resolve({ data: null, error: null }),
-    // Story 18.6: whether the fee collection dialog offers Tara Money. Only a
+    // Story 18.6: whether the fee collection and renewal dialogs offer Tara Money. Only a
     // UI hint -- initiateRegistrationFeePaymentAction re-checks -- so a failed
     // read means false rather than failing the page.
     canOfferMobileMoneyPayment().catch(() => false),
