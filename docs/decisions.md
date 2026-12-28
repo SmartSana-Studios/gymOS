@@ -6,7 +6,7 @@ Dated entries recording spike/decision outcomes that can't be changed later with
 
 ## 2026-12-28 — Receptionists renew from Members and send the app invite
 
-A receptionist could not find how to renew an expired member (no Abonnements menu, and Paiements does not renew). The Members page now has a Renew button for expiring, grace and expired members, and the Invite action is shown to receptionists. This widens FR-064, which said invite was Manager+. The Abonnements menu stays hidden from receptionists. `sendMemberInvite` also checks the role, so coaches cannot send it. The renewal window offers back-dating only when the back-dated period would not already be over.
+A receptionist could not find how to renew an expired member (no Abonnements menu, and Paiements does not renew). The Members page now has a Renew button for expiring, grace and expired members, and the Invite action is shown to receptionists. This widens FR-064, which said invite was Manager+. The Abonnements menu stays hidden from receptionists. `sendMemberInvite` also checks the role, so coaches cannot send it. An invite can be sent at most 3 times per member per hour (migration 0207, `claim_member_invite`, service role only); a send that fails at the gateway still counts. The renewal window offers back-dating only when the back-dated period would not already be over.
 
 ## 2026-12-23 — Product analytics (Epic 41): a pseudonymous identifier that ships off, silent support, no opt-out
 

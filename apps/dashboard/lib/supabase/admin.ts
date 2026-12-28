@@ -5,7 +5,8 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
  *
  * MUST NEVER be imported from a Client Component or any code path reachable
  * by the browser -- the service-role key bypasses RLS entirely. Its only
- * sanctioned use in this app is `supabase.auth.admin.*` (the Admin API),
+ * main use in this app is `supabase.auth.admin.*` (the Admin API), besides
+ * server-only RPCs such as `claim_member_invite`. The Admin API
  * which has no RLS-policy equivalent: creating an `auth.users` row cannot be
  * done through the regular session client (`lib/supabase/server.ts`) no
  * matter what RLS policies exist. Every other read/write in this app should

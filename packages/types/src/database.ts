@@ -3043,6 +3043,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_member_invite: {
+        Args: { p_gym_id: string; p_member_id: string }
+        Returns: string
+      }
       claim_page_name: {
         Args: { p_gym_id: string; p_name: string }
         Returns: Json

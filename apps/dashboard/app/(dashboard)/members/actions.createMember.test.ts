@@ -20,11 +20,13 @@ const getPlanTypeForGym = vi.fn();
 const provisionMemberRow = vi.fn();
 const logMemberChange = vi.fn();
 const getMemberForInvite = vi.fn();
+const claimMemberInvite = vi.fn(async () => ({ retryAt: null, error: null }));
 const sendEvolutionApiMessage = vi.fn();
 const getDashboardShellContext = vi.fn();
 
 vi.mock("@/services/members", () => ({
   getMemberForInvite: (...args: unknown[]) => getMemberForInvite(...args),
+  claimMemberInvite: () => claimMemberInvite(),
   getMemberSubscriptionState: vi.fn(),
   insertSubscription: vi.fn(),
   deactivateMember: vi.fn(),

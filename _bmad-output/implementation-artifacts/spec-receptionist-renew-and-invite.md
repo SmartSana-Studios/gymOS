@@ -40,3 +40,4 @@ context: []
 - low, patched: comment on `mobileMoneyEnabled` in page.tsx was out of date.
 
 2026-12-28, owner asked to fix the two deferred findings before release: role check added to `sendMemberInvite`, and `RenewalModal` no longer offers a back-date that would be refused.
+2026-12-28, owner asked for a resend limit: 3 per member per hour (migration 0207). This spec now includes a migration.

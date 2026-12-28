@@ -9,11 +9,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const getMemberForInvite = vi.fn();
+const claimMemberInvite = vi.fn();
 const getDashboardShellContext = vi.fn();
 const sendEvolutionApiMessage = vi.fn();
 
 vi.mock("@/services/members", () => ({
   getMemberForInvite: (...args: unknown[]) => getMemberForInvite(...args),
+  claimMemberInvite: (...args: unknown[]) => claimMemberInvite(...args),
   // Other named exports actions.ts imports from this module -- unused by
   // sendMemberInvite, stubbed only so the module doesn't fail to resolve.
   deactivateMember: vi.fn(),
@@ -66,6 +68,7 @@ const MEMBER_ID = "3fa85f64-5717-4562-b3fc-2c963f66afa6";
 describe("sendMemberInvite", () => {
   beforeEach(() => {
     getMemberForInvite.mockReset();
+    claimMemberInvite.mockReset().mockResolvedValue({ retryAt: null, error: null });
     getDashboardShellContext.mockReset();
     sendEvolutionApiMessage.mockReset();
 
@@ -176,6 +179,24 @@ describe("sendMemberInvite", () => {
     const result = await sendMemberInvite(MEMBER_ID);
 
     expect(result.error?.code).toBe("permission_denied");
+    expect(sendEvolutionApiMessage).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing once the limit is reached, and says how long to wait", async () => {
+    claimMemberInvite.mockResolvedValue({ retryAt: new Date(Date.now() + 20 * 60_000).toISOString(), error: null });
+    const { sendMemberInvite } = await import("./actions");
+
+    const result = await sendMemberInvite(MEMBER_ID);
+
+    expect(result.error).toEqual({ code: "invite_limit_reached", message: 'members.invite.limitReached({"minutes":20})' });
+    expect(sendEvolutionApiMessage).not.toHaveBeenCalled();
+  });
+
+  it("sends nothing when the limit cannot be checked", async () => {
+    claimMemberInvite.mockResolvedValue({ retryAt: null, error: { code: "unknown", message: "down" } });
+    const { sendMemberInvite } = await import("./actions");
+
+    expect((await sendMemberInvite(MEMBER_ID)).data).toBeNull();
     expect(sendEvolutionApiMessage).not.toHaveBeenCalled();
   });
 });

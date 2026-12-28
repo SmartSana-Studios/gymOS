@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { type AppError, parsePageSize } from "@gymos/types";
 import { mapAndLog } from "@/services/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getRequestLocale } from "@/lib/i18n/get-request-locale";
 import { getServerTranslation } from "@/lib/i18n/get-server-translation";
 import { MEMBERS_PAGE_SIZE, MEMBER_SUBSCRIPTION_EMBED, type MemberListRow, type MemberRowFromDb, applyMemberFilters, getCallerGymId, memberNotFoundError, toMemberListRow, usesSubscriptionInnerJoin } from "./members.shared";
@@ -291,3 +292,19 @@ export { exportMembersCsv } from "./members.export";
 export type { ExportMembersCsvResult } from "./members.export";
 export { getMemberRegistrationFeeState, getMemberListRow } from "./members.detail";
 export type { MemberRegistrationFeeState } from "./members.detail";
+
+/** Records one app invite for the member, or returns when the next one is allowed (claim_member_invite, migration 0207:
+ * 3 per member per hour). Service role only, so the caller must already have checked the role and the member's gym. */
+export async function claimMemberInvite(
+  gymId: string,
+  memberId: string,
+): Promise<{ retryAt: string | null; error: AppError | null }> {
+  const { data, error } = await createAdminClient().rpc("claim_member_invite", {
+    p_gym_id: gymId,
+    p_member_id: memberId,
+  });
+  if (error) {
+    return { retryAt: null, error: await mapAndLog(error) };
+  }
+  return { retryAt: (data as string | null) ?? null, error: null };
+}

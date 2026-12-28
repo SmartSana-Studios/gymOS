@@ -20,6 +20,7 @@ import {
   deactivateMember as deactivateMemberRow,
   exportMembersCsv as exportMembersCsvRow,
   getMemberForInvite,
+  claimMemberInvite,
   getMemberSubscriptionState,
   getPlanTypeForGym,
   insertSubscription,
@@ -487,6 +488,16 @@ export async function sendMemberInvite(
   // The menu item is hidden from other roles; this is the check that counts.
   if (!INVITE_ROLES.includes(shell.role)) {
     return { data: null, error: { code: "permission_denied", message: t("members.invite.permissionDenied") } };
+  }
+
+  // At most 3 sends per member in any hour (migration 0207). A failed claim sends nothing.
+  const claim = await claimMemberInvite(shell.gymId, parsed.data);
+  if (claim.error) {
+    return { data: null, error: claim.error };
+  }
+  if (claim.retryAt) {
+    const minutes = Math.max(1, Math.ceil((Date.parse(claim.retryAt) - Date.now()) / 60_000));
+    return { data: null, error: { code: "invite_limit_reached", message: t("members.invite.limitReached", { minutes }) } };
   }
 
   const message = t("members.invite.message", { name: member.name, gymName: shell.gymName, appStoreUrl: APP_STORE_URL, playStoreUrl: PLAY_STORE_URL });
