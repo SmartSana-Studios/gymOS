@@ -2768,3 +2768,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (identifier verified live: owner sees a u_ distinct ID in PostHog; production log shows iOS build 26 requesting it after the switch)
 # last_updated: 2026-12-23 (owner submitted Android 1.9.1 to Play production, awaiting Google review. iOS 1.9.1 not yet submitted per what the owner has said. Mail certificate for mail./webmail. expires 2026-12-31: owner to run AutoSSL)
 # last_updated: 2026-12-23 (owner submitted iOS 1.9.1 for App Store review; both stores now in review. Open: approvals, mail certificate renewal by 2026-12-31)
+# last_updated: 2026-12-28 (receptionist complaint: Renew button on Members, Invite shown to receptionists; branch fix/receptionist-renew-invite, not merged, not deployed)

@@ -1133,6 +1133,7 @@
       "actions": "Actions"
     },
     "actions": {
+      "renewFor": "Renew {{name}}",
       "view": "View",
       "edit": "Edit",
       "invite": "Invite",

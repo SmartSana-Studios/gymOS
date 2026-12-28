@@ -3307,3 +3307,11 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-39-2-monthly-usage-trends.md`
   summary: No two-session test proves concurrent refreshes of the monthly-usage snapshot are safe.
   evidence: The pgTAP file runs in one session; removing the advisory lock fails nothing. The next run corrects the figures.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-receptionist-renew-and-invite.md`
+  summary: `sendMemberInvite` has no server-side role check or resend limit, and epics.md FR-064 still says invite is Manager+.
+  evidence: `members/actions.ts` sendMemberInvite checks no role, so any signed-in staff account can call it.
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-receptionist-renew-and-invite.md`
+  summary: RenewalModal offers back-dating when the back-dated period would already be over, and the refusal is not explained.
+  evidence: confirm_renewal raises "back-dated renewal would still be expired"; no message mapping found in the dashboard.
