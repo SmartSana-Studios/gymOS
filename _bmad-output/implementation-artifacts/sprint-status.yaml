@@ -2770,3 +2770,4 @@ last_updated: 12-23-2026 00:43
 # last_updated: 2026-12-23 (owner submitted iOS 1.9.1 for App Store review; both stores now in review. Open: approvals, mail certificate renewal by 2026-12-31)
 # last_updated: 2026-12-28 (receptionist complaint: Renew button on Members, Invite shown to receptionists; branch fix/receptionist-renew-invite, not merged, not deployed)
 # last_updated: 2026-12-28 (RELEASED to production: migration 0207 applied after green db-backup 52269135407, master 041e212c, three Vercel deploys green; Renew on Members, receptionist invite, 3 invites per member per hour)
+# last_updated: 2026-12-28 (user manual deferred by the owner; see deferred-work.md)

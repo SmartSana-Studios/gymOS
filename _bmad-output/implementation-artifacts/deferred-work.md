@@ -3311,3 +3311,7 @@ Each entry is carried into the acceptance criteria of the story it names (epics-
 - source_spec: `_bmad-output/implementation-artifacts/spec-receptionist-renew-and-invite.md`
   summary: epics.md FR-064 still says invite is Manager+.
   evidence: FR-064 predates docs/decisions.md 2026-12-28.
+
+- source_spec: none
+  summary: Write a user manual, starting with a receptionist guide in French (new member, arrival, renewal including after grace, when to use Paiements, invitation, refusals).
+  evidence: Owner asked on 2026-12-28 and then deferred it. Still to choose: audiences beyond receptionists, and with or without screenshots.
